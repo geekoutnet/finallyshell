@@ -393,13 +393,20 @@ func (a *App) desktopOpenIcon(d *desktopState, s *Session, id string) {
 		a.desktopRenameFolder(d, s) // as leaving the field for anything else
 	}
 	if folder, ok := strings.CutPrefix(id, desktopFolderPrefix); ok {
-		d.shell.folder = folder
+		d.shell.folder, d.shell.folderBehind = folder, false
 		clear(d.shell.selection)
 		d.shell.anchor = ""
 		d.shell.iconKeys = true
 		return
 	}
-	d.shell.folder = ""
+	// An app opened from the open folder comes over it, which stays open
+	// under it, as a folder's window does; opened from the desktop, it
+	// closes the folder.
+	if d.shell.folder != "" && desktopIconInFolder(a.desktopHostIcons(s, a.desktopHost(s)), id, d.shell.folder) {
+		d.shell.folderBehind = true
+	} else {
+		d.shell.folder = ""
+	}
 	if _, file := desktopSurfaceFile(id); file {
 		a.desktopSurfaceOpen(d, s, id)
 		return
@@ -690,16 +697,29 @@ func (a *App) desktopFolderPanel(c *ui.Context, d *desktopState, s *Session) {
 	// Frosted glass, the wallpaper blurred through it, unlike the apps'
 	// opaque windows.
 	look := desktopFolderLookNow()
-	panel := ui.Column(c.Key("folder-panel")).Absolute().Left(r.X).Top(r.Y).Size(r.W, r.H).ZIndex(3).
+	panel := ui.Column(c.Key("folder-panel")).Absolute().Left(r.X).Top(r.Y).Size(r.W, r.H).
 		Radius(look.radius).Border(1, look.rim).Shadow(0, 12, 40, 0, ui.RGBA(0, 0, 0, look.shadow)).
 		Material(glass.Blur{Radius: look.blur}).Clip().Label(f.Name)
+	if panel.PressedInside() && sh.folderBehind {
+		sh.folderBehind = false // back over the windows
+		c.Invalidate()
+	}
 	if panel.PressedOutside() && sh.iconDrag == nil && sh.deleteFolder == "" {
-		sh.folder = ""
-		if sh.rename == f.ID {
-			a.desktopRenameFolder(d, s)
+		if a.desktopOverWindow(d, sh.pointer) {
+			sh.folderBehind = true // a window pressed comes over the folder
+		} else {
+			sh.folder, sh.folderBehind = "", false
+			if sh.rename == f.ID {
+				a.desktopRenameFolder(d, s)
+			}
 		}
 		c.Invalidate()
 	}
+	z := 3
+	if sh.folderBehind {
+		z = 0
+	}
+	panel.ZIndex(z)
 	panel.Children(func() {
 		// The frost, under the panel's content.
 		frost := ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).IgnoreInput(true)

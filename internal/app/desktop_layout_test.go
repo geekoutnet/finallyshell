@@ -573,3 +573,61 @@ func TestDesktopFolderLookFollowsTheme(t *testing.T) {
 		t.Fatalf("dark: frost %v, title %v", dark.tint, dark.title)
 	}
 }
+
+// An app opened from a folder comes over the folder, which stays open
+// under it, as a folder's window does; pressing either brings it up, and
+// only the desktop's background closes the folder.
+func TestDesktopFolderStaysOpenUnderItsApps(t *testing.T) {
+	a, _, tt, s := desktopShellTestApp(t)
+	d := a.desktopOf(s)
+	a.desktopOpenIcon(d, s, desktopFolderPrefix+"preset-transfer")
+	tt.Frame()
+	r := d.shell.folderRect
+	// Double click the folder's first app.
+	x, y := desktopShellPoint(d, ui.Point{X: r.X + desktopFolderPad + 40, Y: r.Y + desktopFolderHeader + desktopFolderPad + 30})
+	tt.ClickAt(x, y)
+	tt.ClickAt(x, y)
+	if len(d.windows) != 1 {
+		t.Fatalf("%d windows opened", len(d.windows))
+	}
+	w := d.windows[0]
+	if d.shell.folder != "preset-transfer" || !d.shell.folderBehind {
+		t.Fatalf("the folder: %q, behind %v", d.shell.folder, d.shell.folderBehind)
+	}
+	// The window is over the folder where they overlap.
+	desktopSetWindowRect(w, ui.Rect{X: r.X + 80, Y: r.Y + 60, W: 420, H: 300})
+	tt.Frame()
+	inBoth := ui.Point{X: r.X + 120, Y: r.Y + 120}
+	x, y = desktopShellPoint(d, inBoth)
+	tt.ClickAt(x, y)
+	if !d.shell.folderBehind || d.shell.folder == "" || d.focused != w {
+		t.Fatal("a press where the window covers the folder did not go to the window")
+	}
+	// Pressing the folder where the window does not cover it brings it up,
+	x, y = desktopShellPoint(d, ui.Point{X: r.X + 20, Y: r.Y + r.H - 20})
+	tt.ClickAt(x, y)
+	if d.shell.folderBehind || d.shell.folder == "" {
+		t.Fatal("pressing the folder did not bring it over the window")
+	}
+	// and the window, where the folder does not cover it, sends it under.
+	x, y = desktopShellPoint(d, ui.Point{X: w.x + w.w - 20, Y: w.y + w.h - 20})
+	if desktopContains(d.shell.folderRect, ui.Point{X: w.x + w.w - 20, Y: w.y + w.h - 20}) {
+		t.Skip("the test window is wholly under the folder at this size")
+	}
+	tt.ClickAt(x, y)
+	if !d.shell.folderBehind || d.shell.folder == "" {
+		t.Fatal("pressing the window closed the folder, or left it over the window")
+	}
+	// The desktop's background closes it.
+	x, y = desktopShellPoint(d, ui.Point{X: d.area.W - 30, Y: d.area.H - desktopDockHeight - 30})
+	tt.ClickAt(x, y)
+	if d.shell.folder != "" {
+		t.Fatal("pressing the desktop left the folder open")
+	}
+	// An app opened from the desktop, not the folder, closes the folder.
+	a.desktopOpenIcon(d, s, desktopFolderPrefix+"preset-transfer")
+	a.desktopOpenIcon(d, s, string(appTerminal))
+	if d.shell.folder != "" {
+		t.Fatal("an app opened from the desktop left the folder open")
+	}
+}

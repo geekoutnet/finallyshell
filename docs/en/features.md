@@ -2210,7 +2210,11 @@ its desktop for when its tab is selected.
   into a check that keeps the name, as Enter does; going on to anything
   else (another folder, the desktop, closing the panel) keeps it too, and
   Escape keeps the old one. While the panel is open, only its header edits
-  the name. Drag it by its header anywhere
+  the name. An app opened from an open folder comes over it, and the
+  folder stays open under it, as a folder's window does; pressing the
+  folder brings it back over the windows and pressing a window sends it
+  under. The folder closes from its ×, Escape, a press on the desktop's
+  background, or an app opened from the desktop. Drag it by its header anywhere
   on the desktop, or by an edge or corner to resize it (down to 240 by 200
   DIPs; its icons wrap and scroll); it opens there again, at that size,
   until the desktop is closed.

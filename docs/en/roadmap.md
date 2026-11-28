@@ -65,7 +65,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+- **Remote Desktop on a par with FinalShell** (branch `feature/rdp-finalshell-parity`): FinalShell's Remote Desktop connections imported (`conection_type` 101, with full screen, resolution and local drives); FinalShell's usual resolutions offered for a window of a set size, Custom typing the width and height; Remote Desktop through a SOCKS5, HTTP, HTTPS or SOCKS4 proxy, or one of the library, a port of this computer forwarding through it for mstsc, not with an SSH tunnel or a gateway. FinalShell's Smart acceleration, its own paid relay service, is not planned.
 
 ## Next
 

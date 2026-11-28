@@ -107,6 +107,15 @@ it; an omitted port defaults to 3389. With no target override, the app uses
 the RDP host's `addr` and `port`. These fields contain no credentials. The
 normal SSH and RDP credentials remain in the system credential store.
 
+### Remote Desktop through a proxy
+
+A host with `kind: "rdp"` can have a `proxy`, as an SSH host has: of kind
+`socks5`, `socks4`, `http` or `https`, with its `proxyId` when it is a copy
+of one of the proxy library. Its password is in the system credential
+store, as an SSH host's proxy password is. A proxy of kind `jump` on such a
+host is ignored (use `rdp.sshHostId`), and the editor refuses a proxy with
+`rdp.sshHostId` or a gateway (`rdp.gatewayUsage`).
+
 ### Telnet and serial fields
 
 - `kind` is absent for SSH, `telnet` for Telnet, or `serial` for a serial port.

@@ -1,1 +1,21 @@
-{"id": "1006", "name": "desktop", "host": "192.0.2.60", "port": 3389, "conection_type": 101, "parent_id": "root"}
+{
+  "conection_type": 101,
+  "id": "1006",
+  "name": "desktop",
+  "host": "192.0.2.60",
+  "port": 3390,
+  "user_name": "Administrator",
+  "authentication_type": 1,
+  "password": "RkFLRS1yZHA=",
+  "description": "build box",
+  "parent_id": "root",
+  "delete_time": 0,
+  "exec_channel_enable": false,
+  "fullscreen": false,
+  "custom_size": false,
+  "width": 1920,
+  "height": 1080,
+  "drivestoredirect": true,
+  "accelerate": false,
+  "proxy_id": ""
+}

@@ -92,6 +92,14 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 主机可访问的 `主机[:端口]`，不填端口则用 3389。不覆盖目标时，使用远程桌面
 连接的 `addr` 和 `port`。这些字段不包含凭据；SSH 和远程桌面凭据仍使用系统凭据库。
 
+### 通过代理使用远程桌面
+
+`kind: "rdp"` 的连接也可以有 `proxy`，和 SSH 主机一样：类型为 `socks5`、`socks4`、
+`http` 或 `https`；是代理库中代理的副本时带 `proxyId`。代理密码和 SSH 主机的代理
+密码一样存在系统凭据库里。这类连接上 `jump` 类型的代理会被忽略（请用
+`rdp.sshHostId`），编辑器也不接受同时设置代理和 `rdp.sshHostId` 或网关
+（`rdp.gatewayUsage`）。
+
 ### Telnet 和串口字段
 
 - `kind` 缺省表示 SSH，`telnet` 表示 Telnet，`serial` 表示串口。

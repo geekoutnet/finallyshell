@@ -38,7 +38,8 @@ import (
 //	id                   its id, also in the file's name
 //	name, host, port     port a number, or a string in some versions
 //	user_name
-//	conection_type       sic: 100 is SSH; others are RDP, VNC and such
+//	conection_type       sic: 100 is SSH, 101 Windows Remote Desktop;
+//	                     others are VNC and such
 //	authentication_type  1 password, 2 public key
 //	secret_key_id        the key, in FinalShell's own key store
 //	parent_id            the folder's id
@@ -48,8 +49,16 @@ import (
 //	delete_time          non-zero for a connection FinalShell deleted
 //	password             encrypted by FinalShell: never read here
 //
+// and for Remote Desktop, as FinalShell writes them into the .rdp file it
+// opens mstsc on:
+//
+//	fullscreen           full screen, else a window width by height
+//	width, height        the window's size: 0 for mstsc's choice
+//	drivestoredirect     every drive of this computer in the session
+//
 // Others (terminal_encoding, port_forwarding_list, backspace_key_sequence,
-// window sizes, times) are not imported. The password is encrypted with a
+// custom_size, accelerate (FinalShell's own relay), times) are not
+// imported. The password is encrypted with a
 // key FinalShell derives itself; this package does not decrypt it, and
 // does not even decode it: the struct the files are read into has no
 // field for it. Users type the password at the first connection, as for
@@ -202,6 +211,10 @@ type fsConn struct {
 	ProxyID     json.RawMessage `json:"proxy_id"`
 	ExecChannel json.RawMessage `json:"exec_channel_enable"`
 	DeleteTime  json.RawMessage `json:"delete_time"`
+	FullScreen  json.RawMessage `json:"fullscreen"`
+	Width       json.RawMessage `json:"width"`
+	Height      json.RawMessage `json:"height"`
+	Drives      json.RawMessage `json:"drivestoredirect"`
 
 	file string // relative to the conn folder
 	dir  string // the folder of the directory it is in
@@ -388,6 +401,8 @@ func (r *fsReader) add(c *fsConn) {
 		kind = config.KindTelnet
 	case "serial":
 		kind = config.KindSerial
+	case "101", "rdp":
+		kind = config.KindRDP
 	case "", "100", "ssh", "ssh2":
 	default:
 		bad(NotSSH)
@@ -422,7 +437,9 @@ func (r *fsReader) add(c *fsConn) {
 	if auth := number(c.Auth); h.IsSSH() && (auth == 2 || auth != 1 && text(c.SecretKeyID) != "") {
 		h.Auth = config.AuthKey
 	}
-	if on, ok := boolean(c.ExecChannel); ok && !on {
+	if kind == config.KindRDP {
+		h.RDP = fsRDP(c)
+	} else if on, ok := boolean(c.ExecChannel); ok && !on {
 		h.NoMonitor = true
 	}
 	e := &Entry{
@@ -505,4 +522,22 @@ func boolean(raw json.RawMessage) (value, ok bool) {
 		return b, true
 	}
 	return false, false
+}
+
+// fsRDP are the Remote Desktop options of c: full screen, or a window of
+// its size, which mstsc chooses when the size is unset or one the editor
+// would not take; and every drive, or none.
+func fsRDP(c *fsConn) *config.RDPConfig {
+	r := &config.RDPConfig{}
+	if full, ok := boolean(c.FullScreen); !ok || !full {
+		r.Windowed = true
+		w, h := number(c.Width), number(c.Height)
+		if w >= 200 && w <= 8192 && h >= 200 && h <= 8192 {
+			r.Width, r.Height = int(w), int(h)
+		}
+	}
+	if on, _ := boolean(c.Drives); on {
+		r.Drives = "*"
+	}
+	return r
 }

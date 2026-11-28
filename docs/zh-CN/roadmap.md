@@ -66,7 +66,7 @@
 
 ## 进行中
 
-暂无。
+- **远程桌面对齐 FinalShell**（分支 `feature/rdp-finalshell-parity`）：从 FinalShell 导入远程桌面连接（`conection_type` 101，含全屏、分辨率、本地驱动器）；「指定大小的窗口」提供 FinalShell 的常用分辨率下拉，选「自定义」才填宽高；远程桌面可走 SOCKS5 / HTTP / HTTPS / SOCKS4 代理或代理库里的代理，本机开端口经代理转发给 mstsc，不能和 SSH 隧道、网关同时用。FinalShell 的「智能加速」是它自家收费中转服务，不做。
 
 ## 下一批
 

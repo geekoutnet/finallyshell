@@ -48317,3 +48317,93 @@ func DesktopConnDismiss() string { return In(i18n.Locale()).DesktopConnDismiss()
 func (msgs Messages) DesktopConnDismiss() string {
 	return Catalog.Format(msgs.locale, "desktopConnDismiss", nil)
 }
+
+// FieldRDPResolution says "Resolution"
+// in the language the app shows.
+func FieldRDPResolution() string { return In(i18n.Locale()).FieldRDPResolution() }
+
+// FieldRDPResolution says "Resolution"
+// in the language of msgs.
+func (msgs Messages) FieldRDPResolution() string {
+	return Catalog.Format(msgs.locale, "fieldRDPResolution", nil)
+}
+
+// RdpResolutionCustom says "Custom"
+// in the language the app shows.
+func RdpResolutionCustom() string { return In(i18n.Locale()).RdpResolutionCustom() }
+
+// RdpResolutionCustom says "Custom"
+// in the language of msgs.
+func (msgs Messages) RdpResolutionCustom() string {
+	return Catalog.Format(msgs.locale, "rdpResolutionCustom", nil)
+}
+
+// RdpProxyHint says "The Remote Desktop client cannot use a proxy itself: Finallyshell listens on a port of this computer and forwards the…"
+// in the language the app shows.
+func RdpProxyHint() string { return In(i18n.Locale()).RdpProxyHint() }
+
+// RdpProxyHint says "The Remote Desktop client cannot use a proxy itself: Finallyshell listens on a port of this computer and forwards the…"
+// in the language of msgs.
+func (msgs Messages) RdpProxyHint() string {
+	return Catalog.Format(msgs.locale, "rdpProxyHint", nil)
+}
+
+// RdpProxyNoSSH says "A proxy cannot be used with an SSH tunnel (Connection page): keep one of them."
+// in the language the app shows.
+func RdpProxyNoSSH() string { return In(i18n.Locale()).RdpProxyNoSSH() }
+
+// RdpProxyNoSSH says "A proxy cannot be used with an SSH tunnel (Connection page): keep one of them."
+// in the language of msgs.
+func (msgs Messages) RdpProxyNoSSH() string {
+	return Catalog.Format(msgs.locale, "rdpProxyNoSSH", nil)
+}
+
+// RdpProxyNoGateway says "A proxy cannot be used with a Remote Desktop Gateway (Connection page): keep one of them."
+// in the language the app shows.
+func RdpProxyNoGateway() string { return In(i18n.Locale()).RdpProxyNoGateway() }
+
+// RdpProxyNoGateway says "A proxy cannot be used with a Remote Desktop Gateway (Connection page): keep one of them."
+// in the language of msgs.
+func (msgs Messages) RdpProxyNoGateway() string {
+	return Catalog.Format(msgs.locale, "rdpProxyNoGateway", nil)
+}
+
+// RdpProxyConnecting says "Connecting through the proxy {proxy}…"
+// in the language the app shows.
+func RdpProxyConnecting(proxy string) string { return In(i18n.Locale()).RdpProxyConnecting(proxy) }
+
+// RdpProxyConnecting says "Connecting through the proxy {proxy}…"
+// in the language of msgs.
+func (msgs Messages) RdpProxyConnecting(proxy string) string {
+	return Catalog.Format(msgs.locale, "rdpProxyConnecting", map[string]any{"proxy": proxy})
+}
+
+// RdpProxyFailed says "Could not reach the remote computer through the proxy: {error}"
+// in the language the app shows.
+func RdpProxyFailed(error string) string { return In(i18n.Locale()).RdpProxyFailed(error) }
+
+// RdpProxyFailed says "Could not reach the remote computer through the proxy: {error}"
+// in the language of msgs.
+func (msgs Messages) RdpProxyFailed(error string) string {
+	return Catalog.Format(msgs.locale, "rdpProxyFailed", map[string]any{"error": error})
+}
+
+// RdpProxyOpening says "Opening Remote Desktop through the proxy. The forward stops when the client exits."
+// in the language the app shows.
+func RdpProxyOpening() string { return In(i18n.Locale()).RdpProxyOpening() }
+
+// RdpProxyOpening says "Opening Remote Desktop through the proxy. The forward stops when the client exits."
+// in the language of msgs.
+func (msgs Messages) RdpProxyOpening() string {
+	return Catalog.Format(msgs.locale, "rdpProxyOpening", nil)
+}
+
+// RdpProxyOpeningNoPassword says "Opening Windows App through the proxy. It asks for the password; the forward stays open until Finallyshell quits."
+// in the language the app shows.
+func RdpProxyOpeningNoPassword() string { return In(i18n.Locale()).RdpProxyOpeningNoPassword() }
+
+// RdpProxyOpeningNoPassword says "Opening Windows App through the proxy. It asks for the password; the forward stays open until Finallyshell quits."
+// in the language of msgs.
+func (msgs Messages) RdpProxyOpeningNoPassword() string {
+	return Catalog.Format(msgs.locale, "rdpProxyOpeningNoPassword", nil)
+}

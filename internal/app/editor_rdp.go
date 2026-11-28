@@ -8,6 +8,7 @@ package app
 // other kind are kept while the editor is open.
 
 import (
+	"cmp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -46,6 +47,21 @@ const (
 	rdpSizeCustom = "custom" // a window Width by Height
 )
 
+// rdpResolutions are the window sizes the editor offers, as FinalShell
+// does; another is typed as rdpResolutionCustom.
+var rdpResolutions = []string{"1280x720", "1366x768", "1440x900", "1600x900", "1680x1050", "1920x1080", "2560x1440", "3840x2160"}
+
+const rdpResolutionCustom = "custom"
+
+// rdpResolutionOf is the choice of the width and height typed: the size
+// offered of theirs, else rdpResolutionCustom.
+func rdpResolutionOf(width, height string) string {
+	if s := strings.TrimSpace(width) + "x" + strings.TrimSpace(height); slices.Contains(rdpResolutions, s) {
+		return s
+	}
+	return rdpResolutionCustom
+}
+
 // The drive choices.
 const (
 	rdpDrivesNone = ""
@@ -59,6 +75,7 @@ type rdpFields struct {
 	cfg           config.RDPConfig // the saved ones' unknown keys kept
 	size          string
 	width, height string
+	resolution    string // of width and height (rdpResolutionOf); "" for none typed
 	drives        string
 	letters       string // the drives, for rdpDrivesSome
 	// gatewayPassword is the gateway's, saved as the host's password is;
@@ -88,6 +105,9 @@ func (a *App) rdpFieldsOf(h *config.Host) rdpFields {
 	}
 	if r.Height > 0 {
 		rf.height = strconv.Itoa(r.Height)
+	}
+	if rf.width != "" || rf.height != "" {
+		rf.resolution = rdpResolutionOf(rf.width, rf.height)
 	}
 	switch d := config.NormalizeDrives(r.Drives); d {
 	case "":
@@ -134,6 +154,16 @@ func (ed *connEditor) rdpProblems(errs map[editorField]string) {
 			errs[fieldRDPGateway] = locales.RdpsshBadTarget()
 		}
 	}
+	// A proxy, as FinalShell has; a jump host is the SSH tunnel's to do.
+	if k := ed.proxy.kind; k != config.ProxyNone && k != config.ProxyJump {
+		ed.proxyProblems(errs)
+		switch {
+		case rf.cfg.SSHHostID != "":
+			errs[fieldProxyKind] = locales.RdpProxyNoSSH()
+		case rf.cfg.GatewayUsage != config.GatewayOff:
+			errs[fieldProxyKind] = locales.RdpProxyNoGateway()
+		}
+	}
 }
 
 // result are the options as the fields have them, for saving.
@@ -166,16 +196,20 @@ func (rf *rdpFields) result() *config.RDPConfig {
 }
 
 // saveRDP saves the Remote Desktop pages into h: its login, kept as an
-// SSH host's password is, its options and its gateway's password. The
-// system's client connects, so h keeps no proxy, tunnels or key; its
-// terminal options are left as they were.
+// SSH host's password is, its options, its proxy and its gateway's
+// password. The system's client connects, so h keeps no tunnels or key,
+// nor a jump host (its SSH tunnel is); its terminal options are left as
+// they were.
 func (a *App) saveRDP(h *config.Host, ed *connEditor) {
 	h.User, h.Auth, h.KeyPath = strings.TrimSpace(ed.user), config.AuthPassword, ""
 	a.keepLogin(h, ed.password, ed.remember, ed.readingSecret)
 	h.RDP = ed.rdp.result()
-	delete(a.proxySecrets(), proxySecretKey(h.ID))
-	h.Proxy, h.Tunnels = nil, nil
-	a.keepProxySecret(h, ed.remember, false)
+	if ed.proxy.kind == config.ProxyJump {
+		ed.proxy.kind = config.ProxyNone
+	}
+	a.saveProxy(h, &ed.proxy)
+	h.Tunnels = nil
+	a.keepProxySecret(h, ed.remember, ed.readingProxySecret)
 	a.keepGatewaySecret(h, ed.rdp.gatewayPassword, ed.remember, ed.rdp.readingGateway)
 }
 
@@ -255,6 +289,7 @@ func (a *App) rdpPages(ed *connEditor, errs map[editorField]string, input func(u
 		{ID: editorRDPDisplay, Title: locales.EditorPageRDPDisplay, View: func(c *ui.Context) { rdpDisplayPage(c, ed, errs, input) }},
 		{ID: editorRDPResources, Title: locales.EditorPageRDPResources, View: func(c *ui.Context) { rdpResourcesPage(c, ed, input) }},
 		{ID: editorRDPConnection, Title: locales.EditorPageRDPConnection, View: func(c *ui.Context) { a.rdpConnectionPage(c, ed, errs, input) }},
+		{ID: editorProxy, Title: locales.EditorPageProxy, View: func(c *ui.Context) { a.proxyPage(c, ed, errs, input) }},
 		{ID: editorRDPAdvanced, Title: locales.SectionAdvanced, View: func(c *ui.Context) { rdpAdvancedPage(c, ed) }},
 	}
 }
@@ -331,8 +366,23 @@ func rdpDisplayPage(c *ui.Context, ed *connEditor, errs map[editorField]string, 
 				rdpSelect(c, locales.FieldRDPSize(), &rf.size,
 					[]string{rdpSizeFull, rdpSizeWindow, rdpSizeCustom},
 					[]string{locales.RdpSizeFull(), locales.RdpSizeWindow(), locales.RdpSizeCustom()}, 220)
+				// A set size starts at 1920x1080, as FinalShell's.
+				if rf.size == rdpSizeCustom && strings.TrimSpace(rf.width) == "" && strings.TrimSpace(rf.height) == "" {
+					rf.width, rf.height, rf.resolution = "1920", "1080", "1920x1080"
+				}
 			})
 			if rf.size == rdpSizeCustom {
+				ui.Field(c, locales.FieldRDPResolution(), func() {
+					chosen := cmp.Or(rf.resolution, rdpResolutionCustom)
+					rdpSelect(c, locales.FieldRDPResolution(), &chosen, append(slices.Clone(rdpResolutions), rdpResolutionCustom),
+						append(slices.Clone(rdpResolutions), locales.RdpResolutionCustom()), 220)
+					if chosen != rf.resolution && chosen != rdpResolutionCustom {
+						rf.width, rf.height, _ = strings.Cut(chosen, "x")
+					}
+					rf.resolution = chosen
+				})
+			}
+			if rf.size == rdpSizeCustom && (rf.resolution == rdpResolutionCustom || rf.resolution == "") {
 				ui.Field(c, locales.FieldRDPWidth(), func() {
 					input(ui.TextInput(c, &rf.width).Width(90).Placeholder("1920"))
 				}).Error(errs[fieldRDPWidth])

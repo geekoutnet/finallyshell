@@ -134,16 +134,7 @@ func (a *App) connInfoFields(h *config.Host, reading bool) []connField {
 	if p := config.ProxyOf(h); p != nil {
 		switch p.Kind {
 		case config.ProxySOCKS5, config.ProxySOCKS4, config.ProxyHTTP, config.ProxyHTTPS:
-			kind := proxyKindLabel(p.Kind)
-			if lib := a.hosts.LinkedProxy(h); lib != nil {
-				kind += " · " + locales.ProxyFromLibrary() + ": " + lib.Name
-			}
-			add(locales.ConnInfoProxyType(), kind)
-			add(locales.ConnInfoProxyAddr(), hostPort(p.Addr, p.PortOrDefault()))
-			add(locales.ConnInfoProxyUser(), p.User)
-			if usesProxyPassword(h) {
-				secret(locales.ProxyPasswordTitle(), proxyNeed(h, h), locales.ConnInfoNoPassword())
-			}
+			a.proxyConnInfoFields(h, add, secret)
 		case config.ProxyJump:
 			add(locales.FieldJumpHost(), a.jumpChain(h))
 		}
@@ -389,4 +380,21 @@ func (a *App) connFieldRow(c *ui.Context, d *connInfoDialog, f connField, line b
 			c.Toast(locales.CopiedText(f.label))
 		}
 	})
+}
+
+// proxyConnInfoFields are the lines of h's SOCKS or HTTP proxy in its
+// connection info: its kind, the library's proxy it is, its address, its
+// user and its password.
+func (a *App) proxyConnInfoFields(h *config.Host, add func(label, value string), secret func(label string, need *secretNeed, none string)) {
+	p := config.ProxyOf(h)
+	kind := proxyKindLabel(p.Kind)
+	if lib := a.hosts.LinkedProxy(h); lib != nil {
+		kind += " · " + locales.ProxyFromLibrary() + ": " + lib.Name
+	}
+	add(locales.ConnInfoProxyType(), kind)
+	add(locales.ConnInfoProxyAddr(), hostPort(p.Addr, p.PortOrDefault()))
+	add(locales.ConnInfoProxyUser(), p.User)
+	if usesProxyPassword(h) {
+		secret(locales.ProxyPasswordTitle(), proxyNeed(h, h), locales.ConnInfoNoPassword())
+	}
 }

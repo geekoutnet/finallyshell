@@ -23,6 +23,7 @@ const (
 	fieldProxyPort
 	fieldJumpHost
 	fieldLibraryProxy
+	fieldProxyKind // a Remote Desktop host's proxy with its SSH tunnel or gateway
 )
 
 // proxyLibrary is the Proxy page's choice of a proxy of the library
@@ -30,7 +31,7 @@ const (
 const proxyLibrary config.ProxyKind = "\x00library"
 
 // proxyFieldOrder are the Proxy page's fields, in the order they show.
-var proxyFieldOrder = []editorField{fieldLibraryProxy, fieldProxyAddr, fieldProxyPort, fieldJumpHost}
+var proxyFieldOrder = []editorField{fieldProxyKind, fieldLibraryProxy, fieldProxyAddr, fieldProxyPort, fieldJumpHost}
 
 // proxyFields are the Proxy page's fields, as typed. Those of a kind not
 // chosen are kept while the editor is open, and not saved.
@@ -186,22 +187,35 @@ func jumpChoices(hosts *config.Store, id string) []jumpChoice {
 }
 
 // proxyKinds are the kinds the Proxy page offers, in order, with their
-// labels.
-func proxyKinds() ([]config.ProxyKind, []string) {
-	return []config.ProxyKind{config.ProxyNone, proxyLibrary, config.ProxySOCKS5, config.ProxyHTTP, config.ProxyHTTPS, config.ProxySOCKS4, config.ProxyJump},
-		[]string{locales.ProxyNone(), locales.ProxyFromLibrary(), "SOCKS5", "HTTP", "HTTPS", "SOCKS4 / 4a", locales.ProxyJumpHost()}
+// labels: a jump host only with jump, which a Remote Desktop host has as
+// its SSH tunnel instead.
+func proxyKinds(jump bool) ([]config.ProxyKind, []string) {
+	kinds := []config.ProxyKind{config.ProxyNone, proxyLibrary, config.ProxySOCKS5, config.ProxyHTTP, config.ProxyHTTPS, config.ProxySOCKS4, config.ProxyJump}
+	labels := []string{locales.ProxyNone(), locales.ProxyFromLibrary(), "SOCKS5", "HTTP", "HTTPS", "SOCKS4 / 4a", locales.ProxyJumpHost()}
+	if !jump {
+		return kinds[:len(kinds)-1], labels[:len(labels)-1]
+	}
+	return kinds, labels
 }
 
 // proxyPage is the editor's Proxy page. input marks a text input whose
 // Enter is OK.
 func (a *App) proxyPage(c *ui.Context, ed *connEditor, errs map[editorField]string, input func(ui.Element) ui.Element) {
 	pf := &ed.proxy
+	rdpHost := ed.kind == config.KindRDP
+	kind := pf.kind
+	if rdpHost && kind == config.ProxyJump {
+		kind = config.ProxyNone // kept for SSH: a Remote Desktop host has its SSH tunnel
+	}
 	ui.Form(c, func() {
+		if rdpHost {
+			widgets.Muted(c, locales.RdpProxyHint())
+		}
 		ui.Field(c, locales.FieldProxyType(), func() {
-			kinds, labels := proxyKinds()
+			kinds, labels := proxyKinds(!rdpHost)
 			chosen := labels[0]
 			for i, k := range kinds {
-				if k == pf.kind {
+				if k == kind {
 					chosen = labels[i]
 				}
 			}
@@ -212,8 +226,8 @@ func (a *App) proxyPage(c *ui.Context, ed *connEditor, errs map[editorField]stri
 					}
 				}
 			}
-		}).Description(proxyKindHint(pf.kind))
-		switch pf.kind {
+		}).Description(proxyKindHint(kind)).Error(errs[fieldProxyKind])
+		switch kind {
 		case proxyLibrary:
 			a.proxyLibraryField(c, pf, errs[fieldLibraryProxy])
 		case config.ProxySOCKS5, config.ProxySOCKS4, config.ProxyHTTP, config.ProxyHTTPS:

@@ -623,8 +623,9 @@ the selected row.
   the source, only the first is imported.
 - Files, or lines of a file, that cannot be read (not in the source's
   format, too large, a read error, no host address) count as failed.
-  Connections of other kinds (RDP, VNC and such) and connections deleted
-  in the other client count as skipped. Both are listed below the table,
+  Connections of other kinds (VNC and such, and Remote Desktop ones from
+  sources other than FinalShell) and connections deleted in the other
+  client count as skipped. Both are listed below the table,
   each with its file, or its file and line (`file:line`).
 - The Note column says what is not imported of a connection, such as a
   proxy, or that its key file must be chosen after importing, and the jump
@@ -684,6 +685,13 @@ off). The time added is not FinalShell's `create_time`.
   forwarding, terminal encoding and backspace settings are not imported
   (the format FinalShell stores those values in is not known yet). A
   connection that used a proxy says so in the Note column.
+- Windows Remote Desktop connections (`conection_type` 101) are imported
+  as Remote Desktop hosts, with their name, host, port, user and notes:
+  full screen (`fullscreen`), or else a window of their resolution
+  (`width` and `height`; a size the editor would not take leaves it to
+  the client), and all local drives when "Local drives" was on
+  (`drivestoredirect`). FinalShell's "Smart acceleration" is its own paid
+  relay service and is not imported.
 
 FinalShell's file format has no official documentation. The import follows
 the FinalShell import code of other open source clients (Hatoba,
@@ -1001,7 +1009,10 @@ sign (the user denied it). No password prompt opens. Agent forwarding
 
 Choose **Remote Desktop** to open the saved connection in the system's
 RDP client: mstsc on Windows, FreeRDP on Linux, or Windows App on macOS.
-The editor offers display, local resources, connection and gateway settings.
+The editor offers display, local resources, connection and gateway settings,
+and a proxy. For **Window of a set size**, **Resolution** offers the usual
+sizes, from 1280x720 to 3840x2160, as FinalShell does; **Custom** types the
+width and height.
 
 #### Remote Desktop through SSH
 
@@ -1017,6 +1028,21 @@ RDP client. The RDP client's authentication and certificate checks still
 apply; it may warn that the certificate does not match the loopback address.
 On Windows and Linux, the tunnel stops when the client process exits. On
 macOS, stop it in **Tunnels** when done; Windows App asks for the password.
+
+#### Remote Desktop through a proxy
+
+On the **Proxy** page, choose a SOCKS5, HTTP, HTTPS or SOCKS4 proxy, or one
+of the proxy library, as for an SSH host. A jump host is not offered: use
+**Connect through SSH host** instead. A proxy cannot be combined with an SSH
+host or a Remote Desktop Gateway; OK says so on the Proxy page.
+
+The system's RDP clients cannot use a proxy, so Finallyshell listens on a
+port of `127.0.0.1` and carries each connection the client makes there
+through the proxy to the host; the proxy resolves the host's name. Before
+the client starts, Finallyshell reaches the host through the proxy once:
+a proxy that refuses its password asks for it again, and one that cannot
+reach the host says why. On Windows and Linux the forward stops when the
+client exits; on macOS it stays until Finallyshell quits.
 
 ### Telnet connection
 

@@ -186,5 +186,5 @@ func (a *App) attachRDPForward(desktop *config.Host, req rdp.Request, session *S
 			panel.panelTab = tabTunnels
 		}
 	}
-	a.launchRDP(desktop, rdp.WithSSHForward(req, port), stop)
+	a.launchRDP(desktop, rdp.WithLocalForward(req, port), stop)
 }

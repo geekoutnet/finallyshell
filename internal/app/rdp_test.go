@@ -106,6 +106,19 @@ func TestEditorRDP(t *testing.T) {
 		t.Fatal(err)
 	}
 	choose(t, tt, locales.FieldRDPSize(), locales.RdpSizeCustom())
+	// The sizes offered, as FinalShell's, 1920x1080 first; Custom types
+	// one, from the size chosen last.
+	if a.editor.rdp.resolution != "1920x1080" {
+		t.Errorf("resolution %q", a.editor.rdp.resolution)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTextField, locales.FieldRDPWidth()); ok {
+		t.Error("the width shows for a size offered")
+	}
+	choose(t, tt, locales.FieldRDPResolution(), "2560x1440")
+	choose(t, tt, locales.FieldRDPResolution(), locales.RdpResolutionCustom())
+	if fieldValue(t, tt, locales.FieldRDPWidth()) != "2560" || fieldValue(t, tt, locales.FieldRDPHeight()) != "1440" {
+		t.Errorf("custom from %q x %q", fieldValue(t, tt, locales.FieldRDPWidth()), fieldValue(t, tt, locales.FieldRDPHeight()))
+	}
 	typeInto(t, tt, locales.FieldRDPWidth(), "12")
 	typeInto(t, tt, locales.FieldRDPHeight(), "900")
 	if !tt.HasText(locales.ErrRDPSize()) {
@@ -186,7 +199,7 @@ func TestEditorRDP(t *testing.T) {
 	// Edited again, it shows what was saved, and saving it again keeps it.
 	a.editConnection(h)
 	tt = editorWindow(t, a, p)
-	if a.editor.kind != config.KindRDP || a.editor.rdp.size != rdpSizeCustom || a.editor.rdp.letters != "C, D" ||
+	if a.editor.kind != config.KindRDP || a.editor.rdp.size != rdpSizeCustom || a.editor.rdp.resolution != "1600x900" || a.editor.rdp.letters != "C, D" ||
 		fieldValue(t, tt, locales.FieldDomain()) != "CORP" || !tt.HasText(locales.EditorPageRDPDisplay()) {
 		t.Errorf("edit: %+v", a.editor.rdp)
 	}
@@ -410,6 +423,7 @@ func TestRDPShots(t *testing.T) {
 			p.SetLocale(lang)
 			h := rdpHost(a)
 			h.RDP.GatewayHost, h.RDP.GatewayUsage, h.RDP.Drives = "gw.example.com", config.GatewayAlways, "C:"
+			h.RDP.Windowed, h.RDP.Width, h.RDP.Height = true, 1920, 1080
 			a.hosts.Add(&config.Host{ID: "s1", Name: "web-1", Addr: "45.56.78.90", User: "root", Auth: config.AuthPassword})
 			a.editConnection(h)
 			tt := editorWindow(t, a, p)

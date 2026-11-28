@@ -6200,5 +6200,7 @@
   "desktopShellRunInTerminal": "Run in terminal",
   "desktopShellFilesHint": "Files and folders on the desktop are in {dir} on the server.",
   "@desktopShellFilesHint": {"placeholders": {"dir": {"type": "String"}}},
-  "desktopConnDismiss": "Dismiss"
+  "desktopConnDismiss": "Dismiss",
+  "fieldRDPResolution": "Resolution",
+  "rdpResolutionCustom": "Custom"
 }

@@ -46,6 +46,21 @@ const (
 	rdpSizeCustom = "custom" // a window Width by Height
 )
 
+// rdpResolutions are the window sizes the editor offers, as FinalShell
+// does; another is typed as rdpResolutionCustom.
+var rdpResolutions = []string{"1280x720", "1366x768", "1440x900", "1600x900", "1680x1050", "1920x1080", "2560x1440", "3840x2160"}
+
+const rdpResolutionCustom = "custom"
+
+// rdpResolutionOf is the choice of the width and height typed: the size
+// offered of theirs, else rdpResolutionCustom.
+func rdpResolutionOf(width, height string) string {
+	if s := strings.TrimSpace(width) + "x" + strings.TrimSpace(height); slices.Contains(rdpResolutions, s) {
+		return s
+	}
+	return rdpResolutionCustom
+}
+
 // The drive choices.
 const (
 	rdpDrivesNone = ""
@@ -59,6 +74,7 @@ type rdpFields struct {
 	cfg           config.RDPConfig // the saved ones' unknown keys kept
 	size          string
 	width, height string
+	resolution    string // of width and height (rdpResolutionOf)
 	drives        string
 	letters       string // the drives, for rdpDrivesSome
 	// gatewayPassword is the gateway's, saved as the host's password is;
@@ -89,6 +105,10 @@ func (a *App) rdpFieldsOf(h *config.Host) rdpFields {
 	if r.Height > 0 {
 		rf.height = strconv.Itoa(r.Height)
 	}
+	if r.Width <= 0 && r.Height <= 0 {
+		rf.width, rf.height = "1920", "1080"
+	}
+	rf.resolution = rdpResolutionOf(rf.width, rf.height)
 	switch d := config.NormalizeDrives(r.Drives); d {
 	case "":
 	case "*":
@@ -333,6 +353,17 @@ func rdpDisplayPage(c *ui.Context, ed *connEditor, errs map[editorField]string, 
 					[]string{locales.RdpSizeFull(), locales.RdpSizeWindow(), locales.RdpSizeCustom()}, 220)
 			})
 			if rf.size == rdpSizeCustom {
+				ui.Field(c, locales.FieldRDPResolution(), func() {
+					chosen := rf.resolution
+					rdpSelect(c, locales.FieldRDPResolution(), &chosen, append(slices.Clone(rdpResolutions), rdpResolutionCustom),
+						append(slices.Clone(rdpResolutions), locales.RdpResolutionCustom()), 220)
+					if chosen != rf.resolution && chosen != rdpResolutionCustom {
+						rf.width, rf.height, _ = strings.Cut(chosen, "x")
+					}
+					rf.resolution = chosen
+				})
+			}
+			if rf.size == rdpSizeCustom && rf.resolution == rdpResolutionCustom {
 				ui.Field(c, locales.FieldRDPWidth(), func() {
 					input(ui.TextInput(c, &rf.width).Width(90).Placeholder("1920"))
 				}).Error(errs[fieldRDPWidth])

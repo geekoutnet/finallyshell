@@ -48317,3 +48317,23 @@ func DesktopConnDismiss() string { return In(i18n.Locale()).DesktopConnDismiss()
 func (msgs Messages) DesktopConnDismiss() string {
 	return Catalog.Format(msgs.locale, "desktopConnDismiss", nil)
 }
+
+// FieldRDPResolution says "Resolution"
+// in the language the app shows.
+func FieldRDPResolution() string { return In(i18n.Locale()).FieldRDPResolution() }
+
+// FieldRDPResolution says "Resolution"
+// in the language of msgs.
+func (msgs Messages) FieldRDPResolution() string {
+	return Catalog.Format(msgs.locale, "fieldRDPResolution", nil)
+}
+
+// RdpResolutionCustom says "Custom"
+// in the language the app shows.
+func RdpResolutionCustom() string { return In(i18n.Locale()).RdpResolutionCustom() }
+
+// RdpResolutionCustom says "Custom"
+// in the language of msgs.
+func (msgs Messages) RdpResolutionCustom() string {
+	return Catalog.Format(msgs.locale, "rdpResolutionCustom", nil)
+}

@@ -253,6 +253,11 @@ func (a *App) desktopWindowFrame(c *ui.Context, d *desktopState, w *desktopWindo
 }
 
 func desktopFrameButton(c *ui.Context, icon, label string) ui.Element {
+	return desktopFrameButtonIn(c, icon, label, theme.Text)
+}
+
+// desktopFrameButtonIn is desktopFrameButton with its icon in color.
+func desktopFrameButtonIn(c *ui.Context, icon, label string, color ui.Color) ui.Element {
 	button := ui.Box(c.Key(label)).Size(29, 26).Shrink(0).Radius(6).Center().Role(ui.RoleButton).Label(label).Tooltip(label)
 	if button.Hovered() {
 		if icon == "x" {
@@ -261,7 +266,7 @@ func desktopFrameButton(c *ui.Context, icon, label string) ui.Element {
 			button.Background(theme.Border)
 		}
 	}
-	button.Children(func() { ui.Icon(c, icons.Get(icon)).FontSize(14).TextColor(theme.Text) })
+	button.Children(func() { ui.Icon(c, icons.Get(icon)).FontSize(14).TextColor(color) })
 	return button
 }
 

@@ -556,3 +556,20 @@ func TestDesktopFolderRename(t *testing.T) {
 		t.Fatalf("an empty name gave %q", got)
 	}
 }
+
+// A folder's panel is dense white frost with dark text in the light theme,
+// and a dark acrylic with light text in the dark one.
+func TestDesktopFolderLookFollowsTheme(t *testing.T) {
+	saved := theme
+	defer func() { theme = saved }()
+	theme = lightTheme
+	light := desktopFolderLookNow()
+	theme = darkTheme
+	dark := desktopFolderLookNow()
+	if light.tint.A < 180 || light.title.R > 80 {
+		t.Fatalf("light: frost %v, title %v", light.tint, light.title)
+	}
+	if dark.title.R < 200 || dark.tint.R > 60 {
+		t.Fatalf("dark: frost %v, title %v", dark.tint, dark.title)
+	}
+}

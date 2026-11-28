@@ -309,3 +309,24 @@ func TestEditorRDPProxy(t *testing.T) {
 		t.Errorf("proxy %+v", h.Proxy)
 	}
 }
+
+// An SSH host's jump host is not a Remote Desktop host's proxy: switched
+// to Remote Desktop, the Proxy page shows none, and none is saved.
+func TestEditorRDPProxyNoJump(t *testing.T) {
+	a, p := testApp(t)
+	h := proxyEditorHosts(a)
+	h.Proxy = &config.ProxyConfig{Kind: config.ProxyJump, JumpHost: "bastion"}
+	a.editConnection(h)
+	tt := editorWindow(t, a, p)
+	choose(t, tt, locales.FieldHostKind(), locales.KindRDP())
+	mustClick(t, tt, locales.EditorPageProxy())
+	if !tt.HasText(locales.ProxyNoneHint()) || tt.HasText(locales.FieldJumpHost()) || tt.HasText(locales.ProxyJumpHint()) {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	if err := tt.Click(locales.Ok()); err != nil {
+		t.Fatal(err)
+	}
+	if a.windowOpen(WindowEditor) || !h.IsRDP() || h.Proxy != nil {
+		t.Errorf("open %v, host %+v", a.windowOpen(WindowEditor), h)
+	}
+}

@@ -203,6 +203,10 @@ func proxyKinds(jump bool) ([]config.ProxyKind, []string) {
 func (a *App) proxyPage(c *ui.Context, ed *connEditor, errs map[editorField]string, input func(ui.Element) ui.Element) {
 	pf := &ed.proxy
 	rdpHost := ed.kind == config.KindRDP
+	kind := pf.kind
+	if rdpHost && kind == config.ProxyJump {
+		kind = config.ProxyNone // kept for SSH: a Remote Desktop host has its SSH tunnel
+	}
 	ui.Form(c, func() {
 		if rdpHost {
 			widgets.Muted(c, locales.RdpProxyHint())
@@ -211,7 +215,7 @@ func (a *App) proxyPage(c *ui.Context, ed *connEditor, errs map[editorField]stri
 			kinds, labels := proxyKinds(!rdpHost)
 			chosen := labels[0]
 			for i, k := range kinds {
-				if k == pf.kind {
+				if k == kind {
 					chosen = labels[i]
 				}
 			}
@@ -222,8 +226,8 @@ func (a *App) proxyPage(c *ui.Context, ed *connEditor, errs map[editorField]stri
 					}
 				}
 			}
-		}).Description(proxyKindHint(pf.kind)).Error(errs[fieldProxyKind])
-		switch pf.kind {
+		}).Description(proxyKindHint(kind)).Error(errs[fieldProxyKind])
+		switch kind {
 		case proxyLibrary:
 			a.proxyLibraryField(c, pf, errs[fieldLibraryProxy])
 		case config.ProxySOCKS5, config.ProxySOCKS4, config.ProxyHTTP, config.ProxyHTTPS:

@@ -345,7 +345,11 @@ func (a *App) desktopIconView(c *ui.Context, d *desktopState, s *Session, h conf
 		} else {
 			text := ui.Text(c, label).SingleLine().MaxWidth(g.spaceW - 12).FontSize(11)
 			if insideFolder {
-				text.TextColor(theme.Text)
+				look := desktopFolderLookNow()
+				text.TextColor(look.label)
+				if look.labelShadow {
+					text.TextShadow(0, 1, 3, ui.RGBA(0, 0, 0, .7))
+				}
 			} else {
 				text.TextColor(ui.Hex("#ffffff")).TextShadow(0, 1, 3, ui.RGBA(0, 0, 0, .92)).
 					Padding(1, 4).Radius(4).Background(ui.RGBA(10, 14, 31, .31))
@@ -685,9 +689,10 @@ func (a *App) desktopFolderPanel(c *ui.Context, d *desktopState, s *Session) {
 	sh.folderRect = r
 	// Frosted glass, the wallpaper blurred through it, unlike the apps'
 	// opaque windows.
+	look := desktopFolderLookNow()
 	panel := ui.Column(c.Key("folder-panel")).Absolute().Left(r.X).Top(r.Y).Size(r.W, r.H).ZIndex(3).
-		Radius(16).Border(1, desktopFolderRim()).Shadow(0, 10, 34, 0, ui.RGBA(0, 0, 0, .3)).
-		Material(glass.Blur{Radius: desktopFolderBlur}).Clip().Label(f.Name)
+		Radius(look.radius).Border(1, look.rim).Shadow(0, 12, 40, 0, ui.RGBA(0, 0, 0, look.shadow)).
+		Material(glass.Blur{Radius: look.blur}).Clip().Label(f.Name)
 	if panel.PressedOutside() && sh.iconDrag == nil && sh.deleteFolder == "" {
 		sh.folder = ""
 		if sh.rename == f.ID {
@@ -697,8 +702,13 @@ func (a *App) desktopFolderPanel(c *ui.Context, d *desktopState, s *Session) {
 	}
 	panel.Children(func() {
 		// The frost, under the panel's content.
-		ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Background(desktopFolderTint()).IgnoreInput(true)
-		header := ui.Row(c).Height(desktopFolderHeader).Shrink(0).PaddingX(14).Gap(5).AlignItems(ui.Center).Background(theme.Text.Alpha(.05)).Cursor(ui.CursorMove)
+		frost := ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).IgnoreInput(true)
+		if look.tintTo.A > 0 {
+			frost.Gradient(look.tint, look.tintTo, 160)
+		} else {
+			frost.Background(look.tint)
+		}
+		header := ui.Row(c).Height(desktopFolderHeader).Shrink(0).PaddingX(14).Gap(5).AlignItems(ui.Center).Background(look.header).Cursor(ui.CursorMove)
 		if dx, dy, dragging := header.Dragged(); dragging && (dx != 0 || dy != 0) && sh.rename != f.ID {
 			sh.folderAt = desktopClampFolder(d, ui.Point{X: r.X + dx, Y: r.Y + dy}, r.W, r.H)
 			if sh.folderMoved != f.ID {
@@ -712,24 +722,27 @@ func (a *App) desktopFolderPanel(c *ui.Context, d *desktopState, s *Session) {
 			if renaming {
 				a.desktopRenameField(d, s, ui.TextInput(c, &sh.renameText).Grow(1).MinWidth(0).Label(locales.Rename()))
 			} else {
-				ui.Text(c, f.Name).Bold().SingleLine().Grow(1).MinWidth(0)
+				title := ui.Text(c, f.Name).Bold().FontSize(look.titleSize).SingleLine().Grow(1).MinWidth(0).TextColor(look.title)
+				if look.labelShadow {
+					title.TextShadow(0, 1, 3, ui.RGBA(0, 0, 0, .6))
+				}
 			}
 			// The pencil starts renaming; it turns into a check that keeps
 			// the name.
 			if renaming {
-				if desktopFrameButton(c, "check", locales.Save()).Clicked() {
+				if desktopFrameButtonIn(c, "check", locales.Save(), look.title).Clicked() {
 					a.desktopRenameFolder(d, s)
 					c.Invalidate()
 				}
-			} else if desktopFrameButton(c, "pencil", locales.Rename()).Clicked() {
+			} else if desktopFrameButtonIn(c, "pencil", locales.Rename(), look.title).Clicked() {
 				a.desktopStartRename(d, s, f.ID)
 				c.Invalidate()
 			}
-			if desktopFrameButton(c, "trash-2", locales.DesktopShellDeleteFolder()).Clicked() {
+			if desktopFrameButtonIn(c, "trash-2", locales.DesktopShellDeleteFolder(), look.title).Clicked() {
 				sh.deleteFolder = f.ID
 				c.Invalidate()
 			}
-			if desktopFrameButton(c, "x", locales.Close()).Clicked() {
+			if desktopFrameButtonIn(c, "x", locales.Close(), look.title).Clicked() {
 				if sh.rename == f.ID {
 					a.desktopRenameFolder(d, s)
 				}
@@ -738,12 +751,12 @@ func (a *App) desktopFolderPanel(c *ui.Context, d *desktopState, s *Session) {
 			}
 		})
 		if len(items) == 0 {
-			ui.Box(c).Grow(1).Center().Padding(12).Children(func() { ui.Text(c, locales.DesktopShellEmptyFolder()).TextColor(theme.TextMuted) })
+			ui.Box(c).Grow(1).Center().Padding(12).Children(func() { ui.Text(c, locales.DesktopShellEmptyFolder()).TextColor(look.label.Alpha(.7)) })
 		}
 		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
 			ui.Row(c).Wrap().Padding(desktopFolderPad).Gap(desktopFolderGap).Children(func() {
 				for _, item := range items {
-					tile := ui.Column(c.Key(item.icon.App)).Size(g.spaceW, g.spaceH).Shrink(0).Background(theme.Background.Alpha(.38))
+					tile := ui.Column(c.Key(item.icon.App)).Size(g.spaceW, g.spaceH).Shrink(0).Background(look.tile)
 					a.desktopIconView(c, d, s, h, tile, item.icon, g, items)
 				}
 			})

@@ -2179,7 +2179,8 @@ its desktop for when its tab is selected.
   icons are the desktop's size (Small, Medium or Large), six to a row
   (as wide as four for fewer), and the panel is as large as they need, and
   at least as tall as a window. It is frosted glass, the wallpaper blurred
-  through it, unlike the apps' windows. Its pencil renames it and turns
+  through it, unlike the apps' windows: a dense white frost with dark text
+  in the light theme, a dark acrylic with light text in the dark one. Its pencil renames it and turns
   into a check that keeps the name, as Enter does; going on to anything
   else (another folder, the desktop, closing the panel) keeps it too, and
   Escape keeps the old one. While the panel is open, only its header edits

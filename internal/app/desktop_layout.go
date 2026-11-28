@@ -587,17 +587,33 @@ func (a *App) desktopFolderResize(c *ui.Context, d *desktopState, id string, r u
 	}
 }
 
-// desktopFolderBlur is how much a folder's panel blurs the desktop under
-// it, as a standard deviation in DIPs.
-const desktopFolderBlur = 22
-
 // desktopFolderCols is how many icons a row of a folder's panel holds by
 // default for n icons: 4 to 6, so that a folder of few icons is not narrow.
 func desktopFolderCols(n int) int { return min(6, max(4, n)) }
 
-// desktopFolderTint is the frost over the blurred desktop: the theme's
-// background, translucent, so that it reads as glass, not as a window.
-func desktopFolderTint() ui.Color { return theme.Background.Alpha(.58) }
+// desktopFolderLook is how a folder's panel looks: the frost over the
+// blurred desktop and what is drawn on it.
+type desktopFolderLook struct {
+	blur, radius, shadow float32
+	// tint is the frost, a gradient to tintTo when that is not clear.
+	tint, tintTo ui.Color
+	rim, header  ui.Color
+	tile         ui.Color
+	title, label ui.Color
+	titleSize    float32
+	// labelShadow shadows light text, as on the desktop.
+	labelShadow bool
+}
 
-// desktopFolderRim is the glass's hairline edge.
-func desktopFolderRim() ui.Color { return ui.RGBA(255, 255, 255, .34) }
+// desktopFolderLookNow is how folders' panels look in the theme shown:
+// dense white frost, as macOS's, its text dark, in the light theme; a dark
+// acrylic, its text light, in the dark one.
+func desktopFolderLookNow() desktopFolderLook {
+	white := func(a float32) ui.Color { return ui.RGBA(255, 255, 255, a) }
+	if theme == darkTheme {
+		return desktopFolderLook{blur: 30, radius: 18, shadow: .45, tint: ui.RGBA(22, 24, 36, .78), tintTo: ui.RGBA(30, 30, 46, .70),
+			rim: white(.16), header: ui.RGBA(0, 0, 0, 0), tile: white(.07), title: white(.95), label: white(.88), titleSize: 15}
+	}
+	return desktopFolderLook{blur: 30, radius: 18, shadow: .28, tint: white(.82), tintTo: ui.RGBA(244, 246, 252, .74),
+		rim: white(.75), header: ui.RGBA(0, 0, 0, 0), tile: white(.55), title: ui.Hex("#111827"), label: ui.Hex("#1f2937"), titleSize: 15}
+}

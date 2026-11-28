@@ -64,10 +64,11 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.44 | Desktop folders' panels are at least as tall as a window and resize by their edges and corners (their icons wrap); tidying up after showing all apps no longer puts folders first; a card in the desktop's bottom-right corner shows the connection: a spinner while connecting, Connected once back, the reason with Reconnect and Switch to terminal mode when it fails or is lost, and Trust new key when the host key changed; the dock's host icon carries a status dot; 14 UI tests that failed on Linux fixed |
 | v2.0.45 | Desktop folders' panels are frosted glass over the blurred wallpaper, unlike the apps' windows, six icons a row; renaming one turns the pencil into a check that keeps the name, as Enter and going on to anything else do, Escape keeps the old one, and only the open panel's header edits it; renaming a preset folder of the default layout works; the server browser no longer shows Chromium's unsupported-flag bar on each launch; a relative path in the file panel no longer freezes the app |
 | v2.0.46 | The whole test suite passes on Windows (it hung for 10 minutes in the file panel's tests before), and a tunnel test no longer waits on DNS under load |
+| v2.0.47 | Remote Desktop on a par with FinalShell: FinalShell's Remote Desktop connections imported (with full screen, resolution and local drives); the usual resolutions, 1280x720 to 3840x2160, offered for a window of a set size, Custom typing the width and height; Remote Desktop through a SOCKS5, HTTP, HTTPS or SOCKS4 proxy, or one of the library (a port of this computer forwarding through it for the system's client, the proxy's password asked again when refused, not with an SSH tunnel or a gateway). Desktop folders in a dense white frost (a dark acrylic in the dark theme) |
 
 ## In progress
 
-- **Remote Desktop on a par with FinalShell** (branch `feature/rdp-finalshell-parity`): FinalShell's Remote Desktop connections imported (`conection_type` 101, with full screen, resolution and local drives); FinalShell's usual resolutions offered for a window of a set size, Custom typing the width and height; Remote Desktop through a SOCKS5, HTTP, HTTPS or SOCKS4 proxy, or one of the library, a port of this computer forwarding through it for mstsc, not with an SSH tunnel or a gateway. FinalShell's Smart acceleration, its own paid relay service, is not planned.
+Nothing yet.
 
 ## Next
 

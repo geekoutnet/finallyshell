@@ -42,9 +42,19 @@ func TestReadFinalShell(t *testing.T) {
 		got = append(got, e.FolderLabel()+"|"+e.Host.Title())
 	}
 	// In folder order, then by name; the top level first.
-	want := []string{"|192.0.2.40", "|web-1", "|web-1 again", "Production|bastion", "Production / Databases|pg-main", "实验室 / Pi|树莓派"}
+	want := []string{"|192.0.2.40", "|desktop", "|web-1", "|web-1 again", "Production|bastion", "Production / Databases|pg-main", "实验室 / Pi|树莓派"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("entries %q, want %q", got, want)
+	}
+
+	// Remote Desktop: a window of its size, every drive, a password.
+	desktop := byName(t, src, "desktop")
+	if h := desktop.Host; !h.IsRDP() || h.Addr != "192.0.2.60" || h.Port != 3390 || h.User != "Administrator" || h.Auth != config.AuthPassword ||
+		h.Notes != "build box" || h.NoMonitor || desktop.NeedsKey || desktop.Note != "" {
+		t.Errorf("desktop %+v %+v", desktop, h)
+	}
+	if r := desktop.Host.RDP; r == nil || !r.Windowed || r.Width != 1920 || r.Height != 1080 || r.Drives != "*" {
+		t.Errorf("desktop options %+v", r)
 	}
 
 	// Password auth, the notes, monitoring on.
@@ -86,7 +96,7 @@ func TestReadFinalShell(t *testing.T) {
 	}
 	wantProblems := map[string]Reason{
 		"1005_connect_config.json": Broken,
-		"1006_connect_config.json": NotSSH,
+		"1012_connect_config.json": NotSSH,
 		"1007_connect_config.json": DeletedThere,
 		"1008_connect_config.json": NoHost,
 		"1011_connect_config.json": Broken,
@@ -125,7 +135,7 @@ func maps(a, b map[string]Reason) bool {
 // The conn folder itself, and a folder FinalShell exported, read too.
 func TestReadConnAndExport(t *testing.T) {
 	src, err := ReadFinalShell(filepath.Join("testdata", "finalshell", "conn"))
-	if err != nil || len(src.Entries) != 6 {
+	if err != nil || len(src.Entries) != 7 {
 		t.Fatalf("conn: %v, %v", src, err)
 	}
 	src, err = ReadFinalShell(filepath.Join("testdata", "export"))
@@ -226,7 +236,7 @@ func TestImport(t *testing.T) {
 		t.Error("a host there before has a creation time")
 	}
 	// pg-main was there, and web-1 again is web-1.
-	if want := []string{"192.0.2.40", "web-1", "bastion", "树莓派"}; !slices.Equal(names, want) || len(s.Hosts) != before+4 {
+	if want := []string{"192.0.2.40", "desktop", "web-1", "bastion", "树莓派"}; !slices.Equal(names, want) || len(s.Hosts) != before+5 {
 		t.Fatalf("added %q, want %q", names, want)
 	}
 	// The entries are not the hosts added.
@@ -245,8 +255,12 @@ func TestImport(t *testing.T) {
 		}
 		return "?"
 	}
-	if folderOf("bastion") != "Production" || s.Host(added[2].ID).Folder != prod.ID {
+	if folderOf("bastion") != "Production" || s.Host(added[3].ID).Folder != prod.ID {
 		t.Errorf("bastion in %q", folderOf("bastion"))
+	}
+	// The Remote Desktop host keeps its options.
+	if h := added[1]; !h.IsRDP() || h.RDP == nil || h.RDP.Drives != "*" || h.RDP.Width != 1920 {
+		t.Errorf("desktop %+v", h)
 	}
 	if folderOf("树莓派") != "实验室/Pi" || folderOf("web-1") != "" {
 		t.Errorf("pi in %q, web-1 in %q", folderOf("树莓派"), folderOf("web-1"))
@@ -262,7 +276,7 @@ func TestImport(t *testing.T) {
 		t.Errorf("again %d", len(again))
 	}
 	data, _ := json.Marshal(s)
-	if strings.Contains(string(data), "c2FtcGxl") || strings.Contains(string(data), "password\":\"") {
+	if strings.Contains(string(data), "c2FtcGxl") || strings.Contains(string(data), "RkFLRS") || strings.Contains(string(data), "password\":\"") {
 		t.Errorf("a password saved: %s", data)
 	}
 }
@@ -280,6 +294,30 @@ func TestSameTarget(t *testing.T) {
 	} {
 		if SameTarget(a, &c.b) != c.same {
 			t.Errorf("%+v: %v", c.b, !c.same)
+		}
+	}
+}
+
+func TestFinalShellRDPOptions(t *testing.T) {
+	for _, c := range []struct {
+		file          string
+		windowed      bool
+		width, height int
+		drives        string
+	}{
+		{`{"fullscreen": true, "width": 1920, "height": 1080, "drivestoredirect": true}`, false, 0, 0, "*"},
+		{`{"fullscreen": false, "width": 0, "height": 0}`, true, 0, 0, ""},
+		{`{"fullscreen": "false", "width": "1600", "height": "900", "drivestoredirect": "false"}`, true, 1600, 900, ""},
+		{`{"width": 100, "height": 1080}`, true, 0, 0, ""},
+		{`{"width": 1920}`, true, 0, 0, ""},
+	} {
+		var conn fsConn
+		if err := json.Unmarshal([]byte(c.file), &conn); err != nil {
+			t.Fatal(err)
+		}
+		r := fsRDP(&conn)
+		if r.Windowed != c.windowed || r.Width != c.width || r.Height != c.height || r.Drives != c.drives {
+			t.Errorf("%s: %+v", c.file, r)
 		}
 	}
 }

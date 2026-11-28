@@ -4795,5 +4795,28 @@
   "desktopShellFilesHint": "桌面上的文件和文件夹保存在服务器的 {dir} 目录中。",
   "desktopConnDismiss": "关闭提示",
   "fieldRDPResolution": "分辨率",
-  "rdpResolutionCustom": "自定义"
+  "rdpResolutionCustom": "自定义",
+  "rdpProxyHint": "远程桌面客户端本身不支持代理：Finallyshell 会在本机开一个端口，把客户端的连接经代理转发到远程计算机。",
+  "rdpProxyNoSSH": "代理不能和 SSH 隧道（“连接”页）同时使用，请只保留其中一个。",
+  "rdpProxyNoGateway": "代理不能和远程桌面网关（“连接”页）同时使用，请只保留其中一个。",
+  "rdpProxyConnecting": "正在通过代理 {proxy} 连接…",
+  "@rdpProxyConnecting": {
+    "placeholders": {
+      "proxy": {
+        "type": "String",
+        "example": "127.0.0.1:1080"
+      }
+    }
+  },
+  "rdpProxyFailed": "无法通过代理连接到远程计算机：{error}",
+  "@rdpProxyFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "connection refused"
+      }
+    }
+  },
+  "rdpProxyOpening": "正在通过代理打开远程桌面。客户端退出时会停止转发。",
+  "rdpProxyOpeningNoPassword": "正在通过代理打开 Windows App，客户端会询问密码。转发会一直保留到退出 Finallyshell。"
 }

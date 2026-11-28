@@ -48,14 +48,14 @@ func fakeRDPClient(a *App) *fakeRDP {
 }
 
 // The type choice switches the editor to the Remote Desktop pages, which
-// have none of SSH's, and back; OK saves every option, and the password
+// have none of SSH's but the Proxy page, and back; OK saves every option, and the password
 // and the gateway's into the credential store.
 func TestEditorRDP(t *testing.T) {
 	a, p := testApp(t)
 	saved := savedHosts(a)
 	a.newConnection()
 	tt := editorWindow(t, a, p)
-	sshOnly := []string{locales.EditorPageTerminal(), locales.EditorPageProxy(), locales.EditorPageTunnels(), locales.FieldAuth(), locales.MonitorChannel()}
+	sshOnly := []string{locales.EditorPageTerminal(), locales.EditorPageTunnels(), locales.FieldAuth(), locales.MonitorChannel()}
 	rdpOnly := []string{locales.EditorPageRDPDisplay(), locales.EditorPageRDPResources(), locales.EditorPageRDPConnection(), locales.FieldDomain()}
 	for _, s := range sshOnly {
 		if !tt.HasText(s) {

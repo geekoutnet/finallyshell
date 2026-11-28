@@ -25,18 +25,22 @@ type Request struct {
 	Host            *config.Host
 	Password        string
 	GatewayPassword string
-	sshForward      bool
+	localForward    bool
 }
 
 func TracksClient() bool { return runtime.GOOS != "darwin" }
 
-func WithSSHForward(req Request, port int) Request {
+// WithLocalForward is req for the host reached through a port of this
+// computer that forwards to it (an SSH tunnel, or a proxy): the client
+// connects to that port, without the gateway, and lines of the host's
+// own that name another address are left out.
+func WithLocalForward(req Request, port int) Request {
 	req.Host = req.Host.Clone()
 	if req.Host.Name == "" {
 		req.Host.Name = req.Host.Title()
 	}
 	req.Host.Addr, req.Host.Port = config.LoopbackHost, port
-	req.sshForward = true
+	req.localForward = true
 	r := config.RDPOf(req.Host)
 	req.Host.RDP = r
 	r.GatewayUsage, req.GatewayPassword = config.GatewayOff, ""

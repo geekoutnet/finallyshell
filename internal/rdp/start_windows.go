@@ -43,7 +43,7 @@ func Start(r Request) (wait func() error, err error) {
 	}
 	if login := config.RDPLogin(h); login != "" && r.Password != "" {
 		target := strings.TrimSpace(h.Addr)
-		if r.sshForward {
+		if r.localForward {
 			target = hostPort(target, h.PortOr22())
 		}
 		release, err := holdCredential(credTypeGeneric, "TERMSRV/"+target, login, r.Password)

@@ -154,6 +154,16 @@ func (ed *connEditor) rdpProblems(errs map[editorField]string) {
 			errs[fieldRDPGateway] = locales.RdpsshBadTarget()
 		}
 	}
+	// A proxy, as FinalShell has; a jump host is the SSH tunnel's to do.
+	if k := ed.proxy.kind; k != config.ProxyNone && k != config.ProxyJump {
+		ed.proxyProblems(errs)
+		switch {
+		case rf.cfg.SSHHostID != "":
+			errs[fieldProxyKind] = locales.RdpProxyNoSSH()
+		case rf.cfg.GatewayUsage != config.GatewayOff:
+			errs[fieldProxyKind] = locales.RdpProxyNoGateway()
+		}
+	}
 }
 
 // result are the options as the fields have them, for saving.
@@ -186,16 +196,20 @@ func (rf *rdpFields) result() *config.RDPConfig {
 }
 
 // saveRDP saves the Remote Desktop pages into h: its login, kept as an
-// SSH host's password is, its options and its gateway's password. The
-// system's client connects, so h keeps no proxy, tunnels or key; its
-// terminal options are left as they were.
+// SSH host's password is, its options, its proxy and its gateway's
+// password. The system's client connects, so h keeps no tunnels or key,
+// nor a jump host (its SSH tunnel is); its terminal options are left as
+// they were.
 func (a *App) saveRDP(h *config.Host, ed *connEditor) {
 	h.User, h.Auth, h.KeyPath = strings.TrimSpace(ed.user), config.AuthPassword, ""
 	a.keepLogin(h, ed.password, ed.remember, ed.readingSecret)
 	h.RDP = ed.rdp.result()
-	delete(a.proxySecrets(), proxySecretKey(h.ID))
-	h.Proxy, h.Tunnels = nil, nil
-	a.keepProxySecret(h, ed.remember, false)
+	if ed.proxy.kind == config.ProxyJump {
+		ed.proxy.kind = config.ProxyNone
+	}
+	a.saveProxy(h, &ed.proxy)
+	h.Tunnels = nil
+	a.keepProxySecret(h, ed.remember, ed.readingProxySecret)
 	a.keepGatewaySecret(h, ed.rdp.gatewayPassword, ed.remember, ed.rdp.readingGateway)
 }
 
@@ -275,6 +289,7 @@ func (a *App) rdpPages(ed *connEditor, errs map[editorField]string, input func(u
 		{ID: editorRDPDisplay, Title: locales.EditorPageRDPDisplay, View: func(c *ui.Context) { rdpDisplayPage(c, ed, errs, input) }},
 		{ID: editorRDPResources, Title: locales.EditorPageRDPResources, View: func(c *ui.Context) { rdpResourcesPage(c, ed, input) }},
 		{ID: editorRDPConnection, Title: locales.EditorPageRDPConnection, View: func(c *ui.Context) { a.rdpConnectionPage(c, ed, errs, input) }},
+		{ID: editorProxy, Title: locales.EditorPageProxy, View: func(c *ui.Context) { a.proxyPage(c, ed, errs, input) }},
 		{ID: editorRDPAdvanced, Title: locales.SectionAdvanced, View: func(c *ui.Context) { rdpAdvancedPage(c, ed) }},
 	}
 }

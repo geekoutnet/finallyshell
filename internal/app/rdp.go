@@ -47,11 +47,14 @@ func gatewayNeed(h *config.Host) *secretNeed {
 }
 
 // rdpSecrets are the secrets opening h, a Remote Desktop host, takes: its
-// password, when it has a user, and its gateway's.
+// password, when it has a user, its proxy's and its gateway's.
 func rdpSecrets(h *config.Host) []*secretNeed {
 	var needs []*secretNeed
 	if h.User != "" {
 		needs = append(needs, loginNeed(h, h))
+	}
+	if usesRDPProxy(h) && usesProxyPassword(h) {
+		needs = append(needs, proxyNeed(h, h))
 	}
 	if usesGatewayPassword(h) {
 		needs = append(needs, gatewayNeed(h))
@@ -73,6 +76,10 @@ func (a *App) openRDP(h *config.Host) {
 	}
 	if config.RDPOf(h).SSHHostID != "" {
 		a.openRDPThroughSSH(h)
+		return
+	}
+	if usesRDPProxy(h) {
+		a.openRDPThroughProxy(h)
 		return
 	}
 	req := rdp.Request{Host: h.Clone(), Password: a.passwords[h.ID]}
@@ -101,11 +108,16 @@ func (a *App) launchRDP(h *config.Host, req rdp.Request, stopTunnel func()) {
 	a.loggedIn(h)
 	a.noteConnected(h)
 	note := locales.RdpOpening()
+	proxied := stopTunnel != nil && usesRDPProxy(h)
 	if runtime.GOOS == "darwin" {
 		note = locales.RdpOpeningNoPassword()
-		if stopTunnel != nil && !tracksClient {
+		if proxied && !tracksClient {
+			note = locales.RdpProxyOpeningNoPassword()
+		} else if stopTunnel != nil && !tracksClient {
 			note = locales.RdpsshStopManually()
 		}
+	} else if proxied {
+		note = locales.RdpProxyOpening()
 	} else if stopTunnel != nil {
 		note = locales.RdpsshOpening()
 	}
@@ -209,6 +221,9 @@ func (a *App) rdpConnInfoFields(h *config.Host, add func(label, value string), s
 		if usesGatewayPassword(h) {
 			secret(locales.RdpGatewayPasswordTitle(), gatewayNeed(h), locales.ConnInfoNoPassword())
 		}
+	}
+	if usesRDPProxy(h) {
+		a.proxyConnInfoFields(h, add, secret)
 	}
 	if r.SSHHostID != "" {
 		name := r.SSHHostID

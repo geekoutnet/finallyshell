@@ -37,7 +37,10 @@ type desktopShellState struct {
 	folderSize desktopSize
 	// renameEditing is set once the rename field has had the focus:
 	// losing it then keeps the name.
-	renameEditing                            bool
+	renameEditing bool
+	// folderBehind keeps the open folder under the windows: one opened
+	// from it, or pressed, comes over it; pressing it brings it back up.
+	folderBehind                             bool
 	folder, rename, renameText, deleteFolder string
 	renameFocus                              bool
 	// layoutConfirm is the layout change asked about: desktopConfirm*.
@@ -101,11 +104,19 @@ func (a *App) desktopArea(c *ui.Context, row *Session) {
 	root.Children(func() {
 		a.desktopIcons(c, d, s)
 		a.desktopServerInfo(c, d, s)
+		// Once a frame, under the windows or over them: drawing it changes
+		// where it goes next.
+		behind := d.shell.folderBehind
+		if behind {
+			a.desktopFolderPanel(c, d, s)
+		}
 		for _, w := range a.desktopWindowsByZ(d) {
 			a.desktopWindowFrame(c, d, w)
 		}
 		a.desktopSnapPreview(c, d)
-		a.desktopFolderPanel(c, d, s)
+		if !behind {
+			a.desktopFolderPanel(c, d, s)
+		}
 		a.desktopDock(c, d, s)
 		a.desktopConnCard(c, d, s)
 		a.desktopLauncher(c, d, s)

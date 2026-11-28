@@ -617,3 +617,29 @@ func desktopFolderLookNow() desktopFolderLook {
 	return desktopFolderLook{blur: 30, radius: 18, shadow: .28, tint: white(.82), tintTo: ui.RGBA(244, 246, 252, .74),
 		rim: white(.75), header: ui.RGBA(0, 0, 0, 0), tile: white(.55), title: ui.Hex("#111827"), label: ui.Hex("#1f2937"), titleSize: 15}
 }
+
+// desktopIconInFolder reports whether the icon id is in the folder.
+func desktopIconInFolder(icons []config.DesktopIcon, id, folder string) bool {
+	return slices.ContainsFunc(icons, func(icon config.DesktopIcon) bool { return icon.App == id && icon.Folder == folder })
+}
+
+// desktopOverWindow reports whether p, on the desktop, is over one of its
+// windows shown, where it shows: maximized and snapped ones included.
+func (a *App) desktopOverWindow(d *desktopState, p ui.Point) bool {
+	for _, w := range d.windows {
+		if w.minimized {
+			continue
+		}
+		r := desktopWindowRect(w)
+		switch {
+		case w.maximized:
+			r = a.desktopSnapRect(d, w, "max")
+		case w.snapped != "":
+			r = a.desktopSnapRect(d, w, w.snapped)
+		}
+		if desktopContains(r, p) {
+			return true
+		}
+	}
+	return false
+}

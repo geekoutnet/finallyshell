@@ -8,6 +8,7 @@ package app
 // other kind are kept while the editor is open.
 
 import (
+	"cmp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -74,7 +75,7 @@ type rdpFields struct {
 	cfg           config.RDPConfig // the saved ones' unknown keys kept
 	size          string
 	width, height string
-	resolution    string // of width and height (rdpResolutionOf)
+	resolution    string // of width and height (rdpResolutionOf); "" for none typed
 	drives        string
 	letters       string // the drives, for rdpDrivesSome
 	// gatewayPassword is the gateway's, saved as the host's password is;
@@ -105,10 +106,9 @@ func (a *App) rdpFieldsOf(h *config.Host) rdpFields {
 	if r.Height > 0 {
 		rf.height = strconv.Itoa(r.Height)
 	}
-	if r.Width <= 0 && r.Height <= 0 {
-		rf.width, rf.height = "1920", "1080"
+	if rf.width != "" || rf.height != "" {
+		rf.resolution = rdpResolutionOf(rf.width, rf.height)
 	}
-	rf.resolution = rdpResolutionOf(rf.width, rf.height)
 	switch d := config.NormalizeDrives(r.Drives); d {
 	case "":
 	case "*":
@@ -366,10 +366,14 @@ func rdpDisplayPage(c *ui.Context, ed *connEditor, errs map[editorField]string, 
 				rdpSelect(c, locales.FieldRDPSize(), &rf.size,
 					[]string{rdpSizeFull, rdpSizeWindow, rdpSizeCustom},
 					[]string{locales.RdpSizeFull(), locales.RdpSizeWindow(), locales.RdpSizeCustom()}, 220)
+				// A set size starts at 1920x1080, as FinalShell's.
+				if rf.size == rdpSizeCustom && strings.TrimSpace(rf.width) == "" && strings.TrimSpace(rf.height) == "" {
+					rf.width, rf.height, rf.resolution = "1920", "1080", "1920x1080"
+				}
 			})
 			if rf.size == rdpSizeCustom {
 				ui.Field(c, locales.FieldRDPResolution(), func() {
-					chosen := rf.resolution
+					chosen := cmp.Or(rf.resolution, rdpResolutionCustom)
 					rdpSelect(c, locales.FieldRDPResolution(), &chosen, append(slices.Clone(rdpResolutions), rdpResolutionCustom),
 						append(slices.Clone(rdpResolutions), locales.RdpResolutionCustom()), 220)
 					if chosen != rf.resolution && chosen != rdpResolutionCustom {
@@ -378,7 +382,7 @@ func rdpDisplayPage(c *ui.Context, ed *connEditor, errs map[editorField]string, 
 					rf.resolution = chosen
 				})
 			}
-			if rf.size == rdpSizeCustom && rf.resolution == rdpResolutionCustom {
+			if rf.size == rdpSizeCustom && (rf.resolution == rdpResolutionCustom || rf.resolution == "") {
 				ui.Field(c, locales.FieldRDPWidth(), func() {
 					input(ui.TextInput(c, &rf.width).Width(90).Placeholder("1920"))
 				}).Error(errs[fieldRDPWidth])

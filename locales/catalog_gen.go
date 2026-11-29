@@ -27176,6 +27176,36 @@ func (msgs Messages) DesktopAIReceiving() string {
 	return Catalog.Format(msgs.locale, "desktopAIReceiving", nil)
 }
 
+// DesktopAIContinuing says "Waiting for the model to continue…"
+// in the language the app shows.
+func DesktopAIContinuing() string { return In(i18n.Locale()).DesktopAIContinuing() }
+
+// DesktopAIContinuing says "Waiting for the model to continue…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIContinuing() string {
+	return Catalog.Format(msgs.locale, "desktopAIContinuing", nil)
+}
+
+// DesktopAIGenerating says "Generating a reply…"
+// in the language the app shows.
+func DesktopAIGenerating() string { return In(i18n.Locale()).DesktopAIGenerating() }
+
+// DesktopAIGenerating says "Generating a reply…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIGenerating() string {
+	return Catalog.Format(msgs.locale, "desktopAIGenerating", nil)
+}
+
+// DesktopAIRunningCommand says "Running a command…"
+// in the language the app shows.
+func DesktopAIRunningCommand() string { return In(i18n.Locale()).DesktopAIRunningCommand() }
+
+// DesktopAIRunningCommand says "Running a command…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIRunningCommand() string {
+	return Catalog.Format(msgs.locale, "desktopAIRunningCommand", nil)
+}
+
 // DesktopAIStopped says "Request stopped."
 // in the language the app shows.
 func DesktopAIStopped() string { return In(i18n.Locale()).DesktopAIStopped() }
@@ -29138,41 +29168,11 @@ func (msgs Messages) DesktopAIAgentRan(command string) string {
 	return Catalog.Format(msgs.locale, "desktopAIAgentRan", map[string]any{"command": command})
 }
 
-// AiOtherModels says "Other models"
-// in the language the app shows.
-func AiOtherModels() string { return In(i18n.Locale()).AiOtherModels() }
-
-// AiOtherModels says "Other models"
-// in the language of msgs.
-func (msgs Messages) AiOtherModels() string {
-	return Catalog.Format(msgs.locale, "aiOtherModels", nil)
-}
-
-// AiOtherModelsHint says "One model ID per line, to switch to in the assistant's top bar"
-// in the language the app shows.
-func AiOtherModelsHint() string { return In(i18n.Locale()).AiOtherModelsHint() }
-
-// AiOtherModelsHint says "One model ID per line, to switch to in the assistant's top bar"
-// in the language of msgs.
-func (msgs Messages) AiOtherModelsHint() string {
-	return Catalog.Format(msgs.locale, "aiOtherModelsHint", nil)
-}
-
-// AiAddModel says "Add a fetched model"
-// in the language the app shows.
-func AiAddModel() string { return In(i18n.Locale()).AiAddModel() }
-
-// AiAddModel says "Add a fetched model"
-// in the language of msgs.
-func (msgs Messages) AiAddModel() string {
-	return Catalog.Format(msgs.locale, "aiAddModel", nil)
-}
-
-// AiTooManyModels says "List at most 32 other models, each at most 256 bytes."
+// AiTooManyModels says "At most 200 models, each 256 bytes at most."
 // in the language the app shows.
 func AiTooManyModels() string { return In(i18n.Locale()).AiTooManyModels() }
 
-// AiTooManyModels says "List at most 32 other models, each at most 256 bytes."
+// AiTooManyModels says "At most 200 models, each 256 bytes at most."
 // in the language of msgs.
 func (msgs Messages) AiTooManyModels() string {
 	return Catalog.Format(msgs.locale, "aiTooManyModels", nil)
@@ -29444,11 +29444,11 @@ func (msgs Messages) AiConnection() string {
 	return Catalog.Format(msgs.locale, "aiConnection", nil)
 }
 
-// AiPrivacyNote says "Requests go directly to the endpoint you choose. The API key stays in the system credential store. Local Ollama can r…"
+// AiPrivacyNote says "Requests go directly to the endpoint you choose. An API key is optional; a saved one stays in the system credential s…"
 // in the language the app shows.
 func AiPrivacyNote() string { return In(i18n.Locale()).AiPrivacyNote() }
 
-// AiPrivacyNote says "Requests go directly to the endpoint you choose. The API key stays in the system credential store. Local Ollama can r…"
+// AiPrivacyNote says "Requests go directly to the endpoint you choose. An API key is optional; a saved one stays in the system credential s…"
 // in the language of msgs.
 func (msgs Messages) AiPrivacyNote() string {
 	return Catalog.Format(msgs.locale, "aiPrivacyNote", nil)
@@ -29484,11 +29484,11 @@ func (msgs Messages) AiEndpoint() string {
 	return Catalog.Format(msgs.locale, "aiEndpoint", nil)
 }
 
-// AiEndpointInvalid says "Use an HTTPS API base URL, or a local HTTP URL. Do not put credentials in the URL."
+// AiEndpointInvalid says "Use an HTTPS API base URL, or an HTTP one on this computer or at a private network IP address. Do not put credentials…"
 // in the language the app shows.
 func AiEndpointInvalid() string { return In(i18n.Locale()).AiEndpointInvalid() }
 
-// AiEndpointInvalid says "Use an HTTPS API base URL, or a local HTTP URL. Do not put credentials in the URL."
+// AiEndpointInvalid says "Use an HTTPS API base URL, or an HTTP one on this computer or at a private network IP address. Do not put credentials…"
 // in the language of msgs.
 func (msgs Messages) AiEndpointInvalid() string {
 	return Catalog.Format(msgs.locale, "aiEndpointInvalid", nil)
@@ -29504,24 +29504,44 @@ func (msgs Messages) AiKey() string {
 	return Catalog.Format(msgs.locale, "aiKey", nil)
 }
 
-// AiKeyHint says "Enter a key, or leave blank to keep a saved key"
+// AiKeyHint says "Optional; blank uses the saved key, if any"
 // in the language the app shows.
 func AiKeyHint() string { return In(i18n.Locale()).AiKeyHint() }
 
-// AiKeyHint says "Enter a key, or leave blank to keep a saved key"
+// AiKeyHint says "Optional; blank uses the saved key, if any"
 // in the language of msgs.
 func (msgs Messages) AiKeyHint() string {
 	return Catalog.Format(msgs.locale, "aiKeyHint", nil)
 }
 
-// AiKeyRequired says "Enter and save an API key for this endpoint first."
+// AiKeyMaybeNeeded says "This endpoint may need an API key: enter one and try again."
 // in the language the app shows.
-func AiKeyRequired() string { return In(i18n.Locale()).AiKeyRequired() }
+func AiKeyMaybeNeeded() string { return In(i18n.Locale()).AiKeyMaybeNeeded() }
 
-// AiKeyRequired says "Enter and save an API key for this endpoint first."
+// AiKeyMaybeNeeded says "This endpoint may need an API key: enter one and try again."
 // in the language of msgs.
-func (msgs Messages) AiKeyRequired() string {
-	return Catalog.Format(msgs.locale, "aiKeyRequired", nil)
+func (msgs Messages) AiKeyMaybeNeeded() string {
+	return Catalog.Format(msgs.locale, "aiKeyMaybeNeeded", nil)
+}
+
+// AiKeyClear says "Clear saved key"
+// in the language the app shows.
+func AiKeyClear() string { return In(i18n.Locale()).AiKeyClear() }
+
+// AiKeyClear says "Clear saved key"
+// in the language of msgs.
+func (msgs Messages) AiKeyClear() string {
+	return Catalog.Format(msgs.locale, "aiKeyClear", nil)
+}
+
+// AiKeyCleared says "The key saved for this endpoint is cleared; requests now go without a key."
+// in the language the app shows.
+func AiKeyCleared() string { return In(i18n.Locale()).AiKeyCleared() }
+
+// AiKeyCleared says "The key saved for this endpoint is cleared; requests now go without a key."
+// in the language of msgs.
+func (msgs Messages) AiKeyCleared() string {
+	return Catalog.Format(msgs.locale, "aiKeyCleared", nil)
 }
 
 // AiKeyStoreError says "Could not access the system credential store."
@@ -29572,6 +29592,16 @@ func AiModelRequired() string { return In(i18n.Locale()).AiModelRequired() }
 // in the language of msgs.
 func (msgs Messages) AiModelRequired() string {
 	return Catalog.Format(msgs.locale, "aiModelRequired", nil)
+}
+
+// AiModelMissing says "Choose a default model first: fetch the models and make one the default, or add a model ID."
+// in the language the app shows.
+func AiModelMissing() string { return In(i18n.Locale()).AiModelMissing() }
+
+// AiModelMissing says "Choose a default model first: fetch the models and make one the default, or add a model ID."
+// in the language of msgs.
+func (msgs Messages) AiModelMissing() string {
+	return Catalog.Format(msgs.locale, "aiModelMissing", nil)
 }
 
 // AiChooseModel says "Choose a fetched model"
@@ -38586,16 +38616,6 @@ func RdpNoFreeRDP() string { return In(i18n.Locale()).RdpNoFreeRDP() }
 // in the language of msgs.
 func (msgs Messages) RdpNoFreeRDP() string {
 	return Catalog.Format(msgs.locale, "rdpNoFreeRDP", nil)
-}
-
-// RdpFreeRDPInstallNote says "To use the external client, install FreeRDP from your distribution’s package manager, then connect again."
-// in the language the app shows.
-func RdpFreeRDPInstallNote() string { return In(i18n.Locale()).RdpFreeRDPInstallNote() }
-
-// RdpFreeRDPInstallNote says "To use the external client, install FreeRDP from your distribution’s package manager, then connect again."
-// in the language of msgs.
-func (msgs Messages) RdpFreeRDPInstallNote() string {
-	return Catalog.Format(msgs.locale, "rdpFreeRDPInstallNote", nil)
 }
 
 // RdpClientFailed says "The Remote Desktop client exited with code {code}."
@@ -48416,6 +48436,368 @@ func RdpProxyOpeningNoPassword() string { return In(i18n.Locale()).RdpProxyOpeni
 // in the language of msgs.
 func (msgs Messages) RdpProxyOpeningNoPassword() string {
 	return Catalog.Format(msgs.locale, "rdpProxyOpeningNoPassword", nil)
+}
+
+// AiCLICommandRequired says "Type the command that starts the tool's Agent Client Protocol server."
+// in the language the app shows.
+func AiCLICommandRequired() string { return In(i18n.Locale()).AiCLICommandRequired() }
+
+// AiCLICommandRequired says "Type the command that starts the tool's Agent Client Protocol server."
+// in the language of msgs.
+func (msgs Messages) AiCLICommandRequired() string {
+	return Catalog.Format(msgs.locale, "aiCLICommandRequired", nil)
+}
+
+// AiCLIUnknown says "Unknown command-line tool “{id}”."
+// in the language the app shows.
+func AiCLIUnknown(id string) string { return In(i18n.Locale()).AiCLIUnknown(id) }
+
+// AiCLIUnknown says "Unknown command-line tool “{id}”."
+// in the language of msgs.
+func (msgs Messages) AiCLIUnknown(id string) string {
+	return Catalog.Format(msgs.locale, "aiCLIUnknown", map[string]any{"id": id})
+}
+
+// AiCLIStarting says "Starting {name}…"
+// in the language the app shows.
+func AiCLIStarting(name string) string { return In(i18n.Locale()).AiCLIStarting(name) }
+
+// AiCLIStarting says "Starting {name}…"
+// in the language of msgs.
+func (msgs Messages) AiCLIStarting(name string) string {
+	return Catalog.Format(msgs.locale, "aiCLIStarting", map[string]any{"name": name})
+}
+
+// AiCLIRefused says "The tool's own “{tool}” is off: it would act on this computer."
+// in the language the app shows.
+func AiCLIRefused(tool string) string { return In(i18n.Locale()).AiCLIRefused(tool) }
+
+// AiCLIRefused says "The tool's own “{tool}” is off: it would act on this computer."
+// in the language of msgs.
+func (msgs Messages) AiCLIRefused(tool string) string {
+	return Catalog.Format(msgs.locale, "aiCLIRefused", map[string]any{"tool": tool})
+}
+
+// AiCLINotLoggedIn says "The tool is not logged in. Log in once in a terminal, then ask again."
+// in the language the app shows.
+func AiCLINotLoggedIn() string { return In(i18n.Locale()).AiCLINotLoggedIn() }
+
+// AiCLINotLoggedIn says "The tool is not logged in. Log in once in a terminal, then ask again."
+// in the language of msgs.
+func (msgs Messages) AiCLINotLoggedIn() string {
+	return Catalog.Format(msgs.locale, "aiCLINotLoggedIn", nil)
+}
+
+// AiCLIFailed says "The command-line tool failed."
+// in the language the app shows.
+func AiCLIFailed() string { return In(i18n.Locale()).AiCLIFailed() }
+
+// AiCLIFailed says "The command-line tool failed."
+// in the language of msgs.
+func (msgs Messages) AiCLIFailed() string {
+	return Catalog.Format(msgs.locale, "aiCLIFailed", nil)
+}
+
+// AiConnectVia says "Connect through"
+// in the language the app shows.
+func AiConnectVia() string { return In(i18n.Locale()).AiConnectVia() }
+
+// AiConnectVia says "Connect through"
+// in the language of msgs.
+func (msgs Messages) AiConnectVia() string {
+	return Catalog.Format(msgs.locale, "aiConnectVia", nil)
+}
+
+// AiConnectAPI says "API"
+// in the language the app shows.
+func AiConnectAPI() string { return In(i18n.Locale()).AiConnectAPI() }
+
+// AiConnectAPI says "API"
+// in the language of msgs.
+func (msgs Messages) AiConnectAPI() string {
+	return Catalog.Format(msgs.locale, "aiConnectAPI", nil)
+}
+
+// AiConnectCLI says "Command-line tool on this computer"
+// in the language the app shows.
+func AiConnectCLI() string { return In(i18n.Locale()).AiConnectCLI() }
+
+// AiConnectCLI says "Command-line tool on this computer"
+// in the language of msgs.
+func (msgs Messages) AiConnectCLI() string {
+	return Catalog.Format(msgs.locale, "aiConnectCLI", nil)
+}
+
+// AiCLIIntro says "Uses a coding agent's command-line tool installed on this computer, with its own login and models, in place of an API…"
+// in the language the app shows.
+func AiCLIIntro() string { return In(i18n.Locale()).AiCLIIntro() }
+
+// AiCLIIntro says "Uses a coding agent's command-line tool installed on this computer, with its own login and models, in place of an API…"
+// in the language of msgs.
+func (msgs Messages) AiCLIIntro() string {
+	return Catalog.Format(msgs.locale, "aiCLIIntro", nil)
+}
+
+// AiCLITool says "Tool"
+// in the language the app shows.
+func AiCLITool() string { return In(i18n.Locale()).AiCLITool() }
+
+// AiCLITool says "Tool"
+// in the language of msgs.
+func (msgs Messages) AiCLITool() string {
+	return Catalog.Format(msgs.locale, "aiCLITool", nil)
+}
+
+// AiCLINotFound says "not found"
+// in the language the app shows.
+func AiCLINotFound() string { return In(i18n.Locale()).AiCLINotFound() }
+
+// AiCLINotFound says "not found"
+// in the language of msgs.
+func (msgs Messages) AiCLINotFound() string {
+	return Catalog.Format(msgs.locale, "aiCLINotFound", nil)
+}
+
+// AiCLIDetecting says "Looking for the tools…"
+// in the language the app shows.
+func AiCLIDetecting() string { return In(i18n.Locale()).AiCLIDetecting() }
+
+// AiCLIDetecting says "Looking for the tools…"
+// in the language of msgs.
+func (msgs Messages) AiCLIDetecting() string {
+	return Catalog.Format(msgs.locale, "aiCLIDetecting", nil)
+}
+
+// AiCLIRedetect says "Look again"
+// in the language the app shows.
+func AiCLIRedetect() string { return In(i18n.Locale()).AiCLIRedetect() }
+
+// AiCLIRedetect says "Look again"
+// in the language of msgs.
+func (msgs Messages) AiCLIRedetect() string {
+	return Catalog.Format(msgs.locale, "aiCLIRedetect", nil)
+}
+
+// AiCLICustom says "Other (Agent Client Protocol command)"
+// in the language the app shows.
+func AiCLICustom() string { return In(i18n.Locale()).AiCLICustom() }
+
+// AiCLICustom says "Other (Agent Client Protocol command)"
+// in the language of msgs.
+func (msgs Messages) AiCLICustom() string {
+	return Catalog.Format(msgs.locale, "aiCLICustom", nil)
+}
+
+// AiCLICommand says "Command"
+// in the language the app shows.
+func AiCLICommand() string { return In(i18n.Locale()).AiCLICommand() }
+
+// AiCLICommand says "Command"
+// in the language of msgs.
+func (msgs Messages) AiCLICommand() string {
+	return Catalog.Format(msgs.locale, "aiCLICommand", nil)
+}
+
+// AiCLICommandHint says "kimi --acp"
+// in the language the app shows.
+func AiCLICommandHint() string { return In(i18n.Locale()).AiCLICommandHint() }
+
+// AiCLICommandHint says "kimi --acp"
+// in the language of msgs.
+func (msgs Messages) AiCLICommandHint() string {
+	return Catalog.Format(msgs.locale, "aiCLICommandHint", nil)
+}
+
+// AiCLIPath says "Program"
+// in the language the app shows.
+func AiCLIPath() string { return In(i18n.Locale()).AiCLIPath() }
+
+// AiCLIPath says "Program"
+// in the language of msgs.
+func (msgs Messages) AiCLIPath() string {
+	return Catalog.Format(msgs.locale, "aiCLIPath", nil)
+}
+
+// AiCLIPathHint says "Found by itself; type a path to use another"
+// in the language the app shows.
+func AiCLIPathHint() string { return In(i18n.Locale()).AiCLIPathHint() }
+
+// AiCLIPathHint says "Found by itself; type a path to use another"
+// in the language of msgs.
+func (msgs Messages) AiCLIPathHint() string {
+	return Catalog.Format(msgs.locale, "aiCLIPathHint", nil)
+}
+
+// AiCLIModelHint says "The tool's default"
+// in the language the app shows.
+func AiCLIModelHint() string { return In(i18n.Locale()).AiCLIModelHint() }
+
+// AiCLIModelHint says "The tool's default"
+// in the language of msgs.
+func (msgs Messages) AiCLIModelHint() string {
+	return Catalog.Format(msgs.locale, "aiCLIModelHint", nil)
+}
+
+// AiCLILoginHint says "Log in to the tool once in a terminal (for example run claude, codex login, agy or opencode auth login) before using …"
+// in the language the app shows.
+func AiCLILoginHint() string { return In(i18n.Locale()).AiCLILoginHint() }
+
+// AiCLILoginHint says "Log in to the tool once in a terminal (for example run claude, codex login, agy or opencode auth login) before using …"
+// in the language of msgs.
+func (msgs Messages) AiCLILoginHint() string {
+	return Catalog.Format(msgs.locale, "aiCLILoginHint", nil)
+}
+
+// AiCLIUnverified says "Not tested on this computer: it speaks the Agent Client Protocol."
+// in the language the app shows.
+func AiCLIUnverified() string { return In(i18n.Locale()).AiCLIUnverified() }
+
+// AiCLIUnverified says "Not tested on this computer: it speaks the Agent Client Protocol."
+// in the language of msgs.
+func (msgs Messages) AiCLIUnverified() string {
+	return Catalog.Format(msgs.locale, "aiCLIUnverified", nil)
+}
+
+// AiCLIModelsFetched says "{count} models"
+// in the language the app shows.
+func AiCLIModelsFetched(count int) string { return In(i18n.Locale()).AiCLIModelsFetched(count) }
+
+// AiCLIModelsFetched says "{count} models"
+// in the language of msgs.
+func (msgs Messages) AiCLIModelsFetched(count int) string {
+	return Catalog.Format(msgs.locale, "aiCLIModelsFetched", map[string]any{"count": count})
+}
+
+// AiModels says "Models"
+// in the language the app shows.
+func AiModels() string { return In(i18n.Locale()).AiModels() }
+
+// AiModels says "Models"
+// in the language of msgs.
+func (msgs Messages) AiModels() string {
+	return Catalog.Format(msgs.locale, "aiModels", nil)
+}
+
+// AiModelsHint says "Fetch the provider's models, then tick the ones to switch among in conversations. The default model is always in."
+// in the language the app shows.
+func AiModelsHint() string { return In(i18n.Locale()).AiModelsHint() }
+
+// AiModelsHint says "Fetch the provider's models, then tick the ones to switch among in conversations. The default model is always in."
+// in the language of msgs.
+func (msgs Messages) AiModelsHint() string {
+	return Catalog.Format(msgs.locale, "aiModelsHint", nil)
+}
+
+// AiModelsSearch says "Filter models"
+// in the language the app shows.
+func AiModelsSearch() string { return In(i18n.Locale()).AiModelsSearch() }
+
+// AiModelsSearch says "Filter models"
+// in the language of msgs.
+func (msgs Messages) AiModelsSearch() string {
+	return Catalog.Format(msgs.locale, "aiModelsSearch", nil)
+}
+
+// AiModelsCount says "{chosen} chosen · {total} in all"
+// in the language the app shows.
+func AiModelsCount(chosen int, total int) string {
+	return In(i18n.Locale()).AiModelsCount(chosen, total)
+}
+
+// AiModelsCount says "{chosen} chosen · {total} in all"
+// in the language of msgs.
+func (msgs Messages) AiModelsCount(chosen int, total int) string {
+	return Catalog.Format(msgs.locale, "aiModelsCount", map[string]any{"chosen": chosen, "total": total})
+}
+
+// AiModelsEmpty says "No models yet: fetch them, or add one by its ID."
+// in the language the app shows.
+func AiModelsEmpty() string { return In(i18n.Locale()).AiModelsEmpty() }
+
+// AiModelsEmpty says "No models yet: fetch them, or add one by its ID."
+// in the language of msgs.
+func (msgs Messages) AiModelsEmpty() string {
+	return Catalog.Format(msgs.locale, "aiModelsEmpty", nil)
+}
+
+// AiModelsNoMatch says "No model matches."
+// in the language the app shows.
+func AiModelsNoMatch() string { return In(i18n.Locale()).AiModelsNoMatch() }
+
+// AiModelsNoMatch says "No model matches."
+// in the language of msgs.
+func (msgs Messages) AiModelsNoMatch() string {
+	return Catalog.Format(msgs.locale, "aiModelsNoMatch", nil)
+}
+
+// AiModelDefault says "Default"
+// in the language the app shows.
+func AiModelDefault() string { return In(i18n.Locale()).AiModelDefault() }
+
+// AiModelDefault says "Default"
+// in the language of msgs.
+func (msgs Messages) AiModelDefault() string {
+	return Catalog.Format(msgs.locale, "aiModelDefault", nil)
+}
+
+// AiModelMakeDefault says "Make default"
+// in the language the app shows.
+func AiModelMakeDefault() string { return In(i18n.Locale()).AiModelMakeDefault() }
+
+// AiModelMakeDefault says "Make default"
+// in the language of msgs.
+func (msgs Messages) AiModelMakeDefault() string {
+	return Catalog.Format(msgs.locale, "aiModelMakeDefault", nil)
+}
+
+// AiModelAddID says "Add a model by its ID"
+// in the language the app shows.
+func AiModelAddID() string { return In(i18n.Locale()).AiModelAddID() }
+
+// AiModelAddID says "Add a model by its ID"
+// in the language of msgs.
+func (msgs Messages) AiModelAddID() string {
+	return Catalog.Format(msgs.locale, "aiModelAddID", nil)
+}
+
+// AiModelAdd says "Add"
+// in the language the app shows.
+func AiModelAdd() string { return In(i18n.Locale()).AiModelAdd() }
+
+// AiModelAdd says "Add"
+// in the language of msgs.
+func (msgs Messages) AiModelAdd() string {
+	return Catalog.Format(msgs.locale, "aiModelAdd", nil)
+}
+
+// AiModelsAll says "Tick all shown"
+// in the language the app shows.
+func AiModelsAll() string { return In(i18n.Locale()).AiModelsAll() }
+
+// AiModelsAll says "Tick all shown"
+// in the language of msgs.
+func (msgs Messages) AiModelsAll() string {
+	return Catalog.Format(msgs.locale, "aiModelsAll", nil)
+}
+
+// AiModelsNone says "Untick all"
+// in the language the app shows.
+func AiModelsNone() string { return In(i18n.Locale()).AiModelsNone() }
+
+// AiModelsNone says "Untick all"
+// in the language of msgs.
+func (msgs Messages) AiModelsNone() string {
+	return Catalog.Format(msgs.locale, "aiModelsNone", nil)
+}
+
+// RdpFreeRDPInstallNote says "To use the external client, install FreeRDP from your distribution’s package manager, then connect again."
+// in the language the app shows.
+func RdpFreeRDPInstallNote() string { return In(i18n.Locale()).RdpFreeRDPInstallNote() }
+
+// RdpFreeRDPInstallNote says "To use the external client, install FreeRDP from your distribution’s package manager, then connect again."
+// in the language of msgs.
+func (msgs Messages) RdpFreeRDPInstallNote() string {
+	return Catalog.Format(msgs.locale, "rdpFreeRDPInstallNote", nil)
 }
 
 // RdpBuiltinTitle says "{host} — Remote Desktop"

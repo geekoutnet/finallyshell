@@ -160,6 +160,10 @@ var (
 		// The left panel's page and the folders open in its tree are
 		// where this device's window was left, as the pane sizes.
 		"leftPanelPage", "connectionTreeExpanded", "managerTreeExpanded",
+		// Whether the assistant uses the API or a command-line tool, and
+		// which, is each device's choice; the API's settings sync as "ai",
+		// for any device to switch to.
+		"aiCli",
 	}
 )
 

@@ -3,10 +3,18 @@ set +x
 set -euo pipefail
 
 export MSYS_NO_PATHCONV=1
-box=fs-testbox
+# The box: fs-testbox, or a copy of it (clone) for work going on at once,
+# fs-testbox-<n>, picked with TESTBOX_NAME. Each has its own ports and its
+# own credential file.
+default_box=fs-testbox
+box=${TESTBOX_NAME:-$default_box}
+[[ $box =~ ^fs-testbox(-[a-z0-9]{1,16})?$ ]] \
+    || { printf 'testbox: TESTBOX_NAME must be fs-testbox or fs-testbox-<suffix>.\n' >&2; exit 1; }
 repository=finallyshell-testbox
 base_image=$repository:debian12
-endpoint=127.0.0.1:2222
+# The default box's SSH port; a box's credential file records its own.
+ssh_port=2222
+endpoint=127.0.0.1:$ssh_port
 ssh_binding='[{"HostIp":"127.0.0.1","HostPort":"2222"}]'
 # The web ports, chosen as the box is made (up, reset): Windows reserves
 # ranges of ports for Hyper-V, which may hold the defaults.
@@ -16,7 +24,8 @@ https_port=${TESTBOX_HTTPS_PORT:-8443}
     || { printf 'testbox: TESTBOX_HTTP_PORT and TESTBOX_HTTPS_PORT must be port numbers.\n' >&2; exit 1; }
 skill_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo_dir=$(cd -- "$skill_dir/../../.." && pwd -P)
-env_file=${TESTBOX_ENV:-"$HOME/.finallyshell-testbox.env"}
+base_env=${TESTBOX_ENV:-"$HOME/.finallyshell-testbox.env"}
+env_file=$base_env
 windows=false
 case $(uname -s) in MINGW*|MSYS*) windows=true ;; esac
 
@@ -26,7 +35,8 @@ die() {
 }
 
 usage() {
-    printf 'Usage: %s {up|down|reset|ssh-env [root|tester]|exec [COMMAND [ARG...]]|status|caddy|snapshot NAME|restore NAME}\n' "${0##*/}"
+    printf 'Usage: %s {up|clone|list|remove NAME|down|reset|ssh-env [root|tester]|exec [COMMAND [ARG...]]|status|caddy|snapshot NAME|restore NAME}\n' "${0##*/}"
+    printf 'TESTBOX_NAME=fs-testbox-<n> picks a copy made with clone.\n'
 }
 
 docker_ready() {
@@ -82,6 +92,86 @@ locate_env() {
     fi
 }
 
+# box_env is the credential file of box: the base one for fs-testbox, a
+# sibling of it for a copy.
+box_env() {
+    if [[ $box == "$default_box" ]]; then
+        printf '%s\n' "$base_env"
+    else
+        printf '%s-%s.env\n' "${base_env%.env}" "${box#fs-testbox-}"
+    fi
+}
+
+set_endpoint() {
+    endpoint=127.0.0.1:$ssh_port
+    ssh_binding="[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"$ssh_port\"}]"
+}
+
+# free_ports picks three ports nothing listens on, Windows does not reserve
+# and no other box was made with: the SSH, HTTP and HTTPS ports of a copy.
+free_ports() {
+    local python used
+    # The first that runs: on Windows python3 may be the Store's stub.
+    if command -v python3 >/dev/null && python3 -c 'import socket' 2>/dev/null; then
+        python=python3
+    elif command -v python >/dev/null && python -c 'import socket' 2>/dev/null; then
+        python=python
+    else
+        die 'Install Python 3 to pick free ports.'
+    fi
+    used=$(docker ps -a --filter name=fs-testbox --format '{{.Ports}}' | grep -oE '127\.0\.0\.1:[0-9]+' | cut -d: -f2 | tr '\n' ' ')
+    "$python" - $used <<'PY'
+import random, socket, sys
+used = {int(p) for p in sys.argv[1:]}
+picked = []
+port = random.randrange(40000, 58000)
+while len(picked) < 3 and port < 61000:
+    if port not in used:
+        s = socket.socket()
+        try:
+            s.bind(("127.0.0.1", port))
+            picked.append(port)
+        except OSError:
+            pass
+        finally:
+            s.close()
+    port += 1
+if len(picked) < 3:
+    sys.exit("no free ports")
+print(*picked)
+PY
+}
+
+# load_ports reads box's ports from its credential file. A copy with none
+# gets free ones when it is being made (create), and is an error otherwise.
+load_ports() {
+    local line
+    if [[ -f $env_file ]]; then
+        while IFS= read -r line || [[ -n $line ]]; do
+            line=${line%$'\r'}
+            case $line in
+                SSH=127.0.0.1:*) ssh_port=${line#SSH=127.0.0.1:} ;;
+                HTTP=*) http_port=${line#*=} ;;
+                HTTPS=*) https_port=${line#*=} ;;
+            esac
+        done < "$env_file"
+    elif [[ $box != "$default_box" ]]; then
+        [[ ${1:-} == create ]] || die "$box has no credential file: make it with clone, or check TESTBOX_NAME."
+        read -r ssh_port http_port https_port < <(free_ports) || die 'Could not find free ports.'
+        https_port=${https_port%$'\r'} # Python on Windows ends its line with CR LF
+    fi
+    [[ $ssh_port =~ ^[1-9][0-9]{0,4}$ && $http_port =~ ^[1-9][0-9]{0,4}$ && $https_port =~ ^[1-9][0-9]{0,4}$ ]] \
+        || die "Invalid ports in $env_file."
+    set_endpoint
+}
+
+# load_box finds box's credential file and ports, for a box that exists.
+load_box() {
+    env_file=$(box_env)
+    locate_env
+    load_ports
+}
+
 generate_credentials() {
     local python path=$env_file
     if command -v python3 >/dev/null && python3 -c 'import secrets' 2>/dev/null; then
@@ -94,14 +184,14 @@ generate_credentials() {
     if "$windows"; then
         path=$(cygpath -am -- "$path")
     fi
-    "$python" - "$path" "$endpoint" <<'PY'
+    "$python" - "$path" "$endpoint" "$http_port" "$https_port" <<'PY'
 import csv
 import os
 import secrets
 import subprocess
 import sys
 
-path, endpoint = sys.argv[1:]
+path, endpoint, http, https = sys.argv[1:]
 try:
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
 except FileExistsError:
@@ -113,7 +203,7 @@ try:
             sid = next(csv.reader(account.splitlines()))[1]
             subprocess.run(["icacls.exe", path, "/grant:r", f"*{sid}:F", "/inheritance:r"],
                            check=True, stdout=subprocess.DEVNULL)
-        env.write(f"ROOT_PW={secrets.token_urlsafe(18)}\nTESTER_PW={secrets.token_urlsafe(18)}\nSSH={endpoint}\n")
+        env.write(f"ROOT_PW={secrets.token_urlsafe(18)}\nTESTER_PW={secrets.token_urlsafe(18)}\nSSH={endpoint}\nHTTP={http}\nHTTPS={https}\n")
 except Exception:
     os.unlink(path)
     raise
@@ -137,7 +227,9 @@ read_credentials() {
 }
 
 prepare_credentials() {
+    env_file=$(box_env)
     locate_env
+    load_ports create
     if [[ ! -e $env_file ]]; then
         generate_credentials
     fi
@@ -163,18 +255,29 @@ wait_for_ssh() {
     die "systemd or ssh.service was not ready after 120 seconds (systemd: ${state:-unknown})."
 }
 
+# start_box starts box, making it from the image $1 first. With soft set, a
+# box that cannot start (a port taken or reserved) returns 1 instead of
+# failing, a box made for it removed again.
 start_box() {
+    local made=false
     if container_exists; then
         check_container
         if [[ $(docker container inspect --format '{{.State.Running}}' "$box") != true ]]; then
-            docker start "$box" >/dev/null
+            if ! docker start "$box" >/dev/null; then
+                [[ ${soft:-} == 1 ]] && return 1
+                die "Could not start $box: a port of it is taken or reserved (on Windows: netsh interface ipv4 show excludedportrange protocol=tcp). Use clone for a copy on free ports."
+            fi
         fi
     else
-        docker run -d --name "$box" --hostname "$box" \
+        made=true
+        if ! docker run -d --name "$box" --hostname "$box" \
             --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
             --tmpfs /run --tmpfs /run/lock \
-            -p "$endpoint:22" -p "127.0.0.1:$http_port:80" -p "127.0.0.1:$https_port:443" "$1" >/dev/null \
-            || die "Could not start the box. If a port is taken or reserved (on Windows: netsh interface ipv4 show excludedportrange protocol=tcp), run reset with TESTBOX_HTTP_PORT or TESTBOX_HTTPS_PORT set to free ports."
+            -p "$endpoint:22" -p "127.0.0.1:$http_port:80" -p "127.0.0.1:$https_port:443" "$1" >/dev/null; then
+            docker rm -f "$box" >/dev/null 2>&1 || true
+            [[ ${soft:-} == 1 ]] && return 1
+            die "Could not start the box. If a port is taken or reserved (on Windows: netsh interface ipv4 show excludedportrange protocol=tcp), use clone for a copy on free ports."
+        fi
     fi
     wait_for_ssh
     ROOT_PW=$ROOT_PW TESTER_PW=$TESTER_PW docker exec -e ROOT_PW -e TESTER_PW -i "$box" sh -s < "$skill_dir/setup.sh"
@@ -190,6 +293,19 @@ replace_box() {
         docker rm "$box" >/dev/null
     fi
     start_box "$1"
+}
+
+# clone_box makes a copy of the box, fs-testbox-<n>, on free ports and with
+# its own credentials, from the image $1, and says how to use it.
+clone_box() {
+    local n=1
+    while docker container inspect "fs-testbox-$n" >/dev/null 2>&1 || [[ -e $(box=fs-testbox-$n; box_env) ]]; do
+        n=$((n + 1))
+    done
+    box=fs-testbox-$n
+    prepare_credentials
+    start_box "$1"
+    printf 'Use it with TESTBOX_NAME=%s (ssh-env, exec, status, remove %s).\n' "$box" "$box"
 }
 
 snapshot_image() {
@@ -296,7 +412,8 @@ CADDY_SETUP
 }
 
 case ${1:-help} in
-    up|down|reset|status|caddy) [[ $# == 1 ]] || die "${1} takes no arguments." ;;
+    up|down|reset|status|caddy|clone|list) [[ $# == 1 ]] || die "${1} takes no arguments." ;;
+    remove) [[ $# == 2 && $2 =~ ^fs-testbox-[a-z0-9]{1,16}$ ]] || die 'Usage: remove fs-testbox-<suffix> (copies only).' ;;
     ssh-env) [[ $# -le 2 ]] || die 'Usage: ssh-env [root|tester].' ;;
     snapshot|restore) [[ $# == 2 ]] || die "Usage: ${1} NAME." ;;
     exec) ;;
@@ -309,10 +426,38 @@ case $1 in
         docker_ready start
         build_base
         prepare_credentials
-        start_box "$base_image"
+        if [[ -z ${TESTBOX_NAME:-} ]]; then
+            # The default box that cannot start (its port taken or reserved,
+            # as Windows does after a restart): a copy on free ports.
+            if ! soft=1 start_box "$base_image"; then
+                printf '%s cannot start (a port of it is taken or reserved): making a copy on free ports.\n' "$box" >&2
+                clone_box "$base_image"
+            fi
+        else
+            start_box "$base_image"
+        fi
+        ;;
+    clone)
+        docker_ready start
+        build_base
+        clone_box "$base_image"
+        ;;
+    list)
+        docker_ready check
+        docker ps -a --filter name=fs-testbox --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
+        ;;
+    remove)
+        docker_ready check
+        box=$2
+        load_box
+        check_container
+        docker rm -f "$box" >/dev/null
+        rm -f -- "$env_file"
+        printf 'Removed %s and its credential file.\n' "$box"
         ;;
     down)
         docker_ready check
+        load_box
         check_container
         docker stop "$box"
         ;;
@@ -324,7 +469,7 @@ case $1 in
         ;;
     ssh-env)
         case ${2:-root} in root|tester) user=${2:-root} ;; *) die 'Choose root or tester.' ;; esac
-        locate_env
+        load_box
         read_credentials
         case $user in root) password=$ROOT_PW ;; tester) password=$TESTER_PW ;; esac
         printf 'Warning: ssh-env writes an SSH password to stdout. Do not display or log it.\n' >&2
@@ -333,6 +478,7 @@ case $1 in
     exec)
         shift
         docker_ready check
+        load_box
         check_container
         args=(-i)
         if [[ $# == 0 ]]; then set -- bash; fi
@@ -346,6 +492,7 @@ case $1 in
         ;;
     status)
         docker_ready check
+        load_box
         check_container
         docker container inspect --format '{{.Name}}: {{.State.Status}} ({{.Config.Image}})' "$box"
         docker port "$box"
@@ -358,11 +505,13 @@ case $1 in
         ;;
     caddy)
         docker_ready check
+        load_box
         install_caddy
         ;;
     snapshot)
         image=$(snapshot_image "$2")
         docker_ready check
+        load_box
         check_container
         docker commit "$box" "$image"
         printf 'Saved %s locally. Do not push or share this image.\n' "$image"

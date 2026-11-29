@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -30,6 +31,12 @@ type aiOptionsState struct {
 	failed, writing bool
 	cancel          context.CancelFunc
 	generation      int
+	// cli is the page's choice of a command-line tool in place of the
+	// API (desktop_ai_cli_settings.go).
+	cli aiCLIOptions
+	// modelQuery filters the list of models, newModel is one typed to add
+	// (desktop_ai_models.go).
+	modelQuery, newModel string
 }
 
 func (a *App) aiSettings() config.AISettings {
@@ -50,10 +57,13 @@ func aiValidate(settings config.AISettings, model bool) error {
 	if _, err := ai.BaseURL(settings.Endpoint); err != nil {
 		return errors.New(locales.AiEndpointInvalid())
 	}
-	if model && (strings.TrimSpace(settings.Model) == "" || len(settings.Model) > 256) {
+	if model && strings.TrimSpace(settings.Model) == "" {
+		return errors.New(locales.AiModelMissing())
+	}
+	if model && len(settings.Model) > 256 {
 		return errors.New(locales.AiModelRequired())
 	}
-	if len(settings.Models) > 32 || slices.ContainsFunc(settings.Models, func(m string) bool { return len(m) > 256 }) {
+	if len(settings.Models) >= aiModelsMax || slices.ContainsFunc(settings.Models, func(m string) bool { return len(m) > 256 }) {
 		return errors.New(locales.AiTooManyModels())
 	}
 	return nil
@@ -72,26 +82,21 @@ func aiModelList(text, def string) []string {
 	return out
 }
 
-func aiLocalOllama(settings config.AISettings) bool {
-	base, err := ai.BaseURL(settings.Endpoint)
-	return err == nil && settings.Provider == "ollama" && ai.Loopback(base)
-}
-
-func (a *App) aiCredential(ctx context.Context, settings config.AISettings, draftKey string, allowDraftLocal bool, then func(ai.Client, error)) {
+// aiCredential gives then a client of settings with its key: draftKey
+// when there is one, else the key saved for the endpoint, else none, as
+// the key is the user's to give.
+func (a *App) aiCredential(ctx context.Context, settings config.AISettings, draftKey string, then func(ai.Client, error)) {
 	client := ai.Client{Endpoint: settings.Endpoint, Model: strings.TrimSpace(settings.Model)}
-	secretID := desktopAISecret(settings.Endpoint)
-	local := aiLocalOllama(settings)
-	if draftKey != "" || local && allowDraftLocal {
+	if draftKey != "" {
 		client.Key = draftKey
 		then(client, ctx.Err())
 		return
 	}
+	secretID := desktopAISecret(settings.Endpoint)
 	a.secrets.queue.do(func() {
 		key, found, err := a.plat.SecretGet(secretID)
-		if err == nil && (!found || key == "") && local {
-			var enabled string
-			enabled, found, err = a.plat.SecretGet(secretID + "/local")
-			found = found && enabled == "yes"
+		if errors.Is(err, errors.ErrUnsupported) {
+			err = nil // no credential store, so no key saved
 		}
 		a.post(func() {
 			if ctx.Err() != nil {
@@ -102,12 +107,50 @@ func (a *App) aiCredential(ctx context.Context, settings config.AISettings, draf
 				then(client, errors.New(locales.AiKeyStoreError()))
 				return
 			}
-			if !found || key == "" && !local {
-				then(client, errors.New(locales.AiKeyRequired()))
+			if found {
+				client.Key = key
+			}
+			then(client, nil)
+		})
+	})
+}
+
+// aiRequestError says why a request failed, and that a key may be what
+// an endpoint refusing one without a key wants.
+func aiRequestError(err error) string {
+	text := locales.AiRequestError() + "\n" + err.Error()
+	var refused *ai.HTTPError
+	if errors.As(err, &refused) && refused.Keyless && (refused.Code == http.StatusUnauthorized || refused.Code == http.StatusForbidden) {
+		text += "\n" + locales.AiKeyMaybeNeeded()
+	}
+	return text
+}
+
+// aiClearKey deletes the key saved for the page's endpoint: its requests
+// go without a key from then on.
+func (a *App) aiClearKey(state *aiOptionsState) {
+	base, err := ai.BaseURL(state.endpoint)
+	if err != nil {
+		state.status, state.failed = locales.AiEndpointInvalid(), true
+		return
+	}
+	secretID := desktopAISecret(base.String())
+	state.key, state.writing, state.failed, state.status = "", true, false, locales.AiBusy()
+	generation := state.generation
+	a.secrets.queue.do(func() {
+		err := a.plat.SecretDelete(secretID)
+		a.post(func() {
+			state.writing = false
+			if state.generation != generation || a.Locked() {
 				return
 			}
-			client.Key = key
-			then(client, nil)
+			if err != nil {
+				state.status, state.failed = locales.AiKeyStoreError(), true
+				return
+			}
+			state.status, state.failed = locales.AiKeyCleared(), false
+			a.ai.readyFor = config.AISettings{}
+			a.aiCheckReady()
 		})
 	})
 }
@@ -137,79 +180,59 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 	if state == nil {
 		settings := a.aiSettings()
 		state = &aiOptionsState{base: settings, draft: settings, endpoint: settings.Endpoint, others: strings.Join(settings.Models, "\n"),
-			deny: strings.Join(settings.DenyCommands, "\n")}
+			deny: strings.Join(settings.DenyCommands, "\n"), cli: newAICLIOptions(a.settings.AICLI)}
 		a.ai.options = state
 	}
 	busy := state.cancel != nil || state.writing
 	ui.Column(c).Gap(9).FillWidth().MaxWidth(640).Children(func() {
-		ui.Column(c).Gap(4).Padding(12).Radius(10).Background(desktopAISoft()).Children(func() {
-			ui.Text(c, locales.AiConnection()).Bold()
-			widgets.Muted(c, locales.AiPrivacyNote()).FontSize(12).MaxWidthPercent(100)
-		})
-		aiField(c, locales.AiProvider(), func() {
-			presets := ai.Presets()
-			labels := make([]string, len(presets))
-			current := locales.AiCustom()
-			for index, preset := range presets {
-				labels[index] = preset.Label
-				if labels[index] == "" {
-					labels[index] = locales.AiCustom()
-				}
-				if state.draft.Provider == preset.ID {
-					current = labels[index]
-				}
-			}
-			if ui.Select(c, &current, labels).FillWidth().Label(locales.AiProvider()).Disabled(busy).Changed() {
+		a.aiConnectMode(c, state, busy)
+		if state.cli.mode == aiCLIModeAPI {
+			ui.Column(c).Gap(4).Padding(12).Radius(10).Background(desktopAISoft()).Children(func() {
+				ui.Text(c, locales.AiConnection()).Bold()
+				widgets.Muted(c, locales.AiPrivacyNote()).FontSize(12).MaxWidthPercent(100)
+			})
+		}
+		if state.cli.mode != aiCLIModeAPI {
+			a.aiCLIFields(c, state, busy)
+		} else {
+			aiField(c, locales.AiProvider(), func() {
+				presets := ai.Presets()
+				labels := make([]string, len(presets))
+				current := locales.AiCustom()
 				for index, preset := range presets {
-					if labels[index] == current {
-						state.draft.Provider, state.endpoint = preset.ID, preset.Endpoint
-						state.draft.Model, state.key, state.status, state.models, state.others = "", "", "", nil, ""
-						break
+					labels[index] = preset.Label
+					if labels[index] == "" {
+						labels[index] = locales.AiCustom()
+					}
+					if state.draft.Provider == preset.ID {
+						current = labels[index]
 					}
 				}
-			}
-		})
-		aiField(c, locales.AiEndpoint(), func() {
-			if ui.TextInput(c, &state.endpoint).FillWidth().MinWidth(0).Label(locales.AiEndpoint()).Placeholder("https://api.openai.com/v1").Disabled(busy).Changed() {
-				state.key, state.models, state.status = "", nil, ""
-			}
-		})
-		aiField(c, locales.AiKey(), func() {
-			ui.TextInput(c, &state.key).Password().FillWidth().MinWidth(0).Label(locales.AiKey()).Placeholder(locales.AiKeyHint()).Disabled(busy)
-		})
-		aiField(c, locales.AiModel(), func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.TextInput(c, &state.draft.Model).Grow(1).MinWidth(0).Label(locales.AiModel()).Placeholder(locales.AiModelHint()).Disabled(busy)
-				if len(state.models) > 0 {
-					widgets.IconButton(c, "chevron-down", locales.AiChooseModel()).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
-						for _, model := range state.models {
-							if menu.Item(model).Chosen() {
-								state.draft.Model = model
-							}
+				if ui.Select(c, &current, labels).FillWidth().Label(locales.AiProvider()).Disabled(busy).Changed() {
+					for index, preset := range presets {
+						if labels[index] == current {
+							state.draft.Provider, state.endpoint = preset.ID, preset.Endpoint
+							state.draft.Model, state.key, state.status, state.models, state.others = "", "", "", nil, ""
+							break
 						}
-					})
-				}
-				if ui.Button(c, locales.AiFetchModels()).Disabled(busy).Clicked() {
-					a.aiOptionsRequest(state, true)
+					}
 				}
 			})
-		})
-		aiField(c, locales.AiOtherModels(), func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Start).Children(func() {
-				ui.TextArea(c, &state.others).Lines(2, 6).Grow(1).MinWidth(0).Label(locales.AiOtherModels()).Disabled(busy)
-				if len(state.models) > 0 {
-					widgets.IconButton(c, "plus", locales.AiAddModel()).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
-						listed := aiModelList(state.others, state.draft.Model)
-						for _, model := range state.models {
-							if menu.Item(model).Checked(slices.Contains(listed, model)).Disabled(model == state.draft.Model).Chosen() && !slices.Contains(listed, model) {
-								state.others = strings.Join(append(listed, model), "\n")
-							}
-						}
-					})
+			aiField(c, locales.AiEndpoint(), func() {
+				if ui.TextInput(c, &state.endpoint).FillWidth().MinWidth(0).Label(locales.AiEndpoint()).Placeholder("https://api.openai.com/v1").Disabled(busy).Changed() {
+					state.key, state.models, state.status = "", nil, ""
 				}
 			})
-			widgets.Muted(c, locales.AiOtherModelsHint()).FontSize(12)
-		})
+			aiField(c, locales.AiKey(), func() {
+				ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.TextInput(c, &state.key).Password().Grow(1).MinWidth(0).Label(locales.AiKey()).Placeholder(locales.AiKeyHint()).Disabled(busy)
+					if ui.Button(c, locales.AiKeyClear()).Shrink(0).Disabled(busy).Clicked() {
+						a.aiClearKey(state)
+					}
+				})
+			})
+			a.aiModelsField(c, state, busy)
+		}
 		aiField(c, locales.AiSystemPrompt(), func() {
 			ui.TextArea(c, &state.draft.SystemPrompt).FillWidth().Height(70).Label(locales.AiSystemPrompt()).Placeholder(locales.AiSystemHint()).Disabled(busy)
 		})
@@ -237,9 +260,13 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 		})
 		ui.Row(c).Gap(6).Wrap().Children(func() {
 			if ui.PrimaryButton(c, locales.AiSave()).Disabled(busy).Clicked() {
-				a.aiSaveOptions(state)
+				if state.cli.mode != aiCLIModeAPI {
+					a.aiSaveCLI(state)
+				} else {
+					a.aiSaveOptions(state)
+				}
 			}
-			if ui.Button(c, locales.AiTest()).Disabled(busy).Clicked() {
+			if state.cli.mode == aiCLIModeAPI && ui.Button(c, locales.AiTest()).Disabled(busy).Clicked() {
 				a.aiOptionsRequest(state, false)
 			}
 			if busy && state.cancel != nil && ui.Button(c, locales.Cancel()).Clicked() {
@@ -248,8 +275,9 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 				state.generation++
 				state.status = locales.DesktopAIStopped()
 			}
-			if ui.Button(c, locales.AiTurnOff()).Disabled(busy || state.base.Endpoint == "").Clicked() {
-				a.changeSettings(func() { a.settings.AI = nil })
+			if ui.Button(c, locales.AiTurnOff()).Disabled(busy || state.base.Endpoint == "" && !a.settings.AICLI.On()).Clicked() {
+				a.changeSettings(func() { a.settings.AI, a.settings.AICLI = nil, nil })
+				a.aiCLICloseAll()
 				a.aiCheckReady()
 				a.ai.options = nil
 			}
@@ -285,31 +313,23 @@ func (a *App) aiSaveOptions(state *aiOptionsState) {
 		return
 	}
 	secretID := desktopAISecret(settings.Endpoint)
-	local := aiLocalOllama(settings)
 	state.writing, state.failed, state.status = true, false, locales.AiBusy()
 	state.key = ""
 	generation := state.generation
 	a.secrets.queue.do(func() {
 		var err error
-		var stored string
-		var found bool
-		switch {
-		case key != "":
-			stored = key
-		case local:
-			stored, found, err = a.plat.SecretGet(secretID)
-			if err == nil && (!found || stored == "") {
-				err = a.plat.SecretSet(secretID+"/local", "yes")
+		stored := key
+		if key == "" {
+			stored, _, err = a.plat.SecretGet(secretID)
+			if errors.Is(err, errors.ErrUnsupported) {
+				err = nil // no credential store, so no key saved
 			}
-		default:
-			stored, found, err = a.plat.SecretGet(secretID)
 		}
 		if err == nil && stored != "" && (strings.Contains(settings.Endpoint, stored) || strings.Contains(settings.Model, stored) || strings.Contains(models, stored) || strings.Contains(settings.SystemPrompt, stored)) {
 			err = errAIKeyFieldOnly
 		}
 		if err == nil && key != "" {
 			err = a.plat.SecretSet(secretID, key)
-			found = true
 		}
 		a.post(func() {
 			state.writing = false
@@ -321,13 +341,12 @@ func (a *App) aiSaveOptions(state *aiOptionsState) {
 				state.status, state.failed = locales.AiKeyFieldOnly(), true
 			case err != nil:
 				state.status, state.failed = locales.AiKeyStoreError(), true
-			case !local && (!found || stored == ""):
-				state.status, state.failed = locales.AiKeyRequired(), true
 			default:
 				state.base, state.draft, state.endpoint, state.others = settings, settings, settings.Endpoint, strings.Join(settings.Models, "\n")
 				state.deny = strings.Join(settings.DenyCommands, "\n")
 				state.status, state.failed = locales.AiSaved(), false
-				a.changeSettings(func() { a.settings.AI = &settings })
+				a.changeSettings(func() { a.settings.AI, a.settings.AICLI = &settings, nil })
+				a.aiCLICloseAll()
 				a.ai.readyFor, a.ai.ready, a.ai.checking, a.ai.keyError = settings, true, false, ""
 			}
 		})
@@ -354,7 +373,7 @@ func (a *App) aiOptionsRequest(state *aiOptionsState, models bool) {
 		cancel()
 		state.cancel, state.failed = nil, err != nil
 		if err != nil {
-			state.status = locales.AiRequestError() + "\n" + err.Error()
+			state.status = aiRequestError(err)
 			return
 		}
 		if models {
@@ -364,7 +383,7 @@ func (a *App) aiOptionsRequest(state *aiOptionsState, models bool) {
 			state.status = result
 		}
 	}
-	a.aiCredential(ctx, settings, strings.TrimSpace(state.key), true, func(client ai.Client, err error) {
+	a.aiCredential(ctx, settings, strings.TrimSpace(state.key), func(client ai.Client, err error) {
 		if err != nil {
 			finish(nil, "", err)
 			return

@@ -165,3 +165,24 @@ func (s AISettings) Equal(o AISettings) bool {
 func (s AISettings) HasModel(model string) bool {
 	return model != "" && (model == s.Model || slices.Contains(s.Models, model))
 }
+
+// AICLISettings has the AI assistant use a coding agent's command-line
+// tool (internal/aicli), logged in on its own, in place of AISettings'
+// API; the rest of AISettings (the system prompt, what goes with
+// questions, the rules) still applies. It stays on this device: whether
+// each device uses the API or a tool, and which, is its own.
+type AICLISettings struct {
+	// Agent is the tool, an aicli.Known ID ("claude", "codex", "agy",
+	// "opencode", ...) or "custom" for Command; "" for the API.
+	Agent string `json:"agent,omitempty"`
+	// Path is the tool's program where it is not found by itself.
+	Path string `json:"path,omitempty"`
+	// Command is the custom tool's command line, speaking the Agent
+	// Client Protocol on its stdin and stdout ("kimi --acp").
+	Command string `json:"command,omitempty"`
+	// Model is the model new conversations use, "" for the tool's default.
+	Model string `json:"model,omitempty"`
+}
+
+// On reports whether the assistant uses a command-line tool.
+func (s *AICLISettings) On() bool { return s != nil && s.Agent != "" }

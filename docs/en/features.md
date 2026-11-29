@@ -2451,7 +2451,35 @@ System tab’s security tools.
 
 ### Desktop mode › AI Assistant
 
-Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the default model, list any other model IDs under **Other models**, one per line (**Add a fetched model** adds those **Fetch models** found), and test the connection. Only loopback Ollama can be enabled without a key. Requests use the same system or environment proxy as the updater.
+**Command-line tools instead of an API:** **Connect through** on the same
+page chooses an API or a coding agent's command-line tool installed on this
+computer, logged in on its own (a Claude Pro or Max plan, ChatGPT, a Google
+account...): Claude Code, Codex CLI, Antigravity's agy, OpenCode, Gemini
+CLI, Qwen Code, or another that speaks the Agent Client Protocol, by its
+command. The page finds them and their versions, **Fetch models** lists a
+tool's models (Claude Code's aliases, as it lists none), and the window's
+model menu switches among them in a conversation. The app talks to each in
+its own machine interface (Claude Code's stream-json, `codex app-server`,
+the Agent Client Protocol of the others), with nothing else installed. A
+tool thinks; it works the server only through the assistant's
+`run_command`, which the app serves it over MCP: each command it runs is a
+card with the same rules, approvals and results as the API's, and its
+result goes back to the tool, which goes on by itself. The tool's own
+tools, which would read, write or run on this computer, are off or
+refused, and it runs in an empty folder of its own. Each conversation has
+a tool of its own, with its own MCP connection: conversations answering at
+once never see each other's commands or replies. A conversation keeps its
+tool running between questions, which remembers it; a tool started in the
+middle of a conversation (after the app started, or after a question was
+stopped or failed, which closes its tool) gets it once as text. The tools stop when
+their conversation is deleted, the settings change or the app quits. The
+terminal's command generator asks the tool too. Log in to a tool once in a
+terminal first; the assistant says so when it is not. Each computer
+chooses for itself between the API and a tool, and which tool: sync
+carries the API's settings, for a computer to switch to, but never
+switches one.
+
+Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the key, then choose the models under **Models**: **Fetch models** lists all the provider's models, a filter narrows them, and the ones ticked (up to 200, **Tick all shown** and **Untick all** at once) are those a conversation's model menu switches among; **Make default** on a row makes it the default model, which is always in, and a model the provider does not list is added by its ID. Then test the connection. **Magpie API** starts with `http://127.0.0.1:3425/v1`; edit the base URL to use another endpoint instead. The base URL is HTTPS, or HTTP on this computer or at a private network IP address (10.x, 172.16–31.x, 192.168.x, 100.64–127.x, fc00::/7). The key is optional and yours to give: with none entered or saved for the endpoint, requests go without one, **Clear saved key** removes a saved one, and an endpoint that refuses a request without a key says one may be needed. Requests use the same system or environment proxy as the updater.
 
 Open **AI Assistant** on a server desktop. Its top bar shows the server it works on and the model it answers with: the model menu switches the current conversation to the default model or another listed one, and each reply shows the model that wrote it. The server's conversations are listed on the left (the first button of the top bar folds them away; a narrow window lists them under **History** instead). Enter sends the question and Shift+Enter starts a new line. The first question of a conversation sends the question and the assistant's instructions only; later ones also send the recent conversation, which **Include chat history** turns off. Opt in to a previewed attachment: the detected OS, working directory, up to 20 terminal lines and selected log lines, when available, folded to its first line above the question until you open it. The performance prompt can also attach current load, CPU, memory and top processes. Recognizable secrets are masked, but always check the preview before sending. Attachments and replies based on them are not written to chat history.
 
@@ -2470,6 +2498,12 @@ answers and shows a warning sign while a command waits for you, and a
 click on it shows it as it is. Only a conversation answering cannot be
 deleted; the bar above the question drags it taller or shorter, and a
 double click on it gives the default height back.
+
+In API and command-line modes, a status above the question field stays
+visible while the current conversation works. It distinguishes a command
+running, a command waiting for your approval, waiting for the model to
+continue after a command, and a reply being generated. It clears when
+the request finishes, fails or is stopped.
 
 **Server profile:** on a server connected over SSH, the assistant reads, once per connection and with read-only commands, what the server is: system and version, init system, package manager, whether `sudo` works without a password (asked only of members of an admin group), CPU, memory and disk, time zone, firewall, SELinux or AppArmor, container tools, the services running and failed, language runtimes and listening ports. It goes with the questions, as untrusted data dated to the day, so that the commands fit the server: `apt` or `dnf`, `systemctl` or OpenWrt's `init.d`, `ufw` or `firewall-cmd`. Each conversation keeps the profile it started with. **Server profile** in the window's top bar shows it, and **Refresh** reads it again. A slow or failed read never holds a question back; it goes without one. Options › AI › **Send the server profile with questions** turns it off.
 
@@ -3364,7 +3398,7 @@ What is synced:
   stay.
 - Settings that mean the same on another computer: language, appearance,
   the General, Mouse, Shortcuts and Terminal pages, the font, the color
-  scheme, the background's fit and opacity, the AI assistant's settings
+  scheme, the background's fit and opacity, the AI assistant's API settings
   (its key with the passwords), the highlighted keywords, the alert
   limits, desktop mode's settings and icons, and the file icon theme when
   it is one every copy has (Material, Seti or minimal).
@@ -3386,7 +3420,8 @@ download folder, the background image and a desktop wallpaper image
 (built-in wallpapers and colors sync), icon themes installed from a VSIX,
 the local terminal's program, the SSH agent and X11 display, the
 recordings' folder, the app lock and its password, the tunnels started
-with the app here, IP location data, the AI assistant's conversations,
+with the app here, IP location data, whether the AI assistant uses the
+API or a command-line tool (and which), the AI assistant's conversations,
 the last connection times, and the Sync page and the account
 themselves.
 

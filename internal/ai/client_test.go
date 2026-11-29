@@ -47,9 +47,44 @@ func TestDesktopAIPresets(t *testing.T) {
 	if err != nil || request.URL.String() != "https://example.openai.azure.com/openai/deployments/example/chat/completions?api-version=2024-10-21" || request.Header.Get("api-key") != "test-key" {
 		t.Fatalf("azure request = %v, %v", request, err)
 	}
-	for _, endpoint := range []string{"", "http://example.com/v1", "https://user@invalid.example/v1", "https://example.com/v1?api_key=fake"} {
+	for _, endpoint := range []string{"", "http://example.com/v1", "https://user@invalid.example/v1", "https://example.com/v1?api_key=fake",
+		"http://8.8.8.8/v1", "http://nas.lan:3425/v1", "http://100.128.0.1/v1"} {
 		if _, err := BaseURL(endpoint); err == nil {
 			t.Errorf("accepted %q", endpoint)
+		}
+	}
+	// HTTP on this computer, or on a private network by its IP address.
+	for _, endpoint := range []string{"http://127.0.0.1:3425/v1", "http://localhost:11434/v1", "http://192.168.1.10:3425/v1",
+		"http://10.0.0.5/v1", "http://172.16.3.4/v1", "http://100.100.1.2:3425/v1", "http://[fd00::1]:3425/v1", "http://169.254.1.1/v1"} {
+		if _, err := BaseURL(endpoint); err != nil {
+			t.Errorf("refused %q: %v", endpoint, err)
+		}
+	}
+}
+
+// TestKeyOptional: a client without a key sends none, and an endpoint
+// refusing it says the request went without one.
+func TestKeyOptional(t *testing.T) {
+	var auth []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = append(auth, r.Header.Get("Authorization"))
+		if strings.HasPrefix(r.URL.Path, "/locked/") {
+			w.WriteHeader(http.StatusUnauthorized)
+			io.WriteString(w, `{"error":{"message":"missing key"}}`)
+			return
+		}
+		io.WriteString(w, `{"data":[{"id":"m"}]}`)
+	}))
+	defer server.Close()
+	models, err := Client{Endpoint: server.URL + "/v1"}.Models(context.Background())
+	if err != nil || strings.Join(models, ",") != "m" || auth[0] != "" {
+		t.Fatalf("models %v, %v; Authorization %q", models, err, auth[0])
+	}
+	for _, key := range []string{"", "fixture-key"} {
+		_, err = Client{Endpoint: server.URL + "/locked/v1", Key: key}.Models(context.Background())
+		var refused *HTTPError
+		if !errors.As(err, &refused) || refused.Code != http.StatusUnauthorized || refused.Keyless != (key == "") || err.Error() != "HTTP 401: missing key" {
+			t.Errorf("key %q: %#v", key, err)
 		}
 	}
 }

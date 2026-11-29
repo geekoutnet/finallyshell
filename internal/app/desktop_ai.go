@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"finallyshell/internal/ai"
+	"finallyshell/internal/aicli"
 	"finallyshell/internal/config"
 	"finallyshell/internal/monitor"
 
@@ -52,6 +53,11 @@ type desktopAIRuntime struct {
 	// convs the conversations open in each window (desktop_ai_convs.go).
 	requests map[*desktopAIState]*desktopWindow
 	convs    map[*desktopWindow][]*desktopAIState
+	// cli are the conversations' command-line tools, running
+	// (desktop_ai_cli.go).
+	cli map[*desktopAIChat]*aiCLISession
+	// cliModels are the tools' models, by tool and path, once listed.
+	cliModels map[string][]aicli.Model
 }
 
 type desktopAIState struct {
@@ -160,9 +166,12 @@ type desktopAIMessage struct {
 	// A command's call, output, error, whether it is high-risk, what the
 	// user typed to confirm one that is, and whether the output shows.
 	callID, output, err string
-	highRisk            bool
-	confirm             string
-	showOutput          bool
+	// cliReply takes a command-line tool's call's result once the command
+	// finished (desktop_ai_cli.go).
+	cliReply   chan<- string
+	highRisk   bool
+	confirm    string
+	showOutput bool
 	// timeout is how long the model let the command run, in seconds, 0
 	// for aiCommandTimeout; deadline, while it runs, when it stops.
 	timeout  int
@@ -208,6 +217,11 @@ func (a *App) desktopAIClosing(window *desktopWindow) bool {
 }
 
 func (a *App) aiCheckReady() {
+	if a.aiCLISettings() != nil {
+		// The tool is logged in on its own: its start tells if not.
+		a.ai.readyFor, a.ai.ready, a.ai.checking, a.ai.keyError = config.AISettings{Endpoint: "local command-line tool"}, true, false, ""
+		return
+	}
 	settings := a.aiSettings()
 	if a.ai.readyFor.Equal(settings) {
 		return
@@ -217,7 +231,7 @@ func (a *App) aiCheckReady() {
 		return
 	}
 	a.ai.checking = true
-	a.aiCredential(context.Background(), settings, "", false, func(_ ai.Client, err error) {
+	a.aiCredential(context.Background(), settings, "", func(_ ai.Client, err error) {
 		if !a.ai.readyFor.Equal(settings) || !a.aiSettings().Equal(settings) {
 			return
 		}
@@ -243,6 +257,7 @@ func (a *App) desktopAIDelete(window *desktopWindow, chat *desktopAIChat) {
 		return
 	}
 	a.ai.chats = slices.DeleteFunc(a.ai.chats, func(candidate *desktopAIChat) bool { return candidate == chat })
+	a.aiCLIClose(chat)
 	for _, state := range a.aiConvs(window) {
 		if state.chat == chat {
 			a.desktopAISelect(window.session, state, nil)
@@ -293,6 +308,11 @@ func (a *App) desktopAIStop(state *desktopAIState) {
 	state.generation++
 	state.status, state.failed = locales.DesktopAIStopped(), false
 	if run := state.run; run != nil {
+		if run.cli {
+			// A tool stopped mid-turn may still be finishing it: the next
+			// question goes to a new one, which nothing of this turn reaches.
+			a.aiCLIClose(run.chat)
+		}
 		for _, card := range run.cards {
 			if !card.Status.finished() {
 				card.Status = aiCmdCancelled
@@ -345,9 +365,12 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 	if window == nil || a.Locked() || state.cancel != nil || state.previewBusy || a.ai.loading || question == "" {
 		return
 	}
-	if err := aiValidate(settings, true); err != nil {
-		state.status, state.failed = err.Error(), true
-		return
+	cli := a.aiCLISettings()
+	if cli == nil {
+		if err := aiValidate(settings, true); err != nil {
+			state.status, state.failed = err.Error(), true
+			return
+		}
 	}
 	if len(question) > aiQuestionLimit {
 		state.status, state.failed = locales.DesktopAIQuestionTooLong(), true
@@ -374,6 +397,10 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 			cancel()
 			return
 		}
+		if cli != nil {
+			a.desktopAIRequestCLI(ctx, cancel, window, state, generation, current, settings, *cli, question, attachment, redo, fromDraft)
+			return
+		}
 		a.desktopAIRequest(ctx, cancel, window, state, generation, current, settings, question, attachment, redo, fromDraft)
 	})
 }
@@ -382,7 +409,7 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 // profile is read or given up on.
 func (a *App) desktopAIRequest(ctx context.Context, cancel context.CancelFunc, window *desktopWindow, state *desktopAIState, generation int, current func() bool,
 	settings config.AISettings, question, attachment string, redo *desktopAIMessage, fromDraft bool) {
-	a.aiCredential(ctx, settings, "", false, func(client ai.Client, err error) {
+	a.aiCredential(ctx, settings, "", func(client ai.Client, err error) {
 		if !current() {
 			cancel()
 			return

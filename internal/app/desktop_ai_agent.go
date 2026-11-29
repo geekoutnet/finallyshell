@@ -138,6 +138,13 @@ type aiRun struct {
 	question *desktopAIMessage
 	// budget is the context's, in tokens.
 	budget int
+	// cli marks a run of a command-line tool (desktop_ai_cli.go): the
+	// tool drives the rounds, its calls coming over MCP, each card's
+	// result going back to it; cliSession is its tool, cliReply the reply
+	// its text streams into.
+	cli        bool
+	cliSession *aiCLISession
+	cliReply   *desktopAIMessage
 }
 
 // current reports whether the run is still the window's, and the window
@@ -207,7 +214,7 @@ func (a *App) aiTurn(run *aiRun) {
 			state.status = locales.DesktopAINoTools()
 			a.aiTurn(run)
 		case err != nil:
-			a.aiFinish(run, locales.AiRequestError()+"\n"+err.Error(), true)
+			a.aiFinish(run, aiRequestError(err), true)
 		case len(calls) == 0 && text == "":
 			a.aiFinish(run, locales.AiEmptyReply(), true)
 		case len(calls) == 0:
@@ -270,6 +277,10 @@ func (a *App) aiNext(run *aiRun) {
 		return
 	}
 	state := run.state
+	if run.cli {
+		a.aiNextCLI(run)
+		return
+	}
 	for _, card := range run.cards {
 		switch card.Status {
 		case aiCmdWaiting:

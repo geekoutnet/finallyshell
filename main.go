@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"finallyshell/internal/aicli/mcp"
 	"finallyshell/internal/app"
 	"finallyshell/internal/config"
 	"finallyshell/locales"
@@ -302,6 +303,16 @@ func (p *platform) SetFullScreen(on bool) { p.win.SetFullScreen(on) }
 func (p *platform) IsFullScreen() bool    { return p.win.IsFullScreen() }
 
 func main() {
+	// The MCP bridge a coding agent's tool starts: it relays its stdin and
+	// stdout to the running app, and nothing else of the app starts, nor
+	// the single instance lock, which would make it focus the app instead.
+	if len(os.Args) >= 3 && os.Args[1] == mcp.BridgeFlag {
+		if err := mcp.RunBridge(os.Args[2]); err != nil {
+			log.Print(err)
+			os.Exit(1)
+		}
+		return
+	}
 	// Before the first window: MyGo reads MYGO_GPU when it makes one.
 	useMemoryRendering()
 	// One instance at a time: launching the app again brings the running

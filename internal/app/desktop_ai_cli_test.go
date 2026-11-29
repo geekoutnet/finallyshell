@@ -57,9 +57,10 @@ func (f *fakeCLI) promptCount() int {
 func (f *fakeCLI) Close() error {
 	f.mu.Lock()
 	f.closed = true
+	conn := f.conn
 	f.mu.Unlock()
-	if f.conn != nil {
-		f.conn.Close()
+	if conn != nil {
+		conn.Close()
 	}
 	return nil
 }
@@ -67,13 +68,21 @@ func (f *fakeCLI) Close() error {
 // call calls the MCP server's tool as the tool would, through its bridge's
 // connection: the server's address and token, from the options.
 func (f *fakeCLI) call(ctx context.Context, name string, args any) (string, error) {
-	if f.conn == nil {
+	f.mu.Lock()
+	conn, closed := f.conn, f.closed
+	f.mu.Unlock()
+	if closed {
+		return "", net.ErrClosed // as a tool closed has no MCP server left
+	}
+	if conn == nil {
 		addr := f.opt.MCP.Args[len(f.opt.MCP.Args)-1]
 		conn, err := net.Dial("tcp", addr)
 		if err != nil {
 			return "", err
 		}
+		f.mu.Lock()
 		f.conn, f.reader = conn, bufio.NewReader(conn)
+		f.mu.Unlock()
 		fmt.Fprintln(conn, f.opt.MCP.Env[mcp.TokenEnv])
 		if _, err := f.rpc("initialize", map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "fake"}}); err != nil {
 			return "", err
@@ -308,9 +317,8 @@ func TestDesktopAICLIHistoryAndModel(t *testing.T) {
 	// Settings changed: the tool starts again with them.
 	ct.a.aiCLICloseAll()
 	ct.platform.until(t, "the tool closed", func() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.closed })
-	if _, err := os.Stat(ct.starts[0].Dir); !os.IsNotExist(err) {
-		t.Fatalf("its folder is left: %v", err)
-	}
+	// Its folder goes last, after the tool and the MCP server.
+	ct.platform.until(t, "its folder removed", func() bool { _, err := os.Stat(ct.starts[0].Dir); return os.IsNotExist(err) })
 }
 
 // TestAICLISettingsSyncTheTool: the tool's choice syncs with the shared

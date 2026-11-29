@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -163,10 +165,18 @@ var httpClient = &http.Client{
 	},
 }
 
+// apiVersion is the last segment of a base URL naming the API's version.
+var apiVersion = regexp.MustCompile(`^v\d+(beta\d*)?$`)
+
 func (client Client) request(ctx context.Context, method, route string, body io.Reader) (*http.Request, error) {
 	base, err := BaseURL(client.Endpoint)
 	if err != nil {
 		return nil, err
+	}
+	// Anthropic's tools take the base URL without the API's version
+	// (https://host/api) and add /v1: so does the client, when it has none.
+	if client.Protocol == ProtocolAnthropic && !apiVersion.MatchString(path.Base(base.Path)) {
+		base = base.JoinPath("v1")
 	}
 	request, err := http.NewRequestWithContext(ctx, method, base.JoinPath(route).String(), body)
 	if err != nil {

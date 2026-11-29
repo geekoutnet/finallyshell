@@ -182,6 +182,29 @@ func TestProtocolPresets(t *testing.T) {
 	}
 }
 
+// TestAnthropicBaseURL: a base URL without the API's version, as Anthropic's
+// own tools take it (https://host/api), gets /v1, as theirs add it; one with
+// a version keeps it.
+func TestAnthropicBaseURL(t *testing.T) {
+	for base, want := range map[string]string{
+		"https://relay.example.com/api":       "https://relay.example.com/api/v1/messages",
+		"https://relay.example.com/api/":      "https://relay.example.com/api/v1/messages",
+		"https://api.anthropic.com":           "https://api.anthropic.com/v1/messages",
+		"https://api.anthropic.com/v1":        "https://api.anthropic.com/v1/messages",
+		"https://relay.example.com/claude/v2": "https://relay.example.com/claude/v2/messages",
+	} {
+		request, err := Client{Endpoint: base, Protocol: ProtocolAnthropic}.request(context.Background(), http.MethodPost, "messages", nil)
+		if err != nil || request.URL.String() != want {
+			t.Errorf("%s: %v, %v; want %s", base, request.URL, err, want)
+		}
+	}
+	// OpenAI's base URLs carry their version already: none is added.
+	request, _ := Client{Endpoint: "https://relay.example.com/api"}.request(context.Background(), http.MethodPost, "chat/completions", nil)
+	if request.URL.String() != "https://relay.example.com/api/chat/completions" {
+		t.Errorf("OpenAI: %v", request.URL)
+	}
+}
+
 func TestAnthropicClient(t *testing.T) {
 	server := newProtocolServer(t, map[string]string{
 		"text": sse(

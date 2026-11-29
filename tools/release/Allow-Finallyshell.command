@@ -29,8 +29,13 @@ done
 
 if [ -z "$app" ]; then
 	[ -d "$here/Finallyshell.app" ] || { status=1; done_ "Finallyshell.app is not installed, nor next to this script. / 没找到 Finallyshell.app。"; }
-	dir=${FINALLYSHELL_APP_DIR:-/Applications}
-	[ -w "$dir" ] || { dir=$HOME/Applications; mkdir -p "$dir"; }
+	if [ -n "${FINALLYSHELL_APP_DIR:-}" ]; then
+		dir=$FINALLYSHELL_APP_DIR
+		mkdir -p "$dir" || { status=1; done_ "Cannot create $dir. / 无法创建 $dir。"; }
+	else
+		dir=/Applications
+		[ -w "$dir" ] || { dir=$HOME/Applications; mkdir -p "$dir"; }
+	fi
 	say "Copying Finallyshell.app to $dir… / 正在复制到 $dir…"
 	ditto "$here/Finallyshell.app" "$dir/Finallyshell.app" || { status=1; done_ "The copy failed. / 复制失败。"; }
 	app=$dir/Finallyshell.app

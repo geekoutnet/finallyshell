@@ -20,6 +20,8 @@ type Options struct {
 	Height int `json:"height,omitempty"`
 	// ClientName is the name the server shows for this computer.
 	ClientName string `json:"client_name,omitempty"`
+	// Clipboard shares text on the clipboard.
+	Clipboard bool `json:"clipboard,omitempty"`
 	// Timeout bounds each wait for the server while connecting.
 	Timeout time.Duration `json:"-"`
 }
@@ -32,8 +34,11 @@ const (
 	Updated Events = 1
 	// Ended: the server ended the session, as when the user signed out.
 	Ended Events = 2
-	// Resized: the server changed the desktop's size.
+	// Resized: the server changed the desktop's size; Size is the new one,
+	// and Copy wants an image of it.
 	Resized Events = 4
+	// Clipboard: the server's clipboard has new text; see RemoteClipboard.
+	Clipboard Events = 8
 )
 
 // ErrClosed is the error of a session used after Close.
@@ -124,22 +129,84 @@ func (s *Session) Size() (w, h int) {
 	return int(sw), int(sh)
 }
 
+// ErrSize is Copy's error for an image that is not of the desktop's size,
+// as after the server resized it: Copy again into one of Size.
+var ErrSize = errors.New("rdpnative: the image is not of the desktop's size")
+
 // Copy copies the pixels that changed since the last Copy into img, which
-// is of the desktop's size, and returns the rectangle it copied, empty when
-// nothing changed. Call it from the goroutine that polls.
-func (s *Session) Copy(img *image.RGBA) image.Rectangle {
+// is of the desktop's size and starts at (0, 0), and returns the rectangle
+// it copied, empty when nothing changed. Call it from the goroutine that
+// polls.
+func (s *Session) Copy(img *image.RGBA) (image.Rectangle, error) {
 	h := s.handle()
-	if h == 0 || len(img.Pix) == 0 {
-		return image.Rectangle{}
+	if h == 0 {
+		return image.Rectangle{}, ErrClosed
 	}
-	if w, ht := s.Size(); img.Rect.Dx() != w || img.Rect.Dy() != ht {
-		return image.Rectangle{}
+	if len(img.Pix) == 0 || img.Rect.Min != (image.Point{}) {
+		return image.Rectangle{}, ErrSize
 	}
 	var r [4]uint32
-	if fnCopy(h, &img.Pix[0], uintptr(img.Stride), &r[0]) == 0 {
-		return image.Rectangle{}
+	switch fnCopy(h, &img.Pix[0], uint32(img.Rect.Dx()), uint32(img.Rect.Dy()), uintptr(img.Stride), &r[0]) {
+	case 0:
+		return image.Rectangle{}, nil
+	case -1:
+		return image.Rectangle{}, ErrSize
 	}
-	return image.Rect(int(r[0]), int(r[1]), int(r[0]+r[2]), int(r[1]+r[3]))
+	return image.Rect(int(r[0]), int(r[1]), int(r[0]+r[2]), int(r[1]+r[3])), nil
+}
+
+// Resize asks the server to change the desktop to w×h, which servers with
+// display control do (Windows 8.1, Server 2012 R2 and later): a later Poll
+// reports Resized. Others keep their size, and the app scales the picture.
+func (s *Session) Resize(w, h int) {
+	if hd := s.handle(); hd != 0 {
+		fnResize(hd, uint32(max(w, 0)), uint32(max(h, 0)))
+	}
+}
+
+// ReleaseAll releases every key and button held, as when the window loses
+// focus with keys down.
+func (s *Session) ReleaseAll() {
+	if h := s.handle(); h != 0 {
+		fnReleaseAll(h)
+	}
+}
+
+// SyncLocks sets the lock keys on the server as they are here, as when the
+// window gets focus.
+func (s *Session) SyncLocks(scroll, num, caps bool) {
+	if h := s.handle(); h != 0 {
+		fnSyncLocks(h, b2i(scroll), b2i(num), b2i(caps))
+	}
+}
+
+// SetClipboard offers text as what this computer's clipboard holds, for
+// pasting on the server.
+func (s *Session) SetClipboard(text string) {
+	if h := s.handle(); h != 0 {
+		b := append([]byte(text), 0)
+		fnClipSet(h, &b[0])
+	}
+}
+
+// RemoteClipboard is the text last copied on the server, and whether there
+// is any.
+func (s *Session) RemoteClipboard() (string, bool) {
+	h := s.handle()
+	if h == 0 {
+		return "", false
+	}
+	buf := make([]byte, 4096)
+	for {
+		n := fnClipGet(h, &buf[0], uintptr(len(buf)))
+		if n < 0 {
+			return "", false
+		}
+		if n < len(buf) {
+			return string(buf[:n]), true
+		}
+		buf = make([]byte, n+1)
+	}
 }
 
 // Key sends a key by its PC/AT set 1 scancode, 0xE0xx for extended keys.

@@ -18,6 +18,10 @@ ironrdp-graphics = "0.11"
 ironrdp-pdu = "0.11"
 ironrdp-input = "0.9"
 ironrdp-core = { version = "0.3", features = ["alloc"] }
+ironrdp-svc = "0.10"
+ironrdp-dvc = "0.10"
+ironrdp-displaycontrol = "0.10"
+ironrdp-cliprdr = "0.9"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 x509-cert = { version = "0.3", default-features = false, features = ["std"] }
 sha2 = "0.10"

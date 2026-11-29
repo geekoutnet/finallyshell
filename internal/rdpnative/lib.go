@@ -18,12 +18,17 @@ var (
 	fnLogin       func(s uintptr) int32
 	fnPoll        func(s uintptr, timeoutMS uint32) int32
 	fnSize        func(s uintptr, w, h *uint32)
-	fnCopy        func(s uintptr, dst *byte, stride uintptr, out *uint32) int32
+	fnCopy        func(s uintptr, dst *byte, dw, dh uint32, stride uintptr, out *uint32) int32
 	fnKey         func(s uintptr, scancode uint16, down int32)
 	fnUnicode     func(s uintptr, ch uint32, down int32)
 	fnMouseMove   func(s uintptr, x, y uint16)
 	fnMouseButton func(s uintptr, button uint32, down int32)
 	fnWheel       func(s uintptr, vertical int32, units int16)
+	fnReleaseAll  func(s uintptr)
+	fnSyncLocks   func(s uintptr, scroll, num, caps int32)
+	fnResize      func(s uintptr, w, h uint32)
+	fnClipSet     func(s uintptr, text *byte)
+	fnClipGet     func(s uintptr, buf *byte, n uintptr) int
 	fnError       func(s uintptr, buf *byte, n uintptr)
 	fnClose       func(s uintptr)
 )
@@ -44,6 +49,11 @@ var symbols = []struct {
 	{"frdp_mouse_move", &fnMouseMove},
 	{"frdp_mouse_button", &fnMouseButton},
 	{"frdp_wheel", &fnWheel},
+	{"frdp_release_all", &fnReleaseAll},
+	{"frdp_sync_locks", &fnSyncLocks},
+	{"frdp_resize", &fnResize},
+	{"frdp_clipboard_set", &fnClipSet},
+	{"frdp_clipboard_get", &fnClipGet},
 	{"frdp_error", &fnError},
 	{"frdp_close", &fnClose},
 }

@@ -13,16 +13,19 @@ import (
 )
 
 // TestLive connects to the RDP server that $FINALLYSHELL_TEST_RDP names,
-// as "host:port user password", with the library at
-// $FINALLYSHELL_RDP_LIB, and saves what it shows to $SHOT_DIR/rdp.png.
+// as "host:port user", with the password $FINALLYSHELL_TEST_RDP_PASSWORD
+// and the library at $FINALLYSHELL_RDP_LIB, and saves what it shows to
+// $SHOT_DIR/rdp.png. With $FINALLYSHELL_TEST_RDP_TYPE=1 it also clicks and
+// types, which only a disposable server should get: the test server's
+// xterm runs what it types.
 func TestLive(t *testing.T) {
 	spec, path := os.Getenv("FINALLYSHELL_TEST_RDP"), os.Getenv("FINALLYSHELL_RDP_LIB")
 	if spec == "" || path == "" {
 		t.Skip("FINALLYSHELL_TEST_RDP and FINALLYSHELL_RDP_LIB name no server and library")
 	}
 	f := strings.Fields(spec)
-	if len(f) != 3 {
-		t.Fatalf("FINALLYSHELL_TEST_RDP %q: want host:port user password", spec)
+	if len(f) != 2 {
+		t.Fatalf("FINALLYSHELL_TEST_RDP %q: want host:port user", spec)
 	}
 	if err := Load(path); err != nil {
 		t.Fatal(err)
@@ -30,7 +33,7 @@ func TestLive(t *testing.T) {
 	t.Log(Version())
 	host, port, _ := strings.Cut(f[0], ":")
 	var err error
-	o := Options{Host: host, User: f[1], Password: f[2], Width: 1024, Height: 768, Timeout: 10 * time.Second}
+	o := Options{Host: host, User: f[1], Password: os.Getenv("FINALLYSHELL_TEST_RDP_PASSWORD"), Width: 1024, Height: 768, Clipboard: true, Timeout: 10 * time.Second}
 	if port != "" {
 		if o.Port, err = strconv.Atoi(port); err != nil {
 			t.Fatal(err)
@@ -63,8 +66,21 @@ func TestLive(t *testing.T) {
 			if ev&Ended != 0 {
 				t.Fatal("the session ended")
 			}
+			if ev&Resized != 0 {
+				w, h := s.Size()
+				t.Logf("resized to %dx%d", w, h)
+				img = image.NewRGBA(image.Rect(0, 0, w, h))
+			}
+			if ev&Clipboard != 0 {
+				text, _ := s.RemoteClipboard()
+				t.Logf("server clipboard: %d bytes", len(text))
+			}
 			if ev&Updated != 0 {
-				if r := s.Copy(img); !r.Empty() {
+				r, err := s.Copy(img)
+				if err != nil {
+					t.Fatal("copy:", err)
+				}
+				if !r.Empty() {
 					updates++
 				}
 			}
@@ -74,26 +90,35 @@ func TestLive(t *testing.T) {
 	if updates == 0 {
 		t.Fatal("no picture in 4 s")
 	}
-	// Click into the terminal xterm shows and type, as the test server
-	// starts one.
-	s.MouseMove(200, 120)
-	s.MouseButton(ButtonLeft, true)
-	s.MouseButton(ButtonLeft, false)
-	poll(500 * time.Millisecond)
-	// "echo hi" by scancode, then by character: servers take either.
-	for _, sc := range []uint16{0x12, 0x2E, 0x23, 0x18, 0x39, 0x23, 0x17, 0x39} {
-		s.Key(sc, true)
-		s.Key(sc, false)
-	}
-	for _, r := range "unicode" {
-		s.Unicode(r, true)
-		s.Unicode(r, false)
-	}
-	s.Key(0x1C, true) // Enter
-	s.Key(0x1C, false)
 	before := updates
+	if os.Getenv("FINALLYSHELL_TEST_RDP_TYPE") == "1" {
+		// Click into the terminal xterm shows and type, as the test server
+		// starts one.
+		s.MouseMove(200, 120)
+		s.MouseButton(ButtonLeft, true)
+		s.MouseButton(ButtonLeft, false)
+		poll(500 * time.Millisecond)
+		// "echo hi" by scancode, then by character: servers take either.
+		for _, sc := range []uint16{0x12, 0x2E, 0x23, 0x18, 0x39, 0x23, 0x17, 0x39} {
+			s.Key(sc, true)
+			s.Key(sc, false)
+		}
+		for _, r := range "unicode" {
+			s.Unicode(r, true)
+			s.Unicode(r, false)
+		}
+		s.Key(0x1C, true) // Enter
+		s.Key(0x1C, false)
+	}
 	poll(2 * time.Second)
 	t.Logf("%d updates, %d after typing", updates, updates-before)
+	if os.Getenv("FINALLYSHELL_TEST_RDP_RESIZE") == "1" {
+		s.Resize(1280, 720)
+		poll(4 * time.Second)
+		if w, h := s.Size(); w != 1280 || h != 720 {
+			t.Errorf("after Resize(1280, 720) the desktop is %dx%d", w, h)
+		}
+	}
 
 	if dir := os.Getenv("SHOT_DIR"); dir != "" {
 		out, err := os.Create(filepath.Join(dir, "rdp.png"))

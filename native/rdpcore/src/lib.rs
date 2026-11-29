@@ -5,8 +5,8 @@
 //! connection and the TLS session and returns the certificate's SHA-256;
 //! `frdp_login` then runs CredSSP (NLA) and the rest of the connection
 //! sequence. After it, one thread calls `frdp_poll` in a loop, which reads
-//! and decodes what the server sends and sends the input that the other
-//! `frdp_*` input functions queued from any thread.
+//! and decodes what the server sends and sends what the other functions
+//! queued from any thread: input, a new size, clipboard text.
 //!
 //! No function calls back into the app, and none panics across the
 //! boundary: errors are return values, with their text from `frdp_error`.
@@ -15,20 +15,26 @@ use std::ffi::{CStr, c_char};
 use std::io;
 use std::net::{TcpStream, ToSocketAddrs};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ironrdp_blocking::Framed;
+use ironrdp_cliprdr::CliprdrClient;
+use ironrdp_connector::connection_activation::{ConnectionActivationFactory, ConnectionActivationState};
 use ironrdp_connector::sspi::network_client::NetworkClient;
-use ironrdp_connector::{ClientConnector, ConnectionResult};
+use ironrdp_connector::{ClientConnector, ConnectionResult, Sequence as _};
+use ironrdp_core::WriteBuf;
+use ironrdp_displaycontrol::client::DisplayControlClient;
+use ironrdp_dvc::DrdynvcClient;
 use ironrdp_graphics::image_processing::PixelFormat;
 use ironrdp_input::{Database, MouseButton, MousePosition, Operation, Scancode, WheelRotations};
 use ironrdp_pdu::geometry::{InclusiveRectangle, Rectangle as _};
 use ironrdp_session::image::DecodedImage;
-use ironrdp_session::{ActiveStage, ActiveStageBuilder, ActiveStageOutput};
+use ironrdp_session::{ActiveStage, ActiveStageBuilder, ActiveStageOutput, GracefulDisconnectReason};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+mod clip;
 mod config;
 mod tls;
 
@@ -55,6 +61,9 @@ struct ConnectOptions {
     /// Seconds to wait for the server while connecting.
     #[serde(default = "default_timeout")]
     timeout: u64,
+    /// Share text on the clipboard.
+    #[serde(default)]
+    clipboard: bool,
 }
 
 fn default_port() -> u16 {
@@ -84,33 +93,47 @@ enum State {
         stage: Box<ActiveStage>,
         image: DecodedImage,
         input: Database,
+        activation: ConnectionActivationFactory,
     },
     Closed,
 }
 
+/// What the app queues for frdp_poll to send.
+enum Input {
+    Op(Operation),
+    ReleaseAll,
+    Sync { scroll: bool, num: bool, caps: bool },
+}
+
 pub struct Session {
     state: Mutex<State>,
-    /// Input queued by any thread for frdp_poll to send.
-    queue: Mutex<Vec<Operation>>,
+    queue: Mutex<Vec<Input>>,
+    /// The size the app asked for, sent at the next poll.
+    resize: Mutex<Option<(u32, u32)>>,
     /// The region of the image changed since frdp_copy last copied it.
     dirty: Mutex<Option<InclusiveRectangle>>,
     error: Mutex<String>,
     cert_sha256: [u8; 32],
     /// The desktop's size, once logged in.
     size: Mutex<(u16, u16)>,
+    clip: clip::Shared,
+    timeout: Duration,
 }
 
 /// Results of frdp_poll, as bits.
 pub const FRDP_UPDATED: i32 = 1;
 pub const FRDP_ENDED: i32 = 2;
 pub const FRDP_RESIZED: i32 = 4;
+pub const FRDP_CLIPBOARD: i32 = 8;
 
 fn guard<T>(fail: T, f: impl FnOnce() -> T) -> T {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or(fail)
 }
 
 fn set_error(s: &Session, msg: impl Into<String>) {
-    *s.error.lock().unwrap() = msg.into();
+    if let Ok(mut e) = s.error.lock() {
+        *e = msg.into();
+    }
 }
 
 /// Writes msg, NUL-terminated and cut to fit, into buf.
@@ -118,7 +141,10 @@ unsafe fn write_cstr(msg: &str, buf: *mut c_char, len: usize) {
     if buf.is_null() || len == 0 {
         return;
     }
-    let n = msg.len().min(len - 1);
+    let mut n = msg.len().min(len - 1);
+    while !msg.is_char_boundary(n) {
+        n -= 1;
+    }
     unsafe {
         std::ptr::copy_nonoverlapping(msg.as_ptr(), buf.cast::<u8>(), n);
         *buf.add(n) = 0;
@@ -128,7 +154,7 @@ unsafe fn write_cstr(msg: &str, buf: *mut c_char, len: usize) {
 /// The library's version, a static NUL-terminated string.
 #[unsafe(no_mangle)]
 pub extern "C" fn frdp_version() -> *const c_char {
-    c"finallyrdp 0.1.0".as_ptr()
+    c"finallyrdp 0.2.0".as_ptr()
 }
 
 /// Opens the connection that options (JSON, see ConnectOptions) describe,
@@ -164,10 +190,15 @@ fn connect(opts: &str) -> Result<Session, String> {
     tcp.set_nodelay(true).ok();
     let client_addr = tcp.local_addr().map_err(|e| e.to_string())?;
 
-    let cfg = config::build(&o);
-    let mut connector = ClientConnector::new(cfg, client_addr);
+    let clip: clip::Shared = Arc::new(Mutex::new(clip::Clip::default()));
+    let mut connector = ClientConnector::new(config::build(&o), client_addr)
+        .with_static_channel(DrdynvcClient::new().with_dynamic_channel(DisplayControlClient::new(|_| Ok(Vec::new()))));
+    if o.clipboard {
+        connector.attach_static_channel(CliprdrClient::new(Box::new(clip::Backend(clip.clone()))));
+    }
     let mut framed = Framed::new(tcp);
-    let should_upgrade = ironrdp_blocking::connect_begin(&mut framed, &mut connector).map_err(|e| format!("negotiate: {e}"))?;
+    let should_upgrade =
+        ironrdp_blocking::connect_begin(&mut framed, &mut connector).map_err(|e| format!("negotiate: {e}"))?;
     let tcp = framed.into_inner_no_leftover();
     let (stream, cert) = tls::upgrade(tcp, &o.host).map_err(|e| format!("TLS: {e}"))?;
     let public_key = tls::public_key(&cert).map_err(|e| format!("certificate: {e}"))?;
@@ -182,10 +213,13 @@ fn connect(opts: &str) -> Result<Session, String> {
             server_name: o.host.clone(),
         }),
         queue: Mutex::new(Vec::new()),
+        resize: Mutex::new(None),
         dirty: Mutex::new(None),
         error: Mutex::new(String::new()),
         cert_sha256: Sha256::digest(&cert).into(),
         size: Mutex::new((0, 0)),
+        clip,
+        timeout,
     })
 }
 
@@ -228,8 +262,9 @@ pub unsafe extern "C" fn frdp_login(s: *mut Session) -> i32 {
 }
 
 fn login(s: &Session) -> Result<(), String> {
-    let mut st = s.state.lock().unwrap();
-    let State::Secured { connector, mut framed, upgraded, public_key, server_name } = std::mem::replace(&mut *st, State::Closed)
+    let mut st = s.state.lock().map_err(|_| "poisoned")?;
+    let State::Secured { connector, mut framed, upgraded, public_key, server_name } =
+        std::mem::replace(&mut *st, State::Closed)
     else {
         return Err("not connected".into());
     };
@@ -246,7 +281,7 @@ fn login(s: &Session) -> Result<(), String> {
     .map_err(|e| format!("login: {e}"))?;
 
     let (w, h) = (result.desktop_size.width, result.desktop_size.height);
-    *s.size.lock().unwrap() = (w, h);
+    *s.size.lock().map_err(|_| "poisoned")? = (w, h);
     let image = DecodedImage::new(PixelFormat::RgbA32, w, h);
     let stage = ActiveStageBuilder {
         static_channels: result.static_channels,
@@ -259,13 +294,19 @@ fn login(s: &Session) -> Result<(), String> {
         pointer_software_rendering: result.pointer_software_rendering,
     }
     .build();
-    *st = State::Active { framed, stage: Box::new(stage), image, input: Database::new() };
+    *st = State::Active {
+        framed,
+        stage: Box::new(stage),
+        image,
+        input: Database::new(),
+        activation: result.activation_factory,
+    };
     Ok(())
 }
 
 /// Reads and handles what the server sends for up to timeout_ms, and sends
-/// the queued input. Returns FRDP_* bits, or -1 with the reason in
-/// frdp_error.
+/// what was queued. Returns FRDP_* bits, or -1 with the reason in
+/// frdp_error. After FRDP_ENDED, frdp_error says why the session ended.
 ///
 /// # Safety
 /// s is from frdp_connect, logged in; one thread polls at a time.
@@ -282,18 +323,38 @@ pub unsafe extern "C" fn frdp_poll(s: *mut Session, timeout_ms: u32) -> i32 {
 }
 
 fn poll(s: &Session, timeout_ms: u32) -> Result<i32, String> {
-    let mut st = s.state.lock().unwrap();
-    let State::Active { framed, stage, image, input } = &mut *st else {
+    let mut st = s.state.lock().map_err(|_| "poisoned")?;
+    let State::Active { framed, stage, image, input, activation } = &mut *st else {
         return Err("not logged in".into());
     };
     let mut bits = 0;
 
-    let ops = std::mem::take(&mut *s.queue.lock().unwrap());
-    if !ops.is_empty() {
-        let events = input.apply(ops);
+    let queued = std::mem::take(&mut *s.queue.lock().map_err(|_| "poisoned")?);
+    if !queued.is_empty() {
+        let mut events = Vec::new();
+        for q in queued {
+            match q {
+                Input::Op(op) => events.extend(input.apply([op])),
+                Input::ReleaseAll => events.extend(input.release_all()),
+                Input::Sync { scroll, num, caps } => {
+                    events.push(ironrdp_input::synchronize_event(scroll, num, caps, false));
+                }
+            }
+        }
         let outs = stage.process_fastpath_input(image, &events).map_err(|e| format!("input: {e}"))?;
-        bits |= handle(s, framed, outs)?;
+        bits |= handle(s, framed, stage, image, activation, outs)?;
     }
+
+    let resize = s.resize.lock().map_err(|_| "poisoned")?.take();
+    if let Some((w, h)) = resize {
+        // None: the server has no display control; the app scales instead.
+        if let Some(frame) = stage.encode_resize(w, h, None, None) {
+            let frame = frame.map_err(|e| format!("resize: {e}"))?;
+            framed.write_all(&frame).map_err(|e| format!("write: {e}"))?;
+        }
+    }
+
+    clipboard(s, framed, stage)?;
 
     let timeout = Duration::from_millis(u64::from(timeout_ms.max(1)));
     framed.get_inner_mut().0.sock.set_read_timeout(Some(timeout)).map_err(|e| e.to_string())?;
@@ -304,19 +365,26 @@ fn poll(s: &Session, timeout_ms: u32) -> Result<i32, String> {
                 let outs = stage
                     .process(image, action, &payload, framed.last_read_at())
                     .map_err(|e| format!("session: {e}"))?;
-                bits |= handle(s, framed, outs)?;
+                bits |= handle(s, framed, stage, image, activation, outs)?;
                 if bits & FRDP_ENDED != 0 {
                     break;
                 }
                 framed.get_inner_mut().0.sock.set_read_timeout(Some(Duration::from_millis(1))).ok();
             }
             Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => break,
-            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => {
+            Err(e) if matches!(e.kind(), io::ErrorKind::UnexpectedEof | io::ErrorKind::ConnectionReset) => {
+                set_error(s, "the connection was closed");
                 bits |= FRDP_ENDED;
                 break;
             }
             Err(e) => return Err(format!("read: {e}")),
         }
+    }
+    if bits & FRDP_ENDED == 0 {
+        clipboard(s, framed, stage)?;
+    }
+    if s.clip.lock().map_err(|_| "poisoned")?.changed {
+        bits |= FRDP_CLIPBOARD;
     }
     if bits & FRDP_ENDED != 0 {
         *st = State::Closed;
@@ -324,29 +392,149 @@ fn poll(s: &Session, timeout_ms: u32) -> Result<i32, String> {
     Ok(bits)
 }
 
-fn handle(s: &Session, framed: &mut Framed<TlsStream>, outs: Vec<ActiveStageOutput>) -> Result<i32, String> {
+/// Sends what the clipboard channel noted to do.
+fn clipboard(s: &Session, framed: &mut Framed<TlsStream>, stage: &mut ActiveStage) -> Result<(), String> {
+    let (announce, fetch, send, formats, response) = {
+        let mut c = s.clip.lock().map_err(|_| "poisoned")?;
+        if !c.ready {
+            return Ok(());
+        }
+        let r = (c.announce, c.fetch, c.send, clip::formats(&c), clip::response(&c));
+        c.announce = false;
+        c.fetch = false;
+        c.send = false;
+        r
+    };
+    if !(announce || fetch || send) {
+        return Ok(());
+    }
+    let Some(cliprdr) = stage.get_svc_processor_mut::<CliprdrClient>() else {
+        return Ok(());
+    };
+    let mut messages = Vec::new();
+    if send {
+        messages.push(cliprdr.submit_format_data(response).map_err(|e| format!("clipboard: {e}"))?);
+    }
+    if announce {
+        messages.push(cliprdr.initiate_copy(&formats).map_err(|e| format!("clipboard: {e}"))?);
+    }
+    if fetch {
+        messages.push(
+            cliprdr
+                .initiate_paste(ironrdp_cliprdr::pdu::ClipboardFormatId::CF_UNICODETEXT)
+                .map_err(|e| format!("clipboard: {e}"))?,
+        );
+    }
+    for m in messages {
+        let frame = stage.process_svc_processor_messages(m).map_err(|e| format!("clipboard: {e}"))?;
+        if !frame.is_empty() {
+            framed.write_all(&frame).map_err(|e| format!("write: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+fn mark_dirty(s: &Session, r: InclusiveRectangle) {
+    if let Ok(mut d) = s.dirty.lock() {
+        *d = Some(match d.take() {
+            Some(old) => old.union(&r),
+            None => r,
+        });
+    }
+}
+
+fn handle(
+    s: &Session,
+    framed: &mut Framed<TlsStream>,
+    stage: &mut ActiveStage,
+    image: &mut DecodedImage,
+    activation: &ConnectionActivationFactory,
+    outs: Vec<ActiveStageOutput>,
+) -> Result<i32, String> {
     let mut bits = 0;
     for out in outs {
         match out {
             ActiveStageOutput::ResponseFrame(frame) => framed.write_all(&frame).map_err(|e| format!("write: {e}"))?,
             ActiveStageOutput::GraphicsUpdate(r) => {
-                let mut d = s.dirty.lock().unwrap();
-                *d = Some(match d.take() {
-                    Some(old) => old.union(&r),
-                    None => r,
-                });
+                mark_dirty(s, r);
                 bits |= FRDP_UPDATED;
             }
-            ActiveStageOutput::Terminate(_) => bits |= FRDP_ENDED,
+            ActiveStageOutput::Terminate(reason) => {
+                set_error(
+                    s,
+                    match reason {
+                        GracefulDisconnectReason::UserInitiated => "disconnected".to_owned(),
+                        GracefulDisconnectReason::ServerInitiated => "the server ended the session".to_owned(),
+                        GracefulDisconnectReason::Other(m) => m,
+                    },
+                );
+                bits |= FRDP_ENDED;
+            }
             ActiveStageOutput::DeactivateAll => {
-                // Reactivation (the server changing the desktop's size) comes
-                // with resizing, in a later version.
-                bits |= FRDP_RESIZED;
+                reactivate(s, framed, stage, image, activation)?;
+                bits |= FRDP_RESIZED | FRDP_UPDATED;
             }
             _ => {}
         }
     }
     Ok(bits)
+}
+
+/// The Deactivation-Reactivation Sequence, as the server runs it to change
+/// the desktop's size: a new image of the new size.
+fn reactivate(
+    s: &Session,
+    framed: &mut Framed<TlsStream>,
+    stage: &mut ActiveStage,
+    image: &mut DecodedImage,
+    activation: &ConnectionActivationFactory,
+) -> Result<(), String> {
+    framed.get_inner_mut().0.sock.set_read_timeout(Some(s.timeout)).map_err(|e| e.to_string())?;
+    let mut seq = activation.create();
+    let mut buf = WriteBuf::new();
+    loop {
+        buf.clear();
+        let written = match seq.next_pdu_hint() {
+            Some(hint) => {
+                let pdu = framed.read_by_hint(hint).map_err(|e| format!("reactivate: {e}"))?;
+                seq.step(&pdu, framed.last_read_at(), &mut buf)
+            }
+            None => seq.step_no_input(&mut buf),
+        }
+        .map_err(|e| format!("reactivate: {e}"))?;
+        if let Some(n) = written.size() {
+            framed.write_all(&buf[..n]).map_err(|e| format!("write: {e}"))?;
+        }
+        if let ConnectionActivationState::Finalized {
+            desktop_size,
+            share_id,
+            enable_server_pointer,
+            pointer_software_rendering,
+            static_channel_chunk_size,
+            ..
+        } = seq.connection_activation_state()
+        {
+            *image = DecodedImage::new(PixelFormat::RgbA32, desktop_size.width, desktop_size.height);
+            if !stage.reactivate(
+                seq.io_channel_id(),
+                seq.user_channel_id(),
+                share_id,
+                enable_server_pointer,
+                pointer_software_rendering,
+                static_channel_chunk_size,
+            ) {
+                return Err("reactivate: invalid static channel chunk size".into());
+            }
+            *s.size.lock().map_err(|_| "poisoned")? = (desktop_size.width, desktop_size.height);
+            if let Ok(mut d) = s.dirty.lock() {
+                *d = None;
+            }
+            return Ok(());
+        }
+        if let ConnectionActivationState::Redirected { .. } = seq.connection_activation_state() {
+            return Err("the server redirected the connection, which is not supported".into());
+        }
+    }
 }
 
 /// The desktop's size in pixels.
@@ -356,7 +544,7 @@ fn handle(s: &Session, framed: &mut Framed<TlsStream>, outs: Vec<ActiveStageOutp
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn frdp_size(s: *const Session, w: *mut u32, h: *mut u32) {
     guard((), || {
-        let (sw, sh) = *unsafe { &*s }.size.lock().unwrap();
+        let (sw, sh) = unsafe { &*s }.size.lock().map(|g| *g).unwrap_or((0, 0));
         unsafe {
             *w = u32::from(sw);
             *h = u32::from(sh);
@@ -365,20 +553,25 @@ pub unsafe extern "C" fn frdp_size(s: *const Session, w: *mut u32, h: *mut u32) 
 }
 
 /// Copies the pixels that changed since the last call into dst, an RGBA
-/// image of the desktop's size with stride bytes a row, and reports the
+/// image of dw×dh pixels with stride bytes a row, and reports the
 /// rectangle copied (x, y, width, height in out[0..4]). Returns 1 when
-/// something changed, else 0.
+/// something changed, 0 when nothing did, and -1 when dw×dh is not the
+/// desktop's size (after a resize): the change waits for a dst of the new
+/// size.
 ///
 /// # Safety
-/// s is from frdp_connect; dst holds stride*height bytes; out holds 4.
+/// s is from frdp_connect; dst holds stride*dh bytes; out holds 4.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn frdp_copy(s: *mut Session, dst: *mut u8, stride: usize, out: *mut u32) -> i32 {
+pub unsafe extern "C" fn frdp_copy(s: *mut Session, dst: *mut u8, dw: u32, dh: u32, stride: usize, out: *mut u32) -> i32 {
     let s = unsafe { &*s };
     guard(0, || {
-        let Some(r) = s.dirty.lock().unwrap().take() else { return 0 };
-        let st = s.state.lock().unwrap();
+        let Ok(st) = s.state.lock() else { return 0 };
         let State::Active { image, .. } = &*st else { return 0 };
         let (iw, ih) = (usize::from(image.width()), usize::from(image.height()));
+        if dw as usize != iw || dh as usize != ih || stride < iw * 4 {
+            return -1;
+        }
+        let Some(r) = s.dirty.lock().ok().and_then(|mut d| d.take()) else { return 0 };
         let x0 = usize::from(r.left).min(iw);
         let y0 = usize::from(r.top).min(ih);
         let x1 = (usize::from(r.right) + 1).min(iw);
@@ -401,9 +594,13 @@ pub unsafe extern "C" fn frdp_copy(s: *mut Session, dst: *mut u8, stride: usize,
     })
 }
 
-fn queue(s: *mut Session, ops: impl IntoIterator<Item = Operation>) {
+fn queue(s: *mut Session, items: impl IntoIterator<Item = Input>) {
     let s = unsafe { &*s };
-    guard((), || s.queue.lock().unwrap().extend(ops))
+    guard((), || {
+        if let Ok(mut q) = s.queue.lock() {
+            q.extend(items);
+        }
+    })
 }
 
 /// Queues a key, by its PC/AT set 1 scancode (0xE0xx for extended keys).
@@ -413,7 +610,7 @@ fn queue(s: *mut Session, ops: impl IntoIterator<Item = Operation>) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn frdp_key(s: *mut Session, scancode: u16, down: i32) {
     let sc = Scancode::from_u16(scancode);
-    queue(s, [if down != 0 { Operation::KeyPressed(sc) } else { Operation::KeyReleased(sc) }]);
+    queue(s, [Input::Op(if down != 0 { Operation::KeyPressed(sc) } else { Operation::KeyReleased(sc) })]);
 }
 
 /// Queues a character typed, for keys that have no scancode here.
@@ -423,8 +620,29 @@ pub unsafe extern "C" fn frdp_key(s: *mut Session, scancode: u16, down: i32) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn frdp_unicode(s: *mut Session, ch: u32, down: i32) {
     if let Some(c) = char::from_u32(ch) {
-        queue(s, [if down != 0 { Operation::UnicodeKeyPressed(c) } else { Operation::UnicodeKeyReleased(c) }]);
+        queue(
+            s,
+            [Input::Op(if down != 0 { Operation::UnicodeKeyPressed(c) } else { Operation::UnicodeKeyReleased(c) })],
+        );
     }
+}
+
+/// Releases every key and button held, as when the window loses focus.
+///
+/// # Safety
+/// s is from frdp_connect.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn frdp_release_all(s: *mut Session) {
+    queue(s, [Input::ReleaseAll]);
+}
+
+/// Sets the lock keys' state on the server, as when the window gets focus.
+///
+/// # Safety
+/// s is from frdp_connect.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn frdp_sync_locks(s: *mut Session, scroll: i32, num: i32, caps: i32) {
+    queue(s, [Input::Sync { scroll: scroll != 0, num: num != 0, caps: caps != 0 }]);
 }
 
 /// Queues the pointer moving to (x, y), in desktop pixels.
@@ -433,7 +651,7 @@ pub unsafe extern "C" fn frdp_unicode(s: *mut Session, ch: u32, down: i32) {
 /// s is from frdp_connect.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn frdp_mouse_move(s: *mut Session, x: u16, y: u16) {
-    queue(s, [Operation::MouseMove(MousePosition { x, y })]);
+    queue(s, [Input::Op(Operation::MouseMove(MousePosition { x, y }))]);
 }
 
 /// Queues a mouse button: 0 left, 1 middle, 2 right, 3 and 4 the side
@@ -451,7 +669,10 @@ pub unsafe extern "C" fn frdp_mouse_button(s: *mut Session, button: u32, down: i
         4 => MouseButton::X2,
         _ => return,
     };
-    queue(s, [if down != 0 { Operation::MouseButtonPressed(b) } else { Operation::MouseButtonReleased(b) }]);
+    queue(
+        s,
+        [Input::Op(if down != 0 { Operation::MouseButtonPressed(b) } else { Operation::MouseButtonReleased(b) })],
+    );
 }
 
 /// Queues wheel rotation, in units of 1/120 of a notch; vertical 0 is the
@@ -461,7 +682,64 @@ pub unsafe extern "C" fn frdp_mouse_button(s: *mut Session, button: u32, down: i
 /// s is from frdp_connect.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn frdp_wheel(s: *mut Session, vertical: i32, units: i16) {
-    queue(s, [Operation::WheelRotations(WheelRotations { is_vertical: vertical != 0, rotation_units: units })]);
+    queue(s, [Input::Op(Operation::WheelRotations(WheelRotations { is_vertical: vertical != 0, rotation_units: units }))]);
+}
+
+/// Asks the server to change the desktop to w×h pixels, which it does
+/// when it has display control (Windows 8.1 and Server 2012 R2 and later):
+/// frdp_poll then reports FRDP_RESIZED. The width is made even, and both
+/// kept within 200 and 8192.
+///
+/// # Safety
+/// s is from frdp_connect.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn frdp_resize(s: *mut Session, w: u32, h: u32) {
+    let s = unsafe { &*s };
+    guard((), || {
+        let w = w.clamp(200, 8192) & !1;
+        let h = h.clamp(200, 8192);
+        if let Ok(mut r) = s.resize.lock() {
+            *r = Some((w, h));
+        }
+    })
+}
+
+/// Offers text (UTF-8, NUL-terminated) as what this computer's clipboard
+/// holds; null clears it.
+///
+/// # Safety
+/// s is from frdp_connect; text is null or NUL-terminated.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn frdp_clipboard_set(s: *mut Session, text: *const c_char) {
+    let s = unsafe { &*s };
+    guard((), || {
+        let t = (!text.is_null()).then(|| unsafe { CStr::from_ptr(text) }.to_string_lossy().into_owned());
+        if let Ok(mut c) = s.clip.lock() {
+            c.local = t;
+            c.announce = true;
+        }
+    })
+}
+
+/// Copies the text the server's clipboard holds, NUL-terminated, into buf
+/// when it fits, and returns its length in bytes without the NUL, or -1
+/// when there is none. Call it again with a larger buf when the length is
+/// len or more; the text stays until the next copy on the server.
+///
+/// # Safety
+/// s is from frdp_connect; buf has room for len bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn frdp_clipboard_get(s: *mut Session, buf: *mut c_char, len: usize) -> isize {
+    let s = unsafe { &*s };
+    guard(-1, || {
+        let Ok(mut c) = s.clip.lock() else { return -1 };
+        let Some(t) = c.remote.clone() else { return -1 };
+        if t.len() < len {
+            unsafe { write_cstr(&t, buf, len) };
+            c.changed = false;
+        }
+        t.len() as isize
+    })
 }
 
 /// Copies the last error into buf, NUL-terminated.
@@ -471,7 +749,7 @@ pub unsafe extern "C" fn frdp_wheel(s: *mut Session, vertical: i32, units: i16) 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn frdp_error(s: *const Session, buf: *mut c_char, len: usize) {
     guard((), || {
-        let msg = unsafe { &*s }.error.lock().unwrap().clone();
+        let msg = unsafe { &*s }.error.lock().map(|e| e.clone()).unwrap_or_default();
         unsafe { write_cstr(&msg, buf, len) }
     })
 }
@@ -488,15 +766,22 @@ pub unsafe extern "C" fn frdp_close(s: *mut Session) {
     }
     guard((), || {
         let s = unsafe { Box::from_raw(s) };
-        if let State::Active { framed, stage, .. } = &mut *s.state.lock().unwrap() {
-            if let Ok(outs) = stage.graceful_shutdown() {
-                for out in outs {
-                    if let ActiveStageOutput::ResponseFrame(f) = out {
-                        let _ = framed.write_all(&f);
+        let Ok(mut st) = s.state.lock() else { return };
+        match &mut *st {
+            State::Active { framed, stage, .. } => {
+                if let Ok(outs) = stage.graceful_shutdown() {
+                    for out in outs {
+                        if let ActiveStageOutput::ResponseFrame(f) = out {
+                            let _ = framed.write_all(&f);
+                        }
                     }
                 }
+                let _ = framed.get_inner_mut().0.sock.shutdown(std::net::Shutdown::Both);
             }
-            let _ = framed.get_inner_mut().0.sock.shutdown(std::net::Shutdown::Both);
+            State::Secured { framed, .. } => {
+                let _ = framed.get_inner_mut().0.sock.shutdown(std::net::Shutdown::Both);
+            }
+            State::Closed => {}
         }
     })
 }

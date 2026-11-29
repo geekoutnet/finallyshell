@@ -1,0 +1,208 @@
+package rdpnative
+
+import (
+	"encoding/json"
+	"errors"
+	"image"
+	"sync"
+	"time"
+)
+
+// Options are what Connect connects to and logs in with.
+type Options struct {
+	Host     string `json:"host"`
+	Port     int    `json:"port,omitempty"`
+	User     string `json:"user,omitempty"`
+	Password string `json:"password,omitempty"`
+	Domain   string `json:"domain,omitempty"`
+	// Width and Height are the desktop's size the client asks for.
+	Width  int `json:"width,omitempty"`
+	Height int `json:"height,omitempty"`
+	// ClientName is the name the server shows for this computer.
+	ClientName string `json:"client_name,omitempty"`
+	// Timeout bounds each wait for the server while connecting.
+	Timeout time.Duration `json:"-"`
+}
+
+// Events are what a Poll saw.
+type Events int32
+
+const (
+	// Updated: the desktop's picture changed; Copy copies the change.
+	Updated Events = 1
+	// Ended: the server ended the session, as when the user signed out.
+	Ended Events = 2
+	// Resized: the server changed the desktop's size.
+	Resized Events = 4
+)
+
+// ErrClosed is the error of a session used after Close.
+var ErrClosed = errors.New("rdpnative: session closed")
+
+// A Session is one connection. Poll it from one goroutine; send input
+// from any; Close it once polling has stopped.
+type Session struct {
+	mu sync.Mutex
+	h  uintptr
+}
+
+// Connect connects to o's server and runs the TLS handshake, but sends no
+// credentials yet: check CertSHA256, then Login.
+func Connect(o Options) (*Session, error) {
+	if !lib.loaded {
+		return nil, errors.New("rdpnative: library not loaded")
+	}
+	opts := struct {
+		Options
+		Timeout int `json:"timeout,omitempty"`
+	}{o, int(o.Timeout / time.Second)}
+	b, err := json.Marshal(opts)
+	if err != nil {
+		return nil, err
+	}
+	errbuf := make([]byte, 512)
+	h := fnConnect(string(b), &errbuf[0], uintptr(len(errbuf)))
+	if h == 0 {
+		return nil, errors.New(cString(errbuf))
+	}
+	return &Session{h: h}, nil
+}
+
+func (s *Session) handle() uintptr {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.h
+}
+
+// CertSHA256 is the SHA-256 of the server's TLS certificate.
+func (s *Session) CertSHA256() (sum [32]byte) {
+	if h := s.handle(); h != 0 {
+		fnCertSHA256(h, &sum[0])
+	}
+	return sum
+}
+
+func (s *Session) lastError() error {
+	buf := make([]byte, 1024)
+	fnError(s.handle(), &buf[0], uintptr(len(buf)))
+	return errors.New(cString(buf))
+}
+
+// Login logs in (NLA where the server asks for it) and finishes the
+// connection sequence.
+func (s *Session) Login() error {
+	h := s.handle()
+	if h == 0 {
+		return ErrClosed
+	}
+	if fnLogin(h) != 0 {
+		return s.lastError()
+	}
+	return nil
+}
+
+// Poll handles what the server sends for up to timeout and sends the input
+// queued since the last Poll.
+func (s *Session) Poll(timeout time.Duration) (Events, error) {
+	h := s.handle()
+	if h == 0 {
+		return 0, ErrClosed
+	}
+	r := fnPoll(h, uint32(max(timeout/time.Millisecond, 1)))
+	if r < 0 {
+		return 0, s.lastError()
+	}
+	return Events(r), nil
+}
+
+// Size is the desktop's size in pixels, after Login.
+func (s *Session) Size() (w, h int) {
+	var sw, sh uint32
+	if hd := s.handle(); hd != 0 {
+		fnSize(hd, &sw, &sh)
+	}
+	return int(sw), int(sh)
+}
+
+// Copy copies the pixels that changed since the last Copy into img, which
+// is of the desktop's size, and returns the rectangle it copied, empty when
+// nothing changed. Call it from the goroutine that polls.
+func (s *Session) Copy(img *image.RGBA) image.Rectangle {
+	h := s.handle()
+	if h == 0 || len(img.Pix) == 0 {
+		return image.Rectangle{}
+	}
+	if w, ht := s.Size(); img.Rect.Dx() != w || img.Rect.Dy() != ht {
+		return image.Rectangle{}
+	}
+	var r [4]uint32
+	if fnCopy(h, &img.Pix[0], uintptr(img.Stride), &r[0]) == 0 {
+		return image.Rectangle{}
+	}
+	return image.Rect(int(r[0]), int(r[1]), int(r[0]+r[2]), int(r[1]+r[3]))
+}
+
+// Key sends a key by its PC/AT set 1 scancode, 0xE0xx for extended keys.
+func (s *Session) Key(scancode uint16, down bool) {
+	if h := s.handle(); h != 0 {
+		fnKey(h, scancode, b2i(down))
+	}
+}
+
+// Unicode sends a typed character, for keys that have no scancode.
+func (s *Session) Unicode(r rune, down bool) {
+	if h := s.handle(); h != 0 {
+		fnUnicode(h, uint32(r), b2i(down))
+	}
+}
+
+// MouseMove moves the pointer to (x, y), in desktop pixels.
+func (s *Session) MouseMove(x, y int) {
+	if h := s.handle(); h != 0 {
+		fnMouseMove(h, clampU16(x), clampU16(y))
+	}
+}
+
+// Mouse buttons for MouseButton.
+const (
+	ButtonLeft = iota
+	ButtonMiddle
+	ButtonRight
+	ButtonBack
+	ButtonForward
+)
+
+// MouseButton presses or releases a button.
+func (s *Session) MouseButton(button int, down bool) {
+	if h := s.handle(); h != 0 {
+		fnMouseButton(h, uint32(button), b2i(down))
+	}
+}
+
+// Wheel turns the wheel by units of 1/120 of a notch, positive away from
+// the user; vertical false is the horizontal wheel.
+func (s *Session) Wheel(vertical bool, units int) {
+	if h := s.handle(); h != 0 {
+		fnWheel(h, b2i(vertical), int16(max(min(units, 32767), -32768)))
+	}
+}
+
+// Close ends the session and frees it. Stop polling first.
+func (s *Session) Close() {
+	s.mu.Lock()
+	h := s.h
+	s.h = 0
+	s.mu.Unlock()
+	if h != 0 {
+		fnClose(h)
+	}
+}
+
+func b2i(b bool) int32 {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func clampU16(v int) uint16 { return uint16(max(min(v, 65535), 0)) }

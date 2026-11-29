@@ -1,0 +1,31 @@
+[package]
+name = "finallyrdp"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "A small C API over IronRDP for Finallyshell's built-in remote desktop"
+
+[lib]
+name = "finallyrdp"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ironrdp-blocking = "0.12"
+ironrdp-connector = "0.12"
+ironrdp-session = "0.13"
+ironrdp-graphics = "0.11"
+ironrdp-pdu = "0.11"
+ironrdp-input = "0.9"
+ironrdp-core = { version = "0.3", features = ["alloc"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+x509-cert = { version = "0.3", default-features = false, features = ["std"] }
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"

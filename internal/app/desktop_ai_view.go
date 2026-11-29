@@ -175,32 +175,30 @@ func (a *App) desktopAITopBar(c *ui.Context, window *desktopWindow, state *deskt
 	})
 }
 
-// desktopAIModelPicker is the model the conversation uses, a click
-// choosing another of those the settings list.
+// desktopAIModelPicker is what the conversation uses, in two: its provider
+// (or this device's command-line tool), a click choosing another, and
+// that provider's model, a click choosing another of those it lists.
 func (a *App) desktopAIModelPicker(c *ui.Context, state *desktopAIState, settings config.AISettings, busy bool) {
-	if cli := a.aiCLISettings(); cli != nil {
-		a.desktopAICLIModelPicker(c, state, cli, busy)
-		return
+	route := a.aiRouteOf(state)
+	cli := a.aiCLISettings()
+	// The provider.
+	name, icon := aiProviderName(route.provider), "server"
+	if route.cli != nil {
+		name, icon = aiCLIName(route.cli), "square-terminal"
+	} else if !route.ok() {
+		name = locales.DesktopAINoModel()
 	}
-	current := aiModelOf(settings, state)
-	label := current
-	if label == "" {
-		label = locales.DesktopAINoModel()
-	}
-	picker := ui.Row(c.Key("model")).Gap(4).AlignItems(ui.Center).Padding(3, 8).Radius(6).Border(1, theme.Border).Background(colors.card).
-		Shrink(1).MinWidth(0).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(locales.DesktopAIModel() + ": " + label).Tooltip(locales.DesktopAIModel()).Disabled(busy)
-	picker.Children(func() {
-		ui.Icon(c, icons.Get("bot")).FontSize(13).TextColor(desktopAIAccent()).Shrink(0)
-		ui.Text(c, label).FontSize(12).FontWeight(600).SingleLine().MinWidth(0).Shrink(1).TextColor(desktopAIAccent())
-		ui.Icon(c, icons.Get("chevron-down")).FontSize(11).TextColor(theme.TextMuted).Shrink(0)
-	})
-	picker.PopoverMenuButton(func(menu *ui.Menu) {
-		if menu.Item(locales.DesktopAIDefaultModel(settings.Model)).Checked(current == settings.Model).Chosen() {
-			state.model = ""
+	chip := desktopAIChip(c.Key("provider"), icon, name, locales.AiProvider()+": "+name, busy)
+	chip.PopoverMenuButton(func(menu *ui.Menu) {
+		for _, p := range settings.Providers {
+			label := aiProviderName(p) + " · " + aiProtocolName(p.Protocol)
+			if menu.Item(label).Checked(route.cli == nil && route.provider.ID == p.ID).Chosen() {
+				a.desktopAIUse(state, p.ID)
+			}
 		}
-		for _, model := range settings.Models {
-			if menu.Item(model).Checked(current == model).Chosen() {
-				state.model = model
+		if cli != nil {
+			if menu.Item(locales.AiLocalCLI(aiCLIName(cli))).Checked(route.cli != nil).Chosen() {
+				a.desktopAIUse(state, config.AICurrentCLI)
 			}
 		}
 		menu.Separator()
@@ -208,6 +206,78 @@ func (a *App) desktopAIModelPicker(c *ui.Context, state *desktopAIState, setting
 			a.openAIOptions()
 		}
 	})
+	if !route.ok() {
+		return
+	}
+	// The model.
+	label := route.model
+	if route.cli != nil {
+		agent, err := aiCLIAgent(route.cli)
+		if err != nil {
+			return
+		}
+		models := a.aiCLIModels(agent, route.cli.Path)
+		if label == "" {
+			label = locales.AiCLIModelHint()
+		}
+		for _, m := range models {
+			if m.ID == route.model && m.Name != "" {
+				label = m.Name
+			}
+		}
+		model := desktopAIChip(c.Key("model"), "bot", label, locales.DesktopAIModel()+": "+label, busy)
+		model.PopoverMenuButton(func(menu *ui.Menu) {
+			if menu.Item(locales.DesktopAIDefaultModel(cmpOr(route.cli.Model, locales.AiCLIModelHint()))).Checked(route.model == route.cli.Model).Chosen() {
+				state.model = ""
+			}
+			for _, m := range models {
+				name := m.ID
+				if m.Name != "" && m.Name != m.ID {
+					name = m.Name
+				}
+				if menu.Item(name).Checked(route.model == m.ID && route.model != route.cli.Model).Chosen() {
+					state.model = m.ID
+				}
+			}
+		})
+		return
+	}
+	model := desktopAIChip(c.Key("model"), "bot", label, locales.DesktopAIModel()+": "+label, busy)
+	model.PopoverMenuButton(func(menu *ui.Menu) {
+		p := route.provider
+		if menu.Item(locales.DesktopAIDefaultModel(p.Model)).Checked(route.model == p.Model).Chosen() {
+			state.model = ""
+		}
+		for _, m := range p.Models {
+			if menu.Item(m).Checked(route.model == m).Chosen() {
+				state.model = m
+			}
+		}
+	})
+}
+
+// desktopAIUse has the conversation in state use provider, or this
+// device's command-line tool for config.AICurrentCLI, at its default
+// model; a tool it had stops, as nothing goes to it any more.
+func (a *App) desktopAIUse(state *desktopAIState, provider string) {
+	before := a.aiRouteOf(state)
+	state.provider, state.model = provider, ""
+	if before.cli != nil && a.aiRouteOf(state).cli == nil && state.chat != nil {
+		a.aiCLIClose(state.chat)
+	}
+}
+
+// desktopAIChip is a chip of the conversation's top bar showing text,
+// which opens a menu.
+func desktopAIChip(c *ui.Context, icon, text, label string, busy bool) ui.Element {
+	chip := ui.Row(c).Gap(4).AlignItems(ui.Center).Padding(3, 8).Radius(6).Border(1, theme.Border).Background(colors.card).
+		Shrink(1).MinWidth(0).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(label).Tooltip(label).Disabled(busy)
+	chip.Children(func() {
+		ui.Icon(c, icons.Get(icon)).FontSize(13).TextColor(desktopAIAccent()).Shrink(0)
+		ui.Text(c, text).FontSize(12).FontWeight(600).SingleLine().MinWidth(0).Shrink(1).TextColor(desktopAIAccent())
+		ui.Icon(c, icons.Get("chevron-down")).FontSize(11).TextColor(theme.TextMuted).Shrink(0)
+	})
+	return chip
 }
 
 // desktopAISidebar lists the server's conversations, the chosen one
@@ -645,8 +715,8 @@ func desktopAIProgress(c *ui.Context, state *desktopAIState) {
 // breaks, and the conversation's options.
 func (a *App) desktopAIComposer(c *ui.Context, window *desktopWindow, state *desktopAIState) {
 	busy := state.cancel != nil
-	settings := a.aiSettings()
-	noTools := a.aiCLISettings() == nil && a.ai.noTools[aiToolsKey(ai.Client{Endpoint: settings.Endpoint, Model: aiModelOf(settings, state)})]
+	route := a.aiRouteOf(state)
+	noTools := route.cli == nil && a.ai.noTools[aiToolsKey(route.client())]
 	agent := aiServer(window.session) != nil && !noTools
 	ui.Column(c).Shrink(0).FillWidth().MinWidth(0).Gap(6).Padding(8, 12, 10, 12).Background(colors.card).
 		BorderWidth(1, 0, 0, 0).BorderColor(theme.Border).Children(func() {

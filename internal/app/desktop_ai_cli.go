@@ -67,7 +67,7 @@ func (s *aiCLISession) close() {
 	}
 }
 
-// aiCLISettings are this device's choice of a tool, nil for the API.
+// aiCLISettings are this device's command-line tool, nil for none.
 func (a *App) aiCLISettings() *config.AICLISettings {
 	if s := a.settings.AICLI; s.On() {
 		return s
@@ -89,15 +89,6 @@ func aiCLIAgent(s *config.AICLISettings) (aicli.Agent, error) {
 		return aicli.Agent{}, errors.New(locales.AiCLIUnknown(s.Agent))
 	}
 	return agent, nil
-}
-
-// aiCLIModel is the model a conversation of the tool uses: the one it
-// chose, else the settings', else the tool's default ("").
-func aiCLIModel(s *config.AICLISettings, state *desktopAIState) string {
-	if state != nil && state.model != "" {
-		return state.model
-	}
-	return s.Model
 }
 
 // aiCLIKey is what a conversation's tool runs with: another starts
@@ -129,7 +120,7 @@ const aiCLIToolNote = "You run inside Finallyshell, an SSH client, on the user's
 // it first if it is not running: the question goes with the
 // conversation so far the first time, the tool keeping it after.
 func (a *App) desktopAIRequestCLI(ctx context.Context, cancel context.CancelFunc, window *desktopWindow, state *desktopAIState, generation int, current func() bool,
-	settings config.AISettings, cli config.AICLISettings, question, attachment string, redo *desktopAIMessage, fromDraft bool) {
+	settings config.AISettings, cli config.AICLISettings, model, question, attachment string, redo *desktopAIMessage, fromDraft bool) {
 	agent, err := aiCLIAgent(&cli)
 	if err != nil {
 		cancel()
@@ -141,8 +132,7 @@ func (a *App) desktopAIRequestCLI(ctx context.Context, cancel context.CancelFunc
 		chat = &desktopAIChat{Host: aiHost(window.session), Title: ai.Limit(strings.Join(strings.Fields(question), " "), 110)}
 		state.chat = chat
 	}
-	model := aiCLIModel(&cli, state)
-	chat.Model = model
+	chat.Model, chat.Provider = model, state.provider
 	a.ai.chats = append([]*desktopAIChat{chat}, slices.DeleteFunc(a.ai.chats, func(candidate *desktopAIChat) bool { return candidate == chat })...)
 	a.ai.chats = a.ai.chats[:min(aiMaxChats, len(a.ai.chats))]
 	if i := slices.Index(chat.Messages, redo); redo != nil && i >= 0 {

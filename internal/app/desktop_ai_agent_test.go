@@ -455,28 +455,31 @@ func TestAIModelList(t *testing.T) {
 	if !slices.Equal(got, []string{"gpt-4o", "claude-sonnet"}) {
 		t.Fatalf("aiModelList = %q", got)
 	}
-	settings := config.AISettings{Model: "demo", Models: got}
-	if !settings.HasModel("claude-sonnet") || !settings.HasModel("demo") || settings.HasModel("") || settings.HasModel("gone") {
+	provider := config.AIProvider{ID: "p1", Endpoint: "https://api.openai.com/v1", Model: "demo", Models: got}
+	if !provider.HasModel("claude-sonnet") || !provider.HasModel("demo") || provider.HasModel("") || provider.HasModel("gone") {
 		t.Fatal("HasModel")
 	}
-	other := settings
-	other.Models = slices.Clone(got)
+	settings := config.AISettings{Providers: []config.AIProvider{provider}}
+	other := config.AISettings{Providers: []config.AIProvider{provider}}
+	other.Providers[0].Models = slices.Clone(got)
 	if !settings.Equal(other) {
 		t.Fatal("settings listing the same models differ")
 	}
-	other.Models[1] = "x"
+	other.Providers[0].Models[1] = "x"
 	if settings.Equal(other) {
 		t.Fatal("settings listing other models are equal")
 	}
-	if aiModelOf(settings, &desktopAIState{model: "gone"}) != "demo" || aiModelOf(settings, &desktopAIState{model: "gpt-4o"}) != "gpt-4o" {
-		t.Fatal("aiModelOf")
+	a, _ := testApp(t)
+	a.settings.AI = &settings
+	if a.aiRouteOf(&desktopAIState{model: "gone"}).model != "demo" || a.aiRouteOf(&desktopAIState{model: "gpt-4o"}).model != "gpt-4o" {
+		t.Fatal("the conversation's model")
 	}
-	enough := config.AISettings{Endpoint: "https://api.openai.com/v1", Model: "demo", Models: make([]string, aiModelsMax-1)}
-	if aiValidate(enough, true) != nil {
+	enough := config.AIProvider{Endpoint: "https://api.openai.com/v1", Model: "demo", Models: make([]string, aiModelsMax-1)}
+	if aiValidateProvider(enough, true) != nil {
 		t.Fatalf("%d other models were refused", aiModelsMax-1)
 	}
-	tooMany := config.AISettings{Endpoint: "https://api.openai.com/v1", Model: "demo", Models: make([]string, aiModelsMax)}
-	if aiValidate(tooMany, true) == nil {
+	tooMany := config.AIProvider{Endpoint: "https://api.openai.com/v1", Model: "demo", Models: make([]string, aiModelsMax)}
+	if aiValidateProvider(tooMany, true) == nil {
 		t.Fatalf("%d other models were accepted", aiModelsMax)
 	}
 }

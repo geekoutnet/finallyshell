@@ -60,7 +60,7 @@ type aiProfile struct {
 // connected SSH server whose host lets the app run its read-only scripts.
 func (a *App) aiProfileOn(session *Session) bool {
 	settings := a.aiSettings()
-	return settings.Endpoint != "" && !settings.NoServerProfile && aiServer(session) != nil && execAllowed(session.Host)
+	return a.aiDefaultRoute().ok() && !settings.NoServerProfile && aiServer(session) != nil && execAllowed(session.Host)
 }
 
 // aiProfileOf is session's profile, nil when none was read over its

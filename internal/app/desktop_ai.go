@@ -33,9 +33,11 @@ func init() {
 type desktopAIRuntime struct {
 	options  *aiOptionsState
 	readyFor config.AISettings
-	checking bool
-	ready    bool
-	keyError string
+	// readyRoute is the route ready was found for (aiRoute.id).
+	readyRoute string
+	checking   bool
+	ready      bool
+	keyError   string
 	// noTools are the models, by aiToolsKey, that refused the agent's
 	// tools: they get questions for advice alone while the app runs.
 	noTools map[string]bool
@@ -80,8 +82,10 @@ type desktopAIState struct {
 	confirm     *aiRunConfirmation
 	// run is the question being answered, with the commands it runs.
 	run *aiRun
-	// model is the model the conversation uses, "" for the default.
-	model string
+	// provider is the provider the conversation uses, config.AICurrentCLI
+	// for the command-line tool, "" for this device's; model its model,
+	// "" for the provider's default (desktop_ai_providers.go).
+	provider, model string
 	// autoRun runs the commands that change the system without asking,
 	// in this conversation, but for high-risk ones.
 	autoRun bool
@@ -120,8 +124,11 @@ type desktopAISelection struct {
 type desktopAIChat struct {
 	Host  string `json:"host"`
 	Title string `json:"title"`
-	// Model is the model the conversation last used.
+	// Model is the model the conversation last used, Provider the provider
+	// (config.AICurrentCLI for the command-line tool), so that it goes on
+	// with them.
 	Model    string              `json:"model,omitempty"`
+	Provider string              `json:"provider,omitempty"`
 	Messages []*desktopAIMessage `json:"messages"`
 	// Summary stands for the messages marked Compacted, which the model
 	// no longer gets (desktop_ai_context.go).
@@ -216,23 +223,27 @@ func (a *App) desktopAIClosing(window *desktopWindow) bool {
 	return true
 }
 
+// aiCheckReady finds out whether the assistant can answer: with this
+// device's command-line tool at once, else with its provider when its key,
+// if any, reads.
 func (a *App) aiCheckReady() {
-	if a.aiCLISettings() != nil {
+	route := a.aiDefaultRoute()
+	if route.cli != nil {
 		// The tool is logged in on its own: its start tells if not.
-		a.ai.readyFor, a.ai.ready, a.ai.checking, a.ai.keyError = config.AISettings{Endpoint: "local command-line tool"}, true, false, ""
+		a.ai.readyFor, a.ai.readyRoute, a.ai.ready, a.ai.checking, a.ai.keyError = config.AISettings{}, config.AICurrentCLI, true, false, ""
 		return
 	}
 	settings := a.aiSettings()
-	if a.ai.readyFor.Equal(settings) {
+	if a.ai.readyFor.Equal(settings) && a.ai.readyRoute == route.id() {
 		return
 	}
-	a.ai.readyFor, a.ai.ready, a.ai.checking, a.ai.keyError = settings, false, false, ""
-	if aiValidate(settings, true) != nil {
+	a.ai.readyFor, a.ai.readyRoute, a.ai.ready, a.ai.checking, a.ai.keyError = settings, route.id(), false, false, ""
+	if !route.ok() || aiValidateProvider(route.provider, true) != nil {
 		return
 	}
 	a.ai.checking = true
-	a.aiCredential(context.Background(), settings, "", func(_ ai.Client, err error) {
-		if !a.ai.readyFor.Equal(settings) || !a.aiSettings().Equal(settings) {
+	a.aiCredential(context.Background(), route.provider, route.model, "", func(_ ai.Client, err error) {
+		if !a.ai.readyFor.Equal(settings) || a.ai.readyRoute != route.id() {
 			return
 		}
 		a.ai.ready, a.ai.checking = err == nil, false
@@ -282,21 +293,12 @@ func (a *App) desktopAISelect(session *Session, state *desktopAIState, chat *des
 	state.chat, state.draft, state.extra, state.preview, state.status = chat, "", "", "", ""
 	// An earlier conversation goes on where it was, with its model.
 	state.attach, state.failed, state.performance, state.useHistory = a.aiSettings().SendContext, false, false, chat != nil
-	state.model, state.autoRun = "", false
+	state.provider, state.model, state.autoRun = "", "", false
 	if chat != nil {
-		state.model = chat.Model
+		state.provider, state.model = chat.Provider, chat.Model
 	}
 	state.scroll.Y = math.MaxFloat32
 	a.desktopAIPreview(session, state)
-}
-
-// aiModelOf is the model the conversation in state uses: the one chosen,
-// while the settings still list it, or the default.
-func aiModelOf(settings config.AISettings, state *desktopAIState) string {
-	if settings.HasModel(state.model) {
-		return state.model
-	}
-	return settings.Model
 }
 
 func (a *App) desktopAIStop(state *desktopAIState) {
@@ -365,10 +367,14 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 	if window == nil || a.Locked() || state.cancel != nil || state.previewBusy || a.ai.loading || question == "" {
 		return
 	}
-	cli := a.aiCLISettings()
-	if cli == nil {
-		if err := aiValidate(settings, true); err != nil {
-			state.status, state.failed = err.Error(), true
+	route := a.aiRouteOf(state)
+	switch {
+	case !route.ok():
+		state.status, state.failed = locales.AiProvidersEmpty(), true
+		return
+	case route.cli == nil:
+		if err := aiValidateProvider(route.provider, true); err != nil {
+			state.status, state.failed = aiProviderName(route.provider)+": "+err.Error(), true
 			return
 		}
 	}
@@ -397,19 +403,19 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 			cancel()
 			return
 		}
-		if cli != nil {
-			a.desktopAIRequestCLI(ctx, cancel, window, state, generation, current, settings, *cli, question, attachment, redo, fromDraft)
+		if route.cli != nil {
+			a.desktopAIRequestCLI(ctx, cancel, window, state, generation, current, settings, *route.cli, route.model, question, attachment, redo, fromDraft)
 			return
 		}
-		a.desktopAIRequest(ctx, cancel, window, state, generation, current, settings, question, attachment, redo, fromDraft)
+		a.desktopAIRequest(ctx, cancel, window, state, generation, current, settings, route, question, attachment, redo, fromDraft)
 	})
 }
 
 // desktopAIRequest sends the question desktopAIAsk asks, once the server
-// profile is read or given up on.
+// profile is read or given up on, through route's provider.
 func (a *App) desktopAIRequest(ctx context.Context, cancel context.CancelFunc, window *desktopWindow, state *desktopAIState, generation int, current func() bool,
-	settings config.AISettings, question, attachment string, redo *desktopAIMessage, fromDraft bool) {
-	a.aiCredential(ctx, settings, "", func(client ai.Client, err error) {
+	settings config.AISettings, route aiRoute, question, attachment string, redo *desktopAIMessage, fromDraft bool) {
+	a.aiCredential(ctx, route.provider, route.model, "", func(client ai.Client, err error) {
 		if !current() {
 			cancel()
 			return
@@ -432,8 +438,8 @@ func (a *App) desktopAIRequest(ctx context.Context, cancel context.CancelFunc, w
 			chat = &desktopAIChat{Host: aiHost(window.session), Title: ai.Limit(strings.Join(strings.Fields(client.SafeText(question)), " "), 110)}
 			state.chat = chat
 		}
-		client.Model = aiModelOf(settings, state)
-		chat.Model = client.Model
+		client.Model = route.model
+		chat.Model, chat.Provider = client.Model, state.provider
 		a.ai.chats = append([]*desktopAIChat{chat}, slices.DeleteFunc(a.ai.chats, func(candidate *desktopAIChat) bool { return candidate == chat })...)
 		a.ai.chats = a.ai.chats[:min(aiMaxChats, len(a.ai.chats))]
 		// Asked again: the question and what came after it give way, out
@@ -649,7 +655,10 @@ func (a *App) desktopAIPreview(session *Session, state *desktopAIState) {
 	}
 	state.previewBusy = true
 	recent := locales.DesktopAIContextTerminal()
-	settings := a.aiSettings()
+	var secrets []string
+	if route := a.aiRouteOf(state); route.cli == nil && route.provider.ID != "" {
+		secrets = aiProviderSecrets(route.provider)
+	}
 	stateExtra := state.extra
 	go func() {
 		output := ""
@@ -658,9 +667,10 @@ func (a *App) desktopAIPreview(session *Session, state *desktopAIState) {
 		}
 		a.secrets.queue.do(func() {
 			key := ""
-			if settings.Endpoint != "" {
-				if secret, found, err := a.plat.SecretGet(desktopAISecret(settings.Endpoint)); err == nil && found {
+			for _, id := range secrets {
+				if secret, found, err := a.plat.SecretGet(id); err == nil && found && secret != "" {
 					key = secret
+					break
 				}
 			}
 			mask := ai.Client{Key: key}.SafeText

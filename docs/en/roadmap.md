@@ -75,6 +75,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 ## In progress
 
 - AI assistant: the context length defaults to 200K and offers 256K, 400K and 1M.
+- AI assistant: several named providers, each speaking OpenAI Chat Completions, OpenAI Responses or Anthropic Claude; a conversation switches provider (or the local CLI) and model from two menus in its top bar; which one a device uses by default stays on it.
 
 ### Built-in Remote Desktop client (`feature/builtin-rdp`)
 

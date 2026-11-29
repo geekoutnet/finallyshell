@@ -367,8 +367,8 @@ func writeFileAtomic(path string, data []byte) error {
 // private key files under ~/.ssh.
 func (a *App) extraSecretKeys() []string {
 	var keys []string
-	if ai := a.settings.AI; ai != nil && ai.Endpoint != "" {
-		keys = append(keys, desktopAISecret(ai.Endpoint))
+	for _, p := range a.aiSettings().Providers {
+		keys = append(keys, aiProviderSecrets(p)...)
 	}
 	for host, list := range a.dbProfilesNow() {
 		for _, p := range list {

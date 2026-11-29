@@ -2894,14 +2894,24 @@ func (msgs Messages) SecretsUnavailable(store string) string {
 	return Catalog.Format(msgs.locale, "secretsUnavailable", map[string]any{"store": store})
 }
 
-// StoreKeychain says "Keychain"
+// SecretFileNote says "Saved encrypted in Finallyshell's config folder, never in hosts.json."
 // in the language the app shows.
-func StoreKeychain() string { return In(i18n.Locale()).StoreKeychain() }
+func SecretFileNote() string { return In(i18n.Locale()).SecretFileNote() }
 
-// StoreKeychain says "Keychain"
+// SecretFileNote says "Saved encrypted in Finallyshell's config folder, never in hosts.json."
 // in the language of msgs.
-func (msgs Messages) StoreKeychain() string {
-	return Catalog.Format(msgs.locale, "storeKeychain", nil)
+func (msgs Messages) SecretFileNote() string {
+	return Catalog.Format(msgs.locale, "secretFileNote", nil)
+}
+
+// SecretFileUnavailable says "Finallyshell's password file cannot be opened: passwords are kept in memory only."
+// in the language the app shows.
+func SecretFileUnavailable() string { return In(i18n.Locale()).SecretFileUnavailable() }
+
+// SecretFileUnavailable says "Finallyshell's password file cannot be opened: passwords are kept in memory only."
+// in the language of msgs.
+func (msgs Messages) SecretFileUnavailable() string {
+	return Catalog.Format(msgs.locale, "secretFileUnavailable", nil)
 }
 
 // StoreCredentialManager says "Credential Manager"

@@ -2,10 +2,13 @@ package config
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestSettingsSyncDecided fails when a setting is in neither list: each
@@ -76,6 +79,40 @@ func TestSyncState(t *testing.T) {
 	}
 	if got := LoadSyncState(); got.Remote != want.Remote || string(got.Base) != string(want.Base) || got.Device != want.Device {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+// A credential store that starts empty forgets that the syncs' bases hold
+// this device's passwords, so that the next sync brings them back rather
+// than deleting them everywhere; the rest of each state stays.
+func TestForgetSyncSecrets(t *testing.T) {
+	t.Setenv("FINALLYSHELL_DIR", t.TempDir())
+	if err := ForgetSyncSecrets(); err != nil {
+		t.Fatalf("no state files: %v", err)
+	}
+	for _, name := range []string{SyncStateName, AccountSyncStateName} {
+		if _, err := os.Stat(filepath.Join(Dir(), name)); !os.IsNotExist(err) {
+			t.Errorf("%s made where there was none", name)
+		}
+	}
+	at := time.Date(2026, 11, 30, 1, 2, 3, 0, time.UTC)
+	for _, name := range []string{SyncStateName, AccountSyncStateName} {
+		st := SyncState{Remote: "gist " + name, Base: []byte(`{"b":1}`), At: at, Device: "mac", Secrets: true, KeyFiles: []string{"sshkey/id_ed25519"}}
+		if err := SaveSyncStateFile(name, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := ForgetSyncSecrets(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{SyncStateName, AccountSyncStateName} {
+		got := LoadSyncStateFile(name)
+		if got.Secrets || got.KeyFiles != nil {
+			t.Errorf("%s still holds this device's passwords: %+v", name, got)
+		}
+		if got.Remote != "gist "+name || string(got.Base) != `{"b":1}` || !got.At.Equal(at) || got.Device != "mac" {
+			t.Errorf("%s lost the rest of its state: %+v", name, got)
+		}
 	}
 }
 

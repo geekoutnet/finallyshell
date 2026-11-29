@@ -150,7 +150,7 @@ func TestRememberedPasswordSurvivesRestart(t *testing.T) {
 	if box, ok := tt.AccessByRole(ui.RoleCheckBox, locales.RememberPassword()); !ok || !box.Checked || box.Disabled {
 		t.Errorf("remember box %+v", box)
 	}
-	if !tt.HasText(locales.SecretStoredNote(storeName())) {
+	if !tt.HasText(storedNote()) {
 		t.Errorf("no note; texts %q", tt.Texts())
 	}
 	saveShot(t, tt, "editor-remember-en.png")
@@ -254,7 +254,7 @@ func TestWrongSavedPasswordAsksAgain(t *testing.T) {
 		t.Fatalf("session %d %v, prompt for %+v", s.status, s.err, a.pwNeed)
 	}
 	tt.Frame()
-	if !tt.HasText(locales.ErrAuthFailed()) || !tt.HasText(locales.SecretStoredNote(storeName())) {
+	if !tt.HasText(locales.ErrAuthFailed()) || !tt.HasText(storedNote()) {
 		t.Errorf("prompt; texts %q", tt.Texts())
 	}
 	if box, ok := tt.AccessByRole(ui.RoleCheckBox, locales.RememberPassword()); !ok || !box.Checked {
@@ -407,6 +407,31 @@ func TestPromptWithoutRemember(t *testing.T) {
 	}
 }
 
+// On macOS the editor says the password goes to the app's encrypted file,
+// not the keychain, in both languages.
+func TestSecretsFileNote(t *testing.T) {
+	old := secretsGOOS
+	secretsGOOS = "darwin"
+	t.Cleanup(func() { secretsGOOS = old })
+	a, p := testApp(t)
+	t.Cleanup(a.CloseAll)
+	a.newConnection()
+	tt := editorWindow(t, a, p)
+	p.until(t, "the store checked", func() bool { return a.secrets.state == storeUp })
+	tt.Frame()
+	if !tt.HasText(locales.SecretFileNote()) || tt.HasText(locales.SecretStoredNote(locales.StoreSecretService())) {
+		t.Errorf("no note of the file; texts %q", tt.Texts())
+	}
+	saveShot(t, tt, "editor-remember-mac-en.png")
+	p.SetLocale("zh-Hans")
+	tt.Frame()
+	if !tt.HasText(locales.SecretFileNote()) {
+		t.Errorf("Chinese: texts %q", tt.Texts())
+	}
+	saveShot(t, tt, "editor-remember-mac-zh.png")
+	p.SetLocale("")
+}
+
 // Without a credential store, the editor and the prompt say so once, and
 // passwords stay in memory.
 func TestSecretsUnavailable(t *testing.T) {
@@ -417,8 +442,8 @@ func TestSecretsUnavailable(t *testing.T) {
 	tt := editorWindow(t, a, p)
 	p.until(t, "the store checked", a.secretsUnavailable)
 	tt.Frame()
-	note := locales.SecretsUnavailable(storeName())
-	if !tt.HasText(note) || tt.HasText(locales.SecretStoredNote(storeName())) {
+	note := unavailableNote()
+	if !tt.HasText(note) || tt.HasText(storedNote()) {
 		t.Errorf("no note; texts %q", tt.Texts())
 	}
 	if box, ok := tt.AccessByRole(ui.RoleCheckBox, locales.RememberPassword()); !ok || box.Checked || !box.Disabled {
@@ -427,7 +452,7 @@ func TestSecretsUnavailable(t *testing.T) {
 	saveShot(t, tt, "editor-unavailable-en.png")
 	p.SetLocale("zh-Hans")
 	tt.Frame()
-	if !tt.HasText(locales.SecretsUnavailable(storeName())) {
+	if !tt.HasText(unavailableNote()) {
 		t.Errorf("Chinese: texts %q", tt.Texts())
 	}
 	saveShot(t, tt, "editor-unavailable-zh.png")
@@ -678,7 +703,7 @@ func TestProxyPasswordStored(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText(locales.SecretStoredNote(storeName())) {
+	if !tt.HasText(storedNote()) {
 		t.Errorf("no note; texts %q", tt.Texts())
 	}
 	typeInto(t, tt, locales.FieldPassword(), "pa55")

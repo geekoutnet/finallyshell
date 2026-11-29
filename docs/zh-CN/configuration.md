@@ -2,7 +2,7 @@
 
 [English](../en/configuration.md) · 简体中文
 
-Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写进去，存在系统的凭据存储里。这一页说明这些文件，每项设置背后的选项见 [features.md](features.md)。
+Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写进去，存在系统的凭据存储里，macOS 上存在应用自己的加密文件里。这一页说明这些文件，每项设置背后的选项见 [features.md](features.md)。
 
 - [配置目录](#配置目录)
 - [hosts.json](#hostsjson)
@@ -432,7 +432,7 @@ WebDAV 将版本放在主文件旁的 `finallyshell-sync-history/` 中，S3 使�
 
 ## 密码存在哪里
 
-密码和私钥密码用 MyGo 的 `mygo.Secrets` 存在系统的凭据存储里，由系统为当前用户加密。服务名是 `finallyshell`，不是应用的 identifier：这样 `mygo dev`、`go run` 和安装版用的是同一份，和它们共用 `hosts.json` 一样。键是：
+Windows 和 Linux 上，密码和私钥密码用 MyGo 的 `mygo.Secrets` 存在系统的凭据存储里，由系统为当前用户加密；macOS 上改存在配置目录的加密文件里（见表格下方）。服务名是 `finallyshell`，不是应用的 identifier：这样 `mygo dev`、`go run` 和安装版用的是同一份，和它们共用 `hosts.json` 一样。键是：
 
 - `host/<主机 ID>/password`：密码；
 - `host/<主机 ID>/passphrase`：私钥密码；
@@ -450,9 +450,13 @@ WebDAV 将版本放在主文件旁的 `finallyshell-sync-history/` 中，S3 使�
 
 | 系统 | 存在哪里 | 怎么查看 |
 |---|---|---|
-| macOS | 登录钥匙串里的通用密码，名称（服务）是 `finallyshell`，账户是键 | “钥匙串访问” |
+| macOS | 配置目录里的 `secrets.enc`，用同目录 `secrets.key` 里的密钥以 AES-256-GCM 加密，两个文件都只有当前用户可读（0600）；里面的键相同 | 只能在应用里查看 |
 | Windows | 凭据管理器里的普通凭据，目标是 `finallyshell/<键>` | 控制面板 → 凭据管理器 → Windows 凭据 |
 | Linux | Secret Service（GNOME Keyring、KWallet、KeePassXC 等，通过 libsecret），属性 `service` 是 `finallyshell`，`account` 是键 | “密码和密钥”（Seahorse），或 `secret-tool lookup service finallyshell account host/<主机 ID>/password` |
+
+macOS 上为什么不用钥匙串：应用是本地临时签名的，没有 Apple Developer ID，每个版本的签名都不一样。新版本第一次读取旧版本存的每一条时，登录钥匙串都会要求输入钥匙串密码，每次更新后每个密码都问一次。加密文件的安全程度取决于文件权限，和 `~/.ssh` 保存私钥一样：单独拿到数据文件，没有密钥也看不到内容；但以同一用户身份运行的程序可以读到这两个文件。
+
+文件不存在或打不开时（损坏的文件会改名保留为 `secrets.enc.unreadable-<时间>`，或者密钥丢了），应用会新建一个空文件，在这之前先把两个同步的状态（`sync-state.json` 和 `account-sync-state.json`）标记为不含本机密码。这样下次同步会把云端的密码补回来，而不是把本地缺少的每条密码当成在这里删掉、再到处删除。v2.0.55 及以前的 Mac 就是这样从钥匙串迁移过来的：完全不读钥匙串，因为每读一条都会弹窗。开着 **包含密码** 时，下次同步就会把密码补回。不参与同步的需要重新输入：账户重新登录一次（账户的同步密码默认就是账户邮箱，设过自定义密码才需要再输），“同步”页的服务重新填凭据，提权凭据用到时再输。开着应用锁的，解锁时会提示无法读取验证数据：点 **重置应用锁…** 解除，再到选项里重新设置。钥匙串里的旧条目（服务名 `finallyshell`）可以在“钥匙串访问”里删掉。
 
 密码是这样用的：
 
@@ -462,7 +466,7 @@ WebDAV 将版本放在主文件旁的 `finallyshell-sync-history/` 中，S3 使�
 - 凭据存储报的其他错误（比如用户拒绝访问、取消解锁）按“没有保存”处理，同一个错误只在日志里记一次。
 - 关掉“记住密码”会把密码从凭据存储里删掉，只留在内存里，退出程序后需要重新输入。这个选择按主机保存（`hosts.json` 的 `noRememberPassword`），以后密码框也默认不勾。
 - 系统没有凭据存储时（Linux 上没有 libsecret、没有会话 D-Bus，或者 D-Bus 上没有 Secret Service，服务器和精简桌面上常见），密码只存在内存里：编辑器和密码框里的“记住密码”变灰，下面写明原因。
-- 读写凭据存储时系统可能会询问用户：解锁钥匙串或密钥环；macOS 上重新编译过的程序第一次读以前存的条目时，会问是否允许。这些调用可能要等很久，所以程序从不在 UI 线程上调用它们（见 `internal/app/secrets.go` 开头的说明），而是放在一个后台 goroutine 里按顺序执行，结果通过 `App.post` 交回 UI 线程。
+- 读写凭据存储时系统可能会询问用户，比如解锁密钥环。这些调用可能要等很久，所以程序从不在 UI 线程上调用它们（见 `internal/app/secrets.go` 开头的说明），而是放在一个后台 goroutine 里按顺序执行，结果通过 `App.post` 交回 UI 线程。
 
 ## Caddy 网站和全局配置文件
 

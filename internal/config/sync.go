@@ -364,6 +364,25 @@ func SaveSyncStateFile(name string, st SyncState) error {
 	return writeFileAtomic(filepath.Join(Dir(), name), append(data, '\n'))
 }
 
+// ForgetSyncSecrets has the Sync page's and the account's sync states no
+// longer hold that their bases are this device's passwords, as when the
+// credential store starts empty: the next sync then brings the remote's
+// passwords back here, where it would otherwise take each one the store
+// lacks for one deleted here, and delete it everywhere.
+func ForgetSyncSecrets() error {
+	for _, name := range []string{SyncStateName, AccountSyncStateName} {
+		st := LoadSyncStateFile(name)
+		if !st.Secrets && st.KeyFiles == nil {
+			continue
+		}
+		st.Secrets, st.KeyFiles = false, nil
+		if err := SaveSyncStateFile(name, st); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // DeleteSyncStateFile removes the state file of a sync.
 func DeleteSyncStateFile(name string) error {
 	err := os.Remove(filepath.Join(Dir(), name))

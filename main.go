@@ -26,6 +26,7 @@ type platform struct {
 	tray    *mygo.Tray // while the main window is hidden in the tray
 	app     *app.App
 	locked  bool
+	secrets secretStore // keychain.go
 }
 
 // childWindow is an open secondary window.
@@ -335,7 +336,7 @@ func main() {
 		if runtime.GOOS == "darwin" {
 			setAppMenu() // once the app knows its language
 		}
-		plat := &platform{windows: map[app.WindowKind]*childWindow{}}
+		plat := &platform{windows: map[app.WindowKind]*childWindow{}, secrets: openSecrets()}
 		a := app.New(plat)
 		plat.app = a
 		plat.locked = a.Locked()

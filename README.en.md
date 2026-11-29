@@ -86,7 +86,7 @@ Every new tab opens on quick connect: the hosts you connected to last, then the 
   </tr>
 </table>
 
-Passwords and key passphrases are kept in macOS Keychain, Windows Credential Manager or the Linux Secret Service, never in `hosts.json`. Host keys are confirmed on the first connection and checked on every one after it.
+Passwords and key passphrases are kept in Windows Credential Manager, the Linux Secret Service or, on macOS, an encrypted file of the app's own, never in `hosts.json`; a Mac never asks for the keychain's password after an update. Host keys are confirmed on the first connection and checked on every one after it.
 
 ### Server monitor
 
@@ -197,7 +197,7 @@ The defaults follow FinalShell; the panes' follow Ghostty on macOS and Windows T
 
 **macOS says the app is damaged or can't be opened.** It isn't notarized yet. Run the `xattr` command under [Install](#install).
 
-**Where are my hosts and passwords stored?** Hosts and settings are JSON files in your user config folder (`~/Library/Application Support/finallyshell` on macOS, `%AppData%\finallyshell` on Windows, `~/.config/finallyshell` on Linux). Passwords are in the system keychain under the service name `finallyshell`. See [docs/en/configuration.md](docs/en/configuration.md).
+**Where are my hosts and passwords stored?** Hosts and settings are JSON files in your user config folder (`~/Library/Application Support/finallyshell` on macOS, `%AppData%\finallyshell` on Windows, `~/.config/finallyshell` on Linux). Passwords are in Windows Credential Manager or the Linux Secret Service under the service name `finallyshell`, and on macOS in the encrypted file `secrets.enc` of the same folder. See [docs/en/configuration.md](docs/en/configuration.md).
 
 **The monitor panel stays empty.** It reads `/proc` and works only with Linux servers. Some jump hosts refuse the extra channel it opens: turn off "Enable exec channel (server monitor)" for that host.
 

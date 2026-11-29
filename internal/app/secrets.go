@@ -641,19 +641,37 @@ func (a *App) rememberBox(c *ui.Context, remember *bool, passphrase bool) ui.Ele
 func (a *App) rememberNote(remember bool) string {
 	switch {
 	case a.secretsUnavailable():
-		return locales.SecretsUnavailable(storeName())
+		return unavailableNote()
 	case remember:
-		return locales.SecretStoredNote(storeName())
+		return storedNote()
 	}
 	return locales.SecretMemoryNote()
 }
 
+// secretsGOOS is the system whose credential store the notes name; tests
+// set it.
+var secretsGOOS = runtime.GOOS
+
+// storedNote says where a remembered password goes, and unavailableNote
+// that it cannot: the system's credential store, or on macOS the app's
+// encrypted file of its config folder (the platform's, keychain.go).
+func storedNote() string {
+	if secretsGOOS == "darwin" {
+		return locales.SecretFileNote()
+	}
+	return locales.SecretStoredNote(storeName())
+}
+
+func unavailableNote() string {
+	if secretsGOOS == "darwin" {
+		return locales.SecretFileUnavailable()
+	}
+	return locales.SecretsUnavailable(storeName())
+}
+
 // storeName is what the system calls its credential store.
 func storeName() string {
-	switch runtime.GOOS {
-	case "darwin", "ios":
-		return locales.StoreKeychain()
-	case "windows":
+	if secretsGOOS == "windows" {
 		return locales.StoreCredentialManager()
 	}
 	return locales.StoreSecretService()

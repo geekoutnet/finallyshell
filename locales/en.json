@@ -378,6 +378,8 @@
   },
   "secretMemoryNote": "Kept in memory only: enter it again after restarting.",
   "secretsUnavailable": "The system's credential store ({store}) is not available: passwords are kept in memory only.",
+  "secretFileNote": "Saved encrypted in Finallyshell's config folder, never in hosts.json.",
+  "secretFileUnavailable": "Finallyshell's password file cannot be opened: passwords are kept in memory only.",
   "@secretsUnavailable": {
     "placeholders": {
       "store": {
@@ -385,7 +387,6 @@
       }
     }
   },
-  "storeKeychain": "Keychain",
   "storeCredentialManager": "Credential Manager",
   "storeSecretService": "Secret Service",
   "errHostRequired": "Enter the host",

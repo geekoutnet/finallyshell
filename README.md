@@ -86,7 +86,7 @@ macOS 上按 <kbd>Cmd</kbd>+<kbd>O</kbd>，其他系统按 <kbd>Ctrl</kbd>+<kbd>
   </tr>
 </table>
 
-密码和私钥密码存在 macOS 钥匙串、Windows 凭据管理器或 Linux 的 Secret Service 里，从不写进 `hosts.json`。第一次连接时确认主机指纹，以后每次连接都会核对。
+密码和私钥密码存在 Windows 凭据管理器、Linux 的 Secret Service 或 macOS 上应用自己的加密文件里，从不写进 `hosts.json`；Mac 更新后也不会弹窗要钥匙串密码。第一次连接时确认主机指纹，以后每次连接都会核对。
 
 ### 服务器监控
 
@@ -197,7 +197,7 @@ locale 不是 UTF-8 的服务器也能用：终端可以转换 GBK、GB18030、B
 
 **macOS 提示应用已损坏、无法打开。** 还没有公证，运行[安装](#安装)里的 `xattr` 命令。
 
-**主机和密码存在哪里？** 主机和设置是用户配置目录里的 JSON 文件（macOS 是 `~/Library/Application Support/finallyshell`，Windows 是 `%AppData%\finallyshell`，Linux 是 `~/.config/finallyshell`）。密码在系统钥匙串里，服务名是 `finallyshell`。详见 [docs/zh-CN/configuration.md](docs/zh-CN/configuration.md)。
+**主机和密码存在哪里？** 主机和设置是用户配置目录里的 JSON 文件（macOS 是 `~/Library/Application Support/finallyshell`，Windows 是 `%AppData%\finallyshell`，Linux 是 `~/.config/finallyshell`）。密码在 Windows 凭据管理器或 Linux 的 Secret Service 里，服务名是 `finallyshell`；macOS 上在同一目录的加密文件 `secrets.enc` 里。详见 [docs/zh-CN/configuration.md](docs/zh-CN/configuration.md)。
 
 **监控面板一直是空的。** 监控读 `/proc`，只支持 Linux 服务器。有些跳板机不允许它额外开的通道，可以在这个主机的设置里关掉“启用 exec 通道（服务器监控）”。
 

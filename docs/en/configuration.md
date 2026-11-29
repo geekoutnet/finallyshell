@@ -3,7 +3,8 @@
 English · [简体中文](../zh-CN/configuration.md)
 
 Finallyshell keeps its hosts and settings in plain JSON files. Passwords
-are never written to them; they go to the system's credential store. This
+are never written to them; they go to the system's credential store, or on
+macOS to an encrypted file of the app's own. This
 page describes the files. [features.md](features.md) describes the options
 behind each setting.
 
@@ -637,9 +638,10 @@ updates, so this block does nothing in them; see
 
 ## Where passwords are stored
 
-Passwords and private key passphrases are stored with MyGo's
-`mygo.Secrets` in the system's credential store, which the system encrypts
-for the current user. The service name is `finallyshell`, not the app's
+On Windows and Linux, passwords and private key passphrases are stored
+with MyGo's `mygo.Secrets` in the system's credential store, which the
+system encrypts for the current user. On macOS they are in an encrypted
+file of the config folder instead (see below the table). The service name is `finallyshell`, not the app's
 identifier, so that `mygo dev`, `go run` and the installed app share the
 same entries, as they share `hosts.json`. The keys are:
 
@@ -679,9 +681,33 @@ credentials. The privilege dialog has its own **Remember** checkbox.
 
 | System | Where | How to look at it |
 |---|---|---|
-| macOS | A generic password in the login keychain, with the name (service) `finallyshell` and the key as the account | Keychain Access |
+| macOS | `secrets.enc` in the config folder, encrypted with AES-256-GCM with the key in `secrets.key` next to it, both readable by the user alone (0600); the keys inside are the same | Only in the app |
 | Windows | A generic credential in Credential Manager, with the target `finallyshell/<key>` | Control Panel → Credential Manager → Windows Credentials |
 | Linux | Secret Service (GNOME Keyring, KWallet, KeePassXC and others, through libsecret), with the attribute `service` set to `finallyshell` and `account` set to the key | "Passwords and Keys" (Seahorse), or `secret-tool lookup service finallyshell account host/<host ID>/password` |
+
+Why not the keychain on macOS: the app is signed ad hoc, not with an
+Apple Developer ID, so each build has a signature of its own, and the
+login keychain asks for the keychain's password the first time a new build
+reads each entry an earlier one saved: once for every password, after
+every update. The file is as safe as its permissions make it, as `~/.ssh`
+keeps private keys: the data file alone reveals nothing without the key,
+but a program that runs as the same user can read both.
+
+When the file is missing or does not open (damaged, kept aside as
+`secrets.enc.unreadable-<time>`, or its key lost), the app starts with an
+empty one, and first marks both syncs' states (`sync-state.json` and
+`account-sync-state.json`) as not holding this device's passwords. The
+next sync then brings the remote's passwords back, where it would take
+each one missing for one deleted here and delete it everywhere. This is
+how a Mac moves from the keychain of v2.0.55 and before: the keychain is
+never read, as each read would ask. With **Include passwords** on, the
+passwords come back with the next sync. Secrets that do not sync are asked for
+again: the account signs in again once (its sync password is the
+account's email address unless one of your own was set, which is asked
+for), the Sync page's service its credential, and privileges as they are
+used. With the app lock on, unlocking says its verifier is unavailable:
+**Reset app lock…** removes it, and it is set again in Options. The old entries, service `finallyshell`, can be
+deleted in Keychain Access.
 
 How passwords are used:
 
@@ -717,8 +743,7 @@ How passwords are used:
   only. "Remember password" in the editor and the prompts is disabled, with
   the reason shown below it.
 - Reading or writing the credential store may make the system ask the user
-  something: to unlock the keychain or keyring, or, on macOS, whether a
-  rebuilt app may read an entry saved earlier, the first time it does. These
+  something, such as to unlock the keyring. These
   calls can take a long time, so the app never makes them on the UI thread
   (see the comment at the top of `internal/app/secrets.go`). They run in
   order on a background goroutine, and the results go back to the UI thread

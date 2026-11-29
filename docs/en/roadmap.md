@@ -13,7 +13,7 @@ How features behave is in [features.md](features.md), settings and files in [con
   - Tests use fakes only (injectable command runners, in-memory services), never a mutating command on a real server.
   - Commands single-quote every argument and validate names and IDs; user input never goes into a shell unquoted.
 - **Everything that needs root goes through escalation.** The order is in [Escalation](#escalation): escalate automatically when possible, and only when it really fails, say so and tell the user how to grant access.
-- **Passwords and keys stay off disk.** They go only over the encrypted SSH channel to sudo, su or `--password-stdin`, never into command lines, process lists, logs, output views or screenshots. Those to remember go to the system credential store.
+- **Passwords and keys stay off disk.** They go only over the encrypted SSH channel to sudo, su or `--password-stdin`, never into command lines, process lists, logs, output views or screenshots. Those to remember go to the system credential store; on macOS to an encrypted file of the app's own (mode 600), as the keychain asks for its password after each update of an app without a Developer ID signature.
 - **Both languages together.** UI text goes into `locales/en.json` and `locales/zh-Hans.json`; docs change in `docs/en/` and `docs/zh-CN/` together, with the same headings in the same order.
 
 ## Released

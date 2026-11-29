@@ -3,6 +3,7 @@ package cloudsync
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"testing"
 )
@@ -188,5 +189,39 @@ func TestSyncBaseSecretsNotOwn(t *testing.T) {
 	})
 	if res.Merged.Secrets["host/a/password"] != "s3cret" || res.Uploaded || !res.Changed {
 		t.Fatalf("passwords lost: %+v", res)
+	}
+}
+
+// A device whose credential store starts empty, as when it moves to a new
+// one, synced with its passwords before: its base holds them. With the
+// base's passwords forgotten (config.ForgetSyncSecrets), the sync brings
+// them back and deletes none; with them taken for its own, it would
+// delete every one, everywhere.
+func TestSyncEmptyStoreAfterOwnSecrets(t *testing.T) {
+	secrets := map[string]string{"host/a/password": "s3cret", "host/b/password": "other", "account/github/token": "tok"}
+	start := func() (*memRemote, *Result) {
+		r := &memRemote{}
+		own := &Payload{Hosts: hosts(host("a", "A"), host("b", "B")).Hosts, Secrets: secrets}
+		return r, syncOK(t, Request{Remote: r, Password: "pw", Local: own, Secrets: true})
+	}
+	emptied := func(first *Result) *Payload {
+		local := first.Merged.Clone()
+		local.Secrets = map[string]string{} // read from the new store
+		return local
+	}
+
+	r, first := start()
+	res := syncOK(t, Request{Remote: r, Password: "pw", Local: emptied(first), Secrets: true, Base: first.Envelope, BaseSecrets: false})
+	if !maps.Equal(res.Merged.Secrets, secrets) {
+		t.Fatalf("forgotten base: passwords %v, want %v", res.Merged.Secrets, secrets)
+	}
+	if res.Uploaded {
+		t.Error("forgotten base: the sync wrote the remote, though this device brought nothing")
+	}
+
+	r, first = start()
+	res = syncOK(t, Request{Remote: r, Password: "pw", Local: emptied(first), Secrets: true, Base: first.Envelope, BaseSecrets: true})
+	if len(res.Merged.Secrets) != 0 || !res.Uploaded {
+		t.Fatalf("own base: passwords %v, uploaded %v; the case this guards against changed", res.Merged.Secrets, res.Uploaded)
 	}
 }

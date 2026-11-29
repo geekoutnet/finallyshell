@@ -2412,9 +2412,12 @@ tool thinks; it works the server only through the assistant's
 card with the same rules, approvals and results as the API's, and its
 result goes back to the tool, which goes on by itself. The tool's own
 tools, which would read, write or run on this computer, are off or
-refused, and it runs in an empty folder of its own. A conversation keeps
-its tool running between questions, which remembers it; a tool started in
-the middle of a conversation gets it once as text. The tools stop when
+refused, and it runs in an empty folder of its own. Each conversation has
+a tool of its own, with its own MCP connection: conversations answering at
+once never see each other's commands or replies. A conversation keeps its
+tool running between questions, which remembers it; a tool started in the
+middle of a conversation (after the app started, or after a question was
+stopped or failed, which closes its tool) gets it once as text. The tools stop when
 their conversation is deleted, the settings change or the app quits. The
 terminal's command generator asks the tool too. Log in to a tool once in a
 terminal first; the assistant says so when it is not. The tool chosen

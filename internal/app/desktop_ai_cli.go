@@ -384,6 +384,11 @@ func (a *App) aiCLIEvent(run *aiRun, _ *desktopAIMessage, event aicli.Event) {
 func (a *App) aiCLIDone(run *aiRun, err error) {
 	if cs := run.cliSession; cs != nil && cs.run == run {
 		cs.run = nil
+		// A tool that failed may be in any state: the next question starts
+		// a new one.
+		if err != nil && a.ai.cli[run.chat] == cs {
+			a.aiCLIClose(run.chat)
+		}
 	}
 	if !a.aiRunCurrent(run) {
 		return

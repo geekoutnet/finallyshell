@@ -118,9 +118,8 @@ host is ignored (use `rdp.sshHostId`), and the editor refuses a proxy with
 
 ### Remote Desktop client
 
-`rdp.client` chooses the client that opens a host with `kind: "rdp"`:
-`"builtin"`, `"system"`, or empty for the default (the built-in client on
-macOS, the system's elsewhere). `rdp.certAddr` and `rdp.certSha256` are the
+The app chooses the client of a host with `kind: "rdp"` (see the
+features); nothing chooses it. `rdp.certAddr` and `rdp.certSha256` are the
 address (`host:port`) and the SHA-256, in hex, of the certificate the
 built-in client was told to trust for it, as `known_hosts` for SSH; they
 sync with the host.

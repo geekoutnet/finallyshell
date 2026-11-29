@@ -26,7 +26,39 @@ permissions:
   contents: read
 
 jobs:
+  # libfinallyrdp, the built-in Remote Desktop client's library (Rust,
+  # native/rdpcore), for the five platforms at once: cargo-zigbuild builds
+  # the macOS ones too, without an Apple SDK. Each platform's job ships its
+  # own, signed with the app.
+  rdplib:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the toolchain
+        run: |
+          rustup toolchain install 1.94 --profile minimal \
+            --target aarch64-apple-darwin,x86_64-apple-darwin,aarch64-unknown-linux-gnu,x86_64-pc-windows-gnu
+          rustup default 1.94
+          sudo apt-get update && sudo apt-get install -y mingw-w64
+          pip3 install --user ziglang==0.17.1 cargo-zigbuild==0.24.1
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            native/rdpcore/target
+          key: rdplib-${{ hashFiles('native/rdpcore/Cargo.lock') }}
+      - name: Build
+        run: native/rdpcore/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rdplib
+          path: |
+            resources/*-*/libfinallyrdp.*
+            resources/*-*/finallyrdp.dll
+            resources/THIRD_PARTY_LICENSES_RDP.txt
+
   build:
+    needs: rdplib
     strategy:
       # A platform that fails doesn't cancel the others: the publishing job
       # needs all five, so nothing is published unless all are built.
@@ -64,6 +96,12 @@ jobs:
       - name: Install NSIS
         if: matrix.platform == 'windows/amd64'
         run: sudo apt-get update && sudo apt-get install -y nsis
+      # The built-in Remote Desktop client's library, into
+      # resources/<os>-<arch>/, which ships the target's alone.
+      - uses: actions/download-artifact@v8
+        with:
+          name: rdplib
+          path: resources
       - name: Set the version and add the licenses
         # Only in this runner: main keeps its mygo.json, the tag is the
         # version. MyGo ships the resources directory inside each app.
@@ -73,6 +111,10 @@ jobs:
           mkdir -p resources
           cp LICENSE resources/LICENSE.txt
           go run ./tools/release licenses > resources/THIRD_PARTY_LICENSES.txt
+          # The Rust crates of the Remote Desktop library, after the Go modules.
+          { echo; cat resources/THIRD_PARTY_LICENSES_RDP.txt; } >> resources/THIRD_PARTY_LICENSES.txt
+          rm resources/THIRD_PARTY_LICENSES_RDP.txt
+          ls -l resources/*-*/
       # mygo build downloads the target's native libraries (libghostty-vt)
       # from GitHub into <os.UserCacheDir()>/mygo/natives/<sha256>/ and
       # reuses them from there. Keep that folder between runs, keyed by the
@@ -141,7 +183,7 @@ jobs:
             cp "$dir"/*-setup-*.exe upload/
             # A portable copy: the executable needs the DLL beside it.
             (cd "$dir" && zip -9 "$OLDPWD/upload/finallyshell-$VERSION-windows-amd64.zip" \
-              Finallyshell.exe ghostty-vt.dll LICENSE.txt THIRD_PARTY_LICENSES.txt)
+              Finallyshell.exe ghostty-vt.dll finallyrdp.dll LICENSE.txt THIRD_PARTY_LICENSES.txt)
             ;;
           esac
           if [ "$SIGN" != true ]; then

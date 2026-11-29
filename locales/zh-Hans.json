@@ -4839,13 +4839,9 @@
   "rdpBuiltinNoLibrary": "此版本的 Finallyshell 不含内置远程桌面客户端。请在连接设置中改用系统客户端。",
   "rdpBuiltinNeedUser": "请在连接设置中填写用户名，内置客户端要用它登录。",
   "rdpBuiltinOpening": "正在用内置远程桌面客户端打开 {host}。",
-  "rdpClient": "客户端",
-  "rdpClientDefault": "默认（{client}）",
-  "rdpClientBuiltin": "内置",
-  "rdpClientSystem": "系统客户端（{client}）",
-  "rdpClientBuiltinName": "内置",
-  "rdpClientBuiltinHint": "在 Finallyshell 的独立窗口中打开，无需另装软件。声音、驱动器、打印机、智能卡、多显示器和远程桌面网关需要改用系统客户端。",
-  "rdpSystemOnly": "仅系统客户端",
   "rdpBuiltinPasswordNote": "内置客户端用它登录；没有保存时，Finallyshell 会询问。",
-  "rdpBuiltinNoGateway": "内置客户端不支持远程桌面网关。请为此连接改用系统客户端，或通过 SSH 主机连接。"
+  "rdpBuiltinNoGateway": "内置客户端不支持远程桌面网关。请为此连接改用系统客户端，或通过 SSH 主机连接。",
+  "rdpBuiltinHint": "在 Finallyshell 的独立窗口中打开，无需另装软件。用到驱动器、端口、麦克风、摄像头、多显示器、远程桌面网关、控制台会话或 .rdp 行的连接，在装了 {client} 时自动改用它打开。",
+  "rdpSystemFeaturesNote": "内置客户端只同步剪贴板文本，不支持声音、打印机和智能卡。驱动器、端口、麦克风和摄像头需要 {client}：打开其中任何一项，装了 {client} 时就用它打开连接，没装时这些选项不生效。",
+  "rdpBuiltinFallback": "未安装 {client}，已改用内置客户端打开（驱动器、端口等本地资源不可用）。"
 }

@@ -53,27 +53,14 @@ func RDPOf(h *Host) *RDPConfig {
 	return h.RDP
 }
 
-// RDPClient is the client that opens a Remote Desktop host.
-type RDPClient string
-
-// The Remote Desktop clients.
-const (
-	RDPClientDefault RDPClient = ""
-	RDPClientBuiltin RDPClient = "builtin"
-	RDPClientSystem  RDPClient = "system"
-)
-
-// UsesBuiltin tells whether the host opens with the app's own client,
-// on the system goos: as its Client says, or by default on macOS, where
-// the system has no Remote Desktop client of its own.
-func (r *RDPConfig) UsesBuiltin(goos string) bool {
-	switch r.Client {
-	case RDPClientBuiltin:
-		return true
-	case RDPClientSystem:
-		return false
-	}
-	return goos == "darwin"
+// NeedsSystemClient tells whether the host uses what the system's Remote
+// Desktop client has and the built-in one does not: a gateway, drives,
+// ports, the microphone, cameras, every monitor, the console session or
+// lines of a .rdp file. What is on by default (sound, printers, smart cards)
+// does not count: the built-in client goes without it.
+func (r *RDPConfig) NeedsSystemClient() bool {
+	return r.UsesGateway() || NormalizeDrives(r.Drives) != "" || r.Ports || r.Microphone || r.Cameras ||
+		r.AllMonitors || r.Admin || strings.TrimSpace(r.Custom) != ""
 }
 
 // RDPAudio is where a Remote Desktop session plays its sound.
@@ -219,10 +206,6 @@ type RDPConfig struct {
 	GatewayAuth      RDPGatewayAuth  `json:"gatewayAuth,omitempty"`
 	GatewaySameLogin bool            `json:"gatewaySameLogin,omitempty"`
 
-	// Client is the client that opens the host (RDPClientBuiltin, the
-	// app's own, or RDPClientSystem); "" leaves it to the platform:
-	// the app's own on macOS, the system's elsewhere.
-	Client RDPClient `json:"client,omitempty"`
 	// CertAddr and CertSHA256 are the address ("host:port") whose TLS
 	// certificate the built-in client was told to trust, and that
 	// certificate's SHA-256 in hex, as SSH's known hosts: a certificate

@@ -1,94 +1,130 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"finallyshell/internal/config"
+	"finallyshell/internal/rdp"
 	"finallyshell/internal/rdpnative"
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// useRDPGOOS has the default client be that of goos for the test.
+// useRDPGOOS has the app choose the Remote Desktop client as on goos.
 func useRDPGOOS(t *testing.T, goos string) {
 	old := rdpGOOS
 	rdpGOOS = goos
 	t.Cleanup(func() { rdpGOOS = old })
 }
 
-// The default client is the built-in one on macOS and the system's
-// elsewhere; a host's choice wins. Without the library the built-in client
-// says so rather than opening a window.
+// useRDPLibrary has the built-in client's library be there or not.
+func useRDPLibrary(t *testing.T, err error) {
+	old := rdpAvailable
+	rdpAvailable = func() error { return err }
+	t.Cleanup(func() { rdpAvailable = old })
+}
+
+// The app chooses the client, as no one does: mstsc on Windows; the
+// built-in one elsewhere, but for a host that uses what only the system's
+// client has, or without the library; and the built-in one in place of a
+// system client that is not installed, but for a gateway.
 func TestBuiltinRDPChoosesClient(t *testing.T) {
 	a, p := testApp(t)
 	fake := fakeRDPClient(a)
-	old := rdpAvailable
-	rdpAvailable = func() error { return rdpnative.ErrNoLibrary }
-	t.Cleanup(func() { rdpAvailable = old })
 	h := &config.Host{ID: config.NewHostID(), Kind: config.KindRDP, Name: "win", Addr: "192.0.2.10", User: "alice"}
 	a.hosts.Add(h)
 	a.passwords[h.ID] = "pw"
+	kind := rdpWindowKind(h.ID)
+	opened := func(what string, system int, builtin bool) {
+		t.Helper()
+		if n := len(fake.requests()); n != system || (p.windows[kind] != nil) != builtin {
+			t.Errorf("%s: the system client opened %d times, want %d; built-in window %v, want %v",
+				what, n, system, p.windows[kind] != nil, builtin)
+		}
+		a.closeWindow(kind)
+		a.rdpErr = nil
+	}
+	useRDPLibrary(t, nil)
 
-	useRDPGOOS(t, "linux")
+	useRDPGOOS(t, "windows")
 	a.openRDP(h)
-	if n := len(fake.requests()); n != 1 {
-		t.Fatalf("linux: the system client opened %d times", n)
+	opened("Windows", 1, false)
+
+	for _, goos := range []string{"darwin", "linux"} {
+		useRDPGOOS(t, goos)
+		a.openRDP(h)
+		opened(goos, 1, true)
 	}
 
-	useRDPGOOS(t, "darwin")
+	// Drives are the system client's.
+	h.RDP = &config.RDPConfig{Drives: "*"}
 	a.openRDP(h)
-	if n := len(fake.requests()); n != 1 || a.rdpErr == nil || !strings.Contains(describeRDPError(a.rdpErr.err), locales.RdpBuiltinNoLibrary()) {
-		t.Fatalf("macOS without the library: %d opened, error %v", n, a.rdpErr)
-	}
-	if len(p.windows) != 0 {
-		t.Errorf("windows %v", p.windows)
-	}
-	a.rdpErr = nil
+	opened("linux, drives", 2, false)
 
-	h.RDP = &config.RDPConfig{Client: config.RDPClientSystem}
+	// Not installed: the built-in client stands in, and says so.
+	fake.err = fmt.Errorf("%w: freerdp", rdp.ErrNoClient)
 	a.openRDP(h)
-	if n := len(fake.requests()); n != 2 {
-		t.Errorf("macOS, system client chosen: opened %d times", n)
+	if !slices.Contains(a.notices, locales.RdpBuiltinFallback(rdpClientName())) {
+		t.Errorf("no notice of the fallback: %q", a.notices)
 	}
+	opened("linux, drives, no FreeRDP", 2, true)
+
+	// A gateway it cannot go through: the error stays.
+	h.RDP = &config.RDPConfig{GatewayUsage: config.GatewayAlways, GatewayHost: "gw.example.com"}
+	a.openRDP(h)
+	if a.rdpErr == nil || !errors.Is(a.rdpErr.err, rdp.ErrNoClient) {
+		t.Errorf("linux, gateway, no FreeRDP: error %v", a.rdpErr)
+	}
+	opened("linux, gateway, no FreeRDP", 2, false)
+
+	// Without the library, the system client.
+	fake.err = nil
+	h.RDP = nil
+	useRDPLibrary(t, rdpnative.ErrNoLibrary)
+	a.openRDP(h)
+	opened("linux, no library", 3, false)
 }
 
-// The editor offers the client, and greys out what the built-in one lacks.
-func TestEditorRDPClient(t *testing.T) {
+// The editor says which client opens the host, with no choice to make.
+func TestEditorRDPHints(t *testing.T) {
 	a, p := testApp(t)
 	useRDPGOOS(t, "darwin")
 	a.newConnection()
 	tt := editorWindow(t, a, p)
 	choose(t, tt, locales.FieldHostKind(), locales.KindRDP())
-	if !tt.HasText(locales.RdpClient()) || !tt.HasText(locales.RdpClientBuiltinHint()) {
-		t.Fatalf("no client field or hint; texts %q", tt.Texts())
+	if !tt.HasText(locales.RdpBuiltinHint(rdpClientName())) || !tt.HasText(locales.RdpBuiltinNeedUser()) {
+		t.Fatalf("macOS: no built-in client's hints; texts %q", tt.Texts())
 	}
-	saveShot(t, tt, "rdp-editor-client.png")
+	saveShot(t, tt, "rdp-editor-builtin.png")
 	if err := tt.Click(locales.EditorPageRDPResources()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText(locales.RdpSystemOnly()) {
-		t.Errorf("Local resources: nothing marked as the system client's; texts %q", tt.Texts())
+	if !tt.HasText(locales.RdpSystemFeaturesNote(rdpClientName())) {
+		t.Errorf("Local resources: no note of the system client's options; texts %q", tt.Texts())
 	}
 	saveShot(t, tt, "rdp-editor-resources.png")
+
+	useRDPGOOS(t, "windows")
+	tt.Frame()
+	if tt.HasText(locales.RdpSystemFeaturesNote(rdpClientName())) {
+		t.Error("Windows: the note of the system client's options shows")
+	}
 	if err := tt.Click(locales.EditorPageRDP()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	choose(t, tt, locales.RdpClient(), locales.RdpClientSystem(rdpClientName()))
-	if err := tt.Click(locales.EditorPageRDPResources()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if a.editor.rdp.cfg.Client != config.RDPClientSystem || tt.HasText(locales.RdpSystemOnly()) {
-		t.Errorf("client %q, system only shown %v", a.editor.rdp.cfg.Client, tt.HasText(locales.RdpSystemOnly()))
+	if !tt.HasText(locales.KindRDPHint(rdpClientName())) {
+		t.Errorf("Windows: no mstsc hint; texts %q", tt.Texts())
 	}
 }
 

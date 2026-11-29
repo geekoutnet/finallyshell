@@ -102,9 +102,8 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 
 ### 远程桌面客户端
 
-`rdp.client` 选择用什么客户端打开 `kind: "rdp"` 的主机：`"builtin"`（内置）、
-`"system"`（系统客户端），留空为默认（macOS 上是内置客户端，其他系统是系统
-客户端）。`rdp.certAddr` 和 `rdp.certSha256` 是内置客户端被告知信任的证书对应的
+`kind: "rdp"` 的主机用什么客户端打开由应用自动选择（见功能说明），没有设置项。
+`rdp.certAddr` 和 `rdp.certSha256` 是内置客户端被告知信任的证书对应的
 地址（`host:port`）及其 SHA-256（十六进制），作用同 SSH 的 `known_hosts`，随主机
 一起同步。
 

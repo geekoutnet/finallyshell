@@ -1016,10 +1016,15 @@ FinalShell does; **Custom** types the width and height.
 
 #### Built-in client
 
-**Client** on the connection's first page chooses what opens it: **Built-in**,
-the **System client**, or **Default**, which is the built-in client on macOS,
-where the system has no RDP client, and the system client on Windows and
-Linux.
+Finallyshell chooses the client, with nothing to set: on Windows, mstsc,
+which has everything; on macOS and Linux, the built-in client, unless the
+connection uses what only the system's client has (a Remote Desktop
+Gateway, drives, ports, the microphone, cameras, every monitor, the console
+session or lines of a `.rdp` file) and Windows App or FreeRDP is installed.
+When the system's client is not installed, the built-in one opens the
+connection instead and says so, but for a gateway, which it cannot go
+through. The same connection, synced to several computers, opens in the
+best client of each.
 
 The built-in client shows the remote desktop in a window of its own, one per
 connection, with nothing else to install:
@@ -1049,11 +1054,9 @@ connection, with nothing else to install:
 - It connects through an SSH host or a proxy as the system client does,
   and starts **Start a program** instead of the desktop.
 
-It has no sound, drives, printers, smart cards, ports, cameras, multiple
-monitors, Remote Desktop Gateway, color depth, `/admin` session or `.rdp`
-lines of **Advanced**: the editor shows these options greyed out, with
-**System client only**, while the connection uses the built-in client, and
-a connection with a gateway (without an SSH host) refuses to open in it.
+It has no sound, printers or smart cards, and does without them; the
+options that need the system's client are listed above. On macOS and Linux,
+**Local resources** says which they are.
 
 #### Remote Desktop through SSH
 

@@ -90,7 +90,7 @@ func (a *App) openRDP(h *config.Host) {
 }
 
 func (a *App) launchRDP(h *config.Host, req rdp.Request, stopTunnel func()) {
-	if config.RDPOf(h).UsesBuiltin(rdpGOOS) {
+	if rdpBuiltin(h) {
 		a.openBuiltinRDP(h, req, stopTunnel)
 		return
 	}
@@ -101,6 +101,13 @@ func (a *App) launchRDP(h *config.Host, req rdp.Request, stopTunnel func()) {
 	}
 	wait, err := start(req)
 	if err != nil {
+		// No system client: the built-in one opens the host, but for a
+		// gateway, which it cannot go through.
+		if errors.Is(err, rdp.ErrNoClient) && !config.RDPOf(h).UsesGateway() && rdpAvailable() == nil {
+			a.notify(locales.RdpBuiltinFallback(rdpClientName()))
+			a.openBuiltinRDP(h, req, stopTunnel)
+			return
+		}
 		if stopTunnel != nil {
 			stopTunnel()
 		}

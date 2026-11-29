@@ -48610,76 +48610,6 @@ func (msgs Messages) RdpBuiltinOpening(host string) string {
 	return Catalog.Format(msgs.locale, "rdpBuiltinOpening", map[string]any{"host": host})
 }
 
-// RdpClient says "Client"
-// in the language the app shows.
-func RdpClient() string { return In(i18n.Locale()).RdpClient() }
-
-// RdpClient says "Client"
-// in the language of msgs.
-func (msgs Messages) RdpClient() string {
-	return Catalog.Format(msgs.locale, "rdpClient", nil)
-}
-
-// RdpClientDefault says "Default ({client})"
-// in the language the app shows.
-func RdpClientDefault(client string) string { return In(i18n.Locale()).RdpClientDefault(client) }
-
-// RdpClientDefault says "Default ({client})"
-// in the language of msgs.
-func (msgs Messages) RdpClientDefault(client string) string {
-	return Catalog.Format(msgs.locale, "rdpClientDefault", map[string]any{"client": client})
-}
-
-// RdpClientBuiltin says "Built-in"
-// in the language the app shows.
-func RdpClientBuiltin() string { return In(i18n.Locale()).RdpClientBuiltin() }
-
-// RdpClientBuiltin says "Built-in"
-// in the language of msgs.
-func (msgs Messages) RdpClientBuiltin() string {
-	return Catalog.Format(msgs.locale, "rdpClientBuiltin", nil)
-}
-
-// RdpClientSystem says "System client ({client})"
-// in the language the app shows.
-func RdpClientSystem(client string) string { return In(i18n.Locale()).RdpClientSystem(client) }
-
-// RdpClientSystem says "System client ({client})"
-// in the language of msgs.
-func (msgs Messages) RdpClientSystem(client string) string {
-	return Catalog.Format(msgs.locale, "rdpClientSystem", map[string]any{"client": client})
-}
-
-// RdpClientBuiltinName says "built-in"
-// in the language the app shows.
-func RdpClientBuiltinName() string { return In(i18n.Locale()).RdpClientBuiltinName() }
-
-// RdpClientBuiltinName says "built-in"
-// in the language of msgs.
-func (msgs Messages) RdpClientBuiltinName() string {
-	return Catalog.Format(msgs.locale, "rdpClientBuiltinName", nil)
-}
-
-// RdpClientBuiltinHint says "Opens in a window of Finallyshell, with nothing else to install. Sound, drives, printers, smart cards, multiple monit…"
-// in the language the app shows.
-func RdpClientBuiltinHint() string { return In(i18n.Locale()).RdpClientBuiltinHint() }
-
-// RdpClientBuiltinHint says "Opens in a window of Finallyshell, with nothing else to install. Sound, drives, printers, smart cards, multiple monit…"
-// in the language of msgs.
-func (msgs Messages) RdpClientBuiltinHint() string {
-	return Catalog.Format(msgs.locale, "rdpClientBuiltinHint", nil)
-}
-
-// RdpSystemOnly says "System client only"
-// in the language the app shows.
-func RdpSystemOnly() string { return In(i18n.Locale()).RdpSystemOnly() }
-
-// RdpSystemOnly says "System client only"
-// in the language of msgs.
-func (msgs Messages) RdpSystemOnly() string {
-	return Catalog.Format(msgs.locale, "rdpSystemOnly", nil)
-}
-
 // RdpBuiltinPasswordNote says "The built-in client logs in with it; without one saved, Finallyshell asks."
 // in the language the app shows.
 func RdpBuiltinPasswordNote() string { return In(i18n.Locale()).RdpBuiltinPasswordNote() }
@@ -48698,4 +48628,36 @@ func RdpBuiltinNoGateway() string { return In(i18n.Locale()).RdpBuiltinNoGateway
 // in the language of msgs.
 func (msgs Messages) RdpBuiltinNoGateway() string {
 	return Catalog.Format(msgs.locale, "rdpBuiltinNoGateway", nil)
+}
+
+// RdpBuiltinHint says "Opens in a window of Finallyshell, with nothing else to install. A connection that uses drives, ports, the microphone…"
+// in the language the app shows.
+func RdpBuiltinHint(client string) string { return In(i18n.Locale()).RdpBuiltinHint(client) }
+
+// RdpBuiltinHint says "Opens in a window of Finallyshell, with nothing else to install. A connection that uses drives, ports, the microphone…"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinHint(client string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinHint", map[string]any{"client": client})
+}
+
+// RdpSystemFeaturesNote says "The built-in client shares the clipboard's text, without sound, printers or smart cards. Drives, ports, the microphon…"
+// in the language the app shows.
+func RdpSystemFeaturesNote(client string) string {
+	return In(i18n.Locale()).RdpSystemFeaturesNote(client)
+}
+
+// RdpSystemFeaturesNote says "The built-in client shares the clipboard's text, without sound, printers or smart cards. Drives, ports, the microphon…"
+// in the language of msgs.
+func (msgs Messages) RdpSystemFeaturesNote(client string) string {
+	return Catalog.Format(msgs.locale, "rdpSystemFeaturesNote", map[string]any{"client": client})
+}
+
+// RdpBuiltinFallback says "{client} is not installed: opening in the built-in client, without drives, ports or other devices."
+// in the language the app shows.
+func RdpBuiltinFallback(client string) string { return In(i18n.Locale()).RdpBuiltinFallback(client) }
+
+// RdpBuiltinFallback says "{client} is not installed: opening in the built-in client, without drives, ports or other devices."
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinFallback(client string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinFallback", map[string]any{"client": client})
 }

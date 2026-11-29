@@ -80,15 +80,21 @@ offer the same client on Windows and Linux.
   with purego: the app stays without cgo. cargo-zigbuild builds it for the
   five platforms without an Apple SDK; CI builds it every time and ships it
   as a platform resource, signed with the app.
-- Product decisions: a window of its own; built-in by default on macOS,
-  the system client by default elsewhere, switchable per host; the first
+- Product decisions: a window of its own; the app chooses the client, with
+  nothing to set: mstsc on Windows, the built-in client on macOS and Linux,
+  Windows App or FreeRDP when the connection uses what only they have and
+  they are installed, else the built-in client with a notice (but for a
+  gateway); the first
   version is the core: picture, keyboard and pointer, NLA, the certificate
   trusted on first use (no credentials before), the desktop following the
   window's size, text clipboard both ways, Ctrl+Alt+Del, full screen,
   through an SSH host or a proxy.
 - Not in the first version: sound, drives, printers, smart cards, multiple
-  monitors, Remote Desktop Gateway; the editor marks them "System client
-  only".
+  monitors, Remote Desktop Gateway (the system's client has them); no
+  installing FreeRDP on its own (root, and every distribution differs).
+- Candidates next: the H.264 graphics pipeline (EGFX) in the built-in
+  client, for remote links and high resolutions; the install command of
+  FreeRDP in the fallback's notice.
 - Verified: Windows Server (NLA, picture, resizing); xrdp (input,
   clipboard both ways, a wrong password refused); all tests and the race
   detector pass on Windows and Linux.

@@ -2,9 +2,9 @@ package app
 
 // The built-in Remote Desktop client: a window of the app's own shows the
 // remote desktop through internal/rdpnative (IronRDP), so that macOS, which
-// has no Remote Desktop client, needs no other app. A host opens with it as
-// its RDPConfig.UsesBuiltin says; launchRDP comes here after the passwords,
-// the SSH tunnel or the proxy, as for the system's client.
+// has no Remote Desktop client, needs no other app. Which client opens a
+// host is the app's choice (rdpBuiltin); launchRDP comes here after the
+// passwords, the SSH tunnel or the proxy, as for the system's client.
 //
 // One goroutine a window connects, waits for the user to trust the
 // server's certificate when it is new or changed, logs in, and then polls
@@ -96,7 +96,7 @@ func rdpWindowKind(id string) WindowKind { return WindowKind("rdp/" + id) }
 const rdpBarHeight = 34
 
 // openBuiltinRDP opens h, whose client connects as req says, in a window of
-// the built-in client, or brings its window to the front.
+// the built-in client, or brings its window to the front: one window a host.
 func (a *App) openBuiltinRDP(h *config.Host, req rdp.Request, stopTunnel func()) {
 	fail := func(err error) {
 		if stopTunnel != nil {
@@ -421,6 +421,16 @@ func (w *rdpWin) ctrlAltDel() {
 	s.Key(rdpnative.ScanDelete, false)
 	s.Key(rdpnative.ScanAlt, false)
 	s.Key(rdpnative.ScanControl, false)
+}
+
+// rdpBuiltin tells whether h opens with the built-in client, as no one
+// chooses: on macOS and Linux, unless h uses what only the system's client
+// has (config.RDPConfig.NeedsSystemClient), and when the app has the
+// library. Windows has mstsc, with everything; there, and when the system
+// client is not installed elsewhere, the built-in client is its stand-in
+// (launchRDP).
+func rdpBuiltin(h *config.Host) bool {
+	return rdpGOOS != "windows" && !config.RDPOf(h).NeedsSystemClient() && rdpAvailable() == nil
 }
 
 // rdpAvailable loads the built-in client's library; tests replace it.

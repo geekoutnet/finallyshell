@@ -23,26 +23,30 @@ func fullRDP() *RDPConfig {
 		SSHHostID: "ssh-host", SSHTarget: "[fd00::1]:3390",
 		GatewayHost: "gw.example.com", GatewayUser: `CORP\gw`, GatewayUsage: GatewayFallback,
 		GatewayAuth: GatewayAuthPassword, GatewaySameLogin: true,
-		Custom: "redirectlocation:i:1\nvideoplaybackmode:i:0",
-		Client: RDPClientSystem, CertAddr: "desktop.internal:3391", CertSHA256: "23c54f4a",
+		Custom:   "redirectlocation:i:1\nvideoplaybackmode:i:0",
+		CertAddr: "desktop.internal:3391", CertSHA256: "23c54f4a",
 	}
 }
 
-func TestRDPUsesBuiltin(t *testing.T) {
-	for _, c := range []struct {
-		client RDPClient
-		goos   string
-		want   bool
-	}{
-		{RDPClientDefault, "darwin", true},
-		{RDPClientDefault, "windows", false},
-		{RDPClientDefault, "linux", false},
-		{RDPClientBuiltin, "windows", true},
-		{RDPClientSystem, "darwin", false},
+func TestRDPNeedsSystemClient(t *testing.T) {
+	if (&RDPConfig{}).NeedsSystemClient() {
+		t.Error("a new host needs the system client")
+	}
+	if (&RDPConfig{NoClipboard: true, NoPrinters: true, Program: "notepad", SmartSizing: true}).NeedsSystemClient() {
+		t.Error("options the built-in client has, or goes without, need the system client")
+	}
+	for name, r := range map[string]*RDPConfig{
+		"gateway":    {GatewayUsage: GatewayAlways, GatewayHost: "gw.example.com"},
+		"drives":     {Drives: "*"},
+		"ports":      {Ports: true},
+		"microphone": {Microphone: true},
+		"cameras":    {Cameras: true},
+		"monitors":   {AllMonitors: true},
+		"admin":      {Admin: true},
+		"custom":     {Custom: "redirectlocation:i:1"},
 	} {
-		r := &RDPConfig{Client: c.client}
-		if got := r.UsesBuiltin(c.goos); got != c.want {
-			t.Errorf("Client %q on %s: UsesBuiltin = %v, want %v", c.client, c.goos, got, c.want)
+		if !r.NeedsSystemClient() {
+			t.Errorf("%s: does not need the system client", name)
 		}
 	}
 }

@@ -107,7 +107,7 @@ build_platform() {
         windows/*)
             cp "$out"/*-setup-*.exe "$final/"
             (cd "$out"; zip -3 "$final/finallyshell-$version-windows-amd64.zip" \
-                Finallyshell.exe ghostty-vt.dll LICENSE.txt THIRD_PARTY_LICENSES.txt) ;;
+                Finallyshell.exe ghostty-vt.dll finallyrdp.dll LICENSE.txt THIRD_PARTY_LICENSES.txt) ;;
     esac
     printf 'post-processing finished in %ss\n' "$((SECONDS - start))"
 }
@@ -193,6 +193,11 @@ NSIS
     prefetch_natives "$@" &
     local prefetch=$!
     go run ./tools/release licenses > resources/THIRD_PARTY_LICENSES.txt
+    # The Rust crates of the Remote Desktop library, after the Go modules.
+    if [[ -f resources/THIRD_PARTY_LICENSES_RDP.txt ]]; then
+        { echo; cat resources/THIRD_PARTY_LICENSES_RDP.txt; } >> resources/THIRD_PARTY_LICENSES.txt
+        rm resources/THIRD_PARTY_LICENSES_RDP.txt
+    fi
     go tool mygo --version
     if ! wait "$prefetch"; then
         printf 'docker-build: native prefetch incomplete; affected MyGo jobs will retry downloads.\n' >&2
@@ -408,7 +413,7 @@ verify_all() {
                 printf '  Debian package and archive verified\n' ;;
             windows/*)
                 archive=finallyshell-$version-windows-amd64.zip
-                [[ $(unzip -Z1 "$archive" | sort) == $'Finallyshell.exe\nLICENSE.txt\nTHIRD_PARTY_LICENSES.txt\nghostty-vt.dll' ]] || die 'Unexpected Windows ZIP contents.'
+                [[ $(unzip -Z1 "$archive" | sort) == $'Finallyshell.exe\nLICENSE.txt\nTHIRD_PARTY_LICENSES.txt\nfinallyrdp.dll\nghostty-vt.dll' ]] || die 'Unexpected Windows ZIP contents.'
                 unzip -q "$archive" -d "$dest"
                 [[ -x $dest/Finallyshell.exe && -x $dest/ghostty-vt.dll ]] || die 'Incorrect Windows ZIP modes.'
                 check_file "$dest/Finallyshell.exe" 'PE32\+.*x86-64'

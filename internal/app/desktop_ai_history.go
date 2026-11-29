@@ -76,7 +76,7 @@ func (a *App) aiSaveChats() {
 	}
 	var snapshot []desktopAIChat
 	for _, chat := range a.ai.chats {
-		copy := desktopAIChat{Host: chat.Host, Title: chat.Title, Model: chat.Model, Profile: chat.Profile}
+		copy := desktopAIChat{Host: chat.Host, Title: chat.Title, Model: chat.Model, Provider: chat.Provider, Profile: chat.Profile}
 		for _, message := range chat.Messages {
 			if message.Text != "" && !message.private {
 				// A command's output stays in memory.

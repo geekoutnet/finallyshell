@@ -21,8 +21,17 @@ import (
 const pageAI = "ai"
 
 type aiOptionsState struct {
-	draft, base   config.AISettings
-	endpoint, key string
+	// draft holds the shared settings the page edits; base is what they
+	// were when it opened, or last saved.
+	draft, base config.AISettings
+	// providers are the providers the page edits, editing the one shown:
+	// its address, models (draft.Model the default, others the rest, one
+	// per line) and the rest of it below.
+	providers []config.AIProvider
+	editing   int
+	// id, name, preset and protocol are the shown provider's.
+	id, name, preset, protocol string
+	endpoint, key              string
 	// others are the other models, one per line; deny the rules that
 	// forbid commands.
 	others, deny    string
@@ -39,34 +48,24 @@ type aiOptionsState struct {
 	modelQuery, newModel string
 }
 
+// aiSettings are the assistant's settings, the one API of before (tests
+// and the settings of an older copy may give it) made a provider.
 func (a *App) aiSettings() config.AISettings {
-	if a.settings.AI != nil {
-		return *a.settings.AI
+	if a.settings.AI == nil {
+		return config.AISettings{}
 	}
-	return config.AISettings{}
+	settings := *a.settings.AI
+	settings.Normalize()
+	return settings
 }
 
+// desktopAISecret is the credential store's key of the API key of the one
+// API of before, by its endpoint; the provider it became still reads it.
 func desktopAISecret(endpoint string) string {
 	if parsed, err := ai.BaseURL(endpoint); err == nil {
 		endpoint = parsed.String()
 	}
 	return fmt.Sprintf("ai/endpoint/%x", sha256.Sum256([]byte(endpoint)))
-}
-
-func aiValidate(settings config.AISettings, model bool) error {
-	if _, err := ai.BaseURL(settings.Endpoint); err != nil {
-		return errors.New(locales.AiEndpointInvalid())
-	}
-	if model && strings.TrimSpace(settings.Model) == "" {
-		return errors.New(locales.AiModelMissing())
-	}
-	if model && len(settings.Model) > 256 {
-		return errors.New(locales.AiModelRequired())
-	}
-	if len(settings.Models) >= aiModelsMax || slices.ContainsFunc(settings.Models, func(m string) bool { return len(m) > 256 }) {
-		return errors.New(locales.AiTooManyModels())
-	}
-	return nil
 }
 
 // aiModelList reads the other models, one per line: trimmed, without
@@ -82,21 +81,30 @@ func aiModelList(text, def string) []string {
 	return out
 }
 
-// aiCredential gives then a client of settings with its key: draftKey
-// when there is one, else the key saved for the endpoint, else none, as
-// the key is the user's to give.
-func (a *App) aiCredential(ctx context.Context, settings config.AISettings, draftKey string, then func(ai.Client, error)) {
-	client := ai.Client{Endpoint: settings.Endpoint, Model: strings.TrimSpace(settings.Model)}
+// aiCredential gives then a client of provider p, with model, and its
+// key: draftKey when there is one, else the key saved for it, else none,
+// as the key is the user's to give.
+func (a *App) aiCredential(ctx context.Context, p config.AIProvider, model, draftKey string, then func(ai.Client, error)) {
+	client := ai.Client{Endpoint: p.Endpoint, Model: strings.TrimSpace(model), Protocol: p.Protocol}
 	if draftKey != "" {
 		client.Key = draftKey
 		then(client, ctx.Err())
 		return
 	}
-	secretID := desktopAISecret(settings.Endpoint)
+	secrets := aiProviderSecrets(p)
 	a.secrets.queue.do(func() {
-		key, found, err := a.plat.SecretGet(secretID)
-		if errors.Is(err, errors.ErrUnsupported) {
-			err = nil // no credential store, so no key saved
+		var key string
+		var err error
+		for _, id := range secrets {
+			var found bool
+			key, found, err = a.plat.SecretGet(id)
+			if errors.Is(err, errors.ErrUnsupported) {
+				key, err = "", nil // no credential store, so no key saved
+				break
+			}
+			if err != nil || found && key != "" {
+				break
+			}
 		}
 		a.post(func() {
 			if ctx.Err() != nil {
@@ -107,9 +115,7 @@ func (a *App) aiCredential(ctx context.Context, settings config.AISettings, draf
 				then(client, errors.New(locales.AiKeyStoreError()))
 				return
 			}
-			if found {
-				client.Key = key
-			}
+			client.Key = key
 			then(client, nil)
 		})
 	})
@@ -126,19 +132,22 @@ func aiRequestError(err error) string {
 	return text
 }
 
-// aiClearKey deletes the key saved for the page's endpoint: its requests
+// aiClearKey deletes the key saved for the shown provider: its requests
 // go without a key from then on.
 func (a *App) aiClearKey(state *aiOptionsState) {
-	base, err := ai.BaseURL(state.endpoint)
-	if err != nil {
-		state.status, state.failed = locales.AiEndpointInvalid(), true
+	if state.id == "" {
 		return
 	}
-	secretID := desktopAISecret(base.String())
+	secrets := aiProviderSecrets(state.providerDraft())
 	state.key, state.writing, state.failed, state.status = "", true, false, locales.AiBusy()
 	generation := state.generation
 	a.secrets.queue.do(func() {
-		err := a.plat.SecretDelete(secretID)
+		var err error
+		for _, id := range secrets {
+			if err = a.plat.SecretDelete(id); err != nil {
+				break
+			}
+		}
 		a.post(func() {
 			state.writing = false
 			if state.generation != generation || a.Locked() {
@@ -175,12 +184,75 @@ func (a *App) aiCloseOptions() {
 	a.ai.options = nil
 }
 
+// newAIOptions is the page for the settings, showing this device's
+// provider.
+func (a *App) newAIOptions() *aiOptionsState {
+	settings := a.aiSettings()
+	state := &aiOptionsState{base: settings, draft: settings, providers: slices.Clone(settings.Providers),
+		deny: strings.Join(settings.DenyCommands, "\n"), cli: newAICLIOptions(a.settings.AICLI)}
+	state.editing = slices.IndexFunc(state.providers, func(p config.AIProvider) bool { return p.ID == a.settings.AICurrent })
+	if state.editing < 0 {
+		state.editing = 0
+	}
+	state.show(state.editing)
+	return state
+}
+
+// providerDraft is the shown provider as the page has it.
+func (state *aiOptionsState) providerDraft() config.AIProvider {
+	model := strings.TrimSpace(state.draft.Model)
+	return config.AIProvider{ID: state.id, Name: strings.TrimSpace(state.name), Preset: state.preset, Protocol: state.protocol,
+		Endpoint: strings.TrimSpace(state.endpoint), Model: model, Models: aiModelList(state.others, model)}
+}
+
+// keep writes the shown provider back to the page's list.
+func (state *aiOptionsState) keep() {
+	if state.editing >= 0 && state.editing < len(state.providers) && state.id != "" {
+		state.providers[state.editing] = state.providerDraft()
+	}
+}
+
+// show shows the provider at index, none when there is none.
+func (state *aiOptionsState) show(index int) {
+	state.key, state.models, state.modelQuery, state.newModel = "", nil, "", ""
+	if index < 0 || index >= len(state.providers) {
+		state.editing, state.id, state.name, state.preset, state.protocol, state.endpoint, state.others = -1, "", "", "", "", "", ""
+		state.draft.Model = ""
+		return
+	}
+	p := state.providers[index]
+	state.editing, state.id, state.name, state.preset, state.protocol, state.endpoint = index, p.ID, p.Name, p.Preset, p.Protocol, p.Endpoint
+	state.draft.Model, state.others = p.Model, strings.Join(p.Models, "\n")
+}
+
+// addProvider adds a provider made from preset, and shows it.
+func (state *aiOptionsState) addProvider(preset ai.Preset) {
+	state.keep()
+	p := config.AIProvider{ID: newAIProviderID(), Preset: preset.ID, Protocol: preset.Protocol, Endpoint: preset.Endpoint}
+	state.providers = append(state.providers, p)
+	state.show(len(state.providers) - 1)
+	state.status, state.failed = "", false
+}
+
+// removeProvider takes the shown provider out of the page's list; saving
+// takes it out of the settings.
+func (state *aiOptionsState) removeProvider() {
+	if state.editing < 0 || state.editing >= len(state.providers) {
+		return
+	}
+	name := aiProviderName(state.providerDraft())
+	state.providers = slices.Delete(state.providers, state.editing, state.editing+1)
+	state.show(min(state.editing, len(state.providers)-1))
+	state.status, state.failed = locales.AiProviderRemoved(name), false
+}
+
+// aiProtocols are the protocols the page offers, as stored.
+var aiProtocols = []string{ai.ProtocolOpenAI, ai.ProtocolResponses, ai.ProtocolAnthropic}
+
 func (a *App) aiOptionsPage(c *ui.Context) {
 	state := a.ai.options
 	if state == nil {
-		settings := a.aiSettings()
-		state = &aiOptionsState{base: settings, draft: settings, endpoint: settings.Endpoint, others: strings.Join(settings.Models, "\n"),
-			deny: strings.Join(settings.DenyCommands, "\n"), cli: newAICLIOptions(a.settings.AICLI)}
+		state = a.newAIOptions()
 		a.ai.options = state
 	}
 	busy := state.cancel != nil || state.writing
@@ -195,43 +267,7 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 		if state.cli.mode != aiCLIModeAPI {
 			a.aiCLIFields(c, state, busy)
 		} else {
-			aiField(c, locales.AiProvider(), func() {
-				presets := ai.Presets()
-				labels := make([]string, len(presets))
-				current := locales.AiCustom()
-				for index, preset := range presets {
-					labels[index] = preset.Label
-					if labels[index] == "" {
-						labels[index] = locales.AiCustom()
-					}
-					if state.draft.Provider == preset.ID {
-						current = labels[index]
-					}
-				}
-				if ui.Select(c, &current, labels).FillWidth().Label(locales.AiProvider()).Disabled(busy).Changed() {
-					for index, preset := range presets {
-						if labels[index] == current {
-							state.draft.Provider, state.endpoint = preset.ID, preset.Endpoint
-							state.draft.Model, state.key, state.status, state.models, state.others = "", "", "", nil, ""
-							break
-						}
-					}
-				}
-			})
-			aiField(c, locales.AiEndpoint(), func() {
-				if ui.TextInput(c, &state.endpoint).FillWidth().MinWidth(0).Label(locales.AiEndpoint()).Placeholder("https://api.openai.com/v1").Disabled(busy).Changed() {
-					state.key, state.models, state.status = "", nil, ""
-				}
-			})
-			aiField(c, locales.AiKey(), func() {
-				ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-					ui.TextInput(c, &state.key).Password().Grow(1).MinWidth(0).Label(locales.AiKey()).Placeholder(locales.AiKeyHint()).Disabled(busy)
-					if ui.Button(c, locales.AiKeyClear()).Shrink(0).Disabled(busy).Clicked() {
-						a.aiClearKey(state)
-					}
-				})
-			})
-			a.aiModelsField(c, state, busy)
+			a.aiProviderFields(c, state, busy)
 		}
 		aiField(c, locales.AiSystemPrompt(), func() {
 			ui.TextArea(c, &state.draft.SystemPrompt).FillWidth().Height(70).Label(locales.AiSystemPrompt()).Placeholder(locales.AiSystemHint()).Disabled(busy)
@@ -266,7 +302,7 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 					a.aiSaveOptions(state)
 				}
 			}
-			if state.cli.mode == aiCLIModeAPI && ui.Button(c, locales.AiTest()).Disabled(busy).Clicked() {
+			if state.cli.mode == aiCLIModeAPI && ui.Button(c, locales.AiTest()).Disabled(busy || state.id == "").Clicked() {
 				a.aiOptionsRequest(state, false)
 			}
 			if busy && state.cancel != nil && ui.Button(c, locales.Cancel()).Clicked() {
@@ -275,8 +311,8 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 				state.generation++
 				state.status = locales.DesktopAIStopped()
 			}
-			if ui.Button(c, locales.AiTurnOff()).Disabled(busy || state.base.Endpoint == "" && !a.settings.AICLI.On()).Clicked() {
-				a.changeSettings(func() { a.settings.AI, a.settings.AICLI = nil, nil })
+			if ui.Button(c, locales.AiTurnOff()).Disabled(busy || len(state.base.Providers) == 0 && !a.settings.AICLI.On()).Clicked() {
+				a.changeSettings(func() { a.settings.AI, a.settings.AICLI, a.settings.AICurrent = nil, nil, "" })
 				a.aiCLICloseAll()
 				a.aiCheckReady()
 				a.ai.options = nil
@@ -288,6 +324,86 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 	})
 }
 
+// aiProviderFields are the page's providers: the one shown, which a menu
+// switches, adds to or removes, and its name, protocol, address, key and
+// models.
+func (a *App) aiProviderFields(c *ui.Context, state *aiOptionsState, busy bool) {
+	aiField(c, locales.AiProvider(), func() {
+		ui.Row(c).Gap(6).FillWidth().AlignItems(ui.Center).Children(func() {
+			if len(state.providers) > 0 {
+				labels := make([]string, len(state.providers))
+				for i, p := range state.providers {
+					if i == state.editing {
+						p = state.providerDraft()
+					}
+					labels[i] = fmt.Sprintf("%d. %s · %s", i+1, aiProviderName(p), aiProtocolName(p.Protocol))
+				}
+				current := labels[max(state.editing, 0)]
+				if ui.Select(c, &current, labels).Grow(1).MinWidth(0).Label(locales.AiProvider()).Disabled(busy).Changed() {
+					if i := slices.Index(labels, current); i >= 0 && i != state.editing {
+						state.keep()
+						state.show(i)
+						state.status, state.failed = "", false
+					}
+				}
+			} else {
+				widgets.Muted(c, locales.AiProvidersEmpty()).FontSize(12).Grow(1).MinWidth(0)
+			}
+			iconTextButton(c, "plus", locales.AiProviderAdd()).Shrink(0).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
+				for _, preset := range ai.Presets() {
+					label := preset.Label
+					if label == "" {
+						label = locales.AiCustom()
+					}
+					if menu.Item(label + " · " + aiProtocolName(preset.Protocol)).Chosen() {
+						state.addProvider(preset)
+					}
+				}
+			})
+			if len(state.providers) > 0 && widgets.IconButton(c, "trash-2", locales.AiProviderRemove()).Disabled(busy).Clicked() {
+				state.removeProvider()
+			}
+		})
+	})
+	if state.id == "" {
+		return
+	}
+	ui.Row(c).Gap(8).FillWidth().Children(func() {
+		ui.Column(c).Gap(4).Grow(1).MinWidth(0).Children(func() {
+			ui.Text(c, locales.AiProviderName()).Bold()
+			placeholder := aiProviderName(config.AIProvider{Preset: state.preset, Endpoint: state.endpoint})
+			ui.TextInput(c, &state.name).FillWidth().MinWidth(0).Label(locales.AiProviderName()).Placeholder(placeholder).Disabled(busy)
+		})
+		ui.Column(c).Gap(4).Width(220).Shrink(0).Children(func() {
+			ui.Text(c, locales.AiProtocol()).Bold()
+			labels := make([]string, len(aiProtocols))
+			for i, p := range aiProtocols {
+				labels[i] = aiProtocolName(p)
+			}
+			current := aiProtocolName(state.protocol)
+			if ui.Select(c, &current, labels).FillWidth().Label(locales.AiProtocol()).Disabled(busy).Changed() {
+				if i := slices.Index(labels, current); i >= 0 {
+					state.protocol, state.models, state.status = aiProtocols[i], nil, ""
+				}
+			}
+		})
+	})
+	aiField(c, locales.AiEndpoint(), func() {
+		if ui.TextInput(c, &state.endpoint).FillWidth().MinWidth(0).Label(locales.AiEndpoint()).Placeholder("https://api.openai.com/v1").Disabled(busy).Changed() {
+			state.key, state.models, state.status = "", nil, ""
+		}
+	})
+	aiField(c, locales.AiKey(), func() {
+		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.TextInput(c, &state.key).Password().Grow(1).MinWidth(0).Label(locales.AiKey()).Placeholder(locales.AiKeyHint()).Disabled(busy)
+			if ui.Button(c, locales.AiKeyClear()).Shrink(0).Disabled(busy).Clicked() {
+				a.aiClearKey(state)
+			}
+		})
+	})
+	a.aiModelsField(c, state, busy)
+}
+
 func aiField(c *ui.Context, label string, field func()) {
 	ui.Column(c).Gap(4).FillWidth().MinWidth(0).Children(func() {
 		ui.Text(c, label).Bold()
@@ -295,24 +411,39 @@ func aiField(c *ui.Context, label string, field func()) {
 	})
 }
 
+// aiSaveOptions saves the page's providers and the shared settings, the
+// shown provider's key, and makes the shown provider this device's.
 func (a *App) aiSaveOptions(state *aiOptionsState) {
+	state.keep()
 	settings, key := state.draft, strings.TrimSpace(state.key)
-	settings.Endpoint = strings.TrimSpace(state.endpoint)
-	settings.Model = strings.TrimSpace(settings.Model)
-	settings.Models = aiModelList(state.others, settings.Model)
+	settings.Provider, settings.Endpoint, settings.Model, settings.Models = "", "", "", nil
 	settings.DenyCommands = aiDenyLines(state.deny)
-	if err := aiValidate(settings, true); err != nil {
-		state.status, state.failed = err.Error(), true
+	settings.Providers = slices.Clone(state.providers)
+	if len(settings.Providers) == 0 {
+		state.status, state.failed = locales.AiProvidersEmpty(), true
 		return
 	}
-	base, _ := ai.BaseURL(settings.Endpoint)
-	settings.Endpoint = base.String()
-	models := strings.Join(settings.Models, "\n")
-	if key != "" && (strings.Contains(settings.Endpoint, key) || strings.Contains(settings.Model, key) || strings.Contains(models, key) || strings.Contains(settings.SystemPrompt, key)) {
+	for i := range settings.Providers {
+		p := &settings.Providers[i]
+		if err := aiValidateProvider(*p, true); err != nil {
+			state.status, state.failed = aiProviderName(*p)+": "+err.Error(), true
+			return
+		}
+		base, _ := ai.BaseURL(p.Endpoint)
+		p.Endpoint = base.String()
+	}
+	current := state.providerDraft()
+	current.Endpoint = settings.Providers[state.editing].Endpoint
+	// The key goes in its field alone, never in another.
+	visible := settings.SystemPrompt
+	for _, p := range settings.Providers {
+		visible += "\n" + p.Name + "\n" + p.Endpoint + "\n" + p.Model + "\n" + strings.Join(p.Models, "\n")
+	}
+	if key != "" && strings.Contains(visible, key) {
 		state.status, state.failed = locales.AiKeyFieldOnly(), true
 		return
 	}
-	secretID := desktopAISecret(settings.Endpoint)
+	secrets := aiProviderSecrets(current)
 	state.writing, state.failed, state.status = true, false, locales.AiBusy()
 	state.key = ""
 	generation := state.generation
@@ -320,16 +451,23 @@ func (a *App) aiSaveOptions(state *aiOptionsState) {
 		var err error
 		stored := key
 		if key == "" {
-			stored, _, err = a.plat.SecretGet(secretID)
-			if errors.Is(err, errors.ErrUnsupported) {
-				err = nil // no credential store, so no key saved
+			for _, id := range secrets {
+				var found bool
+				stored, found, err = a.plat.SecretGet(id)
+				if errors.Is(err, errors.ErrUnsupported) {
+					stored, err = "", nil // no credential store, so no key saved
+					break
+				}
+				if err != nil || found && stored != "" {
+					break
+				}
 			}
 		}
-		if err == nil && stored != "" && (strings.Contains(settings.Endpoint, stored) || strings.Contains(settings.Model, stored) || strings.Contains(models, stored) || strings.Contains(settings.SystemPrompt, stored)) {
+		if err == nil && stored != "" && strings.Contains(visible, stored) {
 			err = errAIKeyFieldOnly
 		}
 		if err == nil && key != "" {
-			err = a.plat.SecretSet(secretID, key)
+			err = a.plat.SecretSet(aiProviderSecret(current.ID), key)
 		}
 		a.post(func() {
 			state.writing = false
@@ -342,12 +480,14 @@ func (a *App) aiSaveOptions(state *aiOptionsState) {
 			case err != nil:
 				state.status, state.failed = locales.AiKeyStoreError(), true
 			default:
-				state.base, state.draft, state.endpoint, state.others = settings, settings, settings.Endpoint, strings.Join(settings.Models, "\n")
+				state.base, state.draft, state.providers = settings, settings, slices.Clone(settings.Providers)
+				state.show(state.editing)
 				state.deny = strings.Join(settings.DenyCommands, "\n")
 				state.status, state.failed = locales.AiSaved(), false
-				a.changeSettings(func() { a.settings.AI, a.settings.AICLI = &settings, nil })
+				a.changeSettings(func() { a.settings.AI, a.settings.AICurrent = &settings, current.ID })
 				a.aiCLICloseAll()
-				a.ai.readyFor, a.ai.ready, a.ai.checking, a.ai.keyError = settings, true, false, ""
+				a.ai.readyFor = config.AISettings{}
+				a.aiCheckReady()
 			}
 		})
 	})
@@ -355,10 +495,11 @@ func (a *App) aiSaveOptions(state *aiOptionsState) {
 
 var errAIKeyFieldOnly = errors.New("key outside credential field")
 
+// aiOptionsRequest lists the shown provider's models, or asks its default
+// model for a reply, with the key typed or saved.
 func (a *App) aiOptionsRequest(state *aiOptionsState, models bool) {
-	settings := state.draft
-	settings.Endpoint = state.endpoint
-	if err := aiValidate(settings, !models); err != nil {
+	p := state.providerDraft()
+	if err := aiValidateProvider(p, !models); err != nil {
 		state.status, state.failed = err.Error(), true
 		return
 	}
@@ -383,7 +524,7 @@ func (a *App) aiOptionsRequest(state *aiOptionsState, models bool) {
 			state.status = result
 		}
 	}
-	a.aiCredential(ctx, settings, strings.TrimSpace(state.key), func(client ai.Client, err error) {
+	a.aiCredential(ctx, p, p.Model, strings.TrimSpace(state.key), func(client ai.Client, err error) {
 		if err != nil {
 			finish(nil, "", err)
 			return

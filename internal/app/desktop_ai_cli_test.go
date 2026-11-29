@@ -425,7 +425,7 @@ func TestAICLIOptionsPage(t *testing.T) {
 	}
 	state.cli.mode = aiCLIModeAPI
 	options.Frame()
-	if !options.HasText(locales.AiEndpoint()) {
+	if !options.HasText(locales.AiProviderAdd()) || !options.HasText(locales.AiProvidersEmpty()) {
 		t.Fatal("the API's fields are not back")
 	}
 }

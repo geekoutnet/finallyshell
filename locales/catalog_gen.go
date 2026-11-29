@@ -29464,14 +29464,114 @@ func (msgs Messages) AiPrivacyNote() string {
 	return Catalog.Format(msgs.locale, "aiPrivacyNote", nil)
 }
 
-// AiProvider says "Provider preset"
+// AiProvider says "Provider"
 // in the language the app shows.
 func AiProvider() string { return In(i18n.Locale()).AiProvider() }
 
-// AiProvider says "Provider preset"
+// AiProvider says "Provider"
 // in the language of msgs.
 func (msgs Messages) AiProvider() string {
 	return Catalog.Format(msgs.locale, "aiProvider", nil)
+}
+
+// AiProviderName says "Name"
+// in the language the app shows.
+func AiProviderName() string { return In(i18n.Locale()).AiProviderName() }
+
+// AiProviderName says "Name"
+// in the language of msgs.
+func (msgs Messages) AiProviderName() string {
+	return Catalog.Format(msgs.locale, "aiProviderName", nil)
+}
+
+// AiProviderAdd says "Add provider"
+// in the language the app shows.
+func AiProviderAdd() string { return In(i18n.Locale()).AiProviderAdd() }
+
+// AiProviderAdd says "Add provider"
+// in the language of msgs.
+func (msgs Messages) AiProviderAdd() string {
+	return Catalog.Format(msgs.locale, "aiProviderAdd", nil)
+}
+
+// AiProviderRemove says "Remove this provider"
+// in the language the app shows.
+func AiProviderRemove() string { return In(i18n.Locale()).AiProviderRemove() }
+
+// AiProviderRemove says "Remove this provider"
+// in the language of msgs.
+func (msgs Messages) AiProviderRemove() string {
+	return Catalog.Format(msgs.locale, "aiProviderRemove", nil)
+}
+
+// AiProviderRemoved says "{name} is removed; save to apply."
+// in the language the app shows.
+func AiProviderRemoved(name string) string { return In(i18n.Locale()).AiProviderRemoved(name) }
+
+// AiProviderRemoved says "{name} is removed; save to apply."
+// in the language of msgs.
+func (msgs Messages) AiProviderRemoved(name string) string {
+	return Catalog.Format(msgs.locale, "aiProviderRemoved", map[string]any{"name": name})
+}
+
+// AiProvidersEmpty says "No provider yet: add one, OpenAI-compatible or Claude."
+// in the language the app shows.
+func AiProvidersEmpty() string { return In(i18n.Locale()).AiProvidersEmpty() }
+
+// AiProvidersEmpty says "No provider yet: add one, OpenAI-compatible or Claude."
+// in the language of msgs.
+func (msgs Messages) AiProvidersEmpty() string {
+	return Catalog.Format(msgs.locale, "aiProvidersEmpty", nil)
+}
+
+// AiProtocol says "Protocol"
+// in the language the app shows.
+func AiProtocol() string { return In(i18n.Locale()).AiProtocol() }
+
+// AiProtocol says "Protocol"
+// in the language of msgs.
+func (msgs Messages) AiProtocol() string {
+	return Catalog.Format(msgs.locale, "aiProtocol", nil)
+}
+
+// AiProtocolOpenAI says "OpenAI Chat Completions"
+// in the language the app shows.
+func AiProtocolOpenAI() string { return In(i18n.Locale()).AiProtocolOpenAI() }
+
+// AiProtocolOpenAI says "OpenAI Chat Completions"
+// in the language of msgs.
+func (msgs Messages) AiProtocolOpenAI() string {
+	return Catalog.Format(msgs.locale, "aiProtocolOpenAI", nil)
+}
+
+// AiProtocolResponses says "OpenAI Responses"
+// in the language the app shows.
+func AiProtocolResponses() string { return In(i18n.Locale()).AiProtocolResponses() }
+
+// AiProtocolResponses says "OpenAI Responses"
+// in the language of msgs.
+func (msgs Messages) AiProtocolResponses() string {
+	return Catalog.Format(msgs.locale, "aiProtocolResponses", nil)
+}
+
+// AiProtocolAnthropic says "Anthropic Claude"
+// in the language the app shows.
+func AiProtocolAnthropic() string { return In(i18n.Locale()).AiProtocolAnthropic() }
+
+// AiProtocolAnthropic says "Anthropic Claude"
+// in the language of msgs.
+func (msgs Messages) AiProtocolAnthropic() string {
+	return Catalog.Format(msgs.locale, "aiProtocolAnthropic", nil)
+}
+
+// AiLocalCLI says "This computer: {name}"
+// in the language the app shows.
+func AiLocalCLI(name string) string { return In(i18n.Locale()).AiLocalCLI(name) }
+
+// AiLocalCLI says "This computer: {name}"
+// in the language of msgs.
+func (msgs Messages) AiLocalCLI(name string) string {
+	return Catalog.Format(msgs.locale, "aiLocalCLI", map[string]any{"name": name})
 }
 
 // AiCustom says "Custom"

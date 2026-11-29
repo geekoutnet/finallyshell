@@ -163,7 +163,7 @@ var (
 		// Whether the assistant uses the API or a command-line tool, and
 		// which, is each device's choice; the API's settings sync as "ai",
 		// for any device to switch to.
-		"aiCli",
+		"aiCli", "aiCurrent",
 	}
 )
 
@@ -277,6 +277,10 @@ func WithSyncedSettings(s Settings, synced map[string]json.RawMessage) Settings 
 	}
 	// Each host's server browser is this device's, whatever came.
 	keepDeviceBrowsers(s.Desktop, &out)
+	// A device of before may have sent the one API of before.
+	if out.AI != nil {
+		out.AI.Normalize()
+	}
 	return out
 }
 

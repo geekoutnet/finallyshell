@@ -21,14 +21,18 @@ func TestAIMagpiePreset(t *testing.T) {
 	options := platform.show(t, WindowOptions)
 	options.SetSize(820, 1300)
 	options.Frame()
-	aiTestClick(t, options, locales.AiCustom())
-	aiTestClick(t, options, "Magpie API")
+	aiTestClick(t, options, locales.AiProviderAdd())
+	if err := options.ChooseMenuItem("Magpie API · " + locales.AiProtocolOpenAI()); err != nil {
+		t.Fatalf("%v; menu %q", err, options.Menu())
+	}
+	options.Frame()
 	state := a.ai.options
 	const endpoint = "http://127.0.0.1:3425/v1"
-	if state.draft.Provider != "magpie" || state.endpoint != endpoint {
-		t.Fatalf("preset: %q %q", state.draft.Provider, state.endpoint)
+	if state.preset != "magpie" || state.endpoint != endpoint {
+		t.Fatalf("preset: %q %q", state.preset, state.endpoint)
 	}
-	platform.SecretSet(desktopAISecret(endpoint), "fixture-local-key")
+	magpie := state.id
+	platform.SecretSet(aiProviderSecret(magpie), "fixture-local-key")
 	var auth atomic.Value
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		auth.Store(r.Header.Get("Authorization"))
@@ -39,27 +43,33 @@ func TestAIMagpiePreset(t *testing.T) {
 		io.WriteString(w, `{"data":[{"id":"override-model"}]}`)
 	}))
 	defer server.Close()
-	// Another endpoint: the preset's key stays with the preset's.
+	// Another provider: Magpie's key stays with Magpie.
+	state.draft.Model = "gpt-local"
+	state.addProvider(aiTestPreset(t, "custom"))
 	state.endpoint = server.URL + "/gateway/v1"
 	options.Frame()
 	aiTestClick(t, options, locales.AiFetchModels())
-	platform.until(t, "models from the other endpoint", func() bool { return state.cancel == nil })
+	platform.until(t, "models from the other provider", func() bool { return state.cancel == nil })
 	if state.failed || auth.Load() != "" {
-		t.Fatalf("another endpoint's key went with the request: %q; %q", auth.Load(), state.status)
+		t.Fatalf("Magpie's key went with another provider: %q; %q", auth.Load(), state.status)
 	}
 	state.key = "fixture-override-key"
 	options.Frame()
 	aiTestClick(t, options, locales.AiFetchModels())
-	platform.until(t, "models from the overridden endpoint", func() bool { return state.cancel == nil })
+	platform.until(t, "models with the key typed", func() bool { return state.cancel == nil })
 	if state.failed || !slices.Equal(state.models, []string{"override-model"}) || auth.Load() != "Bearer fixture-override-key" {
-		t.Fatalf("overridden endpoint: %v; %q; Authorization %q", state.models, state.status, auth.Load())
+		t.Fatalf("typed key: %v; %q; Authorization %q", state.models, state.status, auth.Load())
 	}
 	aiMakeDefault(state, "override-model")
 	options.Frame()
 	aiTestClick(t, options, locales.AiSave())
-	platform.until(t, "the overridden endpoint is saved", func() bool { return !state.writing })
-	if got := a.aiSettings(); got.Provider != "magpie" || got.Endpoint != state.endpoint || got.Model != "override-model" {
-		t.Fatalf("saved settings do not use the overridden endpoint: %+v", got)
+	platform.until(t, "saved", func() bool { return !state.writing })
+	got := a.aiSettings()
+	if len(got.Providers) != 2 || got.Providers[0].Endpoint != endpoint || got.Providers[1].Endpoint != state.endpoint || got.Providers[1].Model != "override-model" {
+		t.Fatalf("saved %+v; status %q", got.Providers, state.status)
+	}
+	if key, _, _ := platform.SecretGet(aiProviderSecret(magpie)); key != "fixture-local-key" {
+		t.Fatalf("Magpie's key became %q", key)
 	}
 }
 
@@ -81,6 +91,7 @@ func TestAIModelsList(t *testing.T) {
 	options.SetSize(820, 1300)
 	platform.SetLocale("zh-Hans")
 	state := a.ai.options
+	state.addProvider(aiTestPreset(t, "custom"))
 	state.endpoint, state.key, state.draft.Model = server.URL+"/v1", "fake-fixture-key", "gpt-6.2-sol"
 	options.Frame()
 	if !options.HasText(locales.AiModelsEmpty()) && !options.HasText("gpt-6.2-sol") {
@@ -131,20 +142,24 @@ func TestAIModelsList(t *testing.T) {
 	aiTestClick(t, options, locales.AiSave())
 	platform.until(t, "saved", func() bool { return !state.writing })
 	s := a.aiSettings()
-	if s.Model != "claude-fable-5-2" || !slices.Equal(s.Models, []string{"gpt-6.2-sol", "gemini-4-hydrogen-xhigh", "my-local-model"}) {
-		t.Fatalf("saved %q %q; status %q", s.Model, s.Models, state.status)
+	if len(s.Providers) != 1 {
+		t.Fatalf("saved %+v; status %q", s.Providers, state.status)
+	}
+	p := s.Providers[0]
+	if p.Model != "claude-fable-5-2" || !slices.Equal(p.Models, []string{"gpt-6.2-sol", "gemini-4-hydrogen-xhigh", "my-local-model"}) {
+		t.Fatalf("saved %q %q; status %q", p.Model, p.Models, state.status)
 	}
 	// The conversation switches among exactly them.
 	window := a.desktopOpen(session, appAI, nil)
 	tester.Frame()
 	ai := window.state.(*desktopAIState)
 	var picked []string
-	for _, m := range append([]string{s.Model}, s.Models...) {
-		if s.HasModel(m) {
+	for _, m := range append([]string{p.Model}, p.Models...) {
+		if p.HasModel(m) {
 			picked = append(picked, m)
 		}
 	}
-	if len(picked) != 4 || s.HasModel("gpt-6.2-astra") || aiModelOf(s, ai) != "claude-fable-5-2" {
+	if len(picked) != 4 || p.HasModel("gpt-6.2-astra") || a.aiRouteOf(ai).model != "claude-fable-5-2" {
 		t.Fatalf("picker %q", picked)
 	}
 	_ = config.AISettings{}

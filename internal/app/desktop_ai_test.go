@@ -196,6 +196,7 @@ func TestDesktopAIOptionsAndCommand(t *testing.T) {
 	a.openAIOptions()
 	options := platform.show(t, WindowOptions)
 	state := a.ai.options
+	state.addProvider(aiTestPreset(t, "custom"))
 	state.endpoint, state.key, state.draft.Model = server.URL+"/v1", "fake-fixture-key", "demo-model"
 	options.Frame()
 	aiTestClick(t, options, locales.AiFetchModels())
@@ -214,7 +215,7 @@ func TestDesktopAIOptionsAndCommand(t *testing.T) {
 	if err != nil || strings.Contains(string(data), "fake-fixture-key") || !strings.Contains(string(data), "demo-model") {
 		t.Fatalf("settings = %s: %v", data, err)
 	}
-	if key, ok, err := platform.SecretGet(desktopAISecret(state.endpoint)); err != nil || !ok || key != "fake-fixture-key" {
+	if key, ok, err := platform.SecretGet(aiProviderSecret(state.id)); err != nil || !ok || key != "fake-fixture-key" {
 		t.Fatal("key not saved in credential store")
 	}
 	a.closeWindow(WindowOptions)
@@ -335,6 +336,7 @@ func TestDesktopAIKeyOptional(t *testing.T) {
 	options.SetSize(820, 1300)
 	options.Frame()
 	state := a.ai.options
+	state.addProvider(aiTestPreset(t, "custom"))
 	state.endpoint = endpoint
 	options.Frame()
 	fetch := func(what string) {
@@ -357,8 +359,8 @@ func TestDesktopAIKeyOptional(t *testing.T) {
 	options.Frame()
 	saveShot(t, options, "ai-key-optional.png")
 	aiTestClick(t, options, locales.AiSave())
-	platform.until(t, "saved without a key", func() bool { return !state.writing })
-	if state.failed || a.aiSettings().Endpoint != endpoint || !a.ai.ready {
+	platform.until(t, "saved without a key", func() bool { return !state.writing && !a.ai.checking })
+	if state.failed || len(a.aiSettings().Providers) != 1 || a.aiSettings().Providers[0].Endpoint != endpoint || !a.ai.ready {
 		t.Fatalf("save: %q, ready %v", state.status, a.ai.ready)
 	}
 	a.ai.readyFor = config.AISettings{}
@@ -368,14 +370,14 @@ func TestDesktopAIKeyOptional(t *testing.T) {
 		t.Fatalf("not ready without a key: %q", a.ai.keyError)
 	}
 	// A saved key goes with the requests; cleared, none again.
-	platform.SecretSet(desktopAISecret(endpoint), "fixture-key")
+	platform.SecretSet(aiProviderSecret(state.id), "fixture-key")
 	fetch("the models with the key")
 	if lastAuth() != "Bearer fixture-key" {
 		t.Fatalf("Authorization %q", lastAuth())
 	}
 	aiTestClick(t, options, locales.AiKeyClear())
 	platform.until(t, "the key cleared", func() bool { return !state.writing })
-	if _, ok, _ := platform.SecretGet(desktopAISecret(endpoint)); ok || state.failed || state.status != locales.AiKeyCleared() {
+	if _, ok, _ := platform.SecretGet(aiProviderSecret(state.id)); ok || state.failed || state.status != locales.AiKeyCleared() {
 		t.Fatalf("clear: kept %v, %q", ok, state.status)
 	}
 	fetch("the models after clearing")

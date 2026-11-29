@@ -415,6 +415,9 @@ type acpTurn struct {
 	s     *acpSession
 	event func(Event)
 	text  separator
+	// said is the reply's text, for the account notices some tools reply
+	// with in place of an error.
+	said strings.Builder
 }
 
 type acpUpdate struct {
@@ -444,6 +447,7 @@ func (t *acpTurn) handle(m *rpcMessage) {
 	switch u.Update.SessionUpdate {
 	case "agent_message_chunk":
 		if u.Update.Content.Type == "text" && u.Update.Content.Text != "" {
+			t.said.WriteString(u.Update.Content.Text)
 			t.event(Event{Kind: EventText, Text: t.text.next(u.Update.Content.Text)})
 		}
 	case "agent_thought_chunk":
@@ -469,6 +473,11 @@ func (t *acpTurn) end(ctx context.Context, m *rpcMessage) error {
 		StopReason string `json:"stopReason"`
 	}
 	json.Unmarshal(m.Result, &r)
+	// agy answers a turn its account may not take (no license, a region
+	// it is not offered in) with a notice, not an error.
+	if notice := accountNotice(t.said.String()); notice != "" {
+		return notLoggedIn(t.s.opt.Agent, notice)
+	}
 	switch r.StopReason {
 	case "refusal":
 		return fmt.Errorf("%s: the model refused to answer", t.s.opt.Agent.Name)

@@ -91,3 +91,20 @@ func (s *separator) next(text string) string {
 
 // part says that a new part begins.
 func (s *separator) part() { s.pending = true }
+
+// accountNotice is reply when it is only a notice that the account may not
+// use the tool, as agy gives one ("⚠ You do not have a valid license ...
+// (#3501)", "not currently available in your location"); "" otherwise.
+func accountNotice(reply string) string {
+	text := strings.TrimSpace(reply)
+	if text == "" || len(text) > 600 || !strings.HasPrefix(text, "⚠") {
+		return ""
+	}
+	lower := strings.ToLower(text)
+	for _, sign := range []string{"valid license", "not currently available in your location", "eligibility", "not eligible"} {
+		if strings.Contains(lower, sign) {
+			return strings.TrimSpace(strings.TrimPrefix(text, "⚠"))
+		}
+	}
+	return ""
+}

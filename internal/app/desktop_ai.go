@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"finallyshell/internal/ai"
+	"finallyshell/internal/aicli"
 	"finallyshell/internal/config"
 	"finallyshell/internal/monitor"
 
@@ -55,6 +56,8 @@ type desktopAIRuntime struct {
 	// cli are the conversations' command-line tools, running
 	// (desktop_ai_cli.go).
 	cli map[*desktopAIChat]*aiCLISession
+	// cliModels are the tools' models, by tool and path, once listed.
+	cliModels map[string][]aicli.Model
 }
 
 type desktopAIState struct {
@@ -165,10 +168,10 @@ type desktopAIMessage struct {
 	callID, output, err string
 	// cliReply takes a command-line tool's call's result once the command
 	// finished (desktop_ai_cli.go).
-	cliReply chan<- string
-	highRisk            bool
-	confirm             string
-	showOutput          bool
+	cliReply   chan<- string
+	highRisk   bool
+	confirm    string
+	showOutput bool
 	// timeout is how long the model let the command run, in seconds, 0
 	// for aiCommandTimeout; deadline, while it runs, when it stops.
 	timeout  int

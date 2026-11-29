@@ -694,6 +694,7 @@ func (a *App) closeSession(s *Session) {
 // secondary windows, and saves the pane sizes the user changed and the
 // command editor's text.
 func (a *App) CloseAll() {
+	a.aiCLIQuit()
 	a.closeTunnelManager()
 	a.closeSystemProxy()
 	a.stopAlerts()

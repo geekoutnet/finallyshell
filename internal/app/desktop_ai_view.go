@@ -175,6 +175,10 @@ func (a *App) desktopAITopBar(c *ui.Context, window *desktopWindow, state *deskt
 // desktopAIModelPicker is the model the conversation uses, a click
 // choosing another of those the settings list.
 func (a *App) desktopAIModelPicker(c *ui.Context, state *desktopAIState, settings config.AISettings, busy bool) {
+	if cli := a.aiCLISettings(); cli != nil {
+		a.desktopAICLIModelPicker(c, state, cli, busy)
+		return
+	}
 	current := aiModelOf(settings, state)
 	label := current
 	if label == "" {
@@ -615,7 +619,7 @@ func (a *App) desktopAICode(c *ui.Context, window *desktopWindow, state *desktop
 func (a *App) desktopAIComposer(c *ui.Context, window *desktopWindow, state *desktopAIState) {
 	busy := state.cancel != nil
 	settings := a.aiSettings()
-	noTools := a.ai.noTools[aiToolsKey(ai.Client{Endpoint: settings.Endpoint, Model: aiModelOf(settings, state)})]
+	noTools := a.aiCLISettings() == nil && a.ai.noTools[aiToolsKey(ai.Client{Endpoint: settings.Endpoint, Model: aiModelOf(settings, state)})]
 	agent := aiServer(window.session) != nil && !noTools
 	ui.Column(c).Shrink(0).FillWidth().MinWidth(0).Gap(6).Padding(8, 12, 10, 12).Background(colors.card).
 		BorderWidth(1, 0, 0, 0).BorderColor(theme.Border).Children(func() {

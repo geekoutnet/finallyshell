@@ -30,6 +30,9 @@ type aiOptionsState struct {
 	failed, writing bool
 	cancel          context.CancelFunc
 	generation      int
+	// cli is the page's choice of a command-line tool in place of the
+	// API (desktop_ai_cli_settings.go).
+	cli aiCLIOptions
 }
 
 func (a *App) aiSettings() config.AISettings {
@@ -137,7 +140,7 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 	if state == nil {
 		settings := a.aiSettings()
 		state = &aiOptionsState{base: settings, draft: settings, endpoint: settings.Endpoint, others: strings.Join(settings.Models, "\n"),
-			deny: strings.Join(settings.DenyCommands, "\n")}
+			deny: strings.Join(settings.DenyCommands, "\n"), cli: newAICLIOptions(a.settings.AICLI)}
 		a.ai.options = state
 	}
 	busy := state.cancel != nil || state.writing
@@ -146,70 +149,75 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 			ui.Text(c, locales.AiConnection()).Bold()
 			widgets.Muted(c, locales.AiPrivacyNote()).FontSize(12).MaxWidthPercent(100)
 		})
-		aiField(c, locales.AiProvider(), func() {
-			presets := ai.Presets()
-			labels := make([]string, len(presets))
-			current := locales.AiCustom()
-			for index, preset := range presets {
-				labels[index] = preset.Label
-				if labels[index] == "" {
-					labels[index] = locales.AiCustom()
-				}
-				if state.draft.Provider == preset.ID {
-					current = labels[index]
-				}
-			}
-			if ui.Select(c, &current, labels).FillWidth().Label(locales.AiProvider()).Disabled(busy).Changed() {
+		a.aiConnectMode(c, state, busy)
+		if state.cli.mode != aiCLIModeAPI {
+			a.aiCLIFields(c, state, busy)
+		} else {
+			aiField(c, locales.AiProvider(), func() {
+				presets := ai.Presets()
+				labels := make([]string, len(presets))
+				current := locales.AiCustom()
 				for index, preset := range presets {
-					if labels[index] == current {
-						state.draft.Provider, state.endpoint = preset.ID, preset.Endpoint
-						state.draft.Model, state.key, state.status, state.models, state.others = "", "", "", nil, ""
-						break
+					labels[index] = preset.Label
+					if labels[index] == "" {
+						labels[index] = locales.AiCustom()
+					}
+					if state.draft.Provider == preset.ID {
+						current = labels[index]
 					}
 				}
-			}
-		})
-		aiField(c, locales.AiEndpoint(), func() {
-			if ui.TextInput(c, &state.endpoint).FillWidth().MinWidth(0).Label(locales.AiEndpoint()).Placeholder("https://api.openai.com/v1").Disabled(busy).Changed() {
-				state.key, state.models, state.status = "", nil, ""
-			}
-		})
-		aiField(c, locales.AiKey(), func() {
-			ui.TextInput(c, &state.key).Password().FillWidth().MinWidth(0).Label(locales.AiKey()).Placeholder(locales.AiKeyHint()).Disabled(busy)
-		})
-		aiField(c, locales.AiModel(), func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.TextInput(c, &state.draft.Model).Grow(1).MinWidth(0).Label(locales.AiModel()).Placeholder(locales.AiModelHint()).Disabled(busy)
-				if len(state.models) > 0 {
-					widgets.IconButton(c, "chevron-down", locales.AiChooseModel()).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
-						for _, model := range state.models {
-							if menu.Item(model).Chosen() {
-								state.draft.Model = model
-							}
+				if ui.Select(c, &current, labels).FillWidth().Label(locales.AiProvider()).Disabled(busy).Changed() {
+					for index, preset := range presets {
+						if labels[index] == current {
+							state.draft.Provider, state.endpoint = preset.ID, preset.Endpoint
+							state.draft.Model, state.key, state.status, state.models, state.others = "", "", "", nil, ""
+							break
 						}
-					})
-				}
-				if ui.Button(c, locales.AiFetchModels()).Disabled(busy).Clicked() {
-					a.aiOptionsRequest(state, true)
+					}
 				}
 			})
-		})
-		aiField(c, locales.AiOtherModels(), func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Start).Children(func() {
-				ui.TextArea(c, &state.others).Lines(2, 6).Grow(1).MinWidth(0).Label(locales.AiOtherModels()).Disabled(busy)
-				if len(state.models) > 0 {
-					widgets.IconButton(c, "plus", locales.AiAddModel()).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
-						listed := aiModelList(state.others, state.draft.Model)
-						for _, model := range state.models {
-							if menu.Item(model).Checked(slices.Contains(listed, model)).Disabled(model == state.draft.Model).Chosen() && !slices.Contains(listed, model) {
-								state.others = strings.Join(append(listed, model), "\n")
-							}
-						}
-					})
+			aiField(c, locales.AiEndpoint(), func() {
+				if ui.TextInput(c, &state.endpoint).FillWidth().MinWidth(0).Label(locales.AiEndpoint()).Placeholder("https://api.openai.com/v1").Disabled(busy).Changed() {
+					state.key, state.models, state.status = "", nil, ""
 				}
 			})
-			widgets.Muted(c, locales.AiOtherModelsHint()).FontSize(12)
-		})
+			aiField(c, locales.AiKey(), func() {
+				ui.TextInput(c, &state.key).Password().FillWidth().MinWidth(0).Label(locales.AiKey()).Placeholder(locales.AiKeyHint()).Disabled(busy)
+			})
+			aiField(c, locales.AiModel(), func() {
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.TextInput(c, &state.draft.Model).Grow(1).MinWidth(0).Label(locales.AiModel()).Placeholder(locales.AiModelHint()).Disabled(busy)
+					if len(state.models) > 0 {
+						widgets.IconButton(c, "chevron-down", locales.AiChooseModel()).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
+							for _, model := range state.models {
+								if menu.Item(model).Chosen() {
+									state.draft.Model = model
+								}
+							}
+						})
+					}
+					if ui.Button(c, locales.AiFetchModels()).Disabled(busy).Clicked() {
+						a.aiOptionsRequest(state, true)
+					}
+				})
+			})
+			aiField(c, locales.AiOtherModels(), func() {
+				ui.Row(c).Gap(6).AlignItems(ui.Start).Children(func() {
+					ui.TextArea(c, &state.others).Lines(2, 6).Grow(1).MinWidth(0).Label(locales.AiOtherModels()).Disabled(busy)
+					if len(state.models) > 0 {
+						widgets.IconButton(c, "plus", locales.AiAddModel()).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
+							listed := aiModelList(state.others, state.draft.Model)
+							for _, model := range state.models {
+								if menu.Item(model).Checked(slices.Contains(listed, model)).Disabled(model == state.draft.Model).Chosen() && !slices.Contains(listed, model) {
+									state.others = strings.Join(append(listed, model), "\n")
+								}
+							}
+						})
+					}
+				})
+				widgets.Muted(c, locales.AiOtherModelsHint()).FontSize(12)
+			})
+		}
 		aiField(c, locales.AiSystemPrompt(), func() {
 			ui.TextArea(c, &state.draft.SystemPrompt).FillWidth().Height(70).Label(locales.AiSystemPrompt()).Placeholder(locales.AiSystemHint()).Disabled(busy)
 		})
@@ -237,9 +245,13 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 		})
 		ui.Row(c).Gap(6).Wrap().Children(func() {
 			if ui.PrimaryButton(c, locales.AiSave()).Disabled(busy).Clicked() {
-				a.aiSaveOptions(state)
+				if state.cli.mode != aiCLIModeAPI {
+					a.aiSaveCLI(state)
+				} else {
+					a.aiSaveOptions(state)
+				}
 			}
-			if ui.Button(c, locales.AiTest()).Disabled(busy).Clicked() {
+			if state.cli.mode == aiCLIModeAPI && ui.Button(c, locales.AiTest()).Disabled(busy).Clicked() {
 				a.aiOptionsRequest(state, false)
 			}
 			if busy && state.cancel != nil && ui.Button(c, locales.Cancel()).Clicked() {
@@ -327,7 +339,8 @@ func (a *App) aiSaveOptions(state *aiOptionsState) {
 				state.base, state.draft, state.endpoint, state.others = settings, settings, settings.Endpoint, strings.Join(settings.Models, "\n")
 				state.deny = strings.Join(settings.DenyCommands, "\n")
 				state.status, state.failed = locales.AiSaved(), false
-				a.changeSettings(func() { a.settings.AI = &settings })
+				a.changeSettings(func() { a.settings.AI, a.settings.AICLI = &settings, nil })
+				a.aiCLICloseAll()
 				a.ai.readyFor, a.ai.ready, a.ai.checking, a.ai.keyError = settings, true, false, ""
 			}
 		})

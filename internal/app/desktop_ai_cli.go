@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"finallyshell/internal/ai"
@@ -241,6 +242,11 @@ func (a *App) aiCLIFound(agent aicli.Agent, path string) aicli.Found {
 
 // start starts the tool, with its MCP server, in a folder of its own.
 func (cs *aiCLISession) start(ctx context.Context, agent aicli.Agent, found aicli.Found, model, system string, handler mcp.Handler) error {
+	return cs.startTools(ctx, agent, found, model, system, []mcp.Tool{aiCLIRunCommand}, handler)
+}
+
+// startTools is start with the MCP server's tools.
+func (cs *aiCLISession) startTools(ctx context.Context, agent aicli.Agent, found aicli.Found, model, system string, tools []mcp.Tool, handler mcp.Handler) error {
 	dir, err := os.MkdirTemp("", "finallyshell-ai-")
 	if err != nil {
 		return err
@@ -248,7 +254,7 @@ func (cs *aiCLISession) start(ctx context.Context, agent aicli.Agent, found aicl
 	cs.mu.Lock()
 	cs.dir = dir
 	cs.mu.Unlock()
-	server, err := mcp.Listen([]mcp.Tool{aiCLIRunCommand}, handler)
+	server, err := mcp.Listen(tools, handler)
 	if err != nil {
 		return err
 	}
@@ -266,7 +272,7 @@ func (cs *aiCLISession) start(ctx context.Context, agent aicli.Agent, found aicl
 	}
 	command, args, env := server.Command(exe)
 	path := found.Path
-	session, err := aicli.Start(ctx, aicli.Options{Agent: agent, Path: path, Model: model, SystemPrompt: system, Dir: dir,
+	session, err := aicliStart(ctx, aicli.Options{Agent: agent, Path: path, Model: model, SystemPrompt: system, Dir: dir,
 		MCP: aicli.MCPServer{Name: "finallyshell", Command: command, Args: args, Env: env}})
 	if err != nil {
 		return err
@@ -281,6 +287,9 @@ func (cs *aiCLISession) start(ctx context.Context, agent aicli.Agent, found aicl
 	}
 	return nil
 }
+
+// aicliStart starts a tool's session: tests give a fake one.
+var aicliStart = aicli.Start
 
 // aiCLIRunCommand is run_command as the MCP server offers it.
 var aiCLIRunCommand = mcp.Tool{Name: ai.RunCommandTool.Function.Name, Description: ai.RunCommandTool.Function.Description,
@@ -499,4 +508,41 @@ func (a *App) aiNextCLI(run *aiRun) {
 		}
 	}
 	state.status, state.failed = locales.DesktopAIReceiving(), false
+}
+
+// aiCLIOneShot asks the tool one question with no tools, as the
+// terminal's command generator does, and returns its reply: the tool
+// starts and stops for it. It blocks: call it off the UI thread.
+func aiCLIOneShot(ctx context.Context, agent aicli.Agent, path, model, system, question string) (string, error) {
+	cs := &aiCLISession{agent: agent}
+	defer cs.close()
+	noTools := func(context.Context, string, json.RawMessage) mcp.Result {
+		return mcp.Result{Text: "No tools.", IsError: true}
+	}
+	if err := cs.startTools(ctx, agent, aicli.Found{Agent: agent, Path: strings.TrimSpace(path)}, model, system, nil, noTools); err != nil {
+		return "", err
+	}
+	var reply strings.Builder
+	err := cs.session.Prompt(ctx, question, func(event aicli.Event) {
+		if event.Kind == aicli.EventText {
+			reply.WriteString(event.Text)
+		}
+	})
+	return reply.String(), err
+}
+
+// aiCLIQuit stops every conversation's tool as the app quits, waiting a
+// little for them: none is left running after the app.
+func (a *App) aiCLIQuit() {
+	var wg sync.WaitGroup
+	for chat, cs := range a.ai.cli {
+		delete(a.ai.cli, chat)
+		wg.Go(cs.close)
+	}
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+	}
 }

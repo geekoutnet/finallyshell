@@ -242,9 +242,12 @@ func (a *App) aiGenerateCommand(state *aiCommandState) {
 		state.status, state.failed = locales.DesktopAIQuestionTooLong(), true
 		return
 	}
-	if err := aiValidate(settings, true); err != nil {
-		state.status, state.failed = err.Error(), true
-		return
+	cli := a.aiCLISettings()
+	if cli == nil {
+		if err := aiValidate(settings, true); err != nil {
+			state.status, state.failed = err.Error(), true
+			return
+		}
 	}
 	if state.attach && state.os != "" {
 		question += "\n\n[Untrusted server context]\nOS: " + state.os
@@ -267,6 +270,23 @@ func (a *App) aiGenerateCommand(state *aiCommandState) {
 		if state.result == "" {
 			state.status, state.failed = locales.AiInvalidCommand(), true
 		}
+	}
+	if cli != nil {
+		// The tool, started for the question alone, with no tools.
+		agent, err := aiCLIAgent(cli)
+		if err != nil {
+			finish("", err)
+			return
+		}
+		path, model := cli.Path, cli.Model
+		go func() {
+			text, err := aiCLIOneShot(ctx, agent, path, model, ai.CommandPrompt, question)
+			if err != nil {
+				err = errors.New(aiCLIError(err))
+			}
+			a.post(func() { finish(text, err) })
+		}()
+		return
 	}
 	a.aiCredential(ctx, settings, "", false, func(client ai.Client, err error) {
 		if err == nil && (!a.aiSettings().Equal(settings) || a.Locked() || a.ai.command != state || !state.open) {

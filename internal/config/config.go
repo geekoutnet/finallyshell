@@ -298,6 +298,9 @@ type Settings struct {
 	Desktop *DesktopSettings `json:"desktop,omitempty"`
 	// AI is the AI assistant's settings (desktop.go); nil while it is off.
 	AI *AISettings `json:"ai,omitempty"`
+	// AICLI has the assistant use a command-line tool installed on this
+	// device in place of AI's API (desktop.go); nil for the API.
+	AICLI *AICLISettings `json:"aiCli,omitempty"`
 }
 
 // LeftPanelConnections is Settings.LeftPanelPage showing the

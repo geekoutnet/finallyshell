@@ -2397,6 +2397,29 @@ System tab’s security tools.
 
 ### Desktop mode › AI Assistant
 
+**Command-line tools instead of an API:** **Connect through** on the same
+page chooses an API or a coding agent's command-line tool installed on this
+computer, logged in on its own (a Claude Pro or Max plan, ChatGPT, a Google
+account...): Claude Code, Codex CLI, Antigravity's agy, OpenCode, Gemini
+CLI, Qwen Code, or another that speaks the Agent Client Protocol, by its
+command. The page finds them and their versions, **Fetch models** lists a
+tool's models (Claude Code's aliases, as it lists none), and the window's
+model menu switches among them in a conversation. The app talks to each in
+its own machine interface (Claude Code's stream-json, `codex app-server`,
+the Agent Client Protocol of the others), with nothing else installed. A
+tool thinks; it works the server only through the assistant's
+`run_command`, which the app serves it over MCP: each command it runs is a
+card with the same rules, approvals and results as the API's, and its
+result goes back to the tool, which goes on by itself. The tool's own
+tools, which would read, write or run on this computer, are off or
+refused, and it runs in an empty folder of its own. A conversation keeps
+its tool running between questions, which remembers it; a tool started in
+the middle of a conversation gets it once as text. The tools stop when
+their conversation is deleted, the settings change or the app quits. The
+terminal's command generator asks the tool too. Log in to a tool once in a
+terminal first; the assistant says so when it is not. The choice stays on
+this computer, which another may not share.
+
 Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the default model, list any other model IDs under **Other models**, one per line (**Add a fetched model** adds those **Fetch models** found), and test the connection. Only loopback Ollama can be enabled without a key. Requests use the same system or environment proxy as the updater.
 
 Open **AI Assistant** on a server desktop. Its top bar shows the server it works on and the model it answers with: the model menu switches the current conversation to the default model or another listed one, and each reply shows the model that wrote it. The server's conversations are listed on the left (the first button of the top bar folds them away; a narrow window lists them under **History** instead). Enter sends the question and Shift+Enter starts a new line. The first question of a conversation sends the question and the assistant's instructions only; later ones also send the recent conversation, which **Include chat history** turns off. Opt in to a previewed attachment: the detected OS, working directory, up to 20 terminal lines and selected log lines, when available, folded to its first line above the question until you open it. The performance prompt can also attach current load, CPU, memory and top processes. Recognizable secrets are masked, but always check the preview before sending. Attachments and replies based on them are not written to chat history.

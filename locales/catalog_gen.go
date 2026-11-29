@@ -48407,3 +48407,233 @@ func RdpProxyOpeningNoPassword() string { return In(i18n.Locale()).RdpProxyOpeni
 func (msgs Messages) RdpProxyOpeningNoPassword() string {
 	return Catalog.Format(msgs.locale, "rdpProxyOpeningNoPassword", nil)
 }
+
+// AiCLICommandRequired says "Type the command that starts the tool's Agent Client Protocol server."
+// in the language the app shows.
+func AiCLICommandRequired() string { return In(i18n.Locale()).AiCLICommandRequired() }
+
+// AiCLICommandRequired says "Type the command that starts the tool's Agent Client Protocol server."
+// in the language of msgs.
+func (msgs Messages) AiCLICommandRequired() string {
+	return Catalog.Format(msgs.locale, "aiCLICommandRequired", nil)
+}
+
+// AiCLIUnknown says "Unknown command-line tool “{id}”."
+// in the language the app shows.
+func AiCLIUnknown(id string) string { return In(i18n.Locale()).AiCLIUnknown(id) }
+
+// AiCLIUnknown says "Unknown command-line tool “{id}”."
+// in the language of msgs.
+func (msgs Messages) AiCLIUnknown(id string) string {
+	return Catalog.Format(msgs.locale, "aiCLIUnknown", map[string]any{"id": id})
+}
+
+// AiCLIStarting says "Starting {name}…"
+// in the language the app shows.
+func AiCLIStarting(name string) string { return In(i18n.Locale()).AiCLIStarting(name) }
+
+// AiCLIStarting says "Starting {name}…"
+// in the language of msgs.
+func (msgs Messages) AiCLIStarting(name string) string {
+	return Catalog.Format(msgs.locale, "aiCLIStarting", map[string]any{"name": name})
+}
+
+// AiCLIRefused says "The tool's own “{tool}” is off: it would act on this computer."
+// in the language the app shows.
+func AiCLIRefused(tool string) string { return In(i18n.Locale()).AiCLIRefused(tool) }
+
+// AiCLIRefused says "The tool's own “{tool}” is off: it would act on this computer."
+// in the language of msgs.
+func (msgs Messages) AiCLIRefused(tool string) string {
+	return Catalog.Format(msgs.locale, "aiCLIRefused", map[string]any{"tool": tool})
+}
+
+// AiCLINotLoggedIn says "The tool is not logged in. Log in once in a terminal, then ask again."
+// in the language the app shows.
+func AiCLINotLoggedIn() string { return In(i18n.Locale()).AiCLINotLoggedIn() }
+
+// AiCLINotLoggedIn says "The tool is not logged in. Log in once in a terminal, then ask again."
+// in the language of msgs.
+func (msgs Messages) AiCLINotLoggedIn() string {
+	return Catalog.Format(msgs.locale, "aiCLINotLoggedIn", nil)
+}
+
+// AiCLIFailed says "The command-line tool failed."
+// in the language the app shows.
+func AiCLIFailed() string { return In(i18n.Locale()).AiCLIFailed() }
+
+// AiCLIFailed says "The command-line tool failed."
+// in the language of msgs.
+func (msgs Messages) AiCLIFailed() string {
+	return Catalog.Format(msgs.locale, "aiCLIFailed", nil)
+}
+
+// AiConnectVia says "Connect through"
+// in the language the app shows.
+func AiConnectVia() string { return In(i18n.Locale()).AiConnectVia() }
+
+// AiConnectVia says "Connect through"
+// in the language of msgs.
+func (msgs Messages) AiConnectVia() string {
+	return Catalog.Format(msgs.locale, "aiConnectVia", nil)
+}
+
+// AiConnectAPI says "API"
+// in the language the app shows.
+func AiConnectAPI() string { return In(i18n.Locale()).AiConnectAPI() }
+
+// AiConnectAPI says "API"
+// in the language of msgs.
+func (msgs Messages) AiConnectAPI() string {
+	return Catalog.Format(msgs.locale, "aiConnectAPI", nil)
+}
+
+// AiConnectCLI says "Command-line tool on this computer"
+// in the language the app shows.
+func AiConnectCLI() string { return In(i18n.Locale()).AiConnectCLI() }
+
+// AiConnectCLI says "Command-line tool on this computer"
+// in the language of msgs.
+func (msgs Messages) AiConnectCLI() string {
+	return Catalog.Format(msgs.locale, "aiConnectCLI", nil)
+}
+
+// AiCLIIntro says "Uses a coding agent's command-line tool installed on this computer, with its own login and models, in place of an API…"
+// in the language the app shows.
+func AiCLIIntro() string { return In(i18n.Locale()).AiCLIIntro() }
+
+// AiCLIIntro says "Uses a coding agent's command-line tool installed on this computer, with its own login and models, in place of an API…"
+// in the language of msgs.
+func (msgs Messages) AiCLIIntro() string {
+	return Catalog.Format(msgs.locale, "aiCLIIntro", nil)
+}
+
+// AiCLITool says "Tool"
+// in the language the app shows.
+func AiCLITool() string { return In(i18n.Locale()).AiCLITool() }
+
+// AiCLITool says "Tool"
+// in the language of msgs.
+func (msgs Messages) AiCLITool() string {
+	return Catalog.Format(msgs.locale, "aiCLITool", nil)
+}
+
+// AiCLINotFound says "not found"
+// in the language the app shows.
+func AiCLINotFound() string { return In(i18n.Locale()).AiCLINotFound() }
+
+// AiCLINotFound says "not found"
+// in the language of msgs.
+func (msgs Messages) AiCLINotFound() string {
+	return Catalog.Format(msgs.locale, "aiCLINotFound", nil)
+}
+
+// AiCLIDetecting says "Looking for the tools…"
+// in the language the app shows.
+func AiCLIDetecting() string { return In(i18n.Locale()).AiCLIDetecting() }
+
+// AiCLIDetecting says "Looking for the tools…"
+// in the language of msgs.
+func (msgs Messages) AiCLIDetecting() string {
+	return Catalog.Format(msgs.locale, "aiCLIDetecting", nil)
+}
+
+// AiCLIRedetect says "Look again"
+// in the language the app shows.
+func AiCLIRedetect() string { return In(i18n.Locale()).AiCLIRedetect() }
+
+// AiCLIRedetect says "Look again"
+// in the language of msgs.
+func (msgs Messages) AiCLIRedetect() string {
+	return Catalog.Format(msgs.locale, "aiCLIRedetect", nil)
+}
+
+// AiCLICustom says "Other (Agent Client Protocol command)"
+// in the language the app shows.
+func AiCLICustom() string { return In(i18n.Locale()).AiCLICustom() }
+
+// AiCLICustom says "Other (Agent Client Protocol command)"
+// in the language of msgs.
+func (msgs Messages) AiCLICustom() string {
+	return Catalog.Format(msgs.locale, "aiCLICustom", nil)
+}
+
+// AiCLICommand says "Command"
+// in the language the app shows.
+func AiCLICommand() string { return In(i18n.Locale()).AiCLICommand() }
+
+// AiCLICommand says "Command"
+// in the language of msgs.
+func (msgs Messages) AiCLICommand() string {
+	return Catalog.Format(msgs.locale, "aiCLICommand", nil)
+}
+
+// AiCLICommandHint says "kimi --acp"
+// in the language the app shows.
+func AiCLICommandHint() string { return In(i18n.Locale()).AiCLICommandHint() }
+
+// AiCLICommandHint says "kimi --acp"
+// in the language of msgs.
+func (msgs Messages) AiCLICommandHint() string {
+	return Catalog.Format(msgs.locale, "aiCLICommandHint", nil)
+}
+
+// AiCLIPath says "Program"
+// in the language the app shows.
+func AiCLIPath() string { return In(i18n.Locale()).AiCLIPath() }
+
+// AiCLIPath says "Program"
+// in the language of msgs.
+func (msgs Messages) AiCLIPath() string {
+	return Catalog.Format(msgs.locale, "aiCLIPath", nil)
+}
+
+// AiCLIPathHint says "Found by itself; type a path to use another"
+// in the language the app shows.
+func AiCLIPathHint() string { return In(i18n.Locale()).AiCLIPathHint() }
+
+// AiCLIPathHint says "Found by itself; type a path to use another"
+// in the language of msgs.
+func (msgs Messages) AiCLIPathHint() string {
+	return Catalog.Format(msgs.locale, "aiCLIPathHint", nil)
+}
+
+// AiCLIModelHint says "The tool's default"
+// in the language the app shows.
+func AiCLIModelHint() string { return In(i18n.Locale()).AiCLIModelHint() }
+
+// AiCLIModelHint says "The tool's default"
+// in the language of msgs.
+func (msgs Messages) AiCLIModelHint() string {
+	return Catalog.Format(msgs.locale, "aiCLIModelHint", nil)
+}
+
+// AiCLILoginHint says "Log in to the tool once in a terminal (for example run claude, codex login, agy or opencode auth login) before using …"
+// in the language the app shows.
+func AiCLILoginHint() string { return In(i18n.Locale()).AiCLILoginHint() }
+
+// AiCLILoginHint says "Log in to the tool once in a terminal (for example run claude, codex login, agy or opencode auth login) before using …"
+// in the language of msgs.
+func (msgs Messages) AiCLILoginHint() string {
+	return Catalog.Format(msgs.locale, "aiCLILoginHint", nil)
+}
+
+// AiCLIUnverified says "Not tested on this computer: it speaks the Agent Client Protocol."
+// in the language the app shows.
+func AiCLIUnverified() string { return In(i18n.Locale()).AiCLIUnverified() }
+
+// AiCLIUnverified says "Not tested on this computer: it speaks the Agent Client Protocol."
+// in the language of msgs.
+func (msgs Messages) AiCLIUnverified() string {
+	return Catalog.Format(msgs.locale, "aiCLIUnverified", nil)
+}
+
+// AiCLIModelsFetched says "{count} models"
+// in the language the app shows.
+func AiCLIModelsFetched(count int) string { return In(i18n.Locale()).AiCLIModelsFetched(count) }
+
+// AiCLIModelsFetched says "{count} models"
+// in the language of msgs.
+func (msgs Messages) AiCLIModelsFetched(count int) string {
+	return Catalog.Format(msgs.locale, "aiCLIModelsFetched", map[string]any{"count": count})
+}

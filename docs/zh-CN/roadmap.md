@@ -70,7 +70,7 @@
 
 ## 进行中
 
-暂无。
+AI 助手的本机 CLI 模式（`feature/ai-cli`）：用本机已安装、自己登录的 Claude Code、Codex CLI、agy、OpenCode、Gemini CLI、Qwen Code 或任何 ACP 工具代替 API，通过各自自带的机器接口对接、不依赖任何外部组件；工具只能经程序以 MCP 提供的 `run_command` 操作服务器，审批流程与 API 模式相同，自带的本机工具全部关闭；可切换工具提供的全部模型。
 
 ## 下一批
 

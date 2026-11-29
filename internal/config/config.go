@@ -301,7 +301,14 @@ type Settings struct {
 	// AICLI has the assistant use a command-line tool installed on this
 	// device in place of AI's API (desktop.go); nil for the API.
 	AICLI *AICLISettings `json:"aiCli,omitempty"`
+	// AICurrent is what this device's assistant uses by default: the ID
+	// of one of AI's providers, AICurrentCLI for AICLI's tool, or "" for
+	// the tool when there is one, else the first provider.
+	AICurrent string `json:"aiCurrent,omitempty"`
 }
+
+// AICurrentCLI is Settings.AICurrent choosing the command-line tool.
+const AICurrentCLI = "cli"
 
 // LeftPanelConnections is Settings.LeftPanelPage showing the
 // connections.
@@ -411,6 +418,9 @@ func LoadSettings() Settings {
 	var s Settings
 	if data, err := os.ReadFile(settingsPath()); err == nil {
 		json.Unmarshal(data, &s)
+	}
+	if s.AI != nil {
+		s.AI.Normalize()
 	}
 	return s
 }

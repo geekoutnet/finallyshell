@@ -125,16 +125,18 @@ type DesktopFolder struct {
 }
 
 // AISettings is the AI assistant's settings (internal/app/desktop_ai*.go).
-// The API key is in the system's credential store, never here.
+// The API keys are in the system's credential store, never here.
 type AISettings struct {
-	Provider string `json:"provider,omitempty"`
-	// Endpoint is the base URL of an OpenAI-compatible API, such as
-	// https://api.openai.com/v1; "" turns the assistant off.
-	Endpoint string `json:"endpoint,omitempty"`
-	// Model is the default model's name, which new conversations use.
-	Model string `json:"model,omitempty"`
-	// Models are the other models a conversation can switch to.
-	Models []string `json:"models,omitempty"`
+	// Providers are the APIs the assistant can use, each named; which one
+	// this device uses is its own (Settings.AICurrent), and a conversation
+	// switches among them.
+	Providers []AIProvider `json:"providers,omitempty"`
+	// Provider, Endpoint, Model and Models are the one API of the settings
+	// of before (2.0.53 and earlier): Normalize makes them a provider.
+	Provider string   `json:"provider,omitempty"`
+	Endpoint string   `json:"endpoint,omitempty"`
+	Model    string   `json:"model,omitempty"`
+	Models   []string `json:"models,omitempty"`
 	// SystemPrompt is added before the assistant's own instructions.
 	SystemPrompt string `json:"systemPrompt,omitempty"`
 	// SendContext lets the assistant send the server's OS, the current
@@ -154,23 +156,81 @@ type AISettings struct {
 
 // Equal reports whether s and o are the same settings.
 func (s AISettings) Equal(o AISettings) bool {
-	return s.Provider == o.Provider && s.Endpoint == o.Endpoint && s.Model == o.Model && slices.Equal(s.Models, o.Models) &&
+	return slices.EqualFunc(s.Providers, o.Providers, AIProvider.Equal) &&
+		s.Provider == o.Provider && s.Endpoint == o.Endpoint && s.Model == o.Model && slices.Equal(s.Models, o.Models) &&
 		s.SystemPrompt == o.SystemPrompt && s.SendContext == o.SendContext && s.ContextTokens == o.ContextTokens &&
 		slices.Equal(s.DenyCommands, o.DenyCommands) &&
 		s.NoServerProfile == o.NoServerProfile
 }
 
+// ProviderByID is the provider with id, nil for none.
+func (s AISettings) ProviderByID(id string) *AIProvider {
+	for i := range s.Providers {
+		if s.Providers[i].ID == id {
+			return &s.Providers[i]
+		}
+	}
+	return nil
+}
+
+// AILegacyProviderID is the ID of the provider the one API of the
+// settings of before becomes: its key is still the endpoint's.
+const AILegacyProviderID = "default"
+
+// Normalize makes the one API of the settings of before (Endpoint and its
+// models) a provider, in front of any others, and clears those fields.
+func (s *AISettings) Normalize() {
+	if s.Endpoint == "" {
+		s.Provider, s.Model, s.Models = "", "", nil
+		return
+	}
+	if s.ProviderByID(AILegacyProviderID) == nil {
+		p := AIProvider{ID: AILegacyProviderID, Preset: s.Provider, Endpoint: s.Endpoint, Model: s.Model, Models: s.Models}
+		s.Providers = append([]AIProvider{p}, s.Providers...)
+	}
+	s.Provider, s.Endpoint, s.Model, s.Models = "", "", "", nil
+}
+
+// AIProvider is an API the assistant can use: an OpenAI-compatible one
+// (chat completions or responses) or Anthropic's Messages API, at its base
+// URL, with its models. Its key is in the credential store, by its ID.
+type AIProvider struct {
+	// ID names it in the settings and the credential store; it never
+	// changes.
+	ID string `json:"id"`
+	// Name is the user's name for it, "" for its preset's.
+	Name string `json:"name,omitempty"`
+	// Preset is the preset it was made from ("openai", "anthropic",
+	// "custom"...).
+	Preset string `json:"preset,omitempty"`
+	// Protocol is how it is spoken to: "" for OpenAI's chat completions,
+	// "responses" for OpenAI's Responses API, "anthropic" for Anthropic's
+	// Messages API (ai.Protocol*).
+	Protocol string `json:"protocol,omitempty"`
+	// Endpoint is its base URL, such as https://api.openai.com/v1.
+	Endpoint string `json:"endpoint,omitempty"`
+	// Model is the default model's name, which new conversations use.
+	Model string `json:"model,omitempty"`
+	// Models are the other models a conversation can switch to.
+	Models []string `json:"models,omitempty"`
+}
+
+// Equal reports whether p and o are the same provider.
+func (p AIProvider) Equal(o AIProvider) bool {
+	return p.ID == o.ID && p.Name == o.Name && p.Preset == o.Preset && p.Protocol == o.Protocol &&
+		p.Endpoint == o.Endpoint && p.Model == o.Model && slices.Equal(p.Models, o.Models)
+}
+
 // HasModel reports whether model is the default model or one of the
 // others.
-func (s AISettings) HasModel(model string) bool {
-	return model != "" && (model == s.Model || slices.Contains(s.Models, model))
+func (p AIProvider) HasModel(model string) bool {
+	return model != "" && (model == p.Model || slices.Contains(p.Models, model))
 }
 
 // AICLISettings has the AI assistant use a coding agent's command-line
-// tool (internal/aicli), logged in on its own, in place of AISettings'
-// API; the rest of AISettings (the system prompt, what goes with
-// questions, the rules) still applies. It stays on this device: whether
-// each device uses the API or a tool, and which, is its own.
+// tool (internal/aicli), logged in on its own, in place of an API; the
+// rest of AISettings (the system prompt, what goes with questions, the
+// rules) still applies. It stays on this device, as Settings.AICurrent.
 type AICLISettings struct {
 	// Agent is the tool, an aicli.Known ID ("claude", "codex", "agy",
 	// "opencode", ...) or "custom" for Command; "" for the API.

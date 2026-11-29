@@ -79,11 +79,49 @@ func TestHostEntryModeKeptByOlderVersions(t *testing.T) {
 	}
 }
 
+// The one API of before becomes a provider, once; the device's choice of
+// provider stays on the device while the providers sync.
+func TestAIProvidersMigrateAndSync(t *testing.T) {
+	old := AISettings{Provider: "magpie", Endpoint: "http://127.0.0.1:3425/v1", Model: "m1", Models: []string{"m2"}, SystemPrompt: "be brief"}
+	old.Normalize()
+	want := AIProvider{ID: AILegacyProviderID, Preset: "magpie", Endpoint: "http://127.0.0.1:3425/v1", Model: "m1", Models: []string{"m2"}}
+	if len(old.Providers) != 1 || !old.Providers[0].Equal(want) || old.Endpoint != "" || old.Model != "" || old.Models != nil || old.SystemPrompt != "be brief" {
+		t.Fatalf("migrated %+v", old)
+	}
+	again := old
+	again.Normalize()
+	if !again.Equal(old) {
+		t.Fatalf("migrated twice: %+v", again)
+	}
+	empty := AISettings{SystemPrompt: "x"}
+	empty.Normalize()
+	if len(empty.Providers) != 0 {
+		t.Fatalf("no API made a provider: %+v", empty.Providers)
+	}
+	// The providers sync; which one a device uses does not.
+	claude := AIProvider{ID: "p2", Name: "Relay", Protocol: "anthropic", Endpoint: "https://relay.example.com/v1", Model: "claude-x"}
+	here := Settings{AI: &AISettings{Providers: []AIProvider{want, claude}}, AICurrent: "p2"}
+	synced := SyncedSettings(here)
+	if _, ok := synced["aiCurrent"]; ok {
+		t.Fatal("the device's provider is synced")
+	}
+	got := WithSyncedSettings(Settings{AICurrent: AICurrentCLI}, synced)
+	if got.AICurrent != AICurrentCLI || got.AI == nil || len(got.AI.Providers) != 2 || got.AI.ProviderByID("p2") == nil || got.AI.ProviderByID("p2").Protocol != "anthropic" {
+		t.Fatalf("synced %+v, current %q", got.AI, got.AICurrent)
+	}
+	// A device of before sends the one API: it arrives as a provider.
+	legacy, _ := json.Marshal(AISettings{Endpoint: "https://api.example.com/v1", Model: "gpt"})
+	got = WithSyncedSettings(Settings{}, map[string]json.RawMessage{"ai": legacy})
+	if got.AI == nil || len(got.AI.Providers) != 1 || got.AI.Providers[0].Endpoint != "https://api.example.com/v1" || got.AI.Endpoint != "" {
+		t.Fatalf("legacy sync: %+v", got.AI)
+	}
+}
+
 // The assistant's connection, the API or a command-line tool, is each
 // device's own: sync neither sends nor replaces it. The API's settings
 // sync, for a device to switch to.
 func TestAICLIStaysOnDevice(t *testing.T) {
-	api := &AISettings{Endpoint: "https://api.example.com/v1", Model: "m"}
+	api := &AISettings{Providers: []AIProvider{{ID: "p1", Endpoint: "https://api.example.com/v1", Model: "m"}}}
 	here := Settings{AICLI: &AICLISettings{Agent: "codex", Path: `C:\tools\codex.cmd`, Model: "gpt-x"}, AI: api}
 	synced := SyncedSettings(here)
 	if v, ok := synced["aiCli"]; ok {
@@ -92,20 +130,26 @@ func TestAICLIStaysOnDevice(t *testing.T) {
 	if _, ok := synced["ai"]; !ok {
 		t.Fatal("the API's settings are not synced")
 	}
+	model := func(s *AISettings) string {
+		if s == nil || len(s.Providers) == 0 {
+			return ""
+		}
+		return s.Providers[0].Model
+	}
 	// A device on the API stays on it, with the API's settings.
 	got := WithSyncedSettings(Settings{}, synced)
-	if got.AICLI != nil || got.AI == nil || got.AI.Model != "m" {
+	if got.AICLI != nil || model(got.AI) != "m" {
 		t.Fatalf("API device: %+v %+v", got.AICLI, got.AI)
 	}
 	// A device on another tool keeps it, the API's settings there to switch to.
 	other := Settings{AICLI: &AICLISettings{Agent: "claude", Path: "/x/claude", Model: "opus"}}
 	got = WithSyncedSettings(other, synced)
-	if got.AICLI == nil || *got.AICLI != *other.AICLI || got.AI == nil || got.AI.Endpoint != api.Endpoint {
+	if got.AICLI == nil || *got.AICLI != *other.AICLI || model(got.AI) != "m" {
 		t.Fatalf("tool device: %+v %+v", got.AICLI, got.AI)
 	}
 	// A device on a tool keeps it when another device uses the API.
-	got = WithSyncedSettings(here, SyncedSettings(Settings{AI: &AISettings{Endpoint: api.Endpoint, Model: "n"}}))
-	if got.AICLI == nil || *got.AICLI != *here.AICLI || got.AI == nil || got.AI.Model != "n" {
+	got = WithSyncedSettings(here, SyncedSettings(Settings{AI: &AISettings{Providers: []AIProvider{{ID: "p1", Endpoint: "https://api.example.com/v1", Model: "n"}}}}))
+	if got.AICLI == nil || *got.AICLI != *here.AICLI || model(got.AI) != "n" {
 		t.Fatalf("API elsewhere: %+v %+v", got.AICLI, got.AI)
 	}
 }

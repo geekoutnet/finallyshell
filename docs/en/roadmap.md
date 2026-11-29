@@ -69,7 +69,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+The AI assistant's local command-line mode (`feature/ai-cli`): Claude Code, Codex CLI, agy, OpenCode, Gemini CLI, Qwen Code or any ACP tool installed and logged in on this computer in place of an API, each through its own machine interface with nothing else installed; the tool works the server only through the `run_command` the app serves over MCP, with the API's approvals, its own local tools off; every model it offers can be switched to.
 
 ## Next
 

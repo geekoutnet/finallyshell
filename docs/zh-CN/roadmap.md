@@ -75,6 +75,7 @@
 | v2.0.55 | AI 助手：macOS 上未填写程序路径的命令行工具改为从实际安装位置启动（如 `~/.local/bin`、nvm 目录）。从程序坞或访达打开的应用的 PATH 里没有这些目录，此前设置页显示已安装、提问时却报“executable file not found in $PATH” |
 | v2.0.56 | AI 助手：支持多个自命名的服务商，协议可选 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Claude（新增 Anthropic Claude 预设）；对话顶栏用两个菜单分别切换服务商（含本机命令行工具）和模型，重新打开对话时保持；每台设备默认用哪个只保存在本机，服务商列表随同步；上下文长度默认 200K，可选 256K、400K 和 1M |
 | v2.0.57 | AI 助手：Anthropic Claude 协议的基础地址没有版本号时（如 Claude Code 的写法 `https://host/api`）自动补上 `/v1`，填 `/api` 或 `/api/v1` 都能用；macOS 上的密码改存加密文件，不再使用钥匙串 |
+| v2.0.58 | macOS 一行命令安装：`curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh \| sh`，自动选 Apple 芯片或 Intel 的包，经应用更新用的镜像下载（最后才用 GitHub），按 `SHA256SUMS` 校验后装进“应用程序”，打开时不再提示“无法验证开发者”；更新也是同一行命令。DMG 里另附 `Allow-Finallyshell.command`，在系统里放行一次后双击，需要时会把应用复制进“应用程序”并清除隔离标记 |
 
 ## 进行中
 

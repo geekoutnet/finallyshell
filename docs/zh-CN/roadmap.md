@@ -73,11 +73,11 @@
 | v2.0.53 | AI 助手：所有接口的 API 密钥改为可选（没有保存密钥时不带密钥请求，可「清除已保存的密钥」，接口因缺少密钥拒绝时给出提示）；内网 IP 可用 HTTP 地址；每台设备使用 API 还是命令行工具只保存在本机，同步只带上 API 配置，不会切换其他设备。 |
 | v2.0.54 | 内置远程桌面客户端：macOS 和 Linux 上，远程桌面主机直接在 Finallyshell 的独立窗口中打开，无需另装软件（基于 IronRDP，运行时加载）；Windows 仍使用 mstsc。自动选择客户端：连接用到驱动器、设备、多显示器或网关且已安装 Windows App / FreeRDP 时改用它们，未安装则回退内置客户端并提示（网关不回退）。支持 NLA、首次连接按指纹信任证书（确认前不发送密码）且证书变化时告警、分辨率跟随窗口和全屏、键盘鼠标、双向文本剪贴板、Ctrl+Alt+Del，可经 SSH 主机或代理连接。H.264（AVC420、AVC444）在 Windows 使用系统解码器，macOS 和 Linux 可在「选项 › 网络」中按需下载并校验 Cisco OpenH264；没有解码器也能连接。Linux 缺少 FreeRDP 时显示对应发行版的安装命令和「复制」按钮。本地打包支持 CRLF 换行的 Windows 检出 |
 | v2.0.55 | AI 助手：macOS 上未填写程序路径的命令行工具改为从实际安装位置启动（如 `~/.local/bin`、nvm 目录）。从程序坞或访达打开的应用的 PATH 里没有这些目录，此前设置页显示已安装、提问时却报“executable file not found in $PATH” |
+| v2.0.56 | AI 助手：支持多个自命名的服务商，协议可选 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Claude（新增 Anthropic Claude 预设）；对话顶栏用两个菜单分别切换服务商（含本机命令行工具）和模型，重新打开对话时保持；每台设备默认用哪个只保存在本机，服务商列表随同步；上下文长度默认 200K，可选 256K、400K 和 1M |
 
 ## 进行中
 
-- AI 助手：上下文长度默认改为 200K，并新增 256K、400K 和 1M。
-- AI 助手：支持多个自命名的服务商，协议可选 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Claude；对话顶栏用两个菜单分别切换服务商（含本机 CLI）和模型；每台设备默认用哪个只保存在本机。
+暂无。
 
 ## 下一批
 

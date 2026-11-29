@@ -73,11 +73,11 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.53 | AI assistant: the API key is optional on every endpoint (requests go without one when none is saved, **Clear saved key** removes a saved one, and an endpoint refusing a keyless request says one may be needed); HTTP works at private network IP addresses; and whether a device uses the API or a command-line tool stays on that device: sync carries the API settings without switching other devices. |
 | v2.0.54 | Built-in Remote Desktop client: on macOS and Linux, Remote Desktop hosts open in a window of Finallyshell, with nothing to install (IronRDP, loaded at run time); on Windows mstsc stays the client. The app chooses the client by itself: Windows App or FreeRDP when the connection uses drives, devices, every monitor or a gateway and they are installed, else the built-in client with a notice (a gateway never falls back). NLA, the certificate trusted on first use by its fingerprint (no password sent before) and a warning when it changes, the desktop following the window's size and full screen, keyboard and pointer, text clipboard both ways, Ctrl+Alt+Del, through an SSH host or a proxy. H.264 (AVC420, AVC444) with the Windows decoder, or Cisco's OpenH264 downloaded and verified on request in Options › Network on macOS and Linux; without a decoder it still connects. Without FreeRDP, Linux shows the command that installs it for the distribution, with Copy. Local packaging builds from a Windows checkout with CRLF line endings |
 | v2.0.55 | AI assistant: on macOS, a command-line tool with no program path set starts from where it is installed (as `~/.local/bin` or nvm's folder), which an app opened from the Dock or Finder does not have on its PATH; it no longer fails with "executable file not found in $PATH" though settings show the tool as installed |
+| v2.0.56 | AI assistant: several named providers, each speaking OpenAI Chat Completions, OpenAI Responses or Anthropic Claude (an Anthropic Claude preset added); a conversation switches provider (or this computer's command-line tool) and model from two menus in its top bar, keeping them when reopened; which one a device uses by default stays on it, the providers syncing; the context length defaults to 200K and offers 256K, 400K and 1M |
 
 ## In progress
 
-- AI assistant: the context length defaults to 200K and offers 256K, 400K and 1M.
-- AI assistant: several named providers, each speaking OpenAI Chat Completions, OpenAI Responses or Anthropic Claude; a conversation switches provider (or the local CLI) and model from two menus in its top bar; which one a device uses by default stays on it.
+Nothing yet.
 
 ## Next
 

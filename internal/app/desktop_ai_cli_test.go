@@ -46,6 +46,14 @@ func (f *fakeCLI) Prompt(ctx context.Context, text string, event func(aicli.Even
 	f.mu.Unlock()
 	return f.turn(f, ctx, text, event)
 }
+
+// promptCount is how many prompts the tool got, read while it may get more.
+func (f *fakeCLI) promptCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.prompts)
+}
+
 func (f *fakeCLI) Close() error {
 	f.mu.Lock()
 	f.closed = true
@@ -496,7 +504,7 @@ func TestDesktopAICLIStopThenAsk(t *testing.T) {
 		return nil
 	}, nil)
 	ct.ask("slow question")
-	ct.platform.until(t, "the tool", func() bool { return ct.fake(0) != nil && len(ct.fake(0).prompts) == 1 })
+	ct.platform.until(t, "the tool", func() bool { f := ct.fake(0); return f != nil && f.promptCount() == 1 })
 	ct.a.desktopAIStop(ct.state)
 	ct.platform.until(t, "the tool closed", func() bool { f := ct.fake(0); f.mu.Lock(); defer f.mu.Unlock(); return f.closed })
 	ct.ask("next question")

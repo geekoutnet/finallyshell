@@ -43,11 +43,21 @@ reset`; the other commands find the box by its image, name and SSH port.
 ## Commands
 
 From the repo root, run `.claude/skills/testbox/testbox.sh <command>` in Bash
-(Git Bash on Windows).
+(Git Bash on Windows). `TESTBOX_NAME=fs-testbox-<n>` makes a command work on
+a copy made with `clone` (or by `up`); without it, on `fs-testbox`.
+
+**Several features at once:** when another session is using `fs-testbox`,
+or it cannot start, run `clone` and use the copy it prints for the whole
+of your work (`TESTBOX_NAME=fs-testbox-<n>` before `ssh-env`, `exec`,
+`status`, `caddy`, `snapshot`), then `remove` it when done. Copies are
+independent: each has its own container, ports and passwords.
 
 | Command | Effect |
 | --- | --- |
-| `up` | Starts Docker Desktop on Windows if needed, builds the base image if absent, creates or starts the box, generates missing credentials, applies the selected file's credentials, and returns when systemd is running or degraded and SSH is active. |
+| `up` | Starts Docker Desktop on Windows if needed, builds the base image if absent, creates or starts the box, generates missing credentials, applies the selected file's credentials, and returns when systemd is running or degraded and SSH is active. When `fs-testbox` cannot start (a port of it taken or reserved, as Windows does after a restart), it makes a copy on free ports instead (as `clone`) and prints its name. |
+| `clone` | Makes a copy of the box for work going on at once: `fs-testbox-<n>` on free SSH, HTTP and HTTPS ports, with its own credential file next to the base one (`testbox-<n>.env`), and prints how to use it. |
+| `list` | Lists the box and its copies, with their state and ports. |
+| `remove fs-testbox-<n>` | Removes a copy and its credential file; never `fs-testbox` itself. |
 | `down` | Stops the box without removing it. |
 | `reset` | Removes and recreates the box from the base image, keeping the external credential file. Removes Caddy and any other changes made after creation. |
 | `ssh-env [root\|tester]` | Prints the Bash export for the requested account, defaulting to root. **Stdout contains the SSH password.** Consume it without displaying it. Does not change the box. |

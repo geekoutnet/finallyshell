@@ -271,7 +271,15 @@ func kindField(c *ui.Context, ed *connEditor) {
 		if ui.Select(c, &chosen, labels).Width(220).Label(locales.FieldHostKind()).Changed() {
 			ed.setKind(kinds[slices.Index(labels, chosen)])
 		}
-	}).Description(hostKindHint(ed.kind))
+	}).Description(editorKindHint(ed))
+}
+
+// editorKindHint says how the host being edited opens on this system.
+func editorKindHint(ed *connEditor) string {
+	if ed.kind == config.KindRDP && rdpGOOS != "windows" {
+		return locales.RdpBuiltinHint(rdpClientName())
+	}
+	return hostKindHint(ed.kind)
 }
 
 // hostKindHint says how a host of kind k is opened.
@@ -317,21 +325,40 @@ func (a *App) rdpGeneralPage(c *ui.Context, ed *connEditor, errs map[editorField
 		ui.Fieldset(c, locales.SectionAuth(), func() {
 			ui.Field(c, locales.FieldUser(), func() {
 				input(ui.TextInput(c, &ed.user).Placeholder("Administrator"))
-			}).Description(locales.RdpUserHint())
+			}).Description(rdpUserHint(r))
 			ui.Field(c, locales.FieldDomain(), func() {
 				input(ui.TextInput(c, &r.Domain).Placeholder(locales.FieldDomainPlaceholder()))
 			})
 			ui.Field(c, locales.FieldPassword(), func() {
 				input(ui.TextInput(c, &ed.password).Password())
-			}).Description(rdpPasswordNote())
+			}).Description(rdpPasswordNote(r))
 			a.rememberField(c, &ed.remember, false)
 		})
 	})
 }
 
-// rdpPasswordNote says what happens to the password on this system's
-// client.
-func rdpPasswordNote() string {
+// editorBuiltin tells whether a host of r opens with the built-in client
+// here, as the editor can tell: whether the library is there, rdpBuiltin
+// also asks.
+func editorBuiltin(r *config.RDPConfig) bool {
+	return rdpGOOS != "windows" && !r.NeedsSystemClient()
+}
+
+// rdpUserHint says what a user left empty does with the client that opens
+// a host of r.
+func rdpUserHint(r *config.RDPConfig) string {
+	if editorBuiltin(r) {
+		return locales.RdpBuiltinNeedUser()
+	}
+	return locales.RdpUserHint()
+}
+
+// rdpPasswordNote says what happens to the password with the client that
+// opens a host of r.
+func rdpPasswordNote(r *config.RDPConfig) string {
+	if editorBuiltin(r) {
+		return locales.RdpBuiltinPasswordNote()
+	}
 	if runtime.GOOS == "darwin" {
 		return locales.RdpPasswordNoteMac()
 	}
@@ -438,6 +465,9 @@ func rdpDisplayPage(c *ui.Context, ed *connEditor, errs map[editorField]string, 
 func rdpResourcesPage(c *ui.Context, ed *connEditor, input func(ui.Element) ui.Element) {
 	rf := &ed.rdp
 	r := &rf.cfg
+	if rdpGOOS != "windows" {
+		widgets.Muted(c, locales.RdpSystemFeaturesNote(rdpClientName())).Wrap().Padding(0, 0, 8, 0)
+	}
 	ui.Form(c, func() {
 		ui.Fieldset(c, locales.SectionRDPAudio(), func() {
 			ui.Field(c, locales.FieldRDPAudio(), func() {
@@ -583,10 +613,14 @@ func rdpAdvancedPage(c *ui.Context, ed *connEditor) {
 	})
 }
 
+// rdpGOOS is the system the app decides the Remote Desktop client for
+// (rdpBuiltin); tests set it.
+var rdpGOOS = runtime.GOOS
+
 // rdpClientName is the Remote Desktop client of this system, as the
 // editor names it.
 func rdpClientName() string {
-	switch runtime.GOOS {
+	switch rdpGOOS {
 	case "windows":
 		return "mstsc"
 	case "darwin":

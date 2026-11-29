@@ -358,7 +358,7 @@ func TestOpenRDPHostFails(t *testing.T) {
 		err, wait error
 		want      string
 	}{
-		{"no client", rdp.ErrNoClient, nil, describeRDPError(rdp.ErrNoClient)},
+		{"no client", rdp.ErrNoClient, nil, locales.RdpNoMstsc()},
 		{"start", errors.New("access denied"), nil, "access denied"},
 		{"exit", nil, &rdp.ExitError{Code: 131, Output: "ERRCONNECT_LOGON_FAILURE"}, "ERRCONNECT_LOGON_FAILURE"},
 	} {

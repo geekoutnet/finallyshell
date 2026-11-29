@@ -1007,12 +1007,66 @@ sign (the user denied it). No password prompt opens. Agent forwarding
 
 ### Remote Desktop
 
-Choose **Remote Desktop** to open the saved connection in the system's
-RDP client: mstsc on Windows, FreeRDP on Linux, or Windows App on macOS.
-The editor offers display, local resources, connection and gateway settings,
-and a proxy. For **Window of a set size**, **Resolution** offers the usual
-sizes, from 1280x720 to 3840x2160, as FinalShell does; **Custom** types the
-width and height.
+Choose **Remote Desktop** to open the saved connection in Finallyshell's
+built-in client, or in the system's RDP client: mstsc on Windows, FreeRDP on
+Linux, or Windows App on macOS. The editor offers display, local resources,
+connection and gateway settings, and a proxy. For **Window of a set size**,
+**Resolution** offers the usual sizes, from 1280x720 to 3840x2160, as
+FinalShell does; **Custom** types the width and height.
+
+#### Built-in client
+
+Finallyshell chooses the client, with nothing to set: on Windows, mstsc,
+which has everything; on macOS and Linux, the built-in client, unless the
+connection uses what only the system's client has (a Remote Desktop
+Gateway, drives, ports, the microphone, cameras, every monitor, the console
+session or lines of a `.rdp` file) and Windows App or FreeRDP is installed.
+When the system's client is not installed, the built-in one opens the
+connection instead and says so, but for a gateway, which it cannot go
+through. On Linux, the notice offers a copyable FreeRDP install command
+for known distributions, or general installation guidance. Finallyshell
+never runs the command. The same connection, synced to several computers,
+opens in the best client of each.
+
+The built-in client can use H.264 when the server sends it and a decoder
+is available. On macOS and Linux, turn on **Use H.264 decoding (OpenH264)**
+under **Settings → Network monitor** to download Cisco's decoder. Turning it off
+applies to new connections, as does turning it on. The decoder is optional:
+without it, or if the server does not send H.264, the connection uses other
+picture formats. On Windows, the built-in client uses Media Foundation
+when available; this does not change the default mstsc selection.
+
+The built-in client shows the remote desktop in a window of its own, one per
+connection, with nothing else to install:
+
+- The bar above it shows the state, the address and the remote desktop's
+  size, and has **Ctrl+Alt+Del**, **Full screen** and **Disconnect**.
+  Closing the window disconnects. A connection opened in a full screen
+  session (not **Window of a set size**) opens full screen.
+- The remote desktop takes the window's size as the window changes, on
+  Windows 8.1, Windows Server 2012 R2 and later, unless **Resize the remote
+  desktop with the window** is off; otherwise the picture is scaled to fit.
+- Keys go by their place on the keyboard, and the remote computer's layout
+  types them. On macOS, Cmd with a key is Ctrl with it there (Cmd+C copies,
+  Cmd+V pastes), and Cmd alone is the Windows key. Keys held as the window
+  loses the keyboard are let go of on the remote computer.
+- Text copied on either side can be pasted on the other, unless
+  **Clipboard** is off. Text copied in another app goes to the remote
+  computer as the window gets the keyboard back.
+- It logs in with the saved user, domain and password, with Network Level
+  Authentication unless it is off; it asks for a password that is not
+  saved, as for SSH. It needs a user name.
+- The first connection shows the SHA-256 fingerprint of the remote
+  computer's certificate, which is mostly self-signed, and sends no
+  password until **Trust and connect**. The fingerprint is kept with the
+  connection; when the certificate differs later, the window warns of a
+  possible attack in the middle and asks again (**Trust new certificate**).
+- It connects through an SSH host or a proxy as the system client does,
+  and starts **Start a program** instead of the desktop.
+
+It has no sound, printers or smart cards, and does without them; the
+options that need the system's client are listed above. On macOS and Linux,
+**Local resources** says which they are.
 
 #### Remote Desktop through SSH
 

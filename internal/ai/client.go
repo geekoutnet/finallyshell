@@ -18,19 +18,27 @@ import (
 	"github.com/egoist/mygo/netproxy"
 )
 
-type Preset struct{ ID, Label, Endpoint string }
+// The protocols a client speaks to its endpoint.
+const (
+	ProtocolOpenAI    = ""          // OpenAI chat completions (the default)
+	ProtocolResponses = "responses" // OpenAI Responses API
+	ProtocolAnthropic = "anthropic" // Anthropic Messages API
+)
+
+type Preset struct{ ID, Label, Endpoint, Protocol string }
 
 func Presets() []Preset {
 	return []Preset{
-		{"openai", "OpenAI", "https://api.openai.com/v1"},
-		{"deepseek", "DeepSeek", "https://api.deepseek.com/v1"},
-		{"qwen", "Qwen / DashScope", "https://dashscope.aliyuncs.com/compatible-mode/v1"},
-		{"moonshot", "Moonshot / Kimi", "https://api.moonshot.cn/v1"},
-		{"zhipu", "Zhipu GLM", "https://open.bigmodel.cn/api/paas/v4"},
-		{"ollama", "Ollama", "http://localhost:11434/v1"},
-		{"openrouter", "OpenRouter", "https://openrouter.ai/api/v1"},
-		{"magpie", "Magpie API", "http://127.0.0.1:3425/v1"},
-		{"custom", "", ""},
+		{"openai", "OpenAI", "https://api.openai.com/v1", ProtocolOpenAI},
+		{"deepseek", "DeepSeek", "https://api.deepseek.com/v1", ProtocolOpenAI},
+		{"qwen", "Qwen / DashScope", "https://dashscope.aliyuncs.com/compatible-mode/v1", ProtocolOpenAI},
+		{"moonshot", "Moonshot / Kimi", "https://api.moonshot.cn/v1", ProtocolOpenAI},
+		{"zhipu", "Zhipu GLM", "https://open.bigmodel.cn/api/paas/v4", ProtocolOpenAI},
+		{"ollama", "Ollama", "http://localhost:11434/v1", ProtocolOpenAI},
+		{"openrouter", "OpenRouter", "https://openrouter.ai/api/v1", ProtocolOpenAI},
+		{"magpie", "Magpie API", "http://127.0.0.1:3425/v1", ProtocolOpenAI},
+		{"anthropic", "Anthropic Claude", "https://api.anthropic.com/v1", ProtocolAnthropic},
+		{"custom", "", "", ProtocolOpenAI},
 	}
 }
 
@@ -121,7 +129,9 @@ type completion struct {
 	Stream   bool      `json:"stream"`
 }
 
-type Client struct{ Endpoint, Key, Model string }
+// Client talks to a model's endpoint over its Protocol, ProtocolOpenAI
+// unless set.
+type Client struct{ Endpoint, Key, Model, Protocol string }
 
 // HTTPError is an endpoint's refusal of a request, by its status code;
 // Keyless marks a request that went without a key.
@@ -162,7 +172,12 @@ func (client Client) request(ctx context.Context, method, route string, body io.
 	if err != nil {
 		return nil, ErrEndpoint
 	}
-	if client.Key != "" {
+	if client.Protocol == ProtocolAnthropic {
+		if client.Key != "" {
+			request.Header.Set("x-api-key", client.Key)
+		}
+		request.Header.Set("anthropic-version", anthropicVersion)
+	} else if client.Key != "" {
 		if strings.HasSuffix(base.Hostname(), ".openai.azure.com") && strings.Contains(base.Path, "/deployments/") {
 			request.Header.Set("api-key", client.Key)
 		} else {
@@ -215,6 +230,12 @@ func (client Client) Models(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	if client.Protocol == ProtocolAnthropic {
+		// Anthropic pages the list, 20 models a page unless asked.
+		query := request.URL.Query()
+		query.Set("limit", "1000")
+		request.URL.RawQuery = query.Encode()
+	}
 	response, err := client.do(request)
 	if err != nil {
 		return nil, err
@@ -248,11 +269,23 @@ func (client Client) Stream(ctx context.Context, messages []Message, delta func(
 // StreamTools streams the model's reply to messages, its text to delta,
 // offering it tools; it returns the calls the model made of them.
 func (client Client) StreamTools(ctx context.Context, messages []Message, tools []Tool, delta func(string)) ([]ToolCall, error) {
-	body, err := json.Marshal(completion{client.Model, messages, tools, true})
+	route, read := "chat/completions", readStream
+	var body []byte
+	var err error
+	switch client.Protocol {
+	case ProtocolAnthropic:
+		route, read = "messages", readAnthropicStream
+		body, err = json.Marshal(anthropicBody(client.Model, messages, tools))
+	case ProtocolResponses:
+		route, read = "responses", readResponsesStream
+		body, err = json.Marshal(responsesBody(client.Model, messages, tools))
+	default:
+		body, err = json.Marshal(completion{client.Model, messages, tools, true})
+	}
 	if err != nil {
 		return nil, err
 	}
-	request, err := client.request(ctx, http.MethodPost, "chat/completions", bytes.NewReader(body))
+	request, err := client.request(ctx, http.MethodPost, route, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
@@ -262,7 +295,7 @@ func (client Client) StreamTools(ctx context.Context, messages []Message, tools 
 	}
 	defer response.Body.Close()
 	var calls []ToolCall
-	if err := readStream(io.LimitReader(response.Body, 16<<20), delta, &calls); err != nil {
+	if err := read(io.LimitReader(response.Body, 16<<20), delta, &calls); err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}

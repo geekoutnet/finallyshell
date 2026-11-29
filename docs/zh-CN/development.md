@@ -146,6 +146,38 @@ sh site/build.sh && python3 -m http.server -d _site
 
 预发布永远不是已安装的应用检查的最新发布，应用也不接收预发布（`Updater.SetPrereleases`），所以已安装的副本不会更新到预览版：预览版要手动下载。从预览版安装的应用会收到下一个正式发布的更新。
 
+## 内置远程桌面客户端
+
+内置 RDP 客户端是 IronRDP（Rust，MIT/Apache-2.0）外面套一层十几个函数的 C
+接口，即 `native/rdpcore`（`libfinallyrdp`）。`internal/rdpnative` 在运行时用
+purego 加载它，和 MyGo 的终端加载 libghostty-vt 一样，应用仍然不需要 cgo。
+窗口在 `internal/app/rdp_builtin*.go`。
+
+- `native/rdpcore/build.sh [OS/ARCH ...]` 用 cargo-zigbuild 编译五个平台的库，
+  不需要 Apple SDK，放到 `resources/<os>-<arch>/`：`mygo build` 把它放进应用并
+  一起签名，`go run`/`go test` 也从这里找到它；同时写出
+  `resources/THIRD_PARTY_LICENSES_RDP.txt`，即各 crate 的许可证。
+  `native/rdpcore/docker.sh` 在 `native/rdpcore/Dockerfile` 的工具链里运行它，
+  供没有 Rust 和 Zig 的机器使用。这些文件不提交；没有它们打包的应用会提示缺少
+  内置客户端，系统客户端照常可用。
+- `FINALLYSHELL_RDP_LIB` 指定改为加载的库。`FINALLYRDP_LOG`（如 `debug` 或
+  `ironrdp_cliprdr=trace`）把 IronRDP 的日志输出到标准错误。`finallyrdp::gfx=debug`
+  记录每种新图形模式首次成功解码的画面更新；能力协商本身并不证明服务器发来了
+  H.264 帧。
+- EGFX 使用 Windows 的 Media Foundation 解码器，或按需从 Cisco 下载并校验的
+  OpenH264。应用不随包分发 OpenH264 二进制，官方声明放进 `THIRD_PARTY_LICENSES.txt`。
+  启用 EGFX 时不通告传统批量压缩：部分 xrdp 服务器调整桌面大小时会发送带压缩标记的
+  Font Map，而此版本的 IronRDP 在重新激活时无法读取它。EGFX 自己的压缩不受影响。
+- 真机测试，没有服务器时跳过：`FINALLYSHELL_TEST_RDP="host:port user"`、
+  `FINALLYSHELL_TEST_RDP_PASSWORD` 和 `FINALLYSHELL_RDP_LIB` 运行
+  `internal/rdpnative` 的 `TestLive` 和 `internal/app` 的 `TestBuiltinRDPLive`
+  （`SHOT_DIR` 保存截图）。`native/rdpcore/xrdp` 是供它们使用的一次性 xrdp
+  服务器；设置 `FINALLYSHELL_TEST_RDP_XRDP=<容器名>` 时，`TestBuiltinRDPLive`
+  还会在里面打字、双向传递剪贴板文本，并用 `docker exec` 检查结果。测试服务器支持
+  AVC 时，给 `TestLive` 设置 `FINALLYSHELL_TEST_RDP_GRAPHICS=avc420` 或 `avc444`
+  可检查实际解码；`FINALLYSHELL_TEST_RDP_OPENH264=1` 允许测试下载解码器，
+  `FINALLYSHELL_TEST_RDP_RESIZE=1` 检查新分辨率和重绘。请使用一次性测试桌面。
+
 ## 用 Docker 打包
 
 所有本地打包统一使用 [docker-build 技能](../../.claude/skills/docker-build/)。只需本机 Linux Docker 引擎（Windows 或 macOS 可用 Docker Desktop）和 Bash（Windows 用 Git Bash），无需在宿主机安装 Go，也不用 Xcode 或 macOS SDK。默认并行打包五个平台：macOS arm64 和 Intel 的 DMG、Linux amd64 和 arm64 的 Debian 包及压缩包（附 `install.sh`），以及 Windows amd64 的 NSIS 安装包和便携 ZIP。

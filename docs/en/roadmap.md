@@ -76,6 +76,53 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 - AI assistant: the context length defaults to 200K and offers 256K, 400K and 1M.
 
+### Built-in Remote Desktop client (`feature/builtin-rdp`)
+
+Goal: connect to Windows Remote Desktop on macOS without Windows App, and
+offer the same client on Windows and Linux.
+
+- Approach: IronRDP (Rust, MIT/Apache-2.0) behind a C API of a dozen
+  functions, `native/rdpcore` (`libfinallyrdp`), which Go loads at run time
+  with purego: the app stays without cgo. cargo-zigbuild builds it for the
+  five platforms without an Apple SDK; CI builds it every time and ships it
+  as a platform resource, signed with the app.
+- Product decisions: a window of its own; the app chooses the client, with
+  nothing to set: mstsc on Windows, the built-in client on macOS and Linux,
+  Windows App or FreeRDP when the connection uses what only they have and
+  they are installed, else the built-in client with a notice (but for a
+  gateway); the first
+  version is the core: picture, keyboard and pointer, NLA, the certificate
+  trusted on first use (no credentials before), the desktop following the
+  window's size, text clipboard both ways, Ctrl+Alt+Del, full screen,
+  through an SSH host or a proxy.
+- Not in the first version: sound, drives, printers, smart cards, multiple
+  monitors, Remote Desktop Gateway (the system's client has them); no
+  installing FreeRDP on its own (root, and every distribution differs).
+- In this batch: guide Linux users through installing FreeRDP manually,
+  with a copyable command for known distributions and general guidance for
+  others. Enable EGFX in the built-in client: use the Windows decoder, or
+  offer a verified Cisco OpenH264 download in settings on macOS and Linux.
+  Connecting without a decoder must work; proving AVC decoding requires
+  decoding actual frames, not just negotiating capabilities.
+- Verified: Windows Server (NLA, picture, resizing); xrdp (input, clipboard
+  both ways, a wrong password refused). The current RDP library decodes
+  AVC420 and repaints after a resolution change on Windows x64, Linux x64,
+  and an Apple Silicon Mac. Linux and macOS also repaint with EGFX and no
+  H.264 decoder; classic bitmaps work on the Mac against an older server.
+  The RDP library is built by CI and included in local Docker packages.
+- AVC444v2: Windows x64, Linux x64, and an Apple Silicon Mac decoded
+  actual frames from an isolated FreeRDP server. This was not just capability
+  negotiation. The original AVC444 variant was not tested separately.
+- Package acceptance: local verification passed for all five targets. The
+  mounted `2.0.99-rdp-qa` Apple Silicon Mac image was exercised in a native
+  window: enabling OpenH264, trusting a matched fingerprint, AVC420, pointer
+  and keyboard input, text clipboard both ways, disconnect, and reconnect.
+  Both full-screen cycles changed the remote desktop from 1100×684 to
+  1440×866 and back. No screenshots were captured on the Mac.
+- Tests: after fixing cross-platform test fixtures, the full Go race suite
+  passed on a real Mac and on Linux. The full regular suite and static checks
+  passed on Windows.
+
 ## Next
 
 Nothing yet. Every feature the roadmap listed is built; add new ideas to Candidates.

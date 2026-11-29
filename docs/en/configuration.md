@@ -116,6 +116,14 @@ store, as an SSH host's proxy password is. A proxy of kind `jump` on such a
 host is ignored (use `rdp.sshHostId`), and the editor refuses a proxy with
 `rdp.sshHostId` or a gateway (`rdp.gatewayUsage`).
 
+### Remote Desktop client
+
+The app chooses the client of a host with `kind: "rdp"` (see the
+features); nothing chooses it. `rdp.certAddr` and `rdp.certSha256` are the
+address (`host:port`) and the SHA-256, in hex, of the certificate the
+built-in client was told to trust for it, as `known_hosts` for SSH; they
+sync with the host.
+
 ### Telnet and serial fields
 
 - `kind` is absent for SSH, `telnet` for Telnet, or `serial` for a serial port.
@@ -289,6 +297,7 @@ default.
 | `geoLocations` | `on` shows where IP addresses are, from the downloaded ip2region data; `off` hides it (also "Don't Ask Again"). | Not asked yet: the Network tab asks. |
 | `geoLocationsV6` | The same for the IPv6 data. | Asked the first time an IPv6 peer shows. |
 | `geoOnline` | `true` looks up online (ip-api.com) the addresses the data has no city or ISP for. | Off. |
+| `rdpUseOpenH264` | Allows the built-in Remote Desktop client to use the verified Cisco OpenH264 decoder cached locally on macOS and Linux. This preference stays on the device and does not trigger background downloads. | Off. |
 | `sidebarWidth`, `treeWidth` | Widths of the sidebar and the file panel's folder tree, as last dragged. | The app's defaults. |
 | `monitorPercent`, `terminalPercent` | The server monitor's share of the sidebar and the terminal's share of the main area, in percent. | The app's defaults. |
 | `monitorHidden` | The parts of the server monitor hidden from its context menu, for every host: any of `uptime`, `cpu`, `processes`, `network`, `latency`, `disks`, such as `["processes", "disks"]`. A part added in a later version shows until hidden. | Every part shows. |

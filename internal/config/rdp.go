@@ -53,6 +53,16 @@ func RDPOf(h *Host) *RDPConfig {
 	return h.RDP
 }
 
+// NeedsSystemClient tells whether the host uses what the system's Remote
+// Desktop client has and the built-in one does not: a gateway, drives,
+// ports, the microphone, cameras, every monitor, the console session or
+// lines of a .rdp file. What is on by default (sound, printers, smart cards)
+// does not count: the built-in client goes without it.
+func (r *RDPConfig) NeedsSystemClient() bool {
+	return r.UsesGateway() || NormalizeDrives(r.Drives) != "" || r.Ports || r.Microphone || r.Cameras ||
+		r.AllMonitors || r.Admin || strings.TrimSpace(r.Custom) != ""
+}
+
 // RDPAudio is where a Remote Desktop session plays its sound.
 type RDPAudio string
 
@@ -195,6 +205,13 @@ type RDPConfig struct {
 	GatewayUsage     RDPGatewayUsage `json:"gatewayUsage,omitempty"`
 	GatewayAuth      RDPGatewayAuth  `json:"gatewayAuth,omitempty"`
 	GatewaySameLogin bool            `json:"gatewaySameLogin,omitempty"`
+
+	// CertAddr and CertSHA256 are the address ("host:port") whose TLS
+	// certificate the built-in client was told to trust, and that
+	// certificate's SHA-256 in hex, as SSH's known hosts: a certificate
+	// that differs for the same address is a warning.
+	CertAddr   string `json:"certAddr,omitempty"`
+	CertSHA256 string `json:"certSha256,omitempty"`
 
 	// Custom are more lines of a .rdp file, as "name:type:value", added
 	// at its end: what the options above do not have. Clients reading

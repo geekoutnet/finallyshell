@@ -124,7 +124,14 @@ mount_caches() {
 
 stream_source() (
     cd -- "$repo_dir"
-    git ls-files --cached --others --exclude-standard --deduplicate -z |
+    {
+        git ls-files --cached --others --exclude-standard --deduplicate -z
+        # The built-in Remote Desktop client's libraries, which git ignores
+        # (native/rdpcore/build.sh).
+        for path in resources/*-*/libfinallyrdp.* resources/*-*/finallyrdp.dll resources/THIRD_PARTY_LICENSES_RDP.txt; do
+            printf '%s\0' "$path"
+        done
+    } |
         while IFS= read -r -d '' path; do
             if [[ -f $path || -L $path ]]; then printf '%s\0' "$path"; fi
         done | COPYFILE_DISABLE=1 tar -c --no-recursion --null -T -
@@ -152,6 +159,8 @@ case $command in
         if [[ -z $version ]]; then version=$(next_version); fi
         [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*)?$ ]] || die 'Use a version such as 2.0.18-local.'
         ensure_image >&2
+        # The built-in Remote Desktop client's library, for the targets.
+        sh "$repo_dir/native/rdpcore/docker.sh" "${platforms[@]}" >&2 || die 'Building libfinallyrdp failed.'
         mount_caches
         owner=("$(id -u)" "$(id -g)")
         case $(uname -s) in MINGW*|MSYS*) owner=(0 0) ;; esac

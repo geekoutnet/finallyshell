@@ -309,6 +309,47 @@ the app doesn't take prereleases (`Updater.SetPrereleases`), so installed
 copies never update to a preview: previews are downloaded by hand. An app
 installed from a preview is offered the next release.
 
+## The built-in Remote Desktop client
+
+The built-in RDP client is IronRDP (Rust, MIT/Apache-2.0) behind a C API of
+a dozen functions, `native/rdpcore` (`libfinallyrdp`), which
+`internal/rdpnative` loads at run time with purego, as MyGo's terminal loads
+libghostty-vt: the app stays without cgo. `internal/app/rdp_builtin*.go` is
+the window.
+
+- `native/rdpcore/build.sh [OS/ARCH ...]` builds the library for the five
+  platforms with cargo-zigbuild, without an Apple SDK, into
+  `resources/<os>-<arch>/`, where `mygo build` ships it inside the app,
+  signed with it, and `go run`/`go test` find it; and writes
+  `resources/THIRD_PARTY_LICENSES_RDP.txt`, the crates' licenses.
+  `native/rdpcore/docker.sh` runs it in `native/rdpcore/Dockerfile`'s
+  toolchain, for machines without Rust and Zig. The files are not
+  committed; an app built without them says the built-in client is
+  missing and the system client still works.
+- `FINALLYSHELL_RDP_LIB` names a library to load instead.
+  `FINALLYRDP_LOG` (as `debug` or `ironrdp_cliprdr=trace`) logs IronRDP to
+  standard error. `finallyrdp::gfx=debug` logs the first successful
+  decoded bitmap update for each new graphics mode; capability negotiation
+  alone does not establish that the server sent any H.264 frames.
+- The EGFX channel uses the Windows Media Foundation decoder, or verified
+  OpenH264 downloaded on demand from Cisco. The decoder binary is not
+  shipped; the official notice goes in `THIRD_PARTY_LICENSES.txt`. Classic
+  bulk compression is not advertised with EGFX: some xrdp servers send a
+  compressed Font Map when the desktop changes size, which this version of
+  IronRDP cannot read during reactivation. EGFX's own compression still works.
+- Live tests, skipped without a server: `FINALLYSHELL_TEST_RDP="host:port
+  user"`, `FINALLYSHELL_TEST_RDP_PASSWORD` and `FINALLYSHELL_RDP_LIB` run
+  `internal/rdpnative`'s `TestLive` and `internal/app`'s
+  `TestBuiltinRDPLive` (with `SHOT_DIR` for screenshots).
+  `native/rdpcore/xrdp` is a disposable xrdp server for them; with
+  `FINALLYSHELL_TEST_RDP_XRDP=<its container>`, `TestBuiltinRDPLive` also
+  types into it, passes text through the clipboard both ways and checks
+  the results with `docker exec`. To check actual decoded pixels with an
+  AVC-capable test server, set `FINALLYSHELL_TEST_RDP_GRAPHICS=avc420` or
+  `avc444` for `TestLive`. `FINALLYSHELL_TEST_RDP_OPENH264=1` opts the test
+  into downloading the decoder; `FINALLYSHELL_TEST_RDP_RESIZE=1` checks
+  both the new resolution and a repaint. Use a disposable test desktop.
+
 ## Building with Docker
 
 Use the [docker-build skill](../../.claude/skills/docker-build/) for all

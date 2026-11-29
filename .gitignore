@@ -5,3 +5,9 @@ dist/
 /resources/LICENSE.txt
 /resources/THIRD_PARTY_LICENSES.txt
 _site/
+
+# libfinallyrdp, built by native/rdpcore/build.sh
+/resources/*-*/libfinallyrdp.*
+/resources/*-*/finallyrdp.dll
+/resources/THIRD_PARTY_LICENSES_RDP.txt
+/native/rdpcore/target/

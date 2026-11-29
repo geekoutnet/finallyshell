@@ -118,6 +118,30 @@ func (p *platform) RetitleWindow(kind app.WindowKind) {
 	}
 }
 
+// PostWindow runs fn on the UI thread and redraws the window of kind
+// alone: a remote desktop's picture changes many times a second, and
+// the other windows need not draw for it. The windows are the UI
+// thread's, so the window is looked up there.
+func (p *platform) PostWindow(kind app.WindowKind, fn func()) {
+	mygo.RunOnMain(func() {
+		fn()
+		if w := p.windows[kind]; w != nil {
+			w.win.Invalidate()
+		}
+	})
+}
+
+func (p *platform) SetWindowFullScreen(kind app.WindowKind, on bool) {
+	if w := p.windows[kind]; w != nil {
+		w.win.SetFullScreen(on)
+	}
+}
+
+func (p *platform) IsWindowFullScreen(kind app.WindowKind) bool {
+	w := p.windows[kind]
+	return w != nil && w.win.IsFullScreen()
+}
+
 func (p *platform) FocusWindow(kind app.WindowKind) {
 	if kind == app.WindowMain {
 		p.raise() // out of the tray, or restored, too

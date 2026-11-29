@@ -25,6 +25,8 @@ type fakeWindow struct {
 	closed func()
 	tt     *ui.Tester // the window's view, once a test shows it
 	title  string     // as RetitleWindow last set it
+	// fullScreen is as SetWindowFullScreen last set it.
+	fullScreen bool
 }
 
 func (p *fakeWindows) OpenWindow(spec WindowSpec, view func(c *ui.Context), closed func()) {
@@ -76,6 +78,17 @@ func (p *fakeWindows) CloseWindow(kind WindowKind) {
 }
 
 func (p *fakeWindows) Redraw() { p.redraws++ }
+
+func (p *fakeWindows) SetWindowFullScreen(kind WindowKind, on bool) {
+	if w := p.windows[kind]; w != nil {
+		w.fullScreen = on
+	}
+}
+
+func (p *fakeWindows) IsWindowFullScreen(kind WindowKind) bool {
+	w := p.windows[kind]
+	return w != nil && w.fullScreen
+}
 
 func (p *fakeWindows) setLocale(tag string) {
 	for _, w := range p.windows {

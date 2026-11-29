@@ -195,7 +195,7 @@ func TestDesktopShellIconsAndFolders(t *testing.T) {
 	if edit == "" {
 		t.Fatal("folder did not start inline rename")
 	}
-	tt.Key(ui.Ctrl, ui.KeyA)
+	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Workspace")
 	tt.Key(0, ui.KeyEnter)
 	h := a.desktopHost(s)

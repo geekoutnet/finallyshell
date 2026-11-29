@@ -54,4 +54,5 @@ func (a *App) networkPage(c *ui.Context) {
 		ui.Text(c, locales.OptionTraceHeading()).Bold()
 		widgets.Muted(c, locales.OptionTraceNote()).FontSize(12)
 	})
+	a.rdpCodecOptions(c)
 }

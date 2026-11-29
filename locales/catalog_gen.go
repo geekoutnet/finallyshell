@@ -38608,11 +38608,11 @@ func (msgs Messages) RdpNoMacClient() string {
 	return Catalog.Format(msgs.locale, "rdpNoMacClient", nil)
 }
 
-// RdpNoFreeRDP says "FreeRDP was not found. Install it, as the freerdp3-x11 or freerdp2-x11 package (Debian, Ubuntu) or freerdp (Fedora, A…"
+// RdpNoFreeRDP says "FreeRDP was not found."
 // in the language the app shows.
 func RdpNoFreeRDP() string { return In(i18n.Locale()).RdpNoFreeRDP() }
 
-// RdpNoFreeRDP says "FreeRDP was not found. Install it, as the freerdp3-x11 or freerdp2-x11 package (Debian, Ubuntu) or freerdp (Fedora, A…"
+// RdpNoFreeRDP says "FreeRDP was not found."
 // in the language of msgs.
 func (msgs Messages) RdpNoFreeRDP() string {
 	return Catalog.Format(msgs.locale, "rdpNoFreeRDP", nil)
@@ -48788,4 +48788,318 @@ func AiModelsNone() string { return In(i18n.Locale()).AiModelsNone() }
 // in the language of msgs.
 func (msgs Messages) AiModelsNone() string {
 	return Catalog.Format(msgs.locale, "aiModelsNone", nil)
+}
+
+// RdpFreeRDPInstallNote says "To use the external client, install FreeRDP from your distribution’s package manager, then connect again."
+// in the language the app shows.
+func RdpFreeRDPInstallNote() string { return In(i18n.Locale()).RdpFreeRDPInstallNote() }
+
+// RdpFreeRDPInstallNote says "To use the external client, install FreeRDP from your distribution’s package manager, then connect again."
+// in the language of msgs.
+func (msgs Messages) RdpFreeRDPInstallNote() string {
+	return Catalog.Format(msgs.locale, "rdpFreeRDPInstallNote", nil)
+}
+
+// RdpBuiltinTitle says "{host} — Remote Desktop"
+// in the language the app shows.
+func RdpBuiltinTitle(host string) string { return In(i18n.Locale()).RdpBuiltinTitle(host) }
+
+// RdpBuiltinTitle says "{host} — Remote Desktop"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinTitle(host string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinTitle", map[string]any{"host": host})
+}
+
+// RdpBuiltinConnecting says "Connecting to {host}…"
+// in the language the app shows.
+func RdpBuiltinConnecting(host string) string { return In(i18n.Locale()).RdpBuiltinConnecting(host) }
+
+// RdpBuiltinConnecting says "Connecting to {host}…"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinConnecting(host string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinConnecting", map[string]any{"host": host})
+}
+
+// RdpBuiltinLoggingIn says "Logging in to {host}…"
+// in the language the app shows.
+func RdpBuiltinLoggingIn(host string) string { return In(i18n.Locale()).RdpBuiltinLoggingIn(host) }
+
+// RdpBuiltinLoggingIn says "Logging in to {host}…"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinLoggingIn(host string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinLoggingIn", map[string]any{"host": host})
+}
+
+// RdpBuiltinConnected says "Connected"
+// in the language the app shows.
+func RdpBuiltinConnected() string { return In(i18n.Locale()).RdpBuiltinConnected() }
+
+// RdpBuiltinConnected says "Connected"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinConnected() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinConnected", nil)
+}
+
+// RdpBuiltinCertFirst says "First connection to {host}"
+// in the language the app shows.
+func RdpBuiltinCertFirst(host string) string { return In(i18n.Locale()).RdpBuiltinCertFirst(host) }
+
+// RdpBuiltinCertFirst says "First connection to {host}"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinCertFirst(host string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinCertFirst", map[string]any{"host": host})
+}
+
+// RdpBuiltinCertFirstBody says "The certificate of this computer can't be verified, as it is self-signed. Check its fingerprint before connecting: no…"
+// in the language the app shows.
+func RdpBuiltinCertFirstBody() string { return In(i18n.Locale()).RdpBuiltinCertFirstBody() }
+
+// RdpBuiltinCertFirstBody says "The certificate of this computer can't be verified, as it is self-signed. Check its fingerprint before connecting: no…"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinCertFirstBody() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinCertFirstBody", nil)
+}
+
+// RdpBuiltinCertChanged says "The certificate of {host} differs from the one trusted before, which could be an attack in the middle. Trust the new …"
+// in the language the app shows.
+func RdpBuiltinCertChanged(host string) string { return In(i18n.Locale()).RdpBuiltinCertChanged(host) }
+
+// RdpBuiltinCertChanged says "The certificate of {host} differs from the one trusted before, which could be an attack in the middle. Trust the new …"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinCertChanged(host string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinCertChanged", map[string]any{"host": host})
+}
+
+// RdpBuiltinCertTrusted says "Trusted before: {fingerprint}"
+// in the language the app shows.
+func RdpBuiltinCertTrusted(fingerprint string) string {
+	return In(i18n.Locale()).RdpBuiltinCertTrusted(fingerprint)
+}
+
+// RdpBuiltinCertTrusted says "Trusted before: {fingerprint}"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinCertTrusted(fingerprint string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinCertTrusted", map[string]any{"fingerprint": fingerprint})
+}
+
+// RdpBuiltinTrustConnect says "Trust and connect"
+// in the language the app shows.
+func RdpBuiltinTrustConnect() string { return In(i18n.Locale()).RdpBuiltinTrustConnect() }
+
+// RdpBuiltinTrustConnect says "Trust and connect"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinTrustConnect() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinTrustConnect", nil)
+}
+
+// RdpBuiltinTrustNew says "Trust new certificate"
+// in the language the app shows.
+func RdpBuiltinTrustNew() string { return In(i18n.Locale()).RdpBuiltinTrustNew() }
+
+// RdpBuiltinTrustNew says "Trust new certificate"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinTrustNew() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinTrustNew", nil)
+}
+
+// RdpBuiltinEnded says "Disconnected"
+// in the language the app shows.
+func RdpBuiltinEnded() string { return In(i18n.Locale()).RdpBuiltinEnded() }
+
+// RdpBuiltinEnded says "Disconnected"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinEnded() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinEnded", nil)
+}
+
+// RdpBuiltinFailed says "Could not connect to {host}"
+// in the language the app shows.
+func RdpBuiltinFailed(host string) string { return In(i18n.Locale()).RdpBuiltinFailed(host) }
+
+// RdpBuiltinFailed says "Could not connect to {host}"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinFailed(host string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinFailed", map[string]any{"host": host})
+}
+
+// RdpBuiltinReconnect says "Reconnect"
+// in the language the app shows.
+func RdpBuiltinReconnect() string { return In(i18n.Locale()).RdpBuiltinReconnect() }
+
+// RdpBuiltinReconnect says "Reconnect"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinReconnect() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinReconnect", nil)
+}
+
+// RdpBuiltinDisconnect says "Disconnect"
+// in the language the app shows.
+func RdpBuiltinDisconnect() string { return In(i18n.Locale()).RdpBuiltinDisconnect() }
+
+// RdpBuiltinDisconnect says "Disconnect"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinDisconnect() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinDisconnect", nil)
+}
+
+// RdpBuiltinFullScreen says "Full screen"
+// in the language the app shows.
+func RdpBuiltinFullScreen() string { return In(i18n.Locale()).RdpBuiltinFullScreen() }
+
+// RdpBuiltinFullScreen says "Full screen"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinFullScreen() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinFullScreen", nil)
+}
+
+// RdpBuiltinExitFullScreen says "Exit full screen"
+// in the language the app shows.
+func RdpBuiltinExitFullScreen() string { return In(i18n.Locale()).RdpBuiltinExitFullScreen() }
+
+// RdpBuiltinExitFullScreen says "Exit full screen"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinExitFullScreen() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinExitFullScreen", nil)
+}
+
+// RdpBuiltinCtrlAltDel says "Ctrl+Alt+Del"
+// in the language the app shows.
+func RdpBuiltinCtrlAltDel() string { return In(i18n.Locale()).RdpBuiltinCtrlAltDel() }
+
+// RdpBuiltinCtrlAltDel says "Ctrl+Alt+Del"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinCtrlAltDel() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinCtrlAltDel", nil)
+}
+
+// RdpBuiltinNoLibrary says "This build of Finallyshell has no built-in Remote Desktop client. Choose the system client in the connection's settings."
+// in the language the app shows.
+func RdpBuiltinNoLibrary() string { return In(i18n.Locale()).RdpBuiltinNoLibrary() }
+
+// RdpBuiltinNoLibrary says "This build of Finallyshell has no built-in Remote Desktop client. Choose the system client in the connection's settings."
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinNoLibrary() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinNoLibrary", nil)
+}
+
+// RdpBuiltinNeedUser says "Enter a user name in the connection's settings: the built-in client logs in with it."
+// in the language the app shows.
+func RdpBuiltinNeedUser() string { return In(i18n.Locale()).RdpBuiltinNeedUser() }
+
+// RdpBuiltinNeedUser says "Enter a user name in the connection's settings: the built-in client logs in with it."
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinNeedUser() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinNeedUser", nil)
+}
+
+// RdpBuiltinOpening says "Opening {host} in the built-in Remote Desktop client."
+// in the language the app shows.
+func RdpBuiltinOpening(host string) string { return In(i18n.Locale()).RdpBuiltinOpening(host) }
+
+// RdpBuiltinOpening says "Opening {host} in the built-in Remote Desktop client."
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinOpening(host string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinOpening", map[string]any{"host": host})
+}
+
+// RdpBuiltinPasswordNote says "The built-in client logs in with it; without one saved, Finallyshell asks."
+// in the language the app shows.
+func RdpBuiltinPasswordNote() string { return In(i18n.Locale()).RdpBuiltinPasswordNote() }
+
+// RdpBuiltinPasswordNote says "The built-in client logs in with it; without one saved, Finallyshell asks."
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinPasswordNote() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinPasswordNote", nil)
+}
+
+// RdpBuiltinNoGateway says "The built-in client does not go through a Remote Desktop Gateway. Choose the system client for this connection, or re…"
+// in the language the app shows.
+func RdpBuiltinNoGateway() string { return In(i18n.Locale()).RdpBuiltinNoGateway() }
+
+// RdpBuiltinNoGateway says "The built-in client does not go through a Remote Desktop Gateway. Choose the system client for this connection, or re…"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinNoGateway() string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinNoGateway", nil)
+}
+
+// RdpBuiltinHint says "Opens in a window of Finallyshell, with nothing else to install. A connection that uses drives, ports, the microphone…"
+// in the language the app shows.
+func RdpBuiltinHint(client string) string { return In(i18n.Locale()).RdpBuiltinHint(client) }
+
+// RdpBuiltinHint says "Opens in a window of Finallyshell, with nothing else to install. A connection that uses drives, ports, the microphone…"
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinHint(client string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinHint", map[string]any{"client": client})
+}
+
+// RdpSystemFeaturesNote says "The built-in client shares the clipboard's text, without sound, printers or smart cards. Drives, ports, the microphon…"
+// in the language the app shows.
+func RdpSystemFeaturesNote(client string) string {
+	return In(i18n.Locale()).RdpSystemFeaturesNote(client)
+}
+
+// RdpSystemFeaturesNote says "The built-in client shares the clipboard's text, without sound, printers or smart cards. Drives, ports, the microphon…"
+// in the language of msgs.
+func (msgs Messages) RdpSystemFeaturesNote(client string) string {
+	return Catalog.Format(msgs.locale, "rdpSystemFeaturesNote", map[string]any{"client": client})
+}
+
+// RdpBuiltinFallback says "{client} is not installed: opening in the built-in client, without drives, ports or other devices."
+// in the language the app shows.
+func RdpBuiltinFallback(client string) string { return In(i18n.Locale()).RdpBuiltinFallback(client) }
+
+// RdpBuiltinFallback says "{client} is not installed: opening in the built-in client, without drives, ports or other devices."
+// in the language of msgs.
+func (msgs Messages) RdpBuiltinFallback(client string) string {
+	return Catalog.Format(msgs.locale, "rdpBuiltinFallback", map[string]any{"client": client})
+}
+
+// RdpOpenH264Heading says "Built-in Remote Desktop graphics"
+// in the language the app shows.
+func RdpOpenH264Heading() string { return In(i18n.Locale()).RdpOpenH264Heading() }
+
+// RdpOpenH264Heading says "Built-in Remote Desktop graphics"
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Heading() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Heading", nil)
+}
+
+// RdpOpenH264Enable says "Use H.264 decoding (OpenH264)"
+// in the language the app shows.
+func RdpOpenH264Enable() string { return In(i18n.Locale()).RdpOpenH264Enable() }
+
+// RdpOpenH264Enable says "Use H.264 decoding (OpenH264)"
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Enable() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Enable", nil)
+}
+
+// RdpOpenH264Note says "Turning this on downloads the decoder from Cisco if needed. It applies to new connections. If the decoder is unavaila…"
+// in the language the app shows.
+func RdpOpenH264Note() string { return In(i18n.Locale()).RdpOpenH264Note() }
+
+// RdpOpenH264Note says "Turning this on downloads the decoder from Cisco if needed. It applies to new connections. If the decoder is unavaila…"
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Note() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Note", nil)
+}
+
+// RdpOpenH264Downloading says "Downloading and verifying OpenH264…"
+// in the language the app shows.
+func RdpOpenH264Downloading() string { return In(i18n.Locale()).RdpOpenH264Downloading() }
+
+// RdpOpenH264Downloading says "Downloading and verifying OpenH264…"
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Downloading() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Downloading", nil)
+}
+
+// RdpOpenH264Failed says "OpenH264 could not be downloaded or verified. You can retry or connect without it."
+// in the language the app shows.
+func RdpOpenH264Failed() string { return In(i18n.Locale()).RdpOpenH264Failed() }
+
+// RdpOpenH264Failed says "OpenH264 could not be downloaded or verified. You can retry or connect without it."
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Failed() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Failed", nil)
 }

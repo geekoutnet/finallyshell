@@ -150,6 +150,89 @@ func scanEventLine(data []byte, atEOF bool) (int, []byte, error) {
 	return 0, nil, nil
 }
 
+// readEvents reads server-sent events, handing each one's event field and
+// data to handle until it reports the stream done; it reports whether it
+// did.
+func readEvents(source io.Reader, handle func(event, payload string) (bool, error)) (bool, error) {
+	scanner := bufio.NewScanner(source)
+	const maxEvent = 1 << 20
+	scanner.Buffer(make([]byte, 4096), maxEvent)
+	scanner.Split(scanEventLine)
+	var data strings.Builder
+	var event string
+	flush := func() (bool, error) {
+		payload := strings.TrimSpace(data.String())
+		kind := event
+		data.Reset()
+		event = ""
+		if payload == "" {
+			return false, nil
+		}
+		return handle(kind, payload)
+	}
+	first := true
+	for scanner.Scan() {
+		line := scanner.Text()
+		if first {
+			line = strings.TrimPrefix(line, string(rune(0xfeff)))
+			first = false
+		}
+		if line == "" {
+			if done, err := flush(); done || err != nil {
+				return done, err
+			}
+			continue
+		}
+		field, value, _ := strings.Cut(line, ":")
+		value = strings.TrimPrefix(value, " ")
+		switch field {
+		case "data":
+			if data.Len()+len(value) > maxEvent {
+				return false, errors.New("stream event too large")
+			}
+			data.WriteString(value)
+			data.WriteByte('\n')
+		case "event":
+			event = value
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return false, err
+	}
+	return flush()
+}
+
+// newCall starts a tool call in calls, its slot returned.
+func newCall(calls *[]ToolCall, id, name string) (int, error) {
+	if len(*calls) >= maxToolCalls || len(name) > 256 {
+		return 0, errors.New("invalid tool call")
+	}
+	*calls = append(*calls, ToolCall{ID: id, Type: "function", Function: FunctionCall{Name: name}})
+	return len(*calls) - 1, nil
+}
+
+// addArguments adds a piece of a call's arguments to it.
+func addArguments(call *ToolCall, piece string) error {
+	call.Function.Arguments += piece
+	if len(call.Function.Arguments) > maxToolArguments {
+		return errors.New("tool call too large")
+	}
+	return nil
+}
+
+// finishCalls gives the calls that streamed no arguments empty ones, and
+// hands the calls to out, nil for a chat that offers no tools.
+func finishCalls(calls []ToolCall, out *[]ToolCall) {
+	for i := range calls {
+		if strings.TrimSpace(calls[i].Function.Arguments) == "" {
+			calls[i].Function.Arguments = "{}"
+		}
+	}
+	if out != nil {
+		*out = calls
+	}
+}
+
 // toolCallDelta is a piece of a tool call, streamed: the first names the
 // call and the function, the others add to its arguments.
 type toolCallDelta struct {

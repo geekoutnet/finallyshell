@@ -471,6 +471,41 @@ func TestDetect(t *testing.T) {
 	}
 }
 
+// A GUI app's PATH lacks where the tools' installers put them (on macOS
+// /usr/bin:/bin:/usr/sbin:/sbin): a tool with no program path set starts,
+// and lists its models, from where Detect finds it.
+func TestStartFindsToolOffPATH(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("PATH", t.TempDir())
+	name := "finallyshell-fake-claude"
+	tool := filepath.Join(home, ".local", "bin", name)
+	if runtime.GOOS == "windows" {
+		tool += ".exe"
+	}
+	exe, err := os.ReadFile(os.Args[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(tool), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(tool, exe, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	opt := fakeOptions(t, "claude", KindClaude)
+	opt.Agent.Command, opt.Path = name, ""
+	s, err := Start(context.Background(), opt)
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	s.Close()
+	if models, err := ListModels(context.Background(), Found{Agent: opt.Agent}); err != nil || len(models) == 0 {
+		t.Errorf("ListModels = %v, %v", models, err)
+	}
+}
+
 func TestResolveProgram(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		if prog, args := resolveProgram("/usr/bin/claude"); prog != "/usr/bin/claude" || args != nil {

@@ -167,12 +167,25 @@ type Session interface {
 // terminal: the error wrapping it says how.
 var ErrNotLoggedIn = errors.New("the tool is not logged in")
 
+// program is the program to run for path, or for command when path is
+// empty: a name found as Detect finds it, on PATH or where the tools'
+// installers put it, which a GUI app's PATH lacks (on macOS
+// /usr/bin:/bin:/usr/sbin:/sbin); as given when it is nowhere, for the
+// start to say so.
+func program(path, command string) string {
+	if path == "" {
+		path = command
+	}
+	if p := findProgram(path); p != "" {
+		return p
+	}
+	return path
+}
+
 // Start starts a session of the tool, its process running until the
 // session is closed; ctx bounds only the start.
 func Start(ctx context.Context, opt Options) (Session, error) {
-	if opt.Path == "" {
-		opt.Path = opt.Agent.Command
-	}
+	opt.Path = program(opt.Path, opt.Agent.Command)
 	if opt.Path == "" {
 		return nil, errors.New("aicli: no program to start")
 	}
@@ -199,9 +212,7 @@ func Start(ctx context.Context, opt Options) (Session, error) {
 // ListModels lists the models found's tool offers, starting it briefly
 // where it has no other way; nil for a tool that lists none.
 func ListModels(ctx context.Context, found Found) ([]Model, error) {
-	if found.Path == "" {
-		found.Path = found.Command
-	}
+	found.Path = program(found.Path, found.Command)
 	if found.Name == "" {
 		found.Name = found.ID
 	}

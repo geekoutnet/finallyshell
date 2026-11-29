@@ -20,7 +20,8 @@ Unit and in-process tests do not need it. Agents should also read the
   already owns them. Windows may reserve ranges of ports for Hyper-V
   (`netsh interface ipv4 show excludedportrange protocol=tcp`): make the
   box with other web ports, `TESTBOX_HTTP_PORT` and `TESTBOX_HTTPS_PORT`,
-  set for `up` or `reset`; the SSH port stays `2222`. `docker info` should succeed. On Windows `up` can
+  set for `up` or `reset`. When the box cannot start for a port (its SSH port `2222` reserved, or taken),
+  `up` makes a copy on free ports instead (below). `docker info` should succeed. On Windows `up` can
   launch Docker Desktop from its standard install path if needed.
 
 ## Quick start
@@ -156,6 +157,18 @@ Install extras inside the disposable container, not on the host:
 Use the Docker daemon inside the box for Docker tests. The `caddy` command
 rewrites its sample configuration and web page, so save a snapshot first
 if you need to keep custom test settings.
+
+## Copies for work going on at once
+
+`clone` makes a copy of the box, `fs-testbox-<n>`, from the base image, on
+free SSH, HTTP and HTTPS ports (picked so that Windows does not reserve them
+and no other box uses them), with its own credential file next to the base
+one (`testbox-<n>.env`). Set `TESTBOX_NAME=fs-testbox-<n>` before a command to
+use the copy (`ssh-env`, `exec`, `status`, `caddy`, `snapshot`, `down`). `up`
+makes one by itself when `fs-testbox` cannot start for a port. `list` shows
+the box and its copies, and `remove fs-testbox-<n>` deletes a copy and its
+credential file; `fs-testbox` itself cannot be removed this way. Several
+sessions can then test against servers of their own at the same time.
 
 ## Reset and snapshots
 

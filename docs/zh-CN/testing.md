@@ -10,7 +10,7 @@
 
 - 本机需要能运行特权容器、支持 cgroup 的 Linux Docker 引擎。Windows 和 macOS 可用 Docker Desktop，Linux 可用 Docker Engine。
 - 使用 Bash；Windows 上用 Git Bash。首次生成凭据需要 Python 3，运行 Go 测试则需要 `go.mod` 中指定的工具链。
-- 本机的 `2222`、`8080` 和 `8443` 端口必须空闲，或已由测试箱占用。Windows 可能会为 Hyper-V 保留一些端口段（用 `netsh interface ipv4 show excludedportrange protocol=tcp` 查看），这时在 `up` 或 `reset` 时用 `TESTBOX_HTTP_PORT` 和 `TESTBOX_HTTPS_PORT` 换用其他网页端口；SSH 端口始终是 `2222`。确认 `docker info` 能正常返回。在 Windows 上，如果 Docker Desktop 安装在默认位置，`up` 可以在需要时启动它。
+- 本机的 `2222`、`8080` 和 `8443` 端口必须空闲，或已由测试箱占用。Windows 可能会为 Hyper-V 保留一些端口段（用 `netsh interface ipv4 show excludedportrange protocol=tcp` 查看），这时在 `up` 或 `reset` 时用 `TESTBOX_HTTP_PORT` 和 `TESTBOX_HTTPS_PORT` 换用其他网页端口。测试箱因端口问题无法启动时（SSH 端口 `2222` 被保留或占用），`up` 会自动在空闲端口上复制一台（见下文）。确认 `docker info` 能正常返回。在 Windows 上，如果 Docker Desktop 安装在默认位置，`up` 可以在需要时启动它。
 
 ## 快速开始
 
@@ -99,6 +99,10 @@ SSL 证书应用的 `TestCertHTTPLive` 在测试箱上用应用的每一种方�
 ```
 
 Docker 测试使用测试箱自己的守护进程。`caddy` 会覆盖示例配置和网页；如果要保留自定义测试设置，先创建快照。
+
+## 并行开发用的测试箱副本
+
+`clone` 用基础镜像复制一台测试箱 `fs-testbox-<n>`：SSH、HTTP、HTTPS 端口都选空闲的（避开 Windows 保留的端口段和其他测试箱用的端口），凭据文件单独一份，放在原凭据文件旁边（`testbox-<n>.env`）。在命令前设 `TESTBOX_NAME=fs-testbox-<n>` 即可操作这台副本（`ssh-env`、`exec`、`status`、`caddy`、`snapshot`、`down`）。`fs-testbox` 因端口问题无法启动时，`up` 会自动复制一台。`list` 列出测试箱及所有副本，`remove fs-testbox-<n>` 删除副本和它的凭据文件，`fs-testbox` 本身不能用它删除。这样多个会话可以同时各用各的测试服务器。
 
 ## 重置与快照
 

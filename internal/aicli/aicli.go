@@ -19,6 +19,8 @@ package aicli
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
 )
 
 // Kind is the machine interface a tool speaks.
@@ -82,7 +84,7 @@ type Found struct {
 // tools' installers put them), each with its version, in agents' order.
 // It runs each program's --version, a few seconds at most each, at once.
 func Detect(ctx context.Context, agents []Agent) []Found {
-	panic("aicli: Detect not implemented")
+	return detect(ctx, agents)
 }
 
 // Model is a model a tool can use.
@@ -126,8 +128,9 @@ const (
 	// shows it: Text is the new part.
 	EventThinking
 	// EventToolCall is a tool the model called, Text naming it: the MCP
-	// server's (which the app also sees as the call itself), or one of
-	// the tool's own, refused.
+	// server's (which the app also sees as the call itself) by the
+	// server's own name for it, "run_command", or one of the tool's own,
+	// refused.
 	EventToolCall
 	// EventRefused is one of the tool's own tools refused, as it would
 	// act on this computer: Text names it.
@@ -144,7 +147,8 @@ type Event struct {
 // Close.
 type Session interface {
 	// Models are the models the tool offers, as it lists them; nil when it
-	// does not (Claude Code: the app offers its aliases).
+	// does not. Claude Code lists its own (aliases and the models its
+	// settings name) when it starts.
 	Models() []Model
 	// Model is the model the session uses, "" for the tool's default.
 	Model() string
@@ -166,17 +170,59 @@ var ErrNotLoggedIn = errors.New("the tool is not logged in")
 // Start starts a session of the tool, its process running until the
 // session is closed; ctx bounds only the start.
 func Start(ctx context.Context, opt Options) (Session, error) {
-	panic("aicli: Start not implemented")
+	if opt.Path == "" {
+		opt.Path = opt.Agent.Command
+	}
+	if opt.Path == "" {
+		return nil, errors.New("aicli: no program to start")
+	}
+	if opt.Agent.Name == "" {
+		opt.Agent.Name = opt.Agent.ID
+	}
+	if opt.Dir == "" {
+		return nil, errors.New("aicli: no folder to run the tool in")
+	}
+	if opt.MCP.Command != "" && opt.MCP.Name == "" {
+		return nil, errors.New("aicli: the MCP server has no name")
+	}
+	switch opt.Agent.Kind {
+	case KindClaude:
+		return startClaude(ctx, opt)
+	case KindCodex:
+		return startCodex(ctx, opt)
+	case KindACP:
+		return startACP(ctx, opt)
+	}
+	return nil, fmt.Errorf("aicli: unknown kind %q", opt.Agent.Kind)
 }
 
 // ListModels lists the models found's tool offers, starting it briefly
 // where it has no other way; nil for a tool that lists none.
 func ListModels(ctx context.Context, found Found) ([]Model, error) {
-	panic("aicli: ListModels not implemented")
+	if found.Path == "" {
+		found.Path = found.Command
+	}
+	if found.Name == "" {
+		found.Name = found.ID
+	}
+	switch found.Kind {
+	case KindClaude:
+		return listClaudeModels(ctx, found)
+	case KindCodex:
+		dir, err := os.MkdirTemp("", "finallyshell-models-")
+		if err != nil {
+			return nil, err
+		}
+		defer os.RemoveAll(dir)
+		return listCodexModels(ctx, found, dir)
+	case KindACP:
+		return listACPModels(ctx, found)
+	}
+	return nil, fmt.Errorf("aicli: unknown kind %q", found.Kind)
 }
 
-// ClaudeModels are the models Claude Code takes by alias, which it does
-// not list.
+// ClaudeModels are the models Claude Code takes by alias: ListModels'
+// list for a Claude Code that lists none.
 func ClaudeModels() []Model {
 	return []Model{{ID: "opus", Name: "Opus"}, {ID: "sonnet", Name: "Sonnet"}, {ID: "haiku", Name: "Haiku"}}
 }

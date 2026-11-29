@@ -1,6 +1,7 @@
 package rdpnative
 
 import (
+	"context"
 	"encoding/hex"
 	"image"
 	"image/png"
@@ -39,6 +40,14 @@ func TestLive(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if os.Getenv("FINALLYSHELL_TEST_RDP_OPENH264") == "1" {
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		if o.OpenH264, err = FetchOpenH264(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	o.NoGraphics = os.Getenv("FINALLYSHELL_TEST_RDP_NO_GRAPHICS") == "1"
 	s, err := Connect(o)
 	if err != nil {
 		t.Fatal("connect:", err)
@@ -111,12 +120,30 @@ func TestLive(t *testing.T) {
 		s.Key(0x1C, false)
 	}
 	poll(2 * time.Second)
-	t.Logf("%d updates, %d after typing", updates, updates-before)
+	t.Logf("%d updates, %d after typing, graphics %d", updates, updates-before, s.Graphics())
+	if expect := os.Getenv("FINALLYSHELL_TEST_RDP_GRAPHICS"); expect != "" {
+		want, ok := map[string]Graphics{"bitmaps": Bitmaps, "egfx": GraphicsPipeline, "avc420": H264, "avc444": H264FullColor}[expect]
+		if !ok || s.Graphics() != want {
+			t.Errorf("graphics %d, want %s", s.Graphics(), expect)
+		}
+	}
 	if os.Getenv("FINALLYSHELL_TEST_RDP_RESIZE") == "1" {
-		s.Resize(1280, 720)
-		poll(4 * time.Second)
-		if w, h := s.Size(); w != 1280 || h != 720 {
-			t.Errorf("after Resize(1280, 720) the desktop is %dx%d", w, h)
+		for _, size := range [][2]int{{1280, 720}, {1024, 768}, {1280, 720}} {
+			s.Resize(size[0], size[1])
+			poll(4 * time.Second)
+			if w, h := s.Size(); w != size[0] || h != size[1] {
+				t.Fatalf("after Resize(%d, %d) the desktop is %dx%d", size[0], size[1], w, h)
+			}
+			visible := false
+			for i := 0; i < len(img.Pix); i += 4 {
+				if img.Pix[i]|img.Pix[i+1]|img.Pix[i+2] != 0 {
+					visible = true
+					break
+				}
+			}
+			if !visible {
+				t.Fatalf("the desktop did not repaint after resizing to %dx%d", size[0], size[1])
+			}
 		}
 	}
 

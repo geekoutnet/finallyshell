@@ -1023,8 +1023,18 @@ Gateway, drives, ports, the microphone, cameras, every monitor, the console
 session or lines of a `.rdp` file) and Windows App or FreeRDP is installed.
 When the system's client is not installed, the built-in one opens the
 connection instead and says so, but for a gateway, which it cannot go
-through. The same connection, synced to several computers, opens in the
-best client of each.
+through. On Linux, the notice offers a copyable FreeRDP install command
+for known distributions, or general installation guidance. Finallyshell
+never runs the command. The same connection, synced to several computers,
+opens in the best client of each.
+
+The built-in client can use H.264 when the server sends it and a decoder
+is available. On macOS and Linux, turn on **Use H.264 decoding (OpenH264)**
+under **Settings → Network monitor** to download Cisco's decoder. Turning it off
+applies to new connections, as does turning it on. The decoder is optional:
+without it, or if the server does not send H.264, the connection uses other
+picture formats. On Windows, the built-in client uses Media Foundation
+when available; this does not change the default mstsc selection.
 
 The built-in client shows the remote desktop in a window of its own, one per
 connection, with nothing else to install:

@@ -7,7 +7,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 echo "libfinallyrdp (native/rdpcore) is built from these Rust crates."
 echo
-cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu |
+# No platform filter: include the Windows-only Media Foundation decoder.
+cargo metadata --locked --format-version 1 |
 	python3 -c '
 import json, os, sys, glob
 m = json.load(sys.stdin)

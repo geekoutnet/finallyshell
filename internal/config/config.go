@@ -292,6 +292,9 @@ type Settings struct {
 	// GeoOnline looks up online (ip-api.com) the addresses ip2region
 	// leaves without a city or ISP, while locations are shown.
 	GeoOnline bool `json:"geoOnline,omitempty"`
+	// RDPUseOpenH264 allows the built-in client to use Cisco's downloaded
+	// decoder. No connection downloads a codec on its own.
+	RDPUseOpenH264 bool `json:"rdpUseOpenH264,omitempty"`
 
 	// Desktop is the desktop mode's settings (desktop.go); nil for the
 	// defaults.

@@ -21,6 +21,9 @@ var platforms = []string{"darwin/arm64", "darwin/amd64", "linux/amd64", "linux/a
 //go:embed notices/ghostty.txt
 var ghosttyLicense string
 
+//go:embed notices/openh264.txt
+var openH264License string
+
 // licenseChoices says which license the app takes a module under when the
 // module offers a choice, and adds that license's text from the module.
 var licenseChoices = map[string]struct{ note, file string }{
@@ -183,6 +186,7 @@ func ThirdPartyLicenses(dir string, w io.Writer) error {
 	}
 
 	section("libghostty-vt (https://github.com/ghostty-org/ghostty)", ghosttyLicense)
+	section("OpenH264 (optional download from Cisco, https://www.openh264.org/BINARY_LICENSE.txt)", openH264License)
 
 	for _, n := range repoNotices {
 		b, err := os.ReadFile(filepath.Join(dir, n.path))

@@ -220,6 +220,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `geoLocations` | `on` 用下载的 ip2region 数据显示 IP 归属地；`off` 不显示（“不再询问”也是它）。 | 还没问过：网络页会询问。 |
 | `geoLocationsV6` | IPv6 数据的同样设置。 | 第一次出现 IPv6 对端时询问。 |
 | `geoOnline` | `true` 在线查询（ip-api.com）数据中没有城市或运营商的地址。 | 关闭。 |
+| `rdpUseOpenH264` | 允许 macOS 和 Linux 的内置远程桌面客户端使用本机缓存的、经过校验的 Cisco OpenH264 解码器。这个选项只保存在本机，不触发后台下载。 | 关闭。 |
 | `sidebarWidth`、`treeWidth` | 左边栏和文件面板目录树的宽度，最后一次拖动的结果。 | 程序的默认值。 |
 | `monitorPercent`、`terminalPercent` | 服务器监控占左边栏的比例、终端占主区域的比例，单位是百分比。 | 程序的默认值。 |
 | `monitorHidden` | 在服务器监控的右键菜单里隐藏的部分，对所有主机都一样：`uptime`、`cpu`、`processes`、`network`、`latency`、`disks` 中的任意几个，比如 `["processes", "disks"]`。以后版本新增的部分在隐藏之前都显示。 | 全部显示。 |

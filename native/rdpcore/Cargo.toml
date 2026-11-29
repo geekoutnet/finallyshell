@@ -22,6 +22,7 @@ ironrdp-svc = "0.10"
 ironrdp-dvc = "0.10"
 ironrdp-displaycontrol = "0.10"
 ironrdp-cliprdr = "0.9"
+ironrdp-egfx = { version = "0.5", features = ["openh264-libloading"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 x509-cert = { version = "0.3", default-features = false, features = ["std"] }
 sha2 = "0.10"
@@ -35,3 +36,6 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "unwind"
+
+[target.'cfg(windows)'.dependencies]
+ironrdp-egfx-native = "0.2"

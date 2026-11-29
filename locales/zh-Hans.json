@@ -3826,7 +3826,8 @@
   "rdpCannotOpen": "无法打开远程桌面",
   "rdpNoMstsc": "找不到 Windows 远程桌面客户端 mstsc.exe。",
   "rdpNoMacClient": "没有可打开 .rdp 文件的应用。请从 App Store 安装 Windows App（原 Microsoft Remote Desktop）。",
-  "rdpNoFreeRDP": "找不到 FreeRDP。请安装它：freerdp3-x11 或 freerdp2-x11 软件包（Debian、Ubuntu），或 freerdp（Fedora、Arch、openSUSE）。",
+  "rdpNoFreeRDP": "找不到 FreeRDP。",
+  "rdpFreeRDPInstallNote": "如需使用外部客户端，请通过当前发行版的软件包管理器安装 FreeRDP，然后重新连接。",
   "rdpClientFailed": "远程桌面客户端退出，代码 {code}。",
   "rdpClientFailedOutput": "远程桌面客户端退出，代码 {code}：\n{output}",
   "connInfoRDPAddress": "地址",
@@ -4843,5 +4844,10 @@
   "rdpBuiltinNoGateway": "内置客户端不支持远程桌面网关。请为此连接改用系统客户端，或通过 SSH 主机连接。",
   "rdpBuiltinHint": "在 Finallyshell 的独立窗口中打开，无需另装软件。用到驱动器、端口、麦克风、摄像头、多显示器、远程桌面网关、控制台会话或 .rdp 行的连接，在装了 {client} 时自动改用它打开。",
   "rdpSystemFeaturesNote": "内置客户端只同步剪贴板文本，不支持声音、打印机和智能卡。驱动器、端口、麦克风和摄像头需要 {client}：打开其中任何一项，装了 {client} 时就用它打开连接，没装时这些选项不生效。",
-  "rdpBuiltinFallback": "未安装 {client}，已改用内置客户端打开（驱动器、端口等本地资源不可用）。"
+  "rdpBuiltinFallback": "未安装 {client}，已改用内置客户端打开（驱动器、端口等本地资源不可用）。",
+  "rdpOpenH264Heading": "内置远程桌面画面",
+  "rdpOpenH264Enable": "使用 H.264 解码（OpenH264）",
+  "rdpOpenH264Note": "启用后会在需要时从 Cisco 下载解码器，对新连接生效。解码器不可用时仍可连接远程桌面，只是不使用 H.264。",
+  "rdpOpenH264Downloading": "正在下载并校验 OpenH264…",
+  "rdpOpenH264Failed": "无法下载或校验 OpenH264。你可以重试，也可以不使用它直接连接。"
 }

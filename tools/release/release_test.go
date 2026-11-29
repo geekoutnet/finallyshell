@@ -435,6 +435,8 @@ func TestThirdPartyLicenses(t *testing.T) {
 		"Lucide icons",
 		"LobeHub Icons",
 		"Copyright (c) 2023 LobeHub",
+		"OpenH264 Video Codec provided by Cisco Systems, Inc.",
+		"AVC/H.264 Patent Portfolio License Conditions",
 		"VS Code icon theme material-icon-theme",
 		"VS Code icon theme seti",
 	} {

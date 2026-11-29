@@ -29,6 +29,7 @@ var (
 	fnResize      func(s uintptr, w, h uint32)
 	fnClipSet     func(s uintptr, text *byte)
 	fnClipGet     func(s uintptr, buf *byte, n uintptr) int
+	fnGraphics    func(s uintptr) int32
 	fnError       func(s uintptr, buf *byte, n uintptr)
 	fnClose       func(s uintptr)
 )
@@ -54,6 +55,7 @@ var symbols = []struct {
 	{"frdp_resize", &fnResize},
 	{"frdp_clipboard_set", &fnClipSet},
 	{"frdp_clipboard_get", &fnClipGet},
+	{"frdp_graphics", &fnGraphics},
 	{"frdp_error", &fnError},
 	{"frdp_close", &fnClose},
 }

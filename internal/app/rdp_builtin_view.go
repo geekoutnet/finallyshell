@@ -34,12 +34,32 @@ var rdpDesk = ui.Hex("#1f2937")
 // view is the window: its bar, and the desktop or what the session waits
 // for.
 func (w *rdpWin) view(c *ui.Context) {
+	// Element bounds belong to the previous frame. A native resize can
+	// otherwise paint only once, leaving the desktop at its old size.
+	width, height := c.Size()
+	if size := [2]float32{width, height}; size != w.viewSize {
+		w.viewSize = size
+		c.AnimationFrame()
+	}
 	if w.remoteClipNew {
 		c.WriteClipboard(w.remoteClip)
 		w.localClip, w.remoteClipNew = w.remoteClip, false
 	}
 	ui.Column(c).Fill().Background(rdpDesk).Children(func() {
 		w.bar(c)
+		if w.install != nil {
+			ui.Column(c).Gap(4).Padding(6, 10).Background(c.Theme().Surface).Children(func() {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					widgets.Muted(c, locales.RdpBuiltinFallback(rdpClientName())).Wrap().Grow(1)
+					if ui.Button(c, locales.Close()).Clicked() {
+						w.install = nil
+					}
+				})
+				if w.install != nil {
+					w.install.view(c)
+				}
+			})
+		}
 		area := ui.Box(c).Grow(1).MinHeight(0).Center().Focusable().AutoFocus()
 		if w.input.focus {
 			area.Focus()
@@ -275,7 +295,9 @@ func rdpButton(b int) int {
 }
 
 // rdpKeys sends keys by scancode, as a session does.
-type rdpKeys interface{ Key(scancode uint16, down bool) }
+type rdpKeys interface {
+	Key(scancode uint16, down bool)
+}
 
 // rdpWheelDIPs is the scrolling, in DIPs, that turns the wheel a notch.
 const rdpWheelDIPs = 40

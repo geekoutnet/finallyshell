@@ -36,6 +36,7 @@ use sha2::{Digest, Sha256};
 
 mod clip;
 mod config;
+mod gfx;
 mod tls;
 
 type TlsStream = rustls::StreamOwned<rustls::ClientConnection, TcpStream>;
@@ -73,6 +74,13 @@ struct ConnectOptions {
     program: String,
     #[serde(default)]
     program_folder: String,
+    /// The graphics pipeline (gfx.rs): modern codecs and, with a decoder,
+    /// H.264.
+    #[serde(default = "default_true")]
+    graphics: bool,
+    /// Cisco's OpenH264 library, for H.264 where Windows' decoder is not.
+    #[serde(default)]
+    openh264: String,
 }
 
 fn default_true() -> bool {
@@ -131,6 +139,8 @@ pub struct Session {
     size: Mutex<(u16, u16)>,
     clip: clip::Shared,
     timeout: Duration,
+    /// The highest graphics mode that actually decoded pixels.
+    graphics: Arc<std::sync::atomic::AtomicI32>,
 }
 
 /// Results of frdp_poll, as bits.
@@ -138,6 +148,14 @@ pub const FRDP_UPDATED: i32 = 1;
 pub const FRDP_ENDED: i32 = 2;
 pub const FRDP_RESIZED: i32 = 4;
 pub const FRDP_CLIPBOARD: i32 = 8;
+
+/// What frdp_graphics returns: bitmap updates of the core protocol, the
+/// graphics pipeline without H.264, with H.264 (AVC420), and with H.264
+/// in full color (AVC444).
+pub const FRDP_BITMAPS: i32 = 0;
+pub const FRDP_GFX: i32 = 1;
+pub const FRDP_GFX_AVC420: i32 = 2;
+pub const FRDP_GFX_AVC444: i32 = 3;
 
 fn guard<T>(fail: T, f: impl FnOnce() -> T) -> T {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or(fail)
@@ -167,7 +185,7 @@ unsafe fn write_cstr(msg: &str, buf: *mut c_char, len: usize) {
 /// The library's version, a static NUL-terminated string.
 #[unsafe(no_mangle)]
 pub extern "C" fn frdp_version() -> *const c_char {
-    c"finallyrdp 0.2.0".as_ptr()
+    c"finallyrdp 0.3.0".as_ptr()
 }
 
 /// Opens the connection that options (JSON, see ConnectOptions) describe,
@@ -219,8 +237,18 @@ fn connect(opts: &str) -> Result<Session, String> {
     let client_addr = tcp.local_addr().map_err(|e| e.to_string())?;
 
     let clip: clip::Shared = Arc::new(Mutex::new(clip::Clip::default()));
-    let mut connector = ClientConnector::new(config::build(&o), client_addr)
-        .with_static_channel(DrdynvcClient::new().with_dynamic_channel(DisplayControlClient::new(|_| Ok(Vec::new()))));
+    let mut dvc = DrdynvcClient::new().with_dynamic_channel_factory(ironrdp_displaycontrol::CHANNEL_NAME, || {
+        DisplayControlClient::new(|_| Ok(Vec::new()))
+    });
+    let graphics = Arc::new(std::sync::atomic::AtomicI32::new(FRDP_BITMAPS));
+    if o.graphics {
+        // xrdp closes and reopens EGFX when the desktop changes size.
+        dvc = dvc.with_dynamic_channel_factory(
+            ironrdp_egfx::CHANNEL_NAME,
+            gfx::factory(&o.openh264, Arc::clone(&graphics)),
+        );
+    }
+    let mut connector = ClientConnector::new(config::build(&o), client_addr).with_static_channel(dvc);
     if o.clipboard {
         connector.attach_static_channel(CliprdrClient::new(Box::new(clip::Backend(clip.clone()))));
     }
@@ -248,6 +276,7 @@ fn connect(opts: &str) -> Result<Session, String> {
         size: Mutex::new((0, 0)),
         clip,
         timeout,
+        graphics,
     })
 }
 
@@ -395,6 +424,7 @@ fn poll(s: &Session, timeout_ms: u32) -> Result<i32, String> {
                     .process(image, action, &payload, framed.last_read_at())
                     .map_err(|e| format!("session: {e}"))?;
                 bits |= handle(s, framed, stage, image, activation, outs)?;
+                bits |= follow_size(s, image)?;
                 if bits & FRDP_ENDED != 0 {
                     break;
                 }
@@ -464,6 +494,21 @@ fn clipboard(s: &Session, framed: &mut Framed<TlsStream>, stage: &mut ActiveStag
         }
     }
     Ok(())
+}
+
+/// The graphics pipeline resizes the image as the server resets its
+/// output, without a reactivation: report the new size, all of it to copy.
+fn follow_size(s: &Session, image: &DecodedImage) -> Result<i32, String> {
+    let now = (image.width(), image.height());
+    let mut size = s.size.lock().map_err(|_| "poisoned")?;
+    if *size == now || now.0 == 0 || now.1 == 0 {
+        return Ok(0);
+    }
+    *size = now;
+    if let Ok(mut d) = s.dirty.lock() {
+        *d = Some(InclusiveRectangle { left: 0, top: 0, right: now.0 - 1, bottom: now.1 - 1 });
+    }
+    Ok(FRDP_RESIZED | FRDP_UPDATED)
 }
 
 fn mark_dirty(s: &Session, r: InclusiveRectangle) {
@@ -567,6 +612,16 @@ fn reactivate(
             return Err("the server redirected the connection, which is not supported".into());
         }
     }
+}
+
+/// The highest graphics mode that produced pixels so far, not just a
+/// capability negotiated with the server.
+///
+/// # Safety
+/// s is from frdp_connect.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn frdp_graphics(s: *const Session) -> i32 {
+    guard(FRDP_BITMAPS, || unsafe { &*s }.graphics.load(std::sync::atomic::Ordering::Relaxed))
 }
 
 /// The desktop's size in pixels.

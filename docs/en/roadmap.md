@@ -49,7 +49,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.24 | The proxy manager: a library of SOCKS5, HTTP, HTTPS and SOCKS4/4a proxies by name, with users and passwords, each tested for its latency, exit address and place; SSH connections choose a proxy of the library, and editing it changes every host that uses it; the library and its passwords sync, compatible both ways with builds without it; Common tasks in the AI assistant (77 server prompts in 16 categories, searchable); session tabs fit the row, scroll with a menu when they cannot, and a clearer +; each session keeps its bottom panel tab; the Files window's reading shows on a card that does not move the list; connection errors on Windows read as on other systems |
 | v2.0.25 | Proxies page in Options for the proxy library; a tab's context menu with the server's actions, renaming on the tab, splitting, and closing other tabs, those to the right or left, disconnected ones or all, asking once; the AI assistant copies questions and replies, edits and resends a question, regenerates the last reply and retries a failed request |
 | v2.0.26 | Terminal and desktop modes: a server's tab, its row in the list, the desktop's own menu and the dock's host button switch to the mode it does not show, naming it; the shortcut (Ctrl+Shift+D, Cmd+Shift+B on macOS) switches both ways |
-| v2.0.27 | Nginx settings on the Websites page, as a hosting panel has them: start, stop, restart, reload and test; the main nginx.conf and the error and access logs; performance settings (workers, connections, keep-alive, upload size, buffers, gzip, server tokens) saved with a backup, tested and reloaded; the app checks for updates at every launch; a server's tab shows whether it is on its terminal, its desktop or a panel page, with its status as a badge on the icon's upper corner |
+| v2.0.27 | Nginx settings on the Websites page, as a hosting panel has them: start, stop, restart, reload and test; the main nginx.conf and the error and access logs; performance settings (workers, connections, keep-alive, upload size, buffers, gzip, server tokens) saved with a backup, tested and reloaded; the app checks for updates at every launch; a server's tab shows whether it is on its terminal, its desktop or a panel page, with its status as a badge on the icon's upper corner |
 | v2.0.28 | A session tab's status dot moves to its icon's upper corner, as a badge, covering none of the icon |
 | v2.0.29 | The AI assistant answers in several conversations at once, the history open and old conversations deleting meanwhile; commands get the time limit the model gives them (up to 15 minutes, Wait 5 more min up to an hour), and one stopped at its limit is narrowed or run again with a longer one; read-only commands behind nice, ionice or timeout run at once |
 | v2.0.30 | The AI assistant gets a profile of the server (system, package manager, init, firewall, services, ports) read once per connection, so its commands fit the server; the context is budgeted (32K to 200K tokens) and the earlier conversation summarized automatically past it; commands that may cut the SSH connection wait for RUN typed, and commands matching the user's own rules wait for their approval, even read-only or run automatically; up to 30 rounds of commands per question |
@@ -92,15 +92,30 @@ offer the same client on Windows and Linux.
 - Not in the first version: sound, drives, printers, smart cards, multiple
   monitors, Remote Desktop Gateway (the system's client has them); no
   installing FreeRDP on its own (root, and every distribution differs).
-- Candidates next: the H.264 graphics pipeline (EGFX) in the built-in
-  client, for remote links and high resolutions; the install command of
-  FreeRDP in the fallback's notice.
-- Verified: Windows Server (NLA, picture, resizing); xrdp (input,
-  clipboard both ways, a wrong password refused); all tests and the race
-  detector pass on Windows and Linux.
-- To do: every test and a look at the app on a real Mac; CI's `rdplib`
-  job and the local Docker packaging; the macOS library's size (about
-  16 MB per architecture).
+- In this batch: guide Linux users through installing FreeRDP manually,
+  with a copyable command for known distributions and general guidance for
+  others. Enable EGFX in the built-in client: use the Windows decoder, or
+  offer a verified Cisco OpenH264 download in settings on macOS and Linux.
+  Connecting without a decoder must work; proving AVC decoding requires
+  decoding actual frames, not just negotiating capabilities.
+- Verified: Windows Server (NLA, picture, resizing); xrdp (input, clipboard
+  both ways, a wrong password refused). The current RDP library decodes
+  AVC420 and repaints after a resolution change on Windows x64, Linux x64,
+  and an Apple Silicon Mac. Linux and macOS also repaint with EGFX and no
+  H.264 decoder; classic bitmaps work on the Mac against an older server.
+  The RDP library is built by CI and included in local Docker packages.
+- AVC444v2: Windows x64, Linux x64, and an Apple Silicon Mac decoded
+  actual frames from an isolated FreeRDP server. This was not just capability
+  negotiation. The original AVC444 variant was not tested separately.
+- Package acceptance: local verification passed for all five targets. The
+  mounted `2.0.99-rdp-qa` Apple Silicon Mac image was exercised in a native
+  window: enabling OpenH264, trusting a matched fingerprint, AVC420, pointer
+  and keyboard input, text clipboard both ways, disconnect, and reconnect.
+  Both full-screen cycles changed the remote desktop from 1100×684 to
+  1440×866 and back. No screenshots were captured on the Mac.
+- Tests: after fixing cross-platform test fixtures, the full Go race suite
+  passed on a real Mac and on Linux. The full regular suite and static checks
+  passed on Windows.
 
 ## Next
 

@@ -128,6 +128,28 @@ func TestEditorRDPHints(t *testing.T) {
 	}
 }
 
+// A native resize may produce only one frame. Bounds become usable on
+// the next one even when the server is not sending any new pictures.
+func TestBuiltinRDPResizeRequestsLayoutFrame(t *testing.T) {
+	a, _ := testApp(t)
+	w := rdpWin{a: a, host: &config.Host{Name: "resize"}, phase: rdpActive}
+	frames := 0
+	tt := ui.NewTester(func(c *ui.Context) {
+		frames++
+		w.view(c)
+	}, 800, 600)
+	frames = 0
+	tt.SetSize(1000, 700)
+	if frames != 2 || tt.FramePending() {
+		t.Fatalf("resize built %d frames, pending %v; want two settled frames", frames, tt.FramePending())
+	}
+	frames = 0
+	tt.Frame()
+	if frames != 1 || tt.FramePending() {
+		t.Fatalf("stable viewport built %d frames, pending %v; want one settled frame", frames, tt.FramePending())
+	}
+}
+
 // TestBuiltinRDPLive opens the server $FINALLYSHELL_TEST_RDP names
 // ("host:port user", password in $FINALLYSHELL_TEST_RDP_PASSWORD) in the
 // built-in client's window, with the library $FINALLYSHELL_RDP_LIB: it

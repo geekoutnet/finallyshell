@@ -25,6 +25,11 @@ type Options struct {
 	// NoNLA logs in without CredSSP (NLA), with TLS alone: the server
 	// then shows its own login screen when the password does not do.
 	NoNLA bool `json:"-"`
+	// NoGraphics turns off the graphics pipeline, for the core protocol's
+	// bitmaps; OpenH264 is Cisco's library (FetchOpenH264), for H.264 where
+	// Windows' own decoder is not.
+	NoGraphics bool   `json:"-"`
+	OpenH264   string `json:"openh264,omitempty"`
 	// Program starts instead of the desktop, in ProgramFolder.
 	Program       string `json:"program,omitempty"`
 	ProgramFolder string `json:"program_folder,omitempty"`
@@ -65,9 +70,10 @@ func Connect(o Options) (*Session, error) {
 	}
 	opts := struct {
 		Options
-		Timeout int  `json:"timeout,omitempty"`
-		NLA     bool `json:"nla"`
-	}{o, int(o.Timeout / time.Second), !o.NoNLA}
+		Timeout  int  `json:"timeout,omitempty"`
+		NLA      bool `json:"nla"`
+		Graphics bool `json:"graphics"`
+	}{o, int(o.Timeout / time.Second), !o.NoNLA, !o.NoGraphics}
 	b, err := json.Marshal(opts)
 	if err != nil {
 		return nil, err
@@ -125,6 +131,30 @@ func (s *Session) Poll(timeout time.Duration) (Events, error) {
 		return 0, s.lastError()
 	}
 	return Events(r), nil
+}
+
+// Graphics is what the picture comes as.
+type Graphics int32
+
+// The Graphics values.
+const (
+	// Bitmaps: the core protocol's bitmap updates.
+	Bitmaps Graphics = iota
+	// GraphicsPipeline: ClearCodec, RemoteFX Progressive and the like.
+	GraphicsPipeline
+	// H264: the graphics pipeline with H.264 (AVC420).
+	H264
+	// H264FullColor: with H.264 in full color (AVC444).
+	H264FullColor
+)
+
+// Graphics reports the highest graphics mode that actually produced pixels
+// in this session so far, not just what the server agreed to send.
+func (s *Session) Graphics() Graphics {
+	if h := s.handle(); h != 0 {
+		return Graphics(fnGraphics(h))
+	}
+	return Bitmaps
 }
 
 // EndReason says why the session ended, after a Poll reported Ended.

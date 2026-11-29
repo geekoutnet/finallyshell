@@ -38578,14 +38578,24 @@ func (msgs Messages) RdpNoMacClient() string {
 	return Catalog.Format(msgs.locale, "rdpNoMacClient", nil)
 }
 
-// RdpNoFreeRDP says "FreeRDP was not found. Install it, as the freerdp3-x11 or freerdp2-x11 package (Debian, Ubuntu) or freerdp (Fedora, A…"
+// RdpNoFreeRDP says "FreeRDP was not found."
 // in the language the app shows.
 func RdpNoFreeRDP() string { return In(i18n.Locale()).RdpNoFreeRDP() }
 
-// RdpNoFreeRDP says "FreeRDP was not found. Install it, as the freerdp3-x11 or freerdp2-x11 package (Debian, Ubuntu) or freerdp (Fedora, A…"
+// RdpNoFreeRDP says "FreeRDP was not found."
 // in the language of msgs.
 func (msgs Messages) RdpNoFreeRDP() string {
 	return Catalog.Format(msgs.locale, "rdpNoFreeRDP", nil)
+}
+
+// RdpFreeRDPInstallNote says "To use the external client, install FreeRDP from your distribution’s package manager, then connect again."
+// in the language the app shows.
+func RdpFreeRDPInstallNote() string { return In(i18n.Locale()).RdpFreeRDPInstallNote() }
+
+// RdpFreeRDPInstallNote says "To use the external client, install FreeRDP from your distribution’s package manager, then connect again."
+// in the language of msgs.
+func (msgs Messages) RdpFreeRDPInstallNote() string {
+	return Catalog.Format(msgs.locale, "rdpFreeRDPInstallNote", nil)
 }
 
 // RdpClientFailed says "The Remote Desktop client exited with code {code}."
@@ -48660,4 +48670,54 @@ func RdpBuiltinFallback(client string) string { return In(i18n.Locale()).RdpBuil
 // in the language of msgs.
 func (msgs Messages) RdpBuiltinFallback(client string) string {
 	return Catalog.Format(msgs.locale, "rdpBuiltinFallback", map[string]any{"client": client})
+}
+
+// RdpOpenH264Heading says "Built-in Remote Desktop graphics"
+// in the language the app shows.
+func RdpOpenH264Heading() string { return In(i18n.Locale()).RdpOpenH264Heading() }
+
+// RdpOpenH264Heading says "Built-in Remote Desktop graphics"
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Heading() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Heading", nil)
+}
+
+// RdpOpenH264Enable says "Use H.264 decoding (OpenH264)"
+// in the language the app shows.
+func RdpOpenH264Enable() string { return In(i18n.Locale()).RdpOpenH264Enable() }
+
+// RdpOpenH264Enable says "Use H.264 decoding (OpenH264)"
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Enable() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Enable", nil)
+}
+
+// RdpOpenH264Note says "Turning this on downloads the decoder from Cisco if needed. It applies to new connections. If the decoder is unavaila…"
+// in the language the app shows.
+func RdpOpenH264Note() string { return In(i18n.Locale()).RdpOpenH264Note() }
+
+// RdpOpenH264Note says "Turning this on downloads the decoder from Cisco if needed. It applies to new connections. If the decoder is unavaila…"
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Note() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Note", nil)
+}
+
+// RdpOpenH264Downloading says "Downloading and verifying OpenH264…"
+// in the language the app shows.
+func RdpOpenH264Downloading() string { return In(i18n.Locale()).RdpOpenH264Downloading() }
+
+// RdpOpenH264Downloading says "Downloading and verifying OpenH264…"
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Downloading() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Downloading", nil)
+}
+
+// RdpOpenH264Failed says "OpenH264 could not be downloaded or verified. You can retry or connect without it."
+// in the language the app shows.
+func RdpOpenH264Failed() string { return In(i18n.Locale()).RdpOpenH264Failed() }
+
+// RdpOpenH264Failed says "OpenH264 could not be downloaded or verified. You can retry or connect without it."
+// in the language of msgs.
+func (msgs Messages) RdpOpenH264Failed() string {
+	return Catalog.Format(msgs.locale, "rdpOpenH264Failed", nil)
 }

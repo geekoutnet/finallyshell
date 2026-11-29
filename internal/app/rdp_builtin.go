@@ -52,6 +52,7 @@ type rdpWin struct {
 	req        rdp.Request
 	stopTunnel func()
 	kind       WindowKind
+	install    *freeRDPHelp
 
 	phase rdpPhase
 	err   string // why it ended, "" for no error
@@ -81,6 +82,7 @@ type rdpWin struct {
 	// asked of the server.
 	want, asked [2]int
 	wantAt      time.Time
+	viewSize    [2]float32
 	// remoteClip is text copied on the server, for the view to put on the
 	// clipboard; localClip the text last offered to the server.
 	remoteClip    string
@@ -97,7 +99,7 @@ const rdpBarHeight = 34
 
 // openBuiltinRDP opens h, whose client connects as req says, in a window of
 // the built-in client, or brings its window to the front: one window a host.
-func (a *App) openBuiltinRDP(h *config.Host, req rdp.Request, stopTunnel func()) {
+func (a *App) openBuiltinRDP(h *config.Host, req rdp.Request, stopTunnel func(), install *freeRDPHelp) {
 	fail := func(err error) {
 		if stopTunnel != nil {
 			stopTunnel()
@@ -107,6 +109,10 @@ func (a *App) openBuiltinRDP(h *config.Host, req rdp.Request, stopTunnel func())
 	if w := a.rdpWins[h.ID]; w != nil {
 		if stopTunnel != nil {
 			stopTunnel()
+		}
+		if install != nil {
+			w.install = install
+			a.plat.PostWindow(w.kind, func() {})
 		}
 		a.plat.FocusWindow(w.kind)
 		return
@@ -123,7 +129,7 @@ func (a *App) openBuiltinRDP(h *config.Host, req rdp.Request, stopTunnel func())
 		fail(errors.New(locales.RdpBuiltinNoGateway()))
 		return
 	}
-	w := &rdpWin{a: a, host: h.Clone(), req: req, stopTunnel: stopTunnel, kind: rdpWindowKind(h.ID)}
+	w := &rdpWin{a: a, host: h.Clone(), req: req, stopTunnel: stopTunnel, kind: rdpWindowKind(h.ID), install: install}
 	a.rdpWins[h.ID] = w
 	r := config.RDPOf(h)
 	width, height := 1280, 800
@@ -203,7 +209,11 @@ func (w *rdpWin) connect() {
 		ProgramFolder: strings.TrimSpace(r.ProgramFolder),
 	}
 	post := w.a.post
+	useOpenH264 := w.a.settings.RDPUseOpenH264
 	go func() {
+		if useOpenH264 {
+			opts.OpenH264 = rdpnative.OpenH264Path()
+		}
 		s, err := rdpnative.Connect(opts)
 		if err != nil {
 			post(func() { w.failed(stop, err) })

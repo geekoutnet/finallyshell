@@ -620,7 +620,7 @@ var rdpGOOS = runtime.GOOS
 // rdpClientName is the Remote Desktop client of this system, as the
 // editor names it.
 func rdpClientName() string {
-	switch runtime.GOOS {
+	switch rdpGOOS {
 	case "windows":
 		return "mstsc"
 	case "darwin":

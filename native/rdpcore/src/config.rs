@@ -49,10 +49,13 @@ pub(crate) fn build(o: &ConnectOptions) -> Config {
         autologon: !o.password.is_empty(),
         enable_audio_playback: false,
         enable_audio_capture: false,
-        compression_type: Some(CompressionType::Rdp61),
+        // EGFX has its own graphics compression. Do not negotiate classic
+        // bulk compression with it: xrdp can flag Font Map as compressed
+        // after resizing, which IronRDP's activation sequence cannot read.
+        compression_type: (!o.graphics).then_some(CompressionType::Rdp61),
         pointer_software_rendering: false,
         multitransport_flags: None,
-        support_dyn_vc_gfx_protocol: false,
+        support_dyn_vc_gfx_protocol: o.graphics,
         performance_flags: PerformanceFlags::default(),
         desktop_scale_factor: 0,
         desktop_physical_size: None,

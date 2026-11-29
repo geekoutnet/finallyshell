@@ -292,6 +292,9 @@ type App struct {
 	// rdpWins are the windows of the built-in Remote Desktop client
 	// (rdp_builtin.go), by host ID.
 	rdpWins map[string]*rdpWin
+	// The local OpenH264 download, shown in Network settings.
+	rdpCodecDownloading bool
+	rdpCodecErr         error
 
 	// The question before replacing files.
 	replace *replaceQuestion

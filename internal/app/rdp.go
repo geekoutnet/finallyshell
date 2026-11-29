@@ -91,7 +91,7 @@ func (a *App) openRDP(h *config.Host) {
 
 func (a *App) launchRDP(h *config.Host, req rdp.Request, stopTunnel func()) {
 	if rdpBuiltin(h) {
-		a.openBuiltinRDP(h, req, stopTunnel)
+		a.openBuiltinRDP(h, req, stopTunnel, nil)
 		return
 	}
 	start := a.rdpStart
@@ -105,7 +105,11 @@ func (a *App) launchRDP(h *config.Host, req rdp.Request, stopTunnel func()) {
 		// gateway, which it cannot go through.
 		if errors.Is(err, rdp.ErrNoClient) && !config.RDPOf(h).UsesGateway() && rdpAvailable() == nil {
 			a.notify(locales.RdpBuiltinFallback(rdpClientName()))
-			a.openBuiltinRDP(h, req, stopTunnel)
+			var help *freeRDPHelp
+			if rdpGOOS == "linux" {
+				help = &freeRDPHelp{command: localFreeRDPInstallCommand()}
+			}
+			a.openBuiltinRDP(h, req, stopTunnel, help)
 			return
 		}
 		if stopTunnel != nil {
@@ -152,15 +156,20 @@ func (a *App) rdpFailed(h *config.Host, err error) {
 	for _, n := range a.chainSecrets(h) {
 		delete(a.secrets.untried, n.key)
 	}
-	a.rdpErr = &rdpError{host: h.Title(), err: err}
+	e := &rdpError{host: h.Title(), err: err}
+	if rdpGOOS == "linux" && errors.Is(err, rdp.ErrNoClient) {
+		e.install = &freeRDPHelp{command: localFreeRDPInstallCommand()}
+	}
+	a.rdpErr = e
 	a.redraw()
 }
 
 // rdpError is the dialog saying the Remote Desktop client could not open
 // a host.
 type rdpError struct {
-	host string
-	err  error
+	host    string
+	err     error
+	install *freeRDPHelp
 }
 
 // describeRDPError says err, from starting the client or from the client
@@ -169,7 +178,7 @@ func describeRDPError(err error) string {
 	var exit *rdp.ExitError
 	switch {
 	case errors.Is(err, rdp.ErrNoClient):
-		switch runtime.GOOS {
+		switch rdpGOOS {
 		case "windows":
 			return locales.RdpNoMstsc()
 		case "darwin":
@@ -199,6 +208,9 @@ func (a *App) rdpErrorView(c *ui.Context) {
 			ui.Scroll(c).MaxHeight(240).FillWidth().Children(func() {
 				ui.Text(c, describeRDPError(e.err)).Selectable()
 			})
+			if e.install != nil {
+				e.install.view(c)
+			}
 			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
 				if ui.PrimaryButton(c, locales.Ok()).Clicked() {
 					open = false

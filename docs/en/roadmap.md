@@ -69,11 +69,11 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.49 | A desktop folder no longer shows a blank tile for an app the host lacks (OpenWrt's in "Apps & Websites" on a non-OpenWrt server): such an app takes no place in the folder or its icon, as on the desktop |
 | v2.0.50 | The AI assistant's local command-line mode: Options › AI Assistant › Connect through picks Claude Code, Codex CLI, agy, OpenCode, Gemini CLI, Qwen Code or any ACP tool installed and logged in on this computer in place of an API, found with its version, its models listed and switched; each through its own machine interface (stream-json, codex app-server, ACP) with the app's own MCP server and bridge, nothing else installed; the tool works the server only through run_command, its commands cards with the API's approvals and results, its own local tools off, in an empty folder of its own; the terminal's command generator uses it too; the choice stays on this computer |
 | v2.0.51 | The AI assistant's API models: Fetch models lists all the provider's, filtered and ticked (up to 200) as the models a conversation switches among, any row made the default, others added by their ID; the CLI tool chosen now syncs, its program and model staying on each computer; each conversation has its own tool and MCP connection, and a question stopped or failed closes its tool, the next starting a new one with the conversation so far, so nothing crosses over; the test machine copies itself when busy or its port is reserved (`testbox.sh clone`, `up` does it by itself), for features built at once |
+| v2.0.52 | AI assistant: the Magpie API preset starts at `http://127.0.0.1:3425/v1` and uses the configured HTTPS address and its own credentials when changed. A status above the composer shows command execution, approval, waiting for the model to continue, and streaming replies in both API and CLI modes. |
 
 ## In progress
 
-- AI assistant: add Magpie API to the existing provider menu rather than giving it a separate connection path. Verify that the preset fills the local default, an edited URL receives model requests, and keys are not shared between endpoints.
-- AI assistant: keep progress visible above the composer rather than relying on an empty reply bubble. Verify API streaming, the CLI wait after a command, approval, switching conversations and stopping. Upstream API errors and command behavior are unchanged.
+Nothing yet.
 
 ## Next
 

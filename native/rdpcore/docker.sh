@@ -7,11 +7,13 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 image=finallyshell-rdpcore:$(sha256sum "$here/Dockerfile" | cut -c1-12)
-docker image inspect "$image" >/dev/null 2>&1 || docker build -t "$image" "$here"
-src=$root
+# Docker on Windows needs Windows paths; MSYS_NO_PATHCONV, which the
+# packaging sets, keeps Git Bash from converting them.
+ctx=$here src=$root
 if command -v cygpath >/dev/null 2>&1; then
-	src=$(cygpath -w "$root")
+	ctx=$(cygpath -w "$here") src=$(cygpath -w "$root")
 fi
+docker image inspect "$image" >/dev/null 2>&1 || MSYS_NO_PATHCONV=1 docker build -t "$image" "$ctx"
 MSYS_NO_PATHCONV=1 docker run --rm \
 	-v "$src:/src" \
 	-v finallyshell-rdpcore-cargo:/usr/local/cargo/registry \

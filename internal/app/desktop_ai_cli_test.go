@@ -413,3 +413,107 @@ func TestAICLIOptionsPage(t *testing.T) {
 		t.Fatal("the API's fields are not back")
 	}
 }
+
+// TestDesktopAICLIParallelChats has two conversations answer at once, each
+// with its own tool: each one's commands, replies and prompts stay its own.
+func TestDesktopAICLIParallelChats(t *testing.T) {
+	release := map[string]chan struct{}{"alpha": make(chan struct{}), "beta": make(chan struct{})}
+	ct := newAICLITest(t, func(f *fakeCLI, ctx context.Context, text string, event func(aicli.Event)) error {
+		name := "alpha"
+		if strings.Contains(text, "beta") {
+			name = "beta"
+		}
+		event(aicli.Event{Kind: aicli.EventText, Text: "working on " + name + ". "})
+		select {
+		case <-release[name]:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		if _, err := f.call(ctx, "run_command", map[string]any{"command": "echo " + name}); err != nil {
+			return err
+		}
+		event(aicli.Event{Kind: aicli.EventText, Text: "answer " + name})
+		return nil
+	}, nil)
+	first := ct.state
+	ct.ask("question alpha")
+	ct.platform.until(t, "alpha's tool", func() bool { return ct.fake(0) != nil })
+	ct.a.desktopAIOpenChat(ct.window, nil)
+	second := ct.window.state.(*desktopAIState)
+	if second == first {
+		t.Fatal("the new conversation is the busy one")
+	}
+	ct.state = second
+	ct.ask("question beta")
+	ct.platform.until(t, "beta's tool", func() bool { return ct.fake(1) != nil })
+	// The second answers first, while the first still works.
+	close(release["beta"])
+	ct.platform.until(t, "beta's answer", func() bool { return second.cancel == nil })
+	if first.cancel == nil {
+		t.Fatal("the first conversation stopped with the second")
+	}
+	close(release["alpha"])
+	ct.platform.until(t, "alpha's answer", func() bool { return first.cancel == nil })
+	text := func(st *desktopAIState) string {
+		var parts []string
+		for _, m := range st.chat.Messages {
+			parts = append(parts, m.Role+":"+m.Text)
+		}
+		return strings.Join(parts, " | ")
+	}
+	a, b := text(first), text(second)
+	if !strings.Contains(a, "command:echo alpha") || !strings.Contains(a, "answer alpha") || strings.Contains(a, "beta") {
+		t.Fatalf("alpha's conversation: %s", a)
+	}
+	if !strings.Contains(b, "command:echo beta") || !strings.Contains(b, "answer beta") || strings.Contains(b, "alpha") {
+		t.Fatalf("beta's conversation: %s", b)
+	}
+	fa, fb := ct.fake(0), ct.fake(1)
+	if fa.opt.MCP.Args[len(fa.opt.MCP.Args)-1] == fb.opt.MCP.Args[len(fb.opt.MCP.Args)-1] {
+		t.Fatal("the two conversations share an MCP server")
+	}
+	if len(fa.prompts) != 1 || strings.Contains(fa.prompts[0], "beta") || len(fb.prompts) != 1 || strings.Contains(fb.prompts[0], "alpha") {
+		t.Fatalf("prompts %q / %q", fa.prompts, fb.prompts)
+	}
+	if ct.a.ai.cli[first.chat] == ct.a.ai.cli[second.chat] {
+		t.Fatal("the two conversations share a tool")
+	}
+}
+
+// TestDesktopAICLIStopThenAsk: a question stopped mid-turn closes the
+// conversation's tool; the next one goes to a new tool, with the
+// conversation so far, and nothing of the stopped turn reaches it.
+func TestDesktopAICLIStopThenAsk(t *testing.T) {
+	ct := newAICLITest(t, func(f *fakeCLI, ctx context.Context, text string, event func(aicli.Event)) error {
+		if strings.HasPrefix(text, "slow") { // the question itself, not the history that names it
+			<-ctx.Done()
+			// A late call of the stopped turn, as a tool still finishing
+			// it might make.
+			f.call(context.Background(), "run_command", map[string]any{"command": "echo late"})
+			return ctx.Err()
+		}
+		event(aicli.Event{Kind: aicli.EventText, Text: "fresh answer"})
+		return nil
+	}, nil)
+	ct.ask("slow question")
+	ct.platform.until(t, "the tool", func() bool { return ct.fake(0) != nil && len(ct.fake(0).prompts) == 1 })
+	ct.a.desktopAIStop(ct.state)
+	ct.platform.until(t, "the tool closed", func() bool { f := ct.fake(0); f.mu.Lock(); defer f.mu.Unlock(); return f.closed })
+	ct.ask("next question")
+	ct.platform.until(t, "the answer", func() bool { return ct.state.cancel == nil })
+	if len(ct.starts) != 2 {
+		t.Fatalf("%d tools started", len(ct.starts))
+	}
+	second := ct.fake(1)
+	if len(second.prompts) != 1 || !strings.Contains(second.prompts[0], "slow question") || !strings.Contains(second.prompts[0], "next question") {
+		t.Fatalf("the new tool's prompt %q", second.prompts)
+	}
+	for _, m := range ct.state.chat.Messages {
+		if strings.Contains(m.Text, "late") {
+			t.Fatalf("the stopped turn reached the conversation: %+v", m)
+		}
+	}
+	if len(ct.ran()) != 0 {
+		t.Fatalf("ran %q", ct.ran())
+	}
+}

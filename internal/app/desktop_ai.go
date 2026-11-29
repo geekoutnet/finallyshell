@@ -308,6 +308,11 @@ func (a *App) desktopAIStop(state *desktopAIState) {
 	state.generation++
 	state.status, state.failed = locales.DesktopAIStopped(), false
 	if run := state.run; run != nil {
+		if run.cli {
+			// A tool stopped mid-turn may still be finishing it: the next
+			// question goes to a new one, which nothing of this turn reaches.
+			a.aiCLIClose(run.chat)
+		}
 		for _, card := range run.cards {
 			if !card.Status.finished() {
 				card.Status = aiCmdCancelled

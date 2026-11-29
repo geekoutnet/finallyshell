@@ -165,7 +165,9 @@ func aiServer(session *Session) *ssh.Client {
 
 // aiToolsKey names the model client calls, for the models that take no
 // tools.
-func aiToolsKey(client ai.Client) string { return client.Endpoint + "\x00" + client.Model }
+func aiToolsKey(client ai.Client) string {
+	return client.Protocol + "\x00" + client.Endpoint + "\x00" + client.Model
+}
 
 // aiToolsRefused reports whether a request failed for offering tools: the
 // providers that do not take them answer it as a bad request.

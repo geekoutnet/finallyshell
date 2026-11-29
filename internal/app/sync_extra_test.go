@@ -66,7 +66,7 @@ func TestSyncEverything(t *testing.T) {
 	if two.p.stored[dbSecretKey("h1", "p1")] != "db-secret" || two.p.stored[desktopAISecret(aiEndpoint)] != "sk-test" {
 		t.Errorf("store %v", two.p.stored)
 	}
-	if two.a.settings.AI == nil || two.a.settings.AI.Endpoint != aiEndpoint {
+	if two.a.settings.AI == nil || len(two.a.aiSettings().Providers) != 1 || two.a.aiSettings().Providers[0].Endpoint != aiEndpoint {
 		t.Errorf("AI settings %+v", two.a.settings.AI)
 	}
 	if data, _ := os.ReadFile(knownHostsPath()); !strings.Contains(string(data), "web.example ssh-ed25519 AAAAC3one") {

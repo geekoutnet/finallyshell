@@ -76,7 +76,8 @@
 
 ## 进行中
 
-暂无。
+- AI 助手：上下文长度默认改为 200K，并新增 256K、400K 和 1M。
+- AI 助手：支持多个自命名的服务商，协议可选 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Claude；对话顶栏用两个菜单分别切换服务商（含本机 CLI）和模型；每台设备默认用哪个只保存在本机。
 
 ## 下一批
 

@@ -11,7 +11,7 @@ import (
 // bytes of other text; each message costs a few more for its framing.
 
 // DefaultContextTokens is the budget when the settings give none.
-const DefaultContextTokens = 64000
+const DefaultContextTokens = 200000
 
 // ContextBudget is the budget for the setting tokens: the default for 0,
 // and never less than enough for one exchange.

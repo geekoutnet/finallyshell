@@ -145,7 +145,7 @@ func (a *App) commandBar(c *ui.Context, s *Session) {
 			// FinalShell's History button, at the bar's end.
 			button = ui.Button(c, locales.CmdBarHistory()).Shrink(0).Disabled(!live).Clicked()
 		}
-		if a.aiSettings().Endpoint != "" && !s.isLocal() && widgets.IconButton(c, "sparkles", locales.AiGenerate()).Shrink(0).Disabled(!live).Clicked() {
+		if a.aiDefaultRoute().ok() && !s.isLocal() && widgets.IconButton(c, "sparkles", locales.AiGenerate()).Shrink(0).Disabled(!live).Clicked() {
 			a.aiOpenCommand(s, aiTerminalTarget{term: s.term()})
 			a.ai.command.seen = a.frame
 		}

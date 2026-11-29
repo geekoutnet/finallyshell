@@ -8,7 +8,6 @@ import (
 
 	"finallyshell/internal/aicli"
 	"finallyshell/internal/config"
-	"finallyshell/internal/icons"
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 
@@ -225,9 +224,10 @@ func (a *App) aiCLIFetchModels(state *aiOptionsState) {
 	}()
 }
 
-// aiSaveCLI keeps the page's tool, on this device, and the settings the
-// API shares with it (the system prompt, what goes with questions, the
-// rules), which sync; the conversations' tools start again with them.
+// aiSaveCLI keeps the page's tool, on this device, as its choice, and
+// the settings the API shares with it (the system prompt, what goes with
+// questions, the rules), which sync; the conversations' tools start again
+// with them. The providers stay as they are, for conversations to use.
 func (a *App) aiSaveCLI(state *aiOptionsState) {
 	s := state.cli.draft()
 	if _, err := aiCLIAgent(s); err != nil {
@@ -241,13 +241,16 @@ func (a *App) aiSaveCLI(state *aiOptionsState) {
 	settings.ContextTokens = state.draft.ContextTokens
 	settings.DenyCommands = aiDenyLines(state.deny)
 	a.changeSettings(func() {
-		a.settings.AICLI = s
+		a.settings.AICLI, a.settings.AICurrent = s, config.AICurrentCLI
 		if !settings.Equal(config.AISettings{}) {
 			a.settings.AI = &settings
 		}
 	})
-	state.base, state.draft = settings, settings
+	state.base = settings
+	state.draft.SystemPrompt, state.draft.SendContext, state.draft.NoServerProfile = settings.SystemPrompt, settings.SendContext, settings.NoServerProfile
+	state.draft.ContextTokens, state.draft.DenyCommands = settings.ContextTokens, settings.DenyCommands
 	a.aiCLICloseAll()
+	a.ai.readyFor = config.AISettings{}
 	a.aiCheckReady()
 	state.status, state.failed = fmt.Sprintf("%s · %s", locales.AiSaved(), aiCLIName(s)), false
 }
@@ -258,52 +261,6 @@ func aiCLIName(s *config.AICLISettings) string {
 		return agent.Name
 	}
 	return s.Agent
-}
-
-// desktopAICLIModelPicker is the model a conversation of the tool uses,
-// a click choosing another of those the tool offers (listed once a run).
-func (a *App) desktopAICLIModelPicker(c *ui.Context, state *desktopAIState, cli *config.AICLISettings, busy bool) {
-	agent, err := aiCLIAgent(cli)
-	if err != nil {
-		return
-	}
-	models := a.aiCLIModels(agent, cli.Path)
-	current := aiCLIModel(cli, state)
-	label := current
-	if label == "" {
-		label = locales.AiCLIModelHint()
-	}
-	for _, model := range models {
-		if model.ID == current && model.Name != "" {
-			label = model.Name
-		}
-	}
-	label = agent.Name + " · " + label
-	picker := ui.Row(c.Key("model")).Gap(4).AlignItems(ui.Center).Padding(3, 8).Radius(6).Border(1, theme.Border).Background(colors.card).
-		Shrink(1).MinWidth(0).Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(locales.DesktopAIModel() + ": " + label).Tooltip(locales.DesktopAIModel()).Disabled(busy)
-	picker.Children(func() {
-		ui.Icon(c, icons.Get("square-terminal")).FontSize(13).TextColor(desktopAIAccent()).Shrink(0)
-		ui.Text(c, label).FontSize(12).FontWeight(600).SingleLine().MinWidth(0).Shrink(1).TextColor(desktopAIAccent())
-		ui.Icon(c, icons.Get("chevron-down")).FontSize(11).TextColor(theme.TextMuted).Shrink(0)
-	})
-	picker.PopoverMenuButton(func(menu *ui.Menu) {
-		if menu.Item(locales.DesktopAIDefaultModel(cmpOr(cli.Model, locales.AiCLIModelHint()))).Checked(state.model == "").Chosen() {
-			state.model = ""
-		}
-		for _, model := range models {
-			name := model.ID
-			if model.Name != "" && model.Name != model.ID {
-				name = model.Name
-			}
-			if menu.Item(name).Checked(state.model == model.ID).Chosen() {
-				state.model = model.ID
-			}
-		}
-		menu.Separator()
-		if menu.Item(locales.DesktopAISettings()).Chosen() {
-			a.openAIOptions()
-		}
-	})
 }
 
 // aicliListModels lists a tool's models: tests give fake ones.

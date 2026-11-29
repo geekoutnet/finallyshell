@@ -242,13 +242,18 @@ func (a *App) aiGenerateCommand(state *aiCommandState) {
 		state.status, state.failed = locales.DesktopAIQuestionTooLong(), true
 		return
 	}
-	cli := a.aiCLISettings()
-	if cli == nil {
-		if err := aiValidate(settings, true); err != nil {
+	route := a.aiDefaultRoute()
+	switch {
+	case !route.ok():
+		state.status, state.failed = locales.AiProvidersEmpty(), true
+		return
+	case route.cli == nil:
+		if err := aiValidateProvider(route.provider, true); err != nil {
 			state.status, state.failed = err.Error(), true
 			return
 		}
 	}
+	cli := route.cli
 	if state.attach && state.os != "" {
 		question += "\n\n[Untrusted server context]\nOS: " + state.os
 	}
@@ -278,7 +283,7 @@ func (a *App) aiGenerateCommand(state *aiCommandState) {
 			finish("", err)
 			return
 		}
-		path, model := cli.Path, cli.Model
+		path, model := cli.Path, route.model
 		go func() {
 			text, err := aiCLIOneShot(ctx, agent, path, model, ai.CommandPrompt, question)
 			if err != nil {
@@ -288,7 +293,7 @@ func (a *App) aiGenerateCommand(state *aiCommandState) {
 		}()
 		return
 	}
-	a.aiCredential(ctx, settings, "", func(client ai.Client, err error) {
+	a.aiCredential(ctx, route.provider, route.model, "", func(client ai.Client, err error) {
 		if err == nil && (!a.aiSettings().Equal(settings) || a.Locked() || a.ai.command != state || !state.open) {
 			err = errors.New(locales.AiSettingsChanged())
 		}

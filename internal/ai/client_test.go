@@ -31,7 +31,7 @@ func TestDesktopAISSE(t *testing.T) {
 
 func TestDesktopAIPresets(t *testing.T) {
 	for _, preset := range Presets() {
-		if preset.ID == "custom" {
+		if preset.ID == "custom" || preset.Protocol != ProtocolOpenAI {
 			continue
 		}
 		t.Run(preset.ID, func(t *testing.T) {

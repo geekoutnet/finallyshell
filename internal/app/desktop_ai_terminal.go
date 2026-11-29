@@ -263,7 +263,7 @@ func (a *App) aiGenerateCommand(state *aiCommandState) {
 		cancel()
 		state.cancel, state.status = nil, ""
 		if err != nil {
-			state.status, state.failed = locales.AiRequestError()+"\n"+err.Error(), true
+			state.status, state.failed = aiRequestError(err), true
 			return
 		}
 		state.result = ai.Command(text)
@@ -288,7 +288,7 @@ func (a *App) aiGenerateCommand(state *aiCommandState) {
 		}()
 		return
 	}
-	a.aiCredential(ctx, settings, "", false, func(client ai.Client, err error) {
+	a.aiCredential(ctx, settings, "", func(client ai.Client, err error) {
 		if err == nil && (!a.aiSettings().Equal(settings) || a.Locked() || a.ai.command != state || !state.open) {
 			err = errors.New(locales.AiSettingsChanged())
 		}

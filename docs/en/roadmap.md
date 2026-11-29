@@ -73,7 +73,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+- AI assistant: the API key becomes optional on every endpoint (requests without one when none is saved, **Clear saved key**, a hint when an endpoint refuses a keyless request), HTTP is accepted at private network IP addresses, and whether a device uses the API or a command-line tool stays on that device instead of syncing.
 
 ## Next
 

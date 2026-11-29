@@ -79,28 +79,33 @@ func TestHostEntryModeKeptByOlderVersions(t *testing.T) {
 	}
 }
 
-// The assistant's tool syncs; where its program is and the model chosen on
-// this device do not, and stay when the same tool comes back.
-func TestAICLISyncsTheToolOnly(t *testing.T) {
-	here := Settings{AICLI: &AICLISettings{Agent: "codex", Path: `C:\tools\codex.cmd`, Model: "gpt-x"}}
+// The assistant's connection, the API or a command-line tool, is each
+// device's own: sync neither sends nor replaces it. The API's settings
+// sync, for a device to switch to.
+func TestAICLIStaysOnDevice(t *testing.T) {
+	api := &AISettings{Endpoint: "https://api.example.com/v1", Model: "m"}
+	here := Settings{AICLI: &AICLISettings{Agent: "codex", Path: `C:\tools\codex.cmd`, Model: "gpt-x"}, AI: api}
 	synced := SyncedSettings(here)
-	if string(synced["aiCli"]) != `{"agent":"codex"}` {
-		t.Fatalf("synced %s", synced["aiCli"])
+	if v, ok := synced["aiCli"]; ok {
+		t.Fatalf("the tool is synced: %s", v)
 	}
-	// Another device, with the same tool elsewhere, keeps its own.
-	other := Settings{AICLI: &AICLISettings{Agent: "codex", Path: "/opt/codex", Model: "o9"}}
-	got := WithSyncedSettings(other, synced)
-	if got.AICLI == nil || got.AICLI.Agent != "codex" || got.AICLI.Path != "/opt/codex" || got.AICLI.Model != "o9" {
-		t.Fatalf("same tool: %+v", got.AICLI)
+	if _, ok := synced["ai"]; !ok {
+		t.Fatal("the API's settings are not synced")
 	}
-	// Another tool chosen elsewhere: this device's program and model go.
-	got = WithSyncedSettings(Settings{AICLI: &AICLISettings{Agent: "claude", Path: "/x/claude", Model: "opus"}}, synced)
-	if got.AICLI == nil || got.AICLI.Agent != "codex" || got.AICLI.Path != "" || got.AICLI.Model != "" {
-		t.Fatalf("other tool: %+v", got.AICLI)
-	}
-	// The API chosen elsewhere: the API here too.
-	got = WithSyncedSettings(other, SyncedSettings(Settings{AI: &AISettings{Endpoint: "https://api.example.com/v1", Model: "m"}}))
+	// A device on the API stays on it, with the API's settings.
+	got := WithSyncedSettings(Settings{}, synced)
 	if got.AICLI != nil || got.AI == nil || got.AI.Model != "m" {
-		t.Fatalf("API: %+v %+v", got.AICLI, got.AI)
+		t.Fatalf("API device: %+v %+v", got.AICLI, got.AI)
+	}
+	// A device on another tool keeps it, the API's settings there to switch to.
+	other := Settings{AICLI: &AICLISettings{Agent: "claude", Path: "/x/claude", Model: "opus"}}
+	got = WithSyncedSettings(other, synced)
+	if got.AICLI == nil || *got.AICLI != *other.AICLI || got.AI == nil || got.AI.Endpoint != api.Endpoint {
+		t.Fatalf("tool device: %+v %+v", got.AICLI, got.AI)
+	}
+	// A device on a tool keeps it when another device uses the API.
+	got = WithSyncedSettings(here, SyncedSettings(Settings{AI: &AISettings{Endpoint: api.Endpoint, Model: "n"}}))
+	if got.AICLI == nil || *got.AICLI != *here.AICLI || got.AI == nil || got.AI.Model != "n" {
+		t.Fatalf("API elsewhere: %+v %+v", got.AICLI, got.AI)
 	}
 }

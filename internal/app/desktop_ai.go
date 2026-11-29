@@ -231,7 +231,7 @@ func (a *App) aiCheckReady() {
 		return
 	}
 	a.ai.checking = true
-	a.aiCredential(context.Background(), settings, "", false, func(_ ai.Client, err error) {
+	a.aiCredential(context.Background(), settings, "", func(_ ai.Client, err error) {
 		if !a.ai.readyFor.Equal(settings) || !a.aiSettings().Equal(settings) {
 			return
 		}
@@ -409,7 +409,7 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 // profile is read or given up on.
 func (a *App) desktopAIRequest(ctx context.Context, cancel context.CancelFunc, window *desktopWindow, state *desktopAIState, generation int, current func() bool,
 	settings config.AISettings, question, attachment string, redo *desktopAIMessage, fromDraft bool) {
-	a.aiCredential(ctx, settings, "", false, func(client ai.Client, err error) {
+	a.aiCredential(ctx, settings, "", func(client ai.Client, err error) {
 		if !current() {
 			cancel()
 			return

@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"sort"
 	"strings"
@@ -33,12 +34,12 @@ func Presets() []Preset {
 	}
 }
 
-var ErrEndpoint = errors.New("expected an HTTPS base URL or a local HTTP base URL, without credentials")
+var ErrEndpoint = errors.New("expected an HTTPS base URL, or an HTTP one on this computer or at a private network IP address, without credentials")
 
 func BaseURL(endpoint string) (*url.URL, error) {
 	parsed, err := url.Parse(strings.TrimSpace(endpoint))
 	if err != nil || parsed.Hostname() == "" || parsed.User != nil || parsed.Fragment != "" ||
-		parsed.Scheme != "https" && !(parsed.Scheme == "http" && Loopback(parsed)) {
+		parsed.Scheme != "https" && !(parsed.Scheme == "http" && (Loopback(parsed) || PrivateNetwork(parsed))) {
 		return nil, ErrEndpoint
 	}
 	query, err := url.ParseQuery(parsed.RawQuery)
@@ -62,6 +63,22 @@ func BaseURL(endpoint string) (*url.URL, error) {
 func Loopback(endpoint *url.URL) bool {
 	host := endpoint.Hostname()
 	return strings.EqualFold(host, "localhost") || net.ParseIP(host).IsLoopback()
+}
+
+// sharedAddresses is the range of carrier-grade NAT, which Tailscale's
+// networks use too.
+var sharedAddresses = netip.MustParsePrefix("100.64.0.0/10")
+
+// PrivateNetwork reports whether endpoint's host is an IP address of a
+// private network: 10/8, 172.16/12, 192.168/16, fc00::/7, link-local, or
+// 100.64/10. A name is not, as it may resolve anywhere.
+func PrivateNetwork(endpoint *url.URL) bool {
+	addr, err := netip.ParseAddr(endpoint.Hostname())
+	if err != nil {
+		return false
+	}
+	addr = addr.Unmap()
+	return addr.IsPrivate() || addr.IsLinkLocalUnicast() || sharedAddresses.Contains(addr)
 }
 
 // Message is a message of a chat: an assistant's may call tools, and a
@@ -105,6 +122,21 @@ type completion struct {
 }
 
 type Client struct{ Endpoint, Key, Model string }
+
+// HTTPError is an endpoint's refusal of a request, by its status code;
+// Keyless marks a request that went without a key.
+type HTTPError struct {
+	Code    int
+	Message string
+	Keyless bool
+}
+
+func (e *HTTPError) Error() string {
+	if e.Message == "" {
+		return fmt.Sprintf("HTTP %d", e.Code)
+	}
+	return fmt.Sprintf("HTTP %d: %s", e.Code, e.Message)
+}
 
 var transport = func() *http.Transport {
 	transport := netproxy.Transport().Clone()
@@ -166,9 +198,9 @@ func (client Client) do(request *http.Request) (*http.Response, error) {
 		message = strings.TrimSpace(string(body))
 	}
 	if message == "" {
-		return nil, fmt.Errorf("HTTP %d", response.StatusCode)
+		return nil, &HTTPError{Code: response.StatusCode, Keyless: client.Key == ""}
 	}
-	return nil, fmt.Errorf("HTTP %d: %s", response.StatusCode, Limit(client.SafeText(message), 1000))
+	return nil, &HTTPError{Code: response.StatusCode, Message: Limit(client.SafeText(message), 1000), Keyless: client.Key == ""}
 }
 
 func (client Client) SafeText(text string) string {

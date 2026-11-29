@@ -6,12 +6,13 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"finallyshell/internal/ai"
 	"finallyshell/internal/config"
 	"finallyshell/locales"
 
@@ -44,11 +45,6 @@ func TestDesktopAIChatPrivacy(t *testing.T) {
 		t.Fatal("unconfigured send did work")
 	}
 	a.settings.AI = &config.AISettings{Endpoint: server.URL + "/v1", Model: "demo"}
-	a.desktopAISend(window, state)
-	platform.until(t, "missing credential", func() bool { return state.cancel == nil })
-	if calls.Load() != 0 || state.status != locales.AiKeyRequired() {
-		t.Fatalf("missing credential: calls %d, status %q", calls.Load(), state.status)
-	}
 	key := "artificial-provider-key"
 	if err := platform.SecretSet(desktopAISecret(a.settings.AI.Endpoint), key); err != nil {
 		t.Fatal(err)
@@ -309,29 +305,90 @@ func TestDesktopAIContextPreviewAndStop(t *testing.T) {
 	}
 }
 
-func TestDesktopAIOnlyLocalOllamaWithoutKey(t *testing.T) {
-	a, platform := testApp(t)
-	settings := config.AISettings{Endpoint: "http://localhost:11434/v1", Provider: "ollama", Model: "demo"}
-	result := false
-	checked := false
-	check := func(expected bool) {
-		t.Helper()
-		checked = false
-		a.aiCredential(t.Context(), settings, "", false, func(client ai.Client, err error) {
-			result, checked = err == nil && client.Key == "", true
-		})
-		platform.until(t, "local Ollama authorization", func() bool { return checked })
-		if result != expected {
-			t.Fatalf("local authorization = %v, want %v", result, expected)
+func TestDesktopAIKeyOptional(t *testing.T) {
+	a, platform, _, _ := desktopTestApp(t)
+	var mu sync.Mutex
+	var auth []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		auth = append(auth, r.Header.Get("Authorization"))
+		mu.Unlock()
+		if strings.HasPrefix(r.URL.Path, "/locked/") && r.Header.Get("Authorization") == "" {
+			w.WriteHeader(http.StatusUnauthorized)
+			io.WriteString(w, `{"error":{"message":"missing key"}}`)
+			return
 		}
+		io.WriteString(w, `{"data":[{"id":"local-model"}]}`)
+	}))
+	defer server.Close()
+	lastAuth := func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		if len(auth) == 0 {
+			return "no request"
+		}
+		return auth[len(auth)-1]
 	}
-	check(false)
-	state := &aiOptionsState{draft: settings, endpoint: settings.Endpoint}
-	a.aiSaveOptions(state)
-	platform.until(t, "saved local endpoint", func() bool { return !state.writing })
-	check(true)
-	settings.Provider = "custom"
-	check(false)
+	endpoint := server.URL + "/v1"
+	a.openAIOptions()
+	options := platform.show(t, WindowOptions)
+	options.SetSize(820, 1300)
+	options.Frame()
+	state := a.ai.options
+	state.endpoint = endpoint
+	options.Frame()
+	fetch := func(what string) {
+		t.Helper()
+		aiTestClick(t, options, locales.AiFetchModels())
+		platform.until(t, what, func() bool { return state.cancel == nil })
+		options.Frame()
+	}
+	// No default model yet: the page says to choose one.
+	aiTestClick(t, options, locales.AiTest())
+	if state.status != locales.AiModelMissing() {
+		t.Fatalf("no default model: %q", state.status)
+	}
+	// No key: the request goes without one.
+	fetch("the models without a key")
+	if state.failed || !slices.Equal(state.models, []string{"local-model"}) || lastAuth() != "" {
+		t.Fatalf("models %v, %q; Authorization %q", state.models, state.status, lastAuth())
+	}
+	aiMakeDefault(state, "local-model")
+	options.Frame()
+	saveShot(t, options, "ai-key-optional.png")
+	aiTestClick(t, options, locales.AiSave())
+	platform.until(t, "saved without a key", func() bool { return !state.writing })
+	if state.failed || a.aiSettings().Endpoint != endpoint || !a.ai.ready {
+		t.Fatalf("save: %q, ready %v", state.status, a.ai.ready)
+	}
+	a.ai.readyFor = config.AISettings{}
+	a.aiCheckReady()
+	platform.until(t, "checked", func() bool { return !a.ai.checking })
+	if !a.ai.ready {
+		t.Fatalf("not ready without a key: %q", a.ai.keyError)
+	}
+	// A saved key goes with the requests; cleared, none again.
+	platform.SecretSet(desktopAISecret(endpoint), "fixture-key")
+	fetch("the models with the key")
+	if lastAuth() != "Bearer fixture-key" {
+		t.Fatalf("Authorization %q", lastAuth())
+	}
+	aiTestClick(t, options, locales.AiKeyClear())
+	platform.until(t, "the key cleared", func() bool { return !state.writing })
+	if _, ok, _ := platform.SecretGet(desktopAISecret(endpoint)); ok || state.failed || state.status != locales.AiKeyCleared() {
+		t.Fatalf("clear: kept %v, %q", ok, state.status)
+	}
+	fetch("the models after clearing")
+	if lastAuth() != "" || !a.ai.ready {
+		t.Fatalf("Authorization %q, ready %v", lastAuth(), a.ai.ready)
+	}
+	// An endpoint wanting a key says one may be needed.
+	state.endpoint = server.URL + "/locked/v1"
+	options.Frame()
+	fetch("refused without a key")
+	if !state.failed || !strings.Contains(state.status, "HTTP 401: missing key") || !strings.Contains(state.status, locales.AiKeyMaybeNeeded()) {
+		t.Fatalf("refused: %q", state.status)
+	}
 }
 
 func TestDesktopAIDesktopTerminalHook(t *testing.T) {

@@ -52,6 +52,9 @@ type desktopAIRuntime struct {
 	// convs the conversations open in each window (desktop_ai_convs.go).
 	requests map[*desktopAIState]*desktopWindow
 	convs    map[*desktopWindow][]*desktopAIState
+	// cli are the conversations' command-line tools, running
+	// (desktop_ai_cli.go).
+	cli map[*desktopAIChat]*aiCLISession
 }
 
 type desktopAIState struct {
@@ -160,6 +163,9 @@ type desktopAIMessage struct {
 	// A command's call, output, error, whether it is high-risk, what the
 	// user typed to confirm one that is, and whether the output shows.
 	callID, output, err string
+	// cliReply takes a command-line tool's call's result once the command
+	// finished (desktop_ai_cli.go).
+	cliReply chan<- string
 	highRisk            bool
 	confirm             string
 	showOutput          bool
@@ -208,6 +214,11 @@ func (a *App) desktopAIClosing(window *desktopWindow) bool {
 }
 
 func (a *App) aiCheckReady() {
+	if a.aiCLISettings() != nil {
+		// The tool is logged in on its own: its start tells if not.
+		a.ai.readyFor, a.ai.ready, a.ai.checking, a.ai.keyError = config.AISettings{Endpoint: "local command-line tool"}, true, false, ""
+		return
+	}
 	settings := a.aiSettings()
 	if a.ai.readyFor.Equal(settings) {
 		return
@@ -243,6 +254,7 @@ func (a *App) desktopAIDelete(window *desktopWindow, chat *desktopAIChat) {
 		return
 	}
 	a.ai.chats = slices.DeleteFunc(a.ai.chats, func(candidate *desktopAIChat) bool { return candidate == chat })
+	a.aiCLIClose(chat)
 	for _, state := range a.aiConvs(window) {
 		if state.chat == chat {
 			a.desktopAISelect(window.session, state, nil)
@@ -345,9 +357,12 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 	if window == nil || a.Locked() || state.cancel != nil || state.previewBusy || a.ai.loading || question == "" {
 		return
 	}
-	if err := aiValidate(settings, true); err != nil {
-		state.status, state.failed = err.Error(), true
-		return
+	cli := a.aiCLISettings()
+	if cli == nil {
+		if err := aiValidate(settings, true); err != nil {
+			state.status, state.failed = err.Error(), true
+			return
+		}
 	}
 	if len(question) > aiQuestionLimit {
 		state.status, state.failed = locales.DesktopAIQuestionTooLong(), true
@@ -372,6 +387,10 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 	a.aiProfileReady(window.session, func() {
 		if !current() {
 			cancel()
+			return
+		}
+		if cli != nil {
+			a.desktopAIRequestCLI(ctx, cancel, window, state, generation, current, settings, *cli, question, attachment, redo, fromDraft)
 			return
 		}
 		a.desktopAIRequest(ctx, cancel, window, state, generation, current, settings, question, attachment, redo, fromDraft)

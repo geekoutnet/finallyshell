@@ -220,7 +220,7 @@ func TestDesktopAICLIRunsCommands(t *testing.T) {
 		return nil
 	}
 	ct.ask("and now?")
-	ct.platform.until(t, "the second turn", func() bool { return ct.state.run == nil })
+	ct.platform.until(t, "the second turn", func() bool { return ct.state.cancel == nil }) // set from the question until its end
 	if len(ct.starts) != 1 || len(f.prompts) != 2 || strings.Contains(f.prompts[1], "[The conversation so far]") {
 		t.Fatalf("starts %d, prompts %q", len(ct.starts), f.prompts)
 	}
@@ -286,9 +286,12 @@ func TestDesktopAICLIHistoryAndModel(t *testing.T) {
 		{Role: "user", Text: "what OS is it?"}, {Role: "assistant", Text: "Debian 12."}}}
 	ct.state.model, ct.state.useHistory = "smart", true // as choosing the conversation does
 	ct.ask("and its kernel?")
-	ct.platform.until(t, "the reply", func() bool { return ct.state.run == nil })
+	ct.platform.until(t, "the reply", func() bool { return ct.state.cancel == nil }) // set from the question until its end
 	f := ct.fake(0)
-	if f == nil || len(f.prompts) != 1 || !strings.Contains(f.prompts[0], "Debian 12.") || !strings.Contains(f.prompts[0], "and its kernel?") {
+	if f == nil {
+		t.Fatalf("no tool started; status %q", ct.state.status)
+	}
+	if len(f.prompts) != 1 || !strings.Contains(f.prompts[0], "Debian 12.") || !strings.Contains(f.prompts[0], "and its kernel?") {
 		t.Fatalf("prompts %q", f.prompts)
 	}
 	if f.model != "smart" {
@@ -302,20 +305,20 @@ func TestDesktopAICLIHistoryAndModel(t *testing.T) {
 	}
 }
 
-// TestAICLISettingsStayOnThisDevice: the tool's choice is a local
-// setting, which sync neither sends nor replaces.
-func TestAICLISettingsStayOnThisDevice(t *testing.T) {
-	s := config.Settings{AICLI: &config.AICLISettings{Agent: "codex", Model: "o9"}, AI: &config.AISettings{SystemPrompt: "be brief"}}
+// TestAICLISettingsSyncTheTool: the tool's choice syncs with the shared
+// AI settings; its program and model stay on this device.
+func TestAICLISettingsSyncTheTool(t *testing.T) {
+	s := config.Settings{AICLI: &config.AICLISettings{Agent: "codex", Path: "/opt/codex", Model: "o9"}, AI: &config.AISettings{SystemPrompt: "be brief"}}
 	synced := config.SyncedSettings(s)
-	if _, ok := synced["aiCli"]; ok {
-		t.Fatal("the tool's choice is synced")
+	if string(synced["aiCli"]) != `{"agent":"codex"}` {
+		t.Fatalf("synced %s", synced["aiCli"])
 	}
 	if _, ok := synced["ai"]; !ok {
 		t.Fatal("the shared AI settings are not synced")
 	}
 	got := config.WithSyncedSettings(s, synced)
-	if got.AICLI == nil || got.AICLI.Agent != "codex" {
-		t.Fatalf("sync lost the tool: %+v", got.AICLI)
+	if got.AICLI == nil || got.AICLI.Agent != "codex" || got.AICLI.Path != "/opt/codex" || got.AICLI.Model != "o9" {
+		t.Fatalf("sync lost this device's tool: %+v", got.AICLI)
 	}
 }
 

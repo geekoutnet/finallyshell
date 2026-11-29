@@ -33,6 +33,9 @@ type aiOptionsState struct {
 	// cli is the page's choice of a command-line tool in place of the
 	// API (desktop_ai_cli_settings.go).
 	cli aiCLIOptions
+	// modelQuery filters the list of models, newModel is one typed to add
+	// (desktop_ai_models.go).
+	modelQuery, newModel string
 }
 
 func (a *App) aiSettings() config.AISettings {
@@ -56,7 +59,7 @@ func aiValidate(settings config.AISettings, model bool) error {
 	if model && (strings.TrimSpace(settings.Model) == "" || len(settings.Model) > 256) {
 		return errors.New(locales.AiModelRequired())
 	}
-	if len(settings.Models) > 32 || slices.ContainsFunc(settings.Models, func(m string) bool { return len(m) > 256 }) {
+	if len(settings.Models) >= aiModelsMax || slices.ContainsFunc(settings.Models, func(m string) bool { return len(m) > 256 }) {
 		return errors.New(locales.AiTooManyModels())
 	}
 	return nil
@@ -186,39 +189,7 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 			aiField(c, locales.AiKey(), func() {
 				ui.TextInput(c, &state.key).Password().FillWidth().MinWidth(0).Label(locales.AiKey()).Placeholder(locales.AiKeyHint()).Disabled(busy)
 			})
-			aiField(c, locales.AiModel(), func() {
-				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-					ui.TextInput(c, &state.draft.Model).Grow(1).MinWidth(0).Label(locales.AiModel()).Placeholder(locales.AiModelHint()).Disabled(busy)
-					if len(state.models) > 0 {
-						widgets.IconButton(c, "chevron-down", locales.AiChooseModel()).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
-							for _, model := range state.models {
-								if menu.Item(model).Chosen() {
-									state.draft.Model = model
-								}
-							}
-						})
-					}
-					if ui.Button(c, locales.AiFetchModels()).Disabled(busy).Clicked() {
-						a.aiOptionsRequest(state, true)
-					}
-				})
-			})
-			aiField(c, locales.AiOtherModels(), func() {
-				ui.Row(c).Gap(6).AlignItems(ui.Start).Children(func() {
-					ui.TextArea(c, &state.others).Lines(2, 6).Grow(1).MinWidth(0).Label(locales.AiOtherModels()).Disabled(busy)
-					if len(state.models) > 0 {
-						widgets.IconButton(c, "plus", locales.AiAddModel()).Disabled(busy).PopoverMenuButton(func(menu *ui.Menu) {
-							listed := aiModelList(state.others, state.draft.Model)
-							for _, model := range state.models {
-								if menu.Item(model).Checked(slices.Contains(listed, model)).Disabled(model == state.draft.Model).Chosen() && !slices.Contains(listed, model) {
-									state.others = strings.Join(append(listed, model), "\n")
-								}
-							}
-						})
-					}
-				})
-				widgets.Muted(c, locales.AiOtherModelsHint()).FontSize(12)
-			})
+			a.aiModelsField(c, state, busy)
 		}
 		aiField(c, locales.AiSystemPrompt(), func() {
 			ui.TextArea(c, &state.draft.SystemPrompt).FillWidth().Height(70).Label(locales.AiSystemPrompt()).Placeholder(locales.AiSystemHint()).Disabled(busy)

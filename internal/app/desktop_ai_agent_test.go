@@ -457,9 +457,13 @@ func TestAIModelList(t *testing.T) {
 	if aiModelOf(settings, &desktopAIState{model: "gone"}) != "demo" || aiModelOf(settings, &desktopAIState{model: "gpt-4o"}) != "gpt-4o" {
 		t.Fatal("aiModelOf")
 	}
-	tooMany := config.AISettings{Endpoint: "https://api.openai.com/v1", Model: "demo", Models: make([]string, 33)}
+	enough := config.AISettings{Endpoint: "https://api.openai.com/v1", Model: "demo", Models: make([]string, aiModelsMax-1)}
+	if aiValidate(enough, true) != nil {
+		t.Fatalf("%d other models were refused", aiModelsMax-1)
+	}
+	tooMany := config.AISettings{Endpoint: "https://api.openai.com/v1", Model: "demo", Models: make([]string, aiModelsMax)}
 	if aiValidate(tooMany, true) == nil {
-		t.Fatal("33 other models were accepted")
+		t.Fatalf("%d other models were accepted", aiModelsMax)
 	}
 }
 

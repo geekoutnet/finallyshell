@@ -2417,10 +2417,12 @@ its tool running between questions, which remembers it; a tool started in
 the middle of a conversation gets it once as text. The tools stop when
 their conversation is deleted, the settings change or the app quits. The
 terminal's command generator asks the tool too. Log in to a tool once in a
-terminal first; the assistant says so when it is not. The choice stays on
-this computer, which another may not share.
+terminal first; the assistant says so when it is not. The tool chosen
+syncs with the other AI settings; where its program is and the model
+chosen stay on each computer, and a computer that synced the API uses the
+API.
 
-Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the default model, list any other model IDs under **Other models**, one per line (**Add a fetched model** adds those **Fetch models** found), and test the connection. Only loopback Ollama can be enabled without a key. Requests use the same system or environment proxy as the updater.
+Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the key, then choose the models under **Models**: **Fetch models** lists all the provider's models, a filter narrows them, and the ones ticked (up to 200, **Tick all shown** and **Untick all** at once) are those a conversation's model menu switches among; **Make default** on a row makes it the default model, which is always in, and a model the provider does not list is added by its ID. Then test the connection. Only loopback Ollama can be enabled without a key. Requests use the same system or environment proxy as the updater.
 
 Open **AI Assistant** on a server desktop. Its top bar shows the server it works on and the model it answers with: the model menu switches the current conversation to the default model or another listed one, and each reply shows the model that wrote it. The server's conversations are listed on the left (the first button of the top bar folds them away; a narrow window lists them under **History** instead). Enter sends the question and Shift+Enter starts a new line. The first question of a conversation sends the question and the assistant's instructions only; later ones also send the recent conversation, which **Include chat history** turns off. Opt in to a previewed attachment: the detected OS, working directory, up to 20 terminal lines and selected log lines, when available, folded to its first line above the question until you open it. The performance prompt can also attach current load, CPU, memory and top processes. Recognizable secrets are masked, but always check the preview before sending. Attachments and replies based on them are not written to chat history.
 

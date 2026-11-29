@@ -29138,41 +29138,11 @@ func (msgs Messages) DesktopAIAgentRan(command string) string {
 	return Catalog.Format(msgs.locale, "desktopAIAgentRan", map[string]any{"command": command})
 }
 
-// AiOtherModels says "Other models"
-// in the language the app shows.
-func AiOtherModels() string { return In(i18n.Locale()).AiOtherModels() }
-
-// AiOtherModels says "Other models"
-// in the language of msgs.
-func (msgs Messages) AiOtherModels() string {
-	return Catalog.Format(msgs.locale, "aiOtherModels", nil)
-}
-
-// AiOtherModelsHint says "One model ID per line, to switch to in the assistant's top bar"
-// in the language the app shows.
-func AiOtherModelsHint() string { return In(i18n.Locale()).AiOtherModelsHint() }
-
-// AiOtherModelsHint says "One model ID per line, to switch to in the assistant's top bar"
-// in the language of msgs.
-func (msgs Messages) AiOtherModelsHint() string {
-	return Catalog.Format(msgs.locale, "aiOtherModelsHint", nil)
-}
-
-// AiAddModel says "Add a fetched model"
-// in the language the app shows.
-func AiAddModel() string { return In(i18n.Locale()).AiAddModel() }
-
-// AiAddModel says "Add a fetched model"
-// in the language of msgs.
-func (msgs Messages) AiAddModel() string {
-	return Catalog.Format(msgs.locale, "aiAddModel", nil)
-}
-
-// AiTooManyModels says "List at most 32 other models, each at most 256 bytes."
+// AiTooManyModels says "At most 200 models, each 256 bytes at most."
 // in the language the app shows.
 func AiTooManyModels() string { return In(i18n.Locale()).AiTooManyModels() }
 
-// AiTooManyModels says "List at most 32 other models, each at most 256 bytes."
+// AiTooManyModels says "At most 200 models, each 256 bytes at most."
 // in the language of msgs.
 func (msgs Messages) AiTooManyModels() string {
 	return Catalog.Format(msgs.locale, "aiTooManyModels", nil)
@@ -48636,4 +48606,126 @@ func AiCLIModelsFetched(count int) string { return In(i18n.Locale()).AiCLIModels
 // in the language of msgs.
 func (msgs Messages) AiCLIModelsFetched(count int) string {
 	return Catalog.Format(msgs.locale, "aiCLIModelsFetched", map[string]any{"count": count})
+}
+
+// AiModels says "Models"
+// in the language the app shows.
+func AiModels() string { return In(i18n.Locale()).AiModels() }
+
+// AiModels says "Models"
+// in the language of msgs.
+func (msgs Messages) AiModels() string {
+	return Catalog.Format(msgs.locale, "aiModels", nil)
+}
+
+// AiModelsHint says "Fetch the provider's models, then tick the ones to switch among in conversations. The default model is always in."
+// in the language the app shows.
+func AiModelsHint() string { return In(i18n.Locale()).AiModelsHint() }
+
+// AiModelsHint says "Fetch the provider's models, then tick the ones to switch among in conversations. The default model is always in."
+// in the language of msgs.
+func (msgs Messages) AiModelsHint() string {
+	return Catalog.Format(msgs.locale, "aiModelsHint", nil)
+}
+
+// AiModelsSearch says "Filter models"
+// in the language the app shows.
+func AiModelsSearch() string { return In(i18n.Locale()).AiModelsSearch() }
+
+// AiModelsSearch says "Filter models"
+// in the language of msgs.
+func (msgs Messages) AiModelsSearch() string {
+	return Catalog.Format(msgs.locale, "aiModelsSearch", nil)
+}
+
+// AiModelsCount says "{chosen} chosen · {total} in all"
+// in the language the app shows.
+func AiModelsCount(chosen int, total int) string {
+	return In(i18n.Locale()).AiModelsCount(chosen, total)
+}
+
+// AiModelsCount says "{chosen} chosen · {total} in all"
+// in the language of msgs.
+func (msgs Messages) AiModelsCount(chosen int, total int) string {
+	return Catalog.Format(msgs.locale, "aiModelsCount", map[string]any{"chosen": chosen, "total": total})
+}
+
+// AiModelsEmpty says "No models yet: fetch them, or add one by its ID."
+// in the language the app shows.
+func AiModelsEmpty() string { return In(i18n.Locale()).AiModelsEmpty() }
+
+// AiModelsEmpty says "No models yet: fetch them, or add one by its ID."
+// in the language of msgs.
+func (msgs Messages) AiModelsEmpty() string {
+	return Catalog.Format(msgs.locale, "aiModelsEmpty", nil)
+}
+
+// AiModelsNoMatch says "No model matches."
+// in the language the app shows.
+func AiModelsNoMatch() string { return In(i18n.Locale()).AiModelsNoMatch() }
+
+// AiModelsNoMatch says "No model matches."
+// in the language of msgs.
+func (msgs Messages) AiModelsNoMatch() string {
+	return Catalog.Format(msgs.locale, "aiModelsNoMatch", nil)
+}
+
+// AiModelDefault says "Default"
+// in the language the app shows.
+func AiModelDefault() string { return In(i18n.Locale()).AiModelDefault() }
+
+// AiModelDefault says "Default"
+// in the language of msgs.
+func (msgs Messages) AiModelDefault() string {
+	return Catalog.Format(msgs.locale, "aiModelDefault", nil)
+}
+
+// AiModelMakeDefault says "Make default"
+// in the language the app shows.
+func AiModelMakeDefault() string { return In(i18n.Locale()).AiModelMakeDefault() }
+
+// AiModelMakeDefault says "Make default"
+// in the language of msgs.
+func (msgs Messages) AiModelMakeDefault() string {
+	return Catalog.Format(msgs.locale, "aiModelMakeDefault", nil)
+}
+
+// AiModelAddID says "Add a model by its ID"
+// in the language the app shows.
+func AiModelAddID() string { return In(i18n.Locale()).AiModelAddID() }
+
+// AiModelAddID says "Add a model by its ID"
+// in the language of msgs.
+func (msgs Messages) AiModelAddID() string {
+	return Catalog.Format(msgs.locale, "aiModelAddID", nil)
+}
+
+// AiModelAdd says "Add"
+// in the language the app shows.
+func AiModelAdd() string { return In(i18n.Locale()).AiModelAdd() }
+
+// AiModelAdd says "Add"
+// in the language of msgs.
+func (msgs Messages) AiModelAdd() string {
+	return Catalog.Format(msgs.locale, "aiModelAdd", nil)
+}
+
+// AiModelsAll says "Tick all shown"
+// in the language the app shows.
+func AiModelsAll() string { return In(i18n.Locale()).AiModelsAll() }
+
+// AiModelsAll says "Tick all shown"
+// in the language of msgs.
+func (msgs Messages) AiModelsAll() string {
+	return Catalog.Format(msgs.locale, "aiModelsAll", nil)
+}
+
+// AiModelsNone says "Untick all"
+// in the language the app shows.
+func AiModelsNone() string { return In(i18n.Locale()).AiModelsNone() }
+
+// AiModelsNone says "Untick all"
+// in the language of msgs.
+func (msgs Messages) AiModelsNone() string {
+	return Catalog.Format(msgs.locale, "aiModelsNone", nil)
 }

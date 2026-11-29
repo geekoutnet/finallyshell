@@ -167,10 +167,10 @@ func (s AISettings) HasModel(model string) bool {
 }
 
 // AICLISettings has the AI assistant use a coding agent's command-line
-// tool installed on this device (internal/aicli), logged in on its own,
-// in place of AISettings' API; the rest of AISettings (the system prompt,
-// what goes with questions, the rules) still applies. It stays on this
-// device: another may not have the tool.
+// tool (internal/aicli), logged in on its own, in place of AISettings'
+// API; the rest of AISettings (the system prompt, what goes with
+// questions, the rules) still applies. The tool syncs; Path and Model are
+// this device's own (deviceAICLI).
 type AICLISettings struct {
 	// Agent is the tool, an aicli.Known ID ("claude", "codex", "agy",
 	// "opencode", ...) or "custom" for Command; "" for the API.

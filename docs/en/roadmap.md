@@ -70,7 +70,31 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+### Built-in Remote Desktop client (`feature/builtin-rdp`)
+
+Goal: connect to Windows Remote Desktop on macOS without Windows App, and
+offer the same client on Windows and Linux.
+
+- Approach: IronRDP (Rust, MIT/Apache-2.0) behind a C API of a dozen
+  functions, `native/rdpcore` (`libfinallyrdp`), which Go loads at run time
+  with purego: the app stays without cgo. cargo-zigbuild builds it for the
+  five platforms without an Apple SDK; CI builds it every time and ships it
+  as a platform resource, signed with the app.
+- Product decisions: a window of its own; built-in by default on macOS,
+  the system client by default elsewhere, switchable per host; the first
+  version is the core: picture, keyboard and pointer, NLA, the certificate
+  trusted on first use (no credentials before), the desktop following the
+  window's size, text clipboard both ways, Ctrl+Alt+Del, full screen,
+  through an SSH host or a proxy.
+- Not in the first version: sound, drives, printers, smart cards, multiple
+  monitors, Remote Desktop Gateway; the editor marks them "System client
+  only".
+- Verified: Windows Server (NLA, picture, resizing); xrdp (input,
+  clipboard both ways, a wrong password refused); all tests and the race
+  detector pass on Windows and Linux.
+- To do: every test and a look at the app on a real Mac; CI's `rdplib`
+  job and the local Docker packaging; the macOS library's size (about
+  16 MB per architecture).
 
 ## Next
 

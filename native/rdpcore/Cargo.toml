@@ -27,6 +27,8 @@ x509-cert = { version = "0.3", default-features = false, features = ["std"] }
 sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "std"] }
 
 [profile.release]
 lto = true

@@ -100,6 +100,14 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 `rdp.sshHostId`），编辑器也不接受同时设置代理和 `rdp.sshHostId` 或网关
 （`rdp.gatewayUsage`）。
 
+### 远程桌面客户端
+
+`rdp.client` 选择用什么客户端打开 `kind: "rdp"` 的主机：`"builtin"`（内置）、
+`"system"`（系统客户端），留空为默认（macOS 上是内置客户端，其他系统是系统
+客户端）。`rdp.certAddr` 和 `rdp.certSha256` 是内置客户端被告知信任的证书对应的
+地址（`host:port`）及其 SHA-256（十六进制），作用同 SSH 的 `known_hosts`，随主机
+一起同步。
+
 ### Telnet 和串口字段
 
 - `kind` 缺省表示 SSH，`telnet` 表示 Telnet，`serial` 表示串口。

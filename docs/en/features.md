@@ -1007,12 +1007,53 @@ sign (the user denied it). No password prompt opens. Agent forwarding
 
 ### Remote Desktop
 
-Choose **Remote Desktop** to open the saved connection in the system's
-RDP client: mstsc on Windows, FreeRDP on Linux, or Windows App on macOS.
-The editor offers display, local resources, connection and gateway settings,
-and a proxy. For **Window of a set size**, **Resolution** offers the usual
-sizes, from 1280x720 to 3840x2160, as FinalShell does; **Custom** types the
-width and height.
+Choose **Remote Desktop** to open the saved connection in Finallyshell's
+built-in client, or in the system's RDP client: mstsc on Windows, FreeRDP on
+Linux, or Windows App on macOS. The editor offers display, local resources,
+connection and gateway settings, and a proxy. For **Window of a set size**,
+**Resolution** offers the usual sizes, from 1280x720 to 3840x2160, as
+FinalShell does; **Custom** types the width and height.
+
+#### Built-in client
+
+**Client** on the connection's first page chooses what opens it: **Built-in**,
+the **System client**, or **Default**, which is the built-in client on macOS,
+where the system has no RDP client, and the system client on Windows and
+Linux.
+
+The built-in client shows the remote desktop in a window of its own, one per
+connection, with nothing else to install:
+
+- The bar above it shows the state, the address and the remote desktop's
+  size, and has **Ctrl+Alt+Del**, **Full screen** and **Disconnect**.
+  Closing the window disconnects. A connection opened in a full screen
+  session (not **Window of a set size**) opens full screen.
+- The remote desktop takes the window's size as the window changes, on
+  Windows 8.1, Windows Server 2012 R2 and later, unless **Resize the remote
+  desktop with the window** is off; otherwise the picture is scaled to fit.
+- Keys go by their place on the keyboard, and the remote computer's layout
+  types them. On macOS, Cmd with a key is Ctrl with it there (Cmd+C copies,
+  Cmd+V pastes), and Cmd alone is the Windows key. Keys held as the window
+  loses the keyboard are let go of on the remote computer.
+- Text copied on either side can be pasted on the other, unless
+  **Clipboard** is off. Text copied in another app goes to the remote
+  computer as the window gets the keyboard back.
+- It logs in with the saved user, domain and password, with Network Level
+  Authentication unless it is off; it asks for a password that is not
+  saved, as for SSH. It needs a user name.
+- The first connection shows the SHA-256 fingerprint of the remote
+  computer's certificate, which is mostly self-signed, and sends no
+  password until **Trust and connect**. The fingerprint is kept with the
+  connection; when the certificate differs later, the window warns of a
+  possible attack in the middle and asks again (**Trust new certificate**).
+- It connects through an SSH host or a proxy as the system client does,
+  and starts **Start a program** instead of the desktop.
+
+It has no sound, drives, printers, smart cards, ports, cameras, multiple
+monitors, Remote Desktop Gateway, color depth, `/admin` session or `.rdp`
+lines of **Advanced**: the editor shows these options greyed out, with
+**System client only**, while the connection uses the built-in client, and
+a connection with a gateway (without an SSH host) refuses to open in it.
 
 #### Remote Desktop through SSH
 

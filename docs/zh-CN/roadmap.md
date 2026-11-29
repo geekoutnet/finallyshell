@@ -70,7 +70,24 @@
 
 ## 进行中
 
-暂无。
+### 内置远程桌面客户端（`feature/builtin-rdp`）
+
+目标：macOS 上不装 Windows App 也能连 Windows 远程桌面，Windows 和 Linux 上
+也可选用。
+
+- 方案：IronRDP（Rust，MIT/Apache-2.0）外包一层十几个函数的 C 接口
+  `native/rdpcore`（`libfinallyrdp`），Go 用 purego 运行时加载，应用仍不需要
+  cgo。库用 cargo-zigbuild 交叉编译五个平台，不需要 Apple SDK；随 CI 每次编译，
+  作为平台资源打进应用并签名。
+- 产品决定：独立窗口；macOS 默认内置、其他平台默认系统客户端，每台主机可切换；
+  第一版做核心功能：画面、键盘鼠标、NLA、首次信任证书指纹（确认前不发送凭据）、
+  分辨率跟随窗口、文本剪贴板双向、Ctrl+Alt+Del、全屏，经 SSH 主机或代理连接。
+- 不做（第一版）：声音、驱动器、打印机、智能卡、多显示器、远程桌面网关，编辑器里
+  标注“仅系统客户端”。
+- 已验证：Windows Server（NLA、画面、分辨率跟随）；xrdp（输入、双向剪贴板、
+  错误密码被拒）；Windows 和 Linux 全部测试与竞态检测通过。
+- 待完成：真 Mac 上的全部测试与界面验收；CI 的 `rdplib` 作业和本地 Docker 打包
+  接入；macOS 库体积（约 16 MB/架构）。
 
 ## 下一批
 

@@ -55,28 +55,37 @@ impl CliprdrBackend for Backend {
     }
 
     fn on_ready(&mut self) {
+        tracing::debug!("cliprdr backend: on_ready");
         let mut c = self.0.lock().unwrap();
         c.ready = true;
         c.announce = true;
     }
 
     fn on_request_format_list(&mut self) {
-        self.0.lock().unwrap().announce = true;
+        tracing::debug!("cliprdr backend: on_request_format_list");
+        // The server's Monitor Ready comes as this: the channel is ready
+        // for our format list, before on_ready.
+        let mut c = self.0.lock().unwrap();
+        c.ready = true;
+        c.announce = true;
     }
 
     fn on_process_negotiated_capabilities(&mut self, _: ClipboardGeneralCapabilityFlags) {}
 
     fn on_remote_copy(&mut self, formats: &[ClipboardFormat]) {
+        tracing::debug!("cliprdr backend: on_remote_copy");
         if formats.iter().any(|f| f.id() == ClipboardFormatId::CF_UNICODETEXT) {
             self.0.lock().unwrap().fetch = true;
         }
     }
 
     fn on_format_data_request(&mut self, _: FormatDataRequest) {
+        tracing::debug!("cliprdr backend: on_format_data_request");
         self.0.lock().unwrap().send = true;
     }
 
     fn on_format_data_response(&mut self, response: FormatDataResponse<'_>) {
+        tracing::debug!("cliprdr backend: on_format_data_response");
         if response.is_error() {
             return;
         }

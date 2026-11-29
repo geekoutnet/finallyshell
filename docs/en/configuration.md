@@ -116,6 +116,15 @@ store, as an SSH host's proxy password is. A proxy of kind `jump` on such a
 host is ignored (use `rdp.sshHostId`), and the editor refuses a proxy with
 `rdp.sshHostId` or a gateway (`rdp.gatewayUsage`).
 
+### Remote Desktop client
+
+`rdp.client` chooses the client that opens a host with `kind: "rdp"`:
+`"builtin"`, `"system"`, or empty for the default (the built-in client on
+macOS, the system's elsewhere). `rdp.certAddr` and `rdp.certSha256` are the
+address (`host:port`) and the SHA-256, in hex, of the certificate the
+built-in client was told to trust for it, as `known_hosts` for SSH; they
+sync with the host.
+
 ### Telnet and serial fields
 
 - `kind` is absent for SSH, `telnet` for Telnet, or `serial` for a serial port.

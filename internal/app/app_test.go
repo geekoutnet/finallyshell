@@ -91,6 +91,10 @@ func testApp(t *testing.T) (*App, *fakePlatform) {
 	a := New(p)
 	a.saveHosts = func(*config.Store) error { return nil }
 	a.home = func() string { return "" } // no editors' extensions
+	// Remote Desktop hosts open with the system's client, as the tests of
+	// it expect on every system: macOS's default is the built-in one, which
+	// its tests choose (useRDPGOOS) after this.
+	useRDPGOOS(t, "linux")
 	return a, p
 }
 

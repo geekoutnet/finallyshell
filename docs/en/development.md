@@ -309,6 +309,35 @@ the app doesn't take prereleases (`Updater.SetPrereleases`), so installed
 copies never update to a preview: previews are downloaded by hand. An app
 installed from a preview is offered the next release.
 
+## The built-in Remote Desktop client
+
+The built-in RDP client is IronRDP (Rust, MIT/Apache-2.0) behind a C API of
+a dozen functions, `native/rdpcore` (`libfinallyrdp`), which
+`internal/rdpnative` loads at run time with purego, as MyGo's terminal loads
+libghostty-vt: the app stays without cgo. `internal/app/rdp_builtin*.go` is
+the window.
+
+- `native/rdpcore/build.sh [OS/ARCH ...]` builds the library for the five
+  platforms with cargo-zigbuild, without an Apple SDK, into
+  `resources/<os>-<arch>/`, where `mygo build` ships it inside the app,
+  signed with it, and `go run`/`go test` find it; and writes
+  `resources/THIRD_PARTY_LICENSES_RDP.txt`, the crates' licenses.
+  `native/rdpcore/docker.sh` runs it in `native/rdpcore/Dockerfile`'s
+  toolchain, for machines without Rust and Zig. The files are not
+  committed; an app built without them says the built-in client is
+  missing and the system client still works.
+- `FINALLYSHELL_RDP_LIB` names a library to load instead.
+  `FINALLYRDP_LOG` (as `debug` or `ironrdp_cliprdr=trace`) logs IronRDP to
+  standard error.
+- Live tests, skipped without a server: `FINALLYSHELL_TEST_RDP="host:port
+  user"`, `FINALLYSHELL_TEST_RDP_PASSWORD` and `FINALLYSHELL_RDP_LIB` run
+  `internal/rdpnative`'s `TestLive` and `internal/app`'s
+  `TestBuiltinRDPLive` (with `SHOT_DIR` for screenshots).
+  `native/rdpcore/xrdp` is a disposable xrdp server for them; with
+  `FINALLYSHELL_TEST_RDP_XRDP=<its container>`, `TestBuiltinRDPLive` also
+  types into it, passes text through the clipboard both ways and checks
+  the results with `docker exec`.
+
 ## Building with Docker
 
 Use the [docker-build skill](../../.claude/skills/docker-build/) for all

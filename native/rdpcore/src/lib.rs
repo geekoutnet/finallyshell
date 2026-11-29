@@ -190,7 +190,22 @@ pub unsafe extern "C" fn frdp_connect(options: *const c_char, err: *mut c_char, 
     })
 }
 
+/// Logs IronRDP's tracing to stderr when $FINALLYRDP_LOG sets a filter, as
+/// "info" or "ironrdp_cliprdr=trace", for finding what a server does.
+fn init_log() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        if let Ok(filter) = std::env::var("FINALLYRDP_LOG") {
+            let _ = tracing_subscriber::fmt()
+                .with_env_filter(tracing_subscriber::EnvFilter::new(filter))
+                .with_writer(std::io::stderr)
+                .try_init();
+        }
+    });
+}
+
 fn connect(opts: &str) -> Result<Session, String> {
+    init_log();
     let o: ConnectOptions = serde_json::from_str(opts).map_err(|e| format!("options: {e}"))?;
     let timeout = Duration::from_secs(o.timeout.max(1));
     let addr = (o.host.as_str(), o.port)
@@ -375,6 +390,7 @@ fn poll(s: &Session, timeout_ms: u32) -> Result<i32, String> {
     loop {
         match framed.read_pdu() {
             Ok((action, payload)) => {
+                tracing::trace!(?action, len = payload.len(), "frame");
                 let outs = stage
                     .process(image, action, &payload, framed.last_read_at())
                     .map_err(|e| format!("session: {e}"))?;
@@ -409,6 +425,9 @@ fn poll(s: &Session, timeout_ms: u32) -> Result<i32, String> {
 fn clipboard(s: &Session, framed: &mut Framed<TlsStream>, stage: &mut ActiveStage) -> Result<(), String> {
     let (announce, fetch, send, formats, response) = {
         let mut c = s.clip.lock().map_err(|_| "poisoned")?;
+        if c.announce || c.fetch || c.send {
+            tracing::debug!(ready = c.ready, c.announce, c.fetch, c.send, "clipboard to do");
+        }
         if !c.ready {
             return Ok(());
         }

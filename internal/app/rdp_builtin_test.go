@@ -1,7 +1,9 @@
 package app
 
 import (
+	"fmt"
 	"os"
+	"os/exec"
 	"strconv"
 	"strings"
 	"testing"
@@ -10,6 +12,8 @@ import (
 	"finallyshell/internal/config"
 	"finallyshell/internal/rdpnative"
 	"finallyshell/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // useRDPGOOS has the default client be that of goos for the test.
@@ -57,8 +61,8 @@ func TestBuiltinRDPChoosesClient(t *testing.T) {
 
 // The editor offers the client, and greys out what the built-in one lacks.
 func TestEditorRDPClient(t *testing.T) {
-	useRDPGOOS(t, "darwin")
 	a, p := testApp(t)
+	useRDPGOOS(t, "darwin")
 	a.newConnection()
 	tt := editorWindow(t, a, p)
 	choose(t, tt, locales.FieldHostKind(), locales.KindRDP())
@@ -104,10 +108,10 @@ func TestBuiltinRDPLive(t *testing.T) {
 	}
 	host, port, _ := strings.Cut(f[0], ":")
 	n, _ := strconv.Atoi(port)
-	useRDPGOOS(t, "darwin")
 	a, p := testApp(t)
+	useRDPGOOS(t, "darwin")
 	h := &config.Host{ID: config.NewHostID(), Kind: config.KindRDP, Name: "rdp-test", Addr: host, Port: n, User: f[1],
-		RDP: &config.RDPConfig{Windowed: true, Width: 1024, Height: 700}}
+		RDP: &config.RDPConfig{Windowed: true, Width: 1024, Height: 768}}
 	a.hosts.Add(h)
 	a.passwords[h.ID] = os.Getenv("FINALLYSHELL_TEST_RDP_PASSWORD")
 
@@ -144,6 +148,9 @@ func TestBuiltinRDPLive(t *testing.T) {
 		t.Errorf("the bar shows no connection; texts %q", tt.Texts())
 	}
 	saveShot(t, tt, "rdp-window.png")
+	if box := os.Getenv("FINALLYSHELL_TEST_RDP_XRDP"); box != "" {
+		testRDPInput(t, p, tt, w, box)
+	}
 
 	a.closeWindow(kind)
 	if a.rdpWins[h.ID] != nil {
@@ -160,4 +167,153 @@ func TestBuiltinRDPLive(t *testing.T) {
 		return w.phase == rdpActive
 	})
 	a.closeWindow(kind)
+}
+
+// keyLog keeps the keys sent, as "1d+" for Ctrl down.
+type keyLog []string
+
+func (k *keyLog) Key(sc uint16, down bool) {
+	*k = append(*k, fmt.Sprintf("%x%s", sc, map[bool]string{true: "+", false: "-"}[down]))
+}
+
+// On macOS Cmd with a key is Ctrl with it, and Cmd alone the Windows key;
+// the keys pressed with Cmd, whose releases macOS keeps from the window,
+// go up with Cmd. Elsewhere keys go as they are.
+func TestRDPMacShortcuts(t *testing.T) {
+	old := rdpMacShortcuts
+	t.Cleanup(func() { rdpMacShortcuts = old })
+	ev := func(down bool, code ui.KeyCode) ui.InputEvent {
+		if down {
+			return ui.InputEvent{Kind: ui.InputKeyDown, Code: code}
+		}
+		return ui.InputEvent{Kind: ui.InputKeyUp, Code: code}
+	}
+	for _, c := range []struct {
+		mac    bool
+		events []ui.InputEvent
+		want   string
+	}{
+		{true, []ui.InputEvent{ev(true, ui.CodeSuperLeft), ev(true, ui.CodeKeyC), ev(false, ui.CodeSuperLeft)}, "1d+ 2e+ 2e- 1d-"},
+		{true, []ui.InputEvent{ev(true, ui.CodeSuperRight), ev(false, ui.CodeSuperRight)}, "e05b+ e05b-"},
+		{true, []ui.InputEvent{ev(true, ui.CodeShiftLeft), ev(true, ui.CodeKeyA), ev(false, ui.CodeKeyA), ev(false, ui.CodeShiftLeft)}, "2a+ 1e+ 1e- 2a-"},
+		{false, []ui.InputEvent{ev(true, ui.CodeSuperLeft), ev(true, ui.CodeKeyR), ev(false, ui.CodeKeyR), ev(false, ui.CodeSuperLeft)}, "e05b+ 13+ 13- e05b-"},
+	} {
+		rdpMacShortcuts = c.mac
+		w := &rdpWin{}
+		var k keyLog
+		for _, e := range c.events {
+			w.key(&k, e)
+		}
+		if got := strings.Join(k, " "); got != c.want {
+			t.Errorf("mac %v: sent %q, want %q", c.mac, got, c.want)
+		}
+	}
+}
+
+// rdpTypeCodes are the keys that type a character on a US layout, with
+// Shift or not.
+func rdpTypeCodes(r rune) (ui.KeyCode, bool) {
+	switch {
+	case r >= 'a' && r <= 'z':
+		return ui.KeyCode(0x04 + r - 'a'), false
+	case r >= '1' && r <= '9':
+		return ui.KeyCode(0x1E + r - '1'), false
+	}
+	switch r {
+	case '0':
+		return ui.CodeDigit0, false
+	case ' ':
+		return ui.CodeSpace, false
+	case '-':
+		return ui.CodeMinus, false
+	case '_':
+		return ui.CodeMinus, true
+	case '.':
+		return ui.CodePeriod, false
+	case '>':
+		return ui.CodePeriod, true
+	case '/':
+		return ui.CodeSlash, false
+	case '|':
+		return ui.CodeBackslash, true
+	case '\n':
+		return ui.CodeEnter, false
+	}
+	panic("no key types " + string(r))
+}
+
+// testRDPInput types into the xterm of the xrdp test server (container box,
+// native/rdpcore/xrdp) by key positions, as a keyboard does, and passes
+// text through the clipboard both ways, checking what the server got with
+// docker exec. A box of "-" leaves that check to whoever runs the server,
+// as when the test runs on another machine: /tmp/typed and /tmp/pasted of
+// the session's user should hold "typed-by-builtin" and "local-clip".
+func testRDPInput(t *testing.T, p *fakePlatform, tt *ui.Tester, w *rdpWin, box string) {
+	settle := func(d time.Duration) {
+		end := time.Now().Add(d)
+		p.until(t, "the server", func() bool { tt.Frame(); return time.Now().After(end) })
+	}
+	server := func(want string, args ...string) {
+		t.Helper()
+		if box == "-" {
+			return
+		}
+		out, err := exec.Command("docker", append([]string{"exec", box}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("docker exec %v: %v\n%s", args, err, out)
+		}
+		if got := strings.TrimSpace(string(out)); want != "" && got != want {
+			t.Errorf("%v: %q, want %q", args, got, want)
+		}
+	}
+	type_ := func(s string) {
+		for _, r := range s {
+			code, shift := rdpTypeCodes(r)
+			if shift {
+				tt.CodeDown(ui.Shift, ui.CodeShiftLeft)
+			}
+			tt.CodeDown(0, code)
+			tt.CodeUp(0, code)
+			if shift {
+				tt.CodeUp(0, ui.CodeShiftLeft)
+			}
+			tt.Frame()
+		}
+	}
+	server("", "rm", "-f", "/tmp/typed", "/tmp/pasted")
+	// Click into the xterm the server starts at (40, 40) of the desktop.
+	spec := p.windows[w.kind].spec
+	width, height := spec.Width, spec.Height
+	ox, oy, scale := w.fit(ui.Rect{W: float32(width), H: float32(height - rdpBarHeight)})
+	tt.ClickAt(ox+200*scale, rdpBarHeight+oy+150*scale)
+	settle(500 * time.Millisecond)
+
+	type_("echo typed-by-builtin > /tmp/typed\n")
+	settle(time.Second)
+	server("typed-by-builtin", "cat", "/tmp/typed")
+
+	// The server's clipboard comes here.
+	type_("printf remote-clip | xclip -selection clipboard\n")
+	p.until(t, "the server's clipboard", func() bool { tt.Frame(); return tt.Clipboard() == "remote-clip" })
+
+	// Here's goes to the server as the window gets the keyboard back.
+	tt.SetClipboard("local-clip")
+	tt.SetFocused(false)
+	tt.Frame()
+	tt.SetFocused(true)
+	tt.Frame()
+	settle(500 * time.Millisecond)
+	type_("xclip -o -selection clipboard > /tmp/pasted\n")
+	settle(1500 * time.Millisecond)
+	server("local-clip", "cat", "/tmp/pasted")
+
+	// The wheel, and a smaller window: the session goes on.
+	tt.Wheel(ox+300*scale, rdpBarHeight+oy+200*scale, 0, 120)
+	tt.SetSize(800, 600+rdpBarHeight)
+	settle(1500 * time.Millisecond)
+	if w.phase != rdpActive {
+		t.Fatalf("the session ended: %s", w.err)
+	}
+	t.Logf("desktop %dx%d after the window became 800x%d", w.dw, w.dh, 600)
+	saveShot(t, tt, "rdp-window-typed.png")
 }

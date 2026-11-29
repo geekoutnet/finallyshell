@@ -274,6 +274,9 @@ func rdpButton(b int) int {
 	return rdpnative.ButtonLeft
 }
 
+// rdpKeys sends keys by scancode, as a session does.
+type rdpKeys interface{ Key(scancode uint16, down bool) }
+
 // rdpWheelDIPs is the scrolling, in DIPs, that turns the wheel a notch.
 const rdpWheelDIPs = 40
 
@@ -305,7 +308,7 @@ func (w *rdpWin) wheel(s *rdpnative.Session, ev ui.InputEvent) {
 // server types as its own says. On macOS Cmd with a key is Ctrl with it,
 // as Windows App has it, so Cmd+C copies there too, and Cmd alone the
 // Windows key.
-func (w *rdpWin) key(s *rdpnative.Session, ev ui.InputEvent) bool {
+func (w *rdpWin) key(s rdpKeys, ev ui.InputEvent) bool {
 	down := ev.Kind == ui.InputKeyDown
 	in := &w.input
 	if rdpMacShortcuts && (ev.Code == ui.CodeSuperLeft || ev.Code == ui.CodeSuperRight) {

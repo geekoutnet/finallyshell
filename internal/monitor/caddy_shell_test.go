@@ -26,6 +26,18 @@ func caddyFixtureShell(t *testing.T) (string, string, string) {
 		}
 	}
 	dir := t.TempDir()
+	if runtime.GOOS == "darwin" {
+		// The scripts target Linux. Emulate the two GNU stat formats in the
+		// fixture without changing the production scripts or the host PATH.
+		caddyFixtureWrite(t, dir, "tools/stat", `#!/bin/sh
+[ "$#" -eq 4 ] && [ "$1" = '-c' ] && [ "$3" = '--' ] || exit 2
+case "$2" in
+  '%u:%g') exec /usr/bin/stat -f '%u:%g' "$4" ;;
+  '%a') exec /usr/bin/stat -f '%Lp' "$4" ;;
+  *) exit 2 ;;
+esac
+`, 0755)
+	}
 	cmd := exec.Command(shell, "-c", "pwd -P")
 	cmd.Dir = dir
 	root, err := cmd.Output()

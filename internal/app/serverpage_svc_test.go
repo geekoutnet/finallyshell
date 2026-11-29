@@ -225,7 +225,7 @@ func systemType(t *testing.T, tester *ui.Tester, label, text string) {
 		t.Fatalf("missing field %q", label)
 	}
 	tester.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
-	tester.Key(ui.Ctrl, ui.KeyA)
+	tester.Key(ui.Cmd, ui.KeyA)
 	tester.Type(text)
 	tester.Frame()
 }

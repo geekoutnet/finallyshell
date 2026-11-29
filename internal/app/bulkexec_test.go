@@ -126,11 +126,20 @@ func TestBulkRootRememberAndUseForAll(t *testing.T) {
 	if dialog.HasText(sample) {
 		t.Fatal("password is visible")
 	}
-	clickNamed(t, dialog, locales.BulkUsePasswordAll())
-	clickNamed(t, dialog, locales.PrivRemember())
-	clickNamed(t, dialog, locales.PrivRun())
-	// One remembered password, besides the index the app lock's reset
-	// keeps of them.
+	for _, label := range []string{locales.BulkUsePasswordAll(), locales.PrivRemember()} {
+		clickNamed(t, dialog, label)
+		if box, ok := dialog.AccessByRole(ui.RoleCheckBox, label); !ok || !box.Checked {
+			t.Fatalf("%q did not become checked", label)
+		}
+	}
+	// A macOS sheet has the same title as the submit button.
+	submit, ok := dialog.AccessByRole(ui.RoleButton, locales.PrivRun())
+	if !ok || submit.Disabled {
+		t.Fatal("elevation submit is unavailable after entering the fixture credential")
+	}
+	dialog.ClickAt(submit.Bounds.X+submit.Bounds.W/2, submit.Bounds.Y+submit.Bounds.H/2)
+	dialog.Frame()
+	// Ignore the index the app lock keeps for resetting stored credentials.
 	remembered := func() int {
 		n := 0
 		for key := range platform.secrets() {
@@ -140,10 +149,11 @@ func TestBulkRootRememberAndUseForAll(t *testing.T) {
 		}
 		return n
 	}
-	platform.until(t, "both hosts elevated", func() bool { return len(result) == 1 && remembered() == 1 })
+	platform.until(t, "both hosts elevated", func() bool { return len(result) == 1 })
 	if err := <-result; err != nil {
 		t.Fatal(err)
 	}
+	platform.until(t, "one credential remembered", func() bool { return remembered() == 1 })
 	if a.windowOpen(windowBulkPassword) {
 		t.Fatal("shared password prompted again")
 	}

@@ -53,6 +53,29 @@ func RDPOf(h *Host) *RDPConfig {
 	return h.RDP
 }
 
+// RDPClient is the client that opens a Remote Desktop host.
+type RDPClient string
+
+// The Remote Desktop clients.
+const (
+	RDPClientDefault RDPClient = ""
+	RDPClientBuiltin RDPClient = "builtin"
+	RDPClientSystem  RDPClient = "system"
+)
+
+// UsesBuiltin tells whether the host opens with the app's own client,
+// on the system goos: as its Client says, or by default on macOS, where
+// the system has no Remote Desktop client of its own.
+func (r *RDPConfig) UsesBuiltin(goos string) bool {
+	switch r.Client {
+	case RDPClientBuiltin:
+		return true
+	case RDPClientSystem:
+		return false
+	}
+	return goos == "darwin"
+}
+
 // RDPAudio is where a Remote Desktop session plays its sound.
 type RDPAudio string
 
@@ -195,6 +218,17 @@ type RDPConfig struct {
 	GatewayUsage     RDPGatewayUsage `json:"gatewayUsage,omitempty"`
 	GatewayAuth      RDPGatewayAuth  `json:"gatewayAuth,omitempty"`
 	GatewaySameLogin bool            `json:"gatewaySameLogin,omitempty"`
+
+	// Client is the client that opens the host (RDPClientBuiltin, the
+	// app's own, or RDPClientSystem); "" leaves it to the platform:
+	// the app's own on macOS, the system's elsewhere.
+	Client RDPClient `json:"client,omitempty"`
+	// CertAddr and CertSHA256 are the address ("host:port") whose TLS
+	// certificate the built-in client was told to trust, and that
+	// certificate's SHA-256 in hex, as SSH's known hosts: a certificate
+	// that differs for the same address is a warning.
+	CertAddr   string `json:"certAddr,omitempty"`
+	CertSHA256 string `json:"certSha256,omitempty"`
 
 	// Custom are more lines of a .rdp file, as "name:type:value", added
 	// at its end: what the options above do not have. Clients reading

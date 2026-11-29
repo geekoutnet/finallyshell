@@ -64,6 +64,19 @@ struct ConnectOptions {
     /// Share text on the clipboard.
     #[serde(default)]
     clipboard: bool,
+    /// Log in with CredSSP (NLA), as servers mostly require; false for
+    /// TLS alone, where the server shows its own login screen.
+    #[serde(default = "default_true")]
+    nla: bool,
+    /// A program to start instead of the desktop, in program_folder.
+    #[serde(default)]
+    program: String,
+    #[serde(default)]
+    program_folder: String,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_port() -> u16 {

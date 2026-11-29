@@ -24,6 +24,26 @@ func fullRDP() *RDPConfig {
 		GatewayHost: "gw.example.com", GatewayUser: `CORP\gw`, GatewayUsage: GatewayFallback,
 		GatewayAuth: GatewayAuthPassword, GatewaySameLogin: true,
 		Custom: "redirectlocation:i:1\nvideoplaybackmode:i:0",
+		Client: RDPClientSystem, CertAddr: "desktop.internal:3391", CertSHA256: "23c54f4a",
+	}
+}
+
+func TestRDPUsesBuiltin(t *testing.T) {
+	for _, c := range []struct {
+		client RDPClient
+		goos   string
+		want   bool
+	}{
+		{RDPClientDefault, "darwin", true},
+		{RDPClientDefault, "windows", false},
+		{RDPClientDefault, "linux", false},
+		{RDPClientBuiltin, "windows", true},
+		{RDPClientSystem, "darwin", false},
+	} {
+		r := &RDPConfig{Client: c.client}
+		if got := r.UsesBuiltin(c.goos); got != c.want {
+			t.Errorf("Client %q on %s: UsesBuiltin = %v, want %v", c.client, c.goos, got, c.want)
+		}
 	}
 }
 

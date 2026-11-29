@@ -98,6 +98,14 @@ type Platform interface {
 	CloseWindow(kind WindowKind)
 	// Redraw draws every open window again, the main one included.
 	Redraw()
+	// PostWindow runs fn on the UI thread and draws only the window of
+	// kind again, for what changes in it alone many times a second, as a
+	// remote desktop's picture.
+	PostWindow(kind WindowKind, fn func())
+	// SetWindowFullScreen makes the secondary window of kind fill the
+	// screen, or leave it; IsWindowFullScreen tells whether it does.
+	SetWindowFullScreen(kind WindowKind, on bool)
+	IsWindowFullScreen(kind WindowKind) bool
 
 	// HideToTray hides the main window to an
 	// icon in the tray (the menu bar on macOS) whose menu shows it again
@@ -281,6 +289,9 @@ type App struct {
 	// nil, which tests replace. rdpErr is the dialog saying it failed.
 	rdpStart rdpStarter
 	rdpErr   *rdpError
+	// rdpWins are the windows of the built-in Remote Desktop client
+	// (rdp_builtin.go), by host ID.
+	rdpWins map[string]*rdpWin
 
 	// The question before replacing files.
 	replace *replaceQuestion
@@ -357,6 +368,7 @@ func New(plat Platform) *App {
 		plat:            plat,
 		passwords:       map[string]string{},
 		windows:         map[WindowKind]bool{},
+		rdpWins:         map[string]*rdpWin{},
 		active:          -1,
 		manager:         managerState{row: -1, win: WindowManager},
 		connTree:        managerState{row: -1, win: WindowMain},

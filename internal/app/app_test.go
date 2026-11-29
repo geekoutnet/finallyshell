@@ -53,6 +53,7 @@ func newFakePlatform(t *testing.T) *fakePlatform {
 }
 
 func (p *fakePlatform) Post(fn func())                           { p.posts <- fn }
+func (p *fakePlatform) PostWindow(_ WindowKind, fn func())       { p.posts <- fn }
 func (p *fakePlatform) OpenFiles(string, bool) ([]string, error) { return p.opened, nil }
 func (p *fakePlatform) DownloadsDir() string                     { return p.downloads }
 func (p *fakePlatform) ShowInFolder(path string)                 { p.shown = append(p.shown, path) }

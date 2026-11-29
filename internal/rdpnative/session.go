@@ -22,6 +22,12 @@ type Options struct {
 	ClientName string `json:"client_name,omitempty"`
 	// Clipboard shares text on the clipboard.
 	Clipboard bool `json:"clipboard,omitempty"`
+	// NoNLA logs in without CredSSP (NLA), with TLS alone: the server
+	// then shows its own login screen when the password does not do.
+	NoNLA bool `json:"-"`
+	// Program starts instead of the desktop, in ProgramFolder.
+	Program       string `json:"program,omitempty"`
+	ProgramFolder string `json:"program_folder,omitempty"`
 	// Timeout bounds each wait for the server while connecting.
 	Timeout time.Duration `json:"-"`
 }
@@ -59,8 +65,9 @@ func Connect(o Options) (*Session, error) {
 	}
 	opts := struct {
 		Options
-		Timeout int `json:"timeout,omitempty"`
-	}{o, int(o.Timeout / time.Second)}
+		Timeout int  `json:"timeout,omitempty"`
+		NLA     bool `json:"nla"`
+	}{o, int(o.Timeout / time.Second), !o.NoNLA}
 	b, err := json.Marshal(opts)
 	if err != nil {
 		return nil, err
@@ -118,6 +125,14 @@ func (s *Session) Poll(timeout time.Duration) (Events, error) {
 		return 0, s.lastError()
 	}
 	return Events(r), nil
+}
+
+// EndReason says why the session ended, after a Poll reported Ended.
+func (s *Session) EndReason() string {
+	if s.handle() == 0 {
+		return ""
+	}
+	return s.lastError().Error()
 }
 
 // Size is the desktop's size in pixels, after Login.

@@ -90,6 +90,10 @@ func (a *App) openRDP(h *config.Host) {
 }
 
 func (a *App) launchRDP(h *config.Host, req rdp.Request, stopTunnel func()) {
+	if config.RDPOf(h).UsesBuiltin(rdpGOOS) {
+		a.openBuiltinRDP(h, req, stopTunnel)
+		return
+	}
 	start := a.rdpStart
 	tracksClient := start != nil || rdp.TracksClient()
 	if start == nil {

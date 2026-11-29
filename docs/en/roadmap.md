@@ -70,10 +70,11 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.50 | The AI assistant's local command-line mode: Options › AI Assistant › Connect through picks Claude Code, Codex CLI, agy, OpenCode, Gemini CLI, Qwen Code or any ACP tool installed and logged in on this computer in place of an API, found with its version, its models listed and switched; each through its own machine interface (stream-json, codex app-server, ACP) with the app's own MCP server and bridge, nothing else installed; the tool works the server only through run_command, its commands cards with the API's approvals and results, its own local tools off, in an empty folder of its own; the terminal's command generator uses it too; the choice stays on this computer |
 | v2.0.51 | The AI assistant's API models: Fetch models lists all the provider's, filtered and ticked (up to 200) as the models a conversation switches among, any row made the default, others added by their ID; the CLI tool chosen now syncs, its program and model staying on each computer; each conversation has its own tool and MCP connection, and a question stopped or failed closes its tool, the next starting a new one with the conversation so far, so nothing crosses over; the test machine copies itself when busy or its port is reserved (`testbox.sh clone`, `up` does it by itself), for features built at once |
 | v2.0.52 | AI assistant: the Magpie API preset starts at `http://127.0.0.1:3425/v1` and uses the configured HTTPS address and its own credentials when changed. A status above the composer shows command execution, approval, waiting for the model to continue, and streaming replies in both API and CLI modes. |
+| v2.0.53 | AI assistant: the API key is optional on every endpoint (requests go without one when none is saved, **Clear saved key** removes a saved one, and an endpoint refusing a keyless request says one may be needed); HTTP works at private network IP addresses; and whether a device uses the API or a command-line tool stays on that device: sync carries the API settings without switching other devices. |
 
 ## In progress
 
-- AI assistant: the API key becomes optional on every endpoint (requests without one when none is saved, **Clear saved key**, a hint when an endpoint refuses a keyless request), HTTP is accepted at private network IP addresses, and whether a device uses the API or a command-line tool stays on that device instead of syncing.
+Nothing yet.
 
 ## Next
 

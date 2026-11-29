@@ -129,6 +129,7 @@ var (
 		"terminalHighlight", // the keywords highlighted, a preference of the user's
 		"alertRules",        // the limits alerts watch, by host
 		"desktop",           // but a wallpaper image of this device's own: see deviceDesktop
+		"aiCli",             // the tool the assistant uses, but not its program or model: see deviceAICLI
 	}
 	localSettings = []string{
 		"tunnelManager",
@@ -145,7 +146,6 @@ var (
 		"codeEditorFontSize",
 		"termBackground", // a file in this device's config folder
 		"localShell",     // a program of this device's, whose path differs on others
-		"aiCli",          // a tool installed on this device, which others may not have
 		"sshAgent",       // this device's agent, a socket or pipe of its own
 		"x11Display",
 		"downloadDir", "askDownloadDir",
@@ -229,8 +229,11 @@ func SyncedSettings(s Settings) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	for _, k := range syncedSettings {
 		if v, ok := all[k]; ok && portable(k, v) {
-			if k == "desktop" {
+			switch k {
+			case "desktop":
 				v = deviceDesktop(v)
+			case "aiCli":
+				v = deviceAICLI(v)
 			}
 			out[k] = v
 		}
@@ -273,6 +276,7 @@ func WithSyncedSettings(s Settings, synced map[string]json.RawMessage) Settings 
 	}
 	// Each host's server browser is this device's, whatever came.
 	keepDeviceBrowsers(s.Desktop, &out)
+	keepDeviceAICLI(s.AICLI, &out)
 	return out
 }
 
@@ -381,4 +385,29 @@ func BackupHostsBeforeSync(s *Store) error {
 		return err
 	}
 	return writeFileAtomic(filepath.Join(Dir(), HostsBeforeSyncName), append(data, '\n'))
+}
+
+// deviceAICLI is the aiCli setting v without what is this device's own:
+// where the tool's program is here, and the model this device chose.
+func deviceAICLI(v json.RawMessage) json.RawMessage {
+	var m map[string]json.RawMessage
+	if json.Unmarshal(v, &m) != nil {
+		return v
+	}
+	delete(m, "path")
+	delete(m, "model")
+	out, _ := json.Marshal(m)
+	return out
+}
+
+// keepDeviceAICLI keeps this device's program and model of the tool in out,
+// when the synced settings choose the same tool.
+func keepDeviceAICLI(local *AICLISettings, out *Settings) {
+	if out.AICLI == nil {
+		return
+	}
+	out.AICLI.Path, out.AICLI.Model = "", ""
+	if local != nil && local.Agent == out.AICLI.Agent && local.Command == out.AICLI.Command {
+		out.AICLI.Path, out.AICLI.Model = local.Path, local.Model
+	}
 }

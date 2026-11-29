@@ -78,3 +78,29 @@ func TestHostEntryModeKeptByOlderVersions(t *testing.T) {
 		t.Fatalf("default entry mode %q, %v", plain.EntryMode, err)
 	}
 }
+
+// The assistant's tool syncs; where its program is and the model chosen on
+// this device do not, and stay when the same tool comes back.
+func TestAICLISyncsTheToolOnly(t *testing.T) {
+	here := Settings{AICLI: &AICLISettings{Agent: "codex", Path: `C:\tools\codex.cmd`, Model: "gpt-x"}}
+	synced := SyncedSettings(here)
+	if string(synced["aiCli"]) != `{"agent":"codex"}` {
+		t.Fatalf("synced %s", synced["aiCli"])
+	}
+	// Another device, with the same tool elsewhere, keeps its own.
+	other := Settings{AICLI: &AICLISettings{Agent: "codex", Path: "/opt/codex", Model: "o9"}}
+	got := WithSyncedSettings(other, synced)
+	if got.AICLI == nil || got.AICLI.Agent != "codex" || got.AICLI.Path != "/opt/codex" || got.AICLI.Model != "o9" {
+		t.Fatalf("same tool: %+v", got.AICLI)
+	}
+	// Another tool chosen elsewhere: this device's program and model go.
+	got = WithSyncedSettings(Settings{AICLI: &AICLISettings{Agent: "claude", Path: "/x/claude", Model: "opus"}}, synced)
+	if got.AICLI == nil || got.AICLI.Agent != "codex" || got.AICLI.Path != "" || got.AICLI.Model != "" {
+		t.Fatalf("other tool: %+v", got.AICLI)
+	}
+	// The API chosen elsewhere: the API here too.
+	got = WithSyncedSettings(other, SyncedSettings(Settings{AI: &AISettings{Endpoint: "https://api.example.com/v1", Model: "m"}}))
+	if got.AICLI != nil || got.AI == nil || got.AI.Model != "m" {
+		t.Fatalf("API: %+v %+v", got.AICLI, got.AI)
+	}
+}

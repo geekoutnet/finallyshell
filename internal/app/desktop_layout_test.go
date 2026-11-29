@@ -631,3 +631,25 @@ func TestDesktopFolderStaysOpenUnderItsApps(t *testing.T) {
 		t.Fatal("an app opened from the desktop left the folder open")
 	}
 }
+
+// An app the host lacks, left in a folder by a layout shared with a host
+// that has it, takes no place in the folder: no blank tile before the
+// apps shown, so the folder's first slot opens its first app.
+func TestDesktopFolderHidesAppsTheHostLacks(t *testing.T) {
+	a, _, tt, s := desktopShellTestApp(t)
+	desktopAppByID(appOpenWrt).available = func(*Session) bool { return false }
+	a.changeDesktopIcons(s, func(h *config.DesktopHost) {
+		h.Icons = slices.DeleteFunc(h.Icons, func(i config.DesktopIcon) bool { return i.App == string(appOpenWrt) })
+		h.Icons = append([]config.DesktopIcon{{App: string(appOpenWrt), Col: -1, Row: -1, Folder: "preset-apps"}}, h.Icons...)
+	})
+	d := a.desktopOf(s)
+	a.desktopOpenIcon(d, s, desktopFolderPrefix+"preset-apps")
+	tt.Frame()
+	r := d.shell.folderRect
+	x, y := desktopShellPoint(d, ui.Point{X: r.X + desktopFolderPad + 40, Y: r.Y + desktopFolderHeader + desktopFolderPad + 30})
+	tt.ClickAt(x, y)
+	tt.ClickAt(x, y)
+	if len(d.windows) != 1 || d.windows[0].app.id == appOpenWrt {
+		t.Fatalf("the folder's first slot opened %d windows", len(d.windows))
+	}
+}

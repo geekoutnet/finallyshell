@@ -317,7 +317,7 @@ func (a *App) desktopIconView(c *ui.Context, d *desktopState, s *Session, h conf
 			desktopTile(c, "", ui.Hex("#7165bb"), g.tile, false).Padding(4).Children(func() {
 				var children []config.DesktopIcon
 				for _, child := range a.desktopHostIcons(s, h) {
-					if child.Folder == folderID {
+					if name, _, _ := desktopIconInfo(s, h, child.App); child.Folder == folderID && name != "" {
 						children = append(children, child)
 					}
 				}
@@ -684,7 +684,9 @@ func (a *App) desktopFolderPanel(c *ui.Context, d *desktopState, s *Session) {
 	}
 	var items []desktopIconCell
 	for _, icon := range a.desktopHostIcons(s, h) {
-		if icon.Folder == f.ID {
+		// An app this host lacks (OpenWrt's on a Debian server) stays in
+		// the folder but out of sight, as on the desktop.
+		if name, _, _ := desktopIconInfo(s, h, icon.App); icon.Folder == f.ID && name != "" {
 			items = append(items, desktopIconCell{icon: icon})
 		}
 	}

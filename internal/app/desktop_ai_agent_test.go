@@ -868,6 +868,15 @@ func TestAIHistoryBudget(t *testing.T) {
 	if aiContextTokensOf(aiContextChoice(0)) != 0 || aiContextTokensOf("128K") != 128000 || aiContextChoice(200000) != "200K" {
 		t.Fatal("the settings' choices")
 	}
+	// 200K by default, up to 1M; 64K is no longer the default, so it stays.
+	if aiContextChoice(0) != "200K" || ai.ContextBudget(0) != 200000 || aiContextTokensOf("64K") != 64000 ||
+		aiContextTokensOf("1M") != 1000000 || aiContextChoice(1000000) != "1M" || aiContextChoice(400000) != "400K" {
+		t.Fatalf("larger contexts: default %q, 1M %d", aiContextChoice(0), aiContextTokensOf("1M"))
+	}
+	// A budget no choice offers (set on another copy) shows as the default.
+	if aiContextChoice(300000) != "200K" {
+		t.Fatalf("unknown budget shows as %q", aiContextChoice(300000))
+	}
 }
 
 // TestDesktopAIAgentGuard makes a command that may cut the SSH connection

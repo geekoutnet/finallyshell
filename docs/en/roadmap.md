@@ -74,7 +74,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+- AI assistant: the context length defaults to 200K and offers 256K, 400K and 1M.
 
 ## Next
 

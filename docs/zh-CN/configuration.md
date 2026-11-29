@@ -297,7 +297,7 @@ DNS 属性。恢复后仍保留首次备份。这些文件不会复制到本机�
 
 `aiCli` 让助手用本机安装的命令行工具代替 `ai` 的 API。它只保存在本机：每台设备自己选择 API 还是命令行工具，同步不会改变这个选择。`agent` 是工具（`claude`、`codex`、`agy`、`opencode`、`gemini`、`qwen`，或 `custom` 表示使用 `command`，即一条支持 Agent Client Protocol 的命令），`path` 是自动找不到时的程序路径，`model` 是新对话使用的模型（省略时用工具默认模型）。`ai` 里的 `systemPrompt`、`sendContext`、`noServerProfile`、`contextTokens` 和 `denyCommands` 依然生效。每个对话的工具都在系统临时目录下一个新的空文件夹里运行，工具停止后删除该文件夹。
 
-`ai` 保存 `provider`、`endpoint`、`model`（默认模型）、`models`（在 AI 设置页勾选的其他模型，最多 199 个，对话可以在其中切换）、`systemPrompt`、`sendContext`、`noServerProfile`（为 true 时不随提问发送服务器概况）、`contextTokens`（上下文预算，单位 token，缺省为 64000）和 `denyCommands`（需要手动确认的命令，正则表达式）。这些偏好可以同步；每个接口的 API 密钥（可选）保存在系统凭据库中。`shortcuts.generateAI` 可覆盖默认的 Ctrl+Shift+I（macOS 为 Cmd+I），也可设为 `none` 禁用。`chats.json` 在本机保留最近 24 个对话，每个最多 160 条消息（问题、回复和命令）；超出预算被压缩过的对话还保存 `summary`，被摘要代替的消息标记为 `compacted`；每个对话还保存它发送的服务器概况 `profile`。
+`ai` 保存 `provider`、`endpoint`、`model`（默认模型）、`models`（在 AI 设置页勾选的其他模型，最多 199 个，对话可以在其中切换）、`systemPrompt`、`sendContext`、`noServerProfile`（为 true 时不随提问发送服务器概况）、`contextTokens`（上下文预算，单位 token，缺省为 200000）和 `denyCommands`（需要手动确认的命令，正则表达式）。这些偏好可以同步；每个接口的 API 密钥（可选）保存在系统凭据库中。`shortcuts.generateAI` 可覆盖默认的 Ctrl+Shift+I（macOS 为 Cmd+I），也可设为 `none` 禁用。`chats.json` 在本机保留最近 24 个对话，每个最多 160 条消息（问题、回复和命令）；超出预算被压缩过的对话还保存 `summary`，被摘要代替的消息标记为 `compacted`；每个对话还保存它发送的服务器概况 `profile`。
 
 ### Caddy 文件
 

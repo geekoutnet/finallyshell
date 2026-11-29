@@ -25,16 +25,17 @@ const aiCompactKeep = 3
 
 // aiContextChoices are the budgets Options › AI offers, and their tokens.
 var (
-	aiContextChoices = []string{"32K", "64K", "128K", "200K"}
-	aiContextTokens  = []int{32000, 64000, 128000, 200000}
+	aiContextChoices = []string{"32K", "64K", "128K", "200K", "256K", "400K", "1M"}
+	aiContextTokens  = []int{32000, 64000, 128000, 200000, 256000, 400000, 1000000}
 )
 
-// aiContextChoice is the choice for tokens, the default's for 0.
+// aiContextChoice is the choice for tokens, the default's for 0 or for a
+// budget none offers.
 func aiContextChoice(tokens int) string {
 	if i := slices.Index(aiContextTokens, ai.ContextBudget(tokens)); i >= 0 {
 		return aiContextChoices[i]
 	}
-	return aiContextChoices[1]
+	return aiContextChoices[slices.Index(aiContextTokens, ai.DefaultContextTokens)]
 }
 
 // aiContextTokensOf is the setting for choice: 0 for the default.

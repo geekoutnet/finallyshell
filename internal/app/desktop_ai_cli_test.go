@@ -338,3 +338,75 @@ func TestAICLICommandGenerator(t *testing.T) {
 		t.Fatal("the one-shot tool was not closed")
 	}
 }
+
+// TestAICLIOptionsPage chooses a tool found on this computer on the AI
+// page, lists its models and keeps it, on this device.
+func TestAICLIOptionsPage(t *testing.T) {
+	a, platform, _, _ := desktopTestApp(t)
+	detect, list := aicliDetect, aicliListModels
+	t.Cleanup(func() { aicliDetect, aicliListModels = detect, list })
+	aicliDetect = func(_ context.Context, agents []aicli.Agent) []aicli.Found {
+		var out []aicli.Found
+		for _, agent := range agents {
+			found := aicli.Found{Agent: agent}
+			switch agent.ID {
+			case "claude":
+				found.Path, found.Version = "/usr/local/bin/claude", "2.1.332 (Claude Code)"
+			case "codex":
+				found.Path, found.Version = "/usr/local/bin/codex", "codex-cli 0.172.0"
+			case "agy":
+				found.Path, found.Version = "/usr/local/bin/agy", "1.5.11"
+			}
+			out = append(out, found)
+		}
+		return out
+	}
+	aicliListModels = func(_ context.Context, found aicli.Found) ([]aicli.Model, error) {
+		if found.ID != "agy" || found.Path != "/usr/local/bin/agy" {
+			return nil, fmt.Errorf("listed %+v", found)
+		}
+		return []aicli.Model{{ID: "gemini-4-hydrogen-high", Name: "Gemini 4 Hydrogen (High)"}, {ID: "claude-sonnet-4-6", Name: "Claude Sonnet 4.6"}}, nil
+	}
+	a.settings.AI = &config.AISettings{SystemPrompt: "be brief"}
+	a.openAIOptions()
+	options := platform.show(t, WindowOptions)
+	options.SetSize(820, 1200) // the page whole, Save in view
+	state := a.ai.options
+	if state.cli.mode != aiCLIModeAPI {
+		t.Fatalf("mode %q", state.cli.mode)
+	}
+	state.cli.mode = "agy"
+	options.Frame()
+	platform.until(t, "the tools found", func() bool { options.Frame(); return state.cli.detected })
+	options.Frame()
+	if !options.HasText(locales.AiCLIIntro()) {
+		t.Fatal("no tool's fields")
+	}
+	aiTestClick(t, options, locales.AiFetchModels())
+	platform.until(t, "the models", func() bool { return state.cancel == nil })
+	if len(state.cli.models) != 2 || state.failed {
+		t.Fatalf("models %+v, status %q", state.cli.models, state.status)
+	}
+	state.cli.model = "claude-sonnet-4-6"
+	options.Frame()
+	saveShot(t, options, "ai-cli-options.png")
+	aiTestClick(t, options, locales.AiSave())
+	if s := a.settings.AICLI; s == nil || s.Agent != "agy" || s.Model != "claude-sonnet-4-6" {
+		t.Fatalf("kept %+v", s)
+	}
+	if a.settings.AI == nil || a.settings.AI.SystemPrompt != "be brief" {
+		t.Fatalf("the shared settings: %+v", a.settings.AI)
+	}
+	if loaded := config.LoadSettings(); loaded.AICLI == nil || loaded.AICLI.Agent != "agy" {
+		t.Fatalf("not saved: %+v", loaded.AICLI)
+	}
+	// Back to the API: the tool's choice goes.
+	if !a.ai.ready {
+		t.Fatal("the assistant is not ready with a tool")
+	}
+	state.cli.mode = aiCLIModeAPI
+	options.Frame()
+	if !options.HasText(locales.AiEndpoint()) {
+		t.Fatal("the API's fields are not back")
+	}
+}

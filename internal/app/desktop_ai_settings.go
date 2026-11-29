@@ -145,11 +145,13 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 	}
 	busy := state.cancel != nil || state.writing
 	ui.Column(c).Gap(9).FillWidth().MaxWidth(640).Children(func() {
-		ui.Column(c).Gap(4).Padding(12).Radius(10).Background(desktopAISoft()).Children(func() {
-			ui.Text(c, locales.AiConnection()).Bold()
-			widgets.Muted(c, locales.AiPrivacyNote()).FontSize(12).MaxWidthPercent(100)
-		})
 		a.aiConnectMode(c, state, busy)
+		if state.cli.mode == aiCLIModeAPI {
+			ui.Column(c).Gap(4).Padding(12).Radius(10).Background(desktopAISoft()).Children(func() {
+				ui.Text(c, locales.AiConnection()).Bold()
+				widgets.Muted(c, locales.AiPrivacyNote()).FontSize(12).MaxWidthPercent(100)
+			})
+		}
 		if state.cli.mode != aiCLIModeAPI {
 			a.aiCLIFields(c, state, busy)
 		} else {
@@ -260,8 +262,9 @@ func (a *App) aiOptionsPage(c *ui.Context) {
 				state.generation++
 				state.status = locales.DesktopAIStopped()
 			}
-			if ui.Button(c, locales.AiTurnOff()).Disabled(busy || state.base.Endpoint == "").Clicked() {
-				a.changeSettings(func() { a.settings.AI = nil })
+			if ui.Button(c, locales.AiTurnOff()).Disabled(busy || state.base.Endpoint == "" && !a.settings.AICLI.On()).Clicked() {
+				a.changeSettings(func() { a.settings.AI, a.settings.AICLI = nil, nil })
+				a.aiCLICloseAll()
 				a.aiCheckReady()
 				a.ai.options = nil
 			}

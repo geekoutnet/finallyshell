@@ -60,6 +60,9 @@ func (a *App) aiConnectMode(c *ui.Context, state *aiOptionsState, busy bool) {
 	})
 }
 
+// aicliDetect looks for tools: tests give fake ones.
+var aicliDetect = aicli.Detect
+
 // aiCLIDetect looks for the tools, once a page.
 func (a *App) aiCLIDetect(state *aiOptionsState) {
 	if state.cli.detecting {
@@ -69,7 +72,7 @@ func (a *App) aiCLIDetect(state *aiOptionsState) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		found := aicli.Detect(ctx, aicli.Known())
+		found := aicliDetect(ctx, aicli.Known())
 		a.post(func() {
 			state.cli.found, state.cli.detecting, state.cli.detected = found, false, true
 		})

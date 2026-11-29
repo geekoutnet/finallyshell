@@ -28,6 +28,7 @@ func Presets() []Preset {
 		{"zhipu", "Zhipu GLM", "https://open.bigmodel.cn/api/paas/v4"},
 		{"ollama", "Ollama", "http://localhost:11434/v1"},
 		{"openrouter", "OpenRouter", "https://openrouter.ai/api/v1"},
+		{"magpie", "Magpie API", "http://127.0.0.1:3425/v1"},
 		{"custom", "", ""},
 	}
 }

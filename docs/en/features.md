@@ -2425,7 +2425,7 @@ syncs with the other AI settings; where its program is and the model
 chosen stay on each computer, and a computer that synced the API uses the
 API.
 
-Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the key, then choose the models under **Models**: **Fetch models** lists all the provider's models, a filter narrows them, and the ones ticked (up to 200, **Tick all shown** and **Untick all** at once) are those a conversation's model menu switches among; **Make default** on a row makes it the default model, which is always in, and a model the provider does not list is added by its ID. Then test the connection. Only loopback Ollama can be enabled without a key. Requests use the same system or environment proxy as the updater.
+Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the key, then choose the models under **Models**: **Fetch models** lists all the provider's models, a filter narrows them, and the ones ticked (up to 200, **Tick all shown** and **Untick all** at once) are those a conversation's model menu switches among; **Make default** on a row makes it the default model, which is always in, and a model the provider does not list is added by its ID. Then test the connection. **Magpie API** starts with `http://127.0.0.1:3425/v1`; edit the base URL to use a remote HTTPS endpoint instead. Only loopback Ollama can be enabled without a key. Requests use the same system or environment proxy as the updater.
 
 Open **AI Assistant** on a server desktop. Its top bar shows the server it works on and the model it answers with: the model menu switches the current conversation to the default model or another listed one, and each reply shows the model that wrote it. The server's conversations are listed on the left (the first button of the top bar folds them away; a narrow window lists them under **History** instead). Enter sends the question and Shift+Enter starts a new line. The first question of a conversation sends the question and the assistant's instructions only; later ones also send the recent conversation, which **Include chat history** turns off. Opt in to a previewed attachment: the detected OS, working directory, up to 20 terminal lines and selected log lines, when available, folded to its first line above the question until you open it. The performance prompt can also attach current load, CPU, memory and top processes. Recognizable secrets are masked, but always check the preview before sending. Attachments and replies based on them are not written to chat history.
 
@@ -2444,6 +2444,12 @@ answers and shows a warning sign while a command waits for you, and a
 click on it shows it as it is. Only a conversation answering cannot be
 deleted; the bar above the question drags it taller or shorter, and a
 double click on it gives the default height back.
+
+In API and command-line modes, a status above the question field stays
+visible while the current conversation works. It distinguishes a command
+running, a command waiting for your approval, waiting for the model to
+continue after a command, and a reply being generated. It clears when
+the request finishes, fails or is stopped.
 
 **Server profile:** on a server connected over SSH, the assistant reads, once per connection and with read-only commands, what the server is: system and version, init system, package manager, whether `sudo` works without a password (asked only of members of an admin group), CPU, memory and disk, time zone, firewall, SELinux or AppArmor, container tools, the services running and failed, language runtimes and listening ports. It goes with the questions, as untrusted data dated to the day, so that the commands fit the server: `apt` or `dnf`, `systemctl` or OpenWrt's `init.d`, `ufw` or `firewall-cmd`. Each conversation keeps the profile it started with. **Server profile** in the window's top bar shows it, and **Refresh** reads it again. A slow or failed read never holds a question back; it goes without one. Options › AI › **Send the server profile with questions** turns it off.
 

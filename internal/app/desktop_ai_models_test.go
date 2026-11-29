@@ -14,6 +14,51 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestAIMagpiePreset(t *testing.T) {
+	a, platform, _, _ := desktopTestApp(t)
+	a.openAIOptions()
+	options := platform.show(t, WindowOptions)
+	options.SetSize(820, 1300)
+	options.Frame()
+	aiTestClick(t, options, locales.AiCustom())
+	aiTestClick(t, options, "Magpie API")
+	state := a.ai.options
+	const endpoint = "http://127.0.0.1:3425/v1"
+	if state.draft.Provider != "magpie" || state.endpoint != endpoint {
+		t.Fatalf("preset: %q %q", state.draft.Provider, state.endpoint)
+	}
+	platform.SecretSet(desktopAISecret(endpoint), "fixture-local-key")
+	state.endpoint = "https://magpie.example.test/api/v1"
+	aiTestClick(t, options, locales.AiFetchModels())
+	platform.until(t, "remote endpoint has no key", func() bool { return state.cancel == nil })
+	if !state.failed || !strings.Contains(state.status, locales.AiKeyRequired()) {
+		t.Fatalf("remote HTTPS endpoint must validate without reusing the local key: %q", state.status)
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/gateway/v1/models" || r.Header.Get("Authorization") != "Bearer fixture-override-key" {
+			http.NotFound(w, r)
+			return
+		}
+		io.WriteString(w, `{"data":[{"id":"override-model"}]}`)
+	}))
+	defer server.Close()
+	state.endpoint, state.key = server.URL+"/gateway/v1", "fixture-override-key"
+	options.Frame()
+	aiTestClick(t, options, locales.AiFetchModels())
+	platform.until(t, "models from the overridden endpoint", func() bool { return state.cancel == nil })
+	if state.failed || !slices.Equal(state.models, []string{"override-model"}) {
+		t.Fatalf("overridden endpoint: %v; %q", state.models, state.status)
+	}
+	aiMakeDefault(state, "override-model")
+	options.Frame()
+	aiTestClick(t, options, locales.AiSave())
+	platform.until(t, "the overridden endpoint is saved", func() bool { return !state.writing })
+	if got := a.aiSettings(); got.Provider != "magpie" || got.Endpoint != state.endpoint || got.Model != "override-model" {
+		t.Fatalf("saved settings do not use the overridden endpoint: %+v", got)
+	}
+}
+
 // TestAIModelsList fetches the provider's models, ticks those to switch
 // among, makes one the default and saves: the conversation's model picker
 // lists exactly them.

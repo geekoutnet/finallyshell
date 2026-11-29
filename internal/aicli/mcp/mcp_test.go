@@ -301,11 +301,16 @@ func self(t *testing.T) string {
 
 func TestBadToken(t *testing.T) {
 	s := listen(t, newFake())
-	// The bridge with a wrong token gets nothing.
+	// A wrong token closes the bridge even while stdin stays open. Do not
+	// write a request here: closing with unread TCP data can cause a reset.
 	c := startBridge(t, self(t), s, strings.Repeat("0", 64))
-	c.request(1, "ping", nil)
-	if line, ok := c.next(timeout); ok {
-		t.Fatalf("answered with a bad token: %s", line)
+	select {
+	case line, ok := <-c.lines:
+		if ok {
+			t.Fatalf("answered with a bad token: %s", line)
+		}
+	case <-time.After(timeout):
+		t.Fatal("the bridge stayed open with a bad token")
 	}
 	if err := c.wait(); err != nil {
 		t.Fatalf("bridge: %v", err)

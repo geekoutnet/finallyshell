@@ -67,10 +67,11 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.47 | Remote Desktop on a par with FinalShell: FinalShell's Remote Desktop connections imported (with full screen, resolution and local drives); the usual resolutions, 1280x720 to 3840x2160, offered for a window of a set size, Custom typing the width and height; Remote Desktop through a SOCKS5, HTTP, HTTPS or SOCKS4 proxy, or one of the library (a port of this computer forwarding through it for the system's client, the proxy's password asked again when refused, not with an SSH tunnel or a gateway). Desktop folders in a dense white frost (a dark acrylic in the dark theme) |
 | v2.0.48 | Opening an app from a desktop folder no longer closes the folder: the window comes over it and it stays open under the window; pressing the folder brings it back up, pressing a window sends it under; its ×, Escape, the desktop's background or an app opened from the desktop close it |
 | v2.0.49 | A desktop folder no longer shows a blank tile for an app the host lacks (OpenWrt's in "Apps & Websites" on a non-OpenWrt server): such an app takes no place in the folder or its icon, as on the desktop |
+| v2.0.50 | The AI assistant's local command-line mode: Options › AI Assistant › Connect through picks Claude Code, Codex CLI, agy, OpenCode, Gemini CLI, Qwen Code or any ACP tool installed and logged in on this computer in place of an API, found with its version, its models listed and switched; each through its own machine interface (stream-json, codex app-server, ACP) with the app's own MCP server and bridge, nothing else installed; the tool works the server only through run_command, its commands cards with the API's approvals and results, its own local tools off, in an empty folder of its own; the terminal's command generator uses it too; the choice stays on this computer |
 
 ## In progress
 
-The AI assistant's local command-line mode (`feature/ai-cli`): Claude Code, Codex CLI, agy, OpenCode, Gemini CLI, Qwen Code or any ACP tool installed and logged in on this computer in place of an API, each through its own machine interface with nothing else installed; the tool works the server only through the `run_command` the app serves over MCP, with the API's approvals, its own local tools off; every model it offers can be switched to.
+Nothing yet.
 
 ## Next
 

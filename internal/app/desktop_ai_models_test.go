@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"finallyshell/internal/config"
@@ -28,27 +29,30 @@ func TestAIMagpiePreset(t *testing.T) {
 		t.Fatalf("preset: %q %q", state.draft.Provider, state.endpoint)
 	}
 	platform.SecretSet(desktopAISecret(endpoint), "fixture-local-key")
-	state.endpoint = "https://magpie.example.test/api/v1"
-	aiTestClick(t, options, locales.AiFetchModels())
-	platform.until(t, "remote endpoint has no key", func() bool { return state.cancel == nil })
-	if !state.failed || !strings.Contains(state.status, locales.AiKeyRequired()) {
-		t.Fatalf("remote HTTPS endpoint must validate without reusing the local key: %q", state.status)
-	}
-
+	var auth atomic.Value
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/gateway/v1/models" || r.Header.Get("Authorization") != "Bearer fixture-override-key" {
+		auth.Store(r.Header.Get("Authorization"))
+		if r.URL.Path != "/gateway/v1/models" {
 			http.NotFound(w, r)
 			return
 		}
 		io.WriteString(w, `{"data":[{"id":"override-model"}]}`)
 	}))
 	defer server.Close()
-	state.endpoint, state.key = server.URL+"/gateway/v1", "fixture-override-key"
+	// Another endpoint: the preset's key stays with the preset's.
+	state.endpoint = server.URL + "/gateway/v1"
+	options.Frame()
+	aiTestClick(t, options, locales.AiFetchModels())
+	platform.until(t, "models from the other endpoint", func() bool { return state.cancel == nil })
+	if state.failed || auth.Load() != "" {
+		t.Fatalf("another endpoint's key went with the request: %q; %q", auth.Load(), state.status)
+	}
+	state.key = "fixture-override-key"
 	options.Frame()
 	aiTestClick(t, options, locales.AiFetchModels())
 	platform.until(t, "models from the overridden endpoint", func() bool { return state.cancel == nil })
-	if state.failed || !slices.Equal(state.models, []string{"override-model"}) {
-		t.Fatalf("overridden endpoint: %v; %q", state.models, state.status)
+	if state.failed || !slices.Equal(state.models, []string{"override-model"}) || auth.Load() != "Bearer fixture-override-key" {
+		t.Fatalf("overridden endpoint: %v; %q; Authorization %q", state.models, state.status, auth.Load())
 	}
 	aiMakeDefault(state, "override-model")
 	options.Frame()

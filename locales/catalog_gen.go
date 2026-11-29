@@ -29444,11 +29444,11 @@ func (msgs Messages) AiConnection() string {
 	return Catalog.Format(msgs.locale, "aiConnection", nil)
 }
 
-// AiPrivacyNote says "Requests go directly to the endpoint you choose. The API key stays in the system credential store. Local Ollama can r…"
+// AiPrivacyNote says "Requests go directly to the endpoint you choose. An API key is optional; a saved one stays in the system credential s…"
 // in the language the app shows.
 func AiPrivacyNote() string { return In(i18n.Locale()).AiPrivacyNote() }
 
-// AiPrivacyNote says "Requests go directly to the endpoint you choose. The API key stays in the system credential store. Local Ollama can r…"
+// AiPrivacyNote says "Requests go directly to the endpoint you choose. An API key is optional; a saved one stays in the system credential s…"
 // in the language of msgs.
 func (msgs Messages) AiPrivacyNote() string {
 	return Catalog.Format(msgs.locale, "aiPrivacyNote", nil)
@@ -29484,11 +29484,11 @@ func (msgs Messages) AiEndpoint() string {
 	return Catalog.Format(msgs.locale, "aiEndpoint", nil)
 }
 
-// AiEndpointInvalid says "Use an HTTPS API base URL, or a local HTTP URL. Do not put credentials in the URL."
+// AiEndpointInvalid says "Use an HTTPS API base URL, or an HTTP one on this computer or at a private network IP address. Do not put credentials…"
 // in the language the app shows.
 func AiEndpointInvalid() string { return In(i18n.Locale()).AiEndpointInvalid() }
 
-// AiEndpointInvalid says "Use an HTTPS API base URL, or a local HTTP URL. Do not put credentials in the URL."
+// AiEndpointInvalid says "Use an HTTPS API base URL, or an HTTP one on this computer or at a private network IP address. Do not put credentials…"
 // in the language of msgs.
 func (msgs Messages) AiEndpointInvalid() string {
 	return Catalog.Format(msgs.locale, "aiEndpointInvalid", nil)
@@ -29504,24 +29504,44 @@ func (msgs Messages) AiKey() string {
 	return Catalog.Format(msgs.locale, "aiKey", nil)
 }
 
-// AiKeyHint says "Enter a key, or leave blank to keep a saved key"
+// AiKeyHint says "Optional; blank uses the saved key, if any"
 // in the language the app shows.
 func AiKeyHint() string { return In(i18n.Locale()).AiKeyHint() }
 
-// AiKeyHint says "Enter a key, or leave blank to keep a saved key"
+// AiKeyHint says "Optional; blank uses the saved key, if any"
 // in the language of msgs.
 func (msgs Messages) AiKeyHint() string {
 	return Catalog.Format(msgs.locale, "aiKeyHint", nil)
 }
 
-// AiKeyRequired says "Enter and save an API key for this endpoint first."
+// AiKeyMaybeNeeded says "This endpoint may need an API key: enter one and try again."
 // in the language the app shows.
-func AiKeyRequired() string { return In(i18n.Locale()).AiKeyRequired() }
+func AiKeyMaybeNeeded() string { return In(i18n.Locale()).AiKeyMaybeNeeded() }
 
-// AiKeyRequired says "Enter and save an API key for this endpoint first."
+// AiKeyMaybeNeeded says "This endpoint may need an API key: enter one and try again."
 // in the language of msgs.
-func (msgs Messages) AiKeyRequired() string {
-	return Catalog.Format(msgs.locale, "aiKeyRequired", nil)
+func (msgs Messages) AiKeyMaybeNeeded() string {
+	return Catalog.Format(msgs.locale, "aiKeyMaybeNeeded", nil)
+}
+
+// AiKeyClear says "Clear saved key"
+// in the language the app shows.
+func AiKeyClear() string { return In(i18n.Locale()).AiKeyClear() }
+
+// AiKeyClear says "Clear saved key"
+// in the language of msgs.
+func (msgs Messages) AiKeyClear() string {
+	return Catalog.Format(msgs.locale, "aiKeyClear", nil)
+}
+
+// AiKeyCleared says "The key saved for this endpoint is cleared; requests now go without a key."
+// in the language the app shows.
+func AiKeyCleared() string { return In(i18n.Locale()).AiKeyCleared() }
+
+// AiKeyCleared says "The key saved for this endpoint is cleared; requests now go without a key."
+// in the language of msgs.
+func (msgs Messages) AiKeyCleared() string {
+	return Catalog.Format(msgs.locale, "aiKeyCleared", nil)
 }
 
 // AiKeyStoreError says "Could not access the system credential store."
@@ -29572,6 +29592,16 @@ func AiModelRequired() string { return In(i18n.Locale()).AiModelRequired() }
 // in the language of msgs.
 func (msgs Messages) AiModelRequired() string {
 	return Catalog.Format(msgs.locale, "aiModelRequired", nil)
+}
+
+// AiModelMissing says "Choose a default model first: fetch the models and make one the default, or add a model ID."
+// in the language the app shows.
+func AiModelMissing() string { return In(i18n.Locale()).AiModelMissing() }
+
+// AiModelMissing says "Choose a default model first: fetch the models and make one the default, or add a model ID."
+// in the language of msgs.
+func (msgs Messages) AiModelMissing() string {
+	return Catalog.Format(msgs.locale, "aiModelMissing", nil)
 }
 
 // AiChooseModel says "Choose a fetched model"

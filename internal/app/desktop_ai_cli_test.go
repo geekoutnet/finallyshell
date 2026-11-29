@@ -321,13 +321,13 @@ func TestDesktopAICLIHistoryAndModel(t *testing.T) {
 	ct.platform.until(t, "its folder removed", func() bool { _, err := os.Stat(ct.starts[0].Dir); return os.IsNotExist(err) })
 }
 
-// TestAICLISettingsSyncTheTool: the tool's choice syncs with the shared
-// AI settings; its program and model stay on this device.
-func TestAICLISettingsSyncTheTool(t *testing.T) {
+// TestAICLISettingsStayOnDevice: the shared AI settings sync; the tool
+// this device uses does not, and stays whatever comes.
+func TestAICLISettingsStayOnDevice(t *testing.T) {
 	s := config.Settings{AICLI: &config.AICLISettings{Agent: "codex", Path: "/opt/codex", Model: "o9"}, AI: &config.AISettings{SystemPrompt: "be brief"}}
 	synced := config.SyncedSettings(s)
-	if string(synced["aiCli"]) != `{"agent":"codex"}` {
-		t.Fatalf("synced %s", synced["aiCli"])
+	if v, ok := synced["aiCli"]; ok {
+		t.Fatalf("the tool is synced: %s", v)
 	}
 	if _, ok := synced["ai"]; !ok {
 		t.Fatal("the shared AI settings are not synced")

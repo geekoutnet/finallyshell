@@ -2420,12 +2420,12 @@ middle of a conversation (after the app started, or after a question was
 stopped or failed, which closes its tool) gets it once as text. The tools stop when
 their conversation is deleted, the settings change or the app quits. The
 terminal's command generator asks the tool too. Log in to a tool once in a
-terminal first; the assistant says so when it is not. The tool chosen
-syncs with the other AI settings; where its program is and the model
-chosen stay on each computer, and a computer that synced the API uses the
-API.
+terminal first; the assistant says so when it is not. Each computer
+chooses for itself between the API and a tool, and which tool: sync
+carries the API's settings, for a computer to switch to, but never
+switches one.
 
-Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the key, then choose the models under **Models**: **Fetch models** lists all the provider's models, a filter narrows them, and the ones ticked (up to 200, **Tick all shown** and **Untick all** at once) are those a conversation's model menu switches among; **Make default** on a row makes it the default model, which is always in, and a model the provider does not list is added by its ID. Then test the connection. **Magpie API** starts with `http://127.0.0.1:3425/v1`; edit the base URL to use a remote HTTPS endpoint instead. Only loopback Ollama can be enabled without a key. Requests use the same system or environment proxy as the updater.
+Configure your own OpenAI-compatible service in **Options › AI Assistant**. Pick a provider preset, enter the base URL and the key, then choose the models under **Models**: **Fetch models** lists all the provider's models, a filter narrows them, and the ones ticked (up to 200, **Tick all shown** and **Untick all** at once) are those a conversation's model menu switches among; **Make default** on a row makes it the default model, which is always in, and a model the provider does not list is added by its ID. Then test the connection. **Magpie API** starts with `http://127.0.0.1:3425/v1`; edit the base URL to use another endpoint instead. The base URL is HTTPS, or HTTP on this computer or at a private network IP address (10.x, 172.16–31.x, 192.168.x, 100.64–127.x, fc00::/7). The key is optional and yours to give: with none entered or saved for the endpoint, requests go without one, **Clear saved key** removes a saved one, and an endpoint that refuses a request without a key says one may be needed. Requests use the same system or environment proxy as the updater.
 
 Open **AI Assistant** on a server desktop. Its top bar shows the server it works on and the model it answers with: the model menu switches the current conversation to the default model or another listed one, and each reply shows the model that wrote it. The server's conversations are listed on the left (the first button of the top bar folds them away; a narrow window lists them under **History** instead). Enter sends the question and Shift+Enter starts a new line. The first question of a conversation sends the question and the assistant's instructions only; later ones also send the recent conversation, which **Include chat history** turns off. Opt in to a previewed attachment: the detected OS, working directory, up to 20 terminal lines and selected log lines, when available, folded to its first line above the question until you open it. The performance prompt can also attach current load, CPU, memory and top processes. Recognizable secrets are masked, but always check the preview before sending. Attachments and replies based on them are not written to chat history.
 
@@ -3344,7 +3344,7 @@ What is synced:
   stay.
 - Settings that mean the same on another computer: language, appearance,
   the General, Mouse, Shortcuts and Terminal pages, the font, the color
-  scheme, the background's fit and opacity, the AI assistant's settings
+  scheme, the background's fit and opacity, the AI assistant's API settings
   (its key with the passwords), the highlighted keywords, the alert
   limits, desktop mode's settings and icons, and the file icon theme when
   it is one every copy has (Material, Seti or minimal).
@@ -3366,7 +3366,8 @@ download folder, the background image and a desktop wallpaper image
 (built-in wallpapers and colors sync), icon themes installed from a VSIX,
 the local terminal's program, the SSH agent and X11 display, the
 recordings' folder, the app lock and its password, the tunnels started
-with the app here, IP location data, the AI assistant's conversations,
+with the app here, IP location data, whether the AI assistant uses the
+API or a command-line tool (and which), the AI assistant's conversations,
 the last connection times, and the Sync page and the account
 themselves.
 

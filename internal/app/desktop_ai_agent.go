@@ -214,7 +214,7 @@ func (a *App) aiTurn(run *aiRun) {
 			state.status = locales.DesktopAINoTools()
 			a.aiTurn(run)
 		case err != nil:
-			a.aiFinish(run, locales.AiRequestError()+"\n"+err.Error(), true)
+			a.aiFinish(run, aiRequestError(err), true)
 		case len(calls) == 0 && text == "":
 			a.aiFinish(run, locales.AiEmptyReply(), true)
 		case len(calls) == 0:

@@ -287,6 +287,10 @@ func TestDesktopAIContextPreviewAndStop(t *testing.T) {
 	if body := aiTestBody(t, requests, state.status); !strings.Contains(body, "fixture output: [redacted]") || strings.Contains(body, key) {
 		t.Fatalf("bad request: %q", body)
 	}
+	tester.Frame()
+	if !tester.HasText("Generating a reply…") || tester.HasText(locales.DesktopAIReceiving()) {
+		t.Fatalf("streaming an API reply: %q", tester.Texts())
+	}
 	aiTestClick(t, tester, locales.DesktopAIStop())
 	select {
 	case <-stopped:

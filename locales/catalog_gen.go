@@ -27176,6 +27176,36 @@ func (msgs Messages) DesktopAIReceiving() string {
 	return Catalog.Format(msgs.locale, "desktopAIReceiving", nil)
 }
 
+// DesktopAIContinuing says "Waiting for the model to continue…"
+// in the language the app shows.
+func DesktopAIContinuing() string { return In(i18n.Locale()).DesktopAIContinuing() }
+
+// DesktopAIContinuing says "Waiting for the model to continue…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIContinuing() string {
+	return Catalog.Format(msgs.locale, "desktopAIContinuing", nil)
+}
+
+// DesktopAIGenerating says "Generating a reply…"
+// in the language the app shows.
+func DesktopAIGenerating() string { return In(i18n.Locale()).DesktopAIGenerating() }
+
+// DesktopAIGenerating says "Generating a reply…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIGenerating() string {
+	return Catalog.Format(msgs.locale, "desktopAIGenerating", nil)
+}
+
+// DesktopAIRunningCommand says "Running a command…"
+// in the language the app shows.
+func DesktopAIRunningCommand() string { return In(i18n.Locale()).DesktopAIRunningCommand() }
+
+// DesktopAIRunningCommand says "Running a command…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIRunningCommand() string {
+	return Catalog.Format(msgs.locale, "desktopAIRunningCommand", nil)
+}
+
 // DesktopAIStopped says "Request stopped."
 // in the language the app shows.
 func DesktopAIStopped() string { return In(i18n.Locale()).DesktopAIStopped() }

@@ -72,7 +72,8 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+- AI assistant: add Magpie API to the existing provider menu rather than giving it a separate connection path. Verify that the preset fills the local default, an edited URL receives model requests, and keys are not shared between endpoints.
+- AI assistant: keep progress visible above the composer rather than relying on an empty reply bubble. Verify API streaming, the CLI wait after a command, approval, switching conversations and stopping. Upstream API errors and command behavior are unchanged.
 
 ## Next
 

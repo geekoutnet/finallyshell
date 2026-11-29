@@ -90,6 +90,9 @@ func (a *App) desktopAIView(c *ui.Context, window *desktopWindow) {
 						}
 					})
 				})
+				if state.cancel != nil && state.status != "" {
+					desktopAIProgress(c, state)
+				}
 				if a.ai.ready {
 					a.desktopAIComposer(c, window, state)
 				}
@@ -364,6 +367,9 @@ func (a *App) desktopAIMessageView(c *ui.Context, window *desktopWindow, state *
 		})
 		return
 	}
+	if message.Text == "" {
+		return
+	}
 	streaming := state.activeReply == message
 	ui.Column(c).FillWidth().MinWidth(0).Gap(6).Padding(10, 12).Radius(10).Border(1, theme.Border).Background(colors.card).Children(func() {
 		ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
@@ -373,20 +379,11 @@ func (a *App) desktopAIMessageView(c *ui.Context, window *desktopWindow, state *
 				widgets.Muted(c, "· "+message.Model).FontSize(11).SingleLine().MinWidth(0).Shrink(1)
 			}
 		})
-		if message.Text == "" {
-			if state.activeReply == message {
-				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-					ui.Spinner(c).Size(12, 12)
-					widgets.Muted(c, locales.DesktopAIReceiving()).FontSize(12)
-				})
-			}
-			return
-		}
 		options := &markdown.Options{
 			WrapCode: true,
 			OnLink:   func(string) {},
 			CodeBlock: func(c *ui.Context, block *markdown.CodeBlockView) {
-				a.desktopAICode(c, window, state, block, state.activeReply == message || message.partial)
+				a.desktopAICode(c, window, state, block, streaming || message.partial)
 			},
 		}
 		markdown.View(c, message.Text, options).FillWidth().MinWidth(0)
@@ -613,6 +610,36 @@ func (a *App) desktopAICode(c *ui.Context, window *desktopWindow, state *desktop
 	})
 }
 
+// desktopAIProgress stays visible even with the conversation scrolled up,
+// or between a command card and the first text of the next reply.
+func desktopAIProgress(c *ui.Context, state *desktopAIState) {
+	status, color := state.status, desktopAIAccent()
+	approval := status == locales.DesktopAICmdWaiting()
+	switch {
+	case approval:
+		color = theme.Warning
+	case status == locales.DesktopAICmdRunning():
+		status = locales.DesktopAIRunningCommand()
+	case status == locales.DesktopAIReceiving():
+		if state.activeReply != nil && state.activeReply.Text != "" {
+			status = locales.DesktopAIGenerating()
+		} else if state.run != nil && state.run.steps > 0 {
+			status = locales.DesktopAIContinuing()
+		}
+	}
+	ui.Column(c).FillWidth().Shrink(0).Padding(0, 12, 8, 12).Children(func() {
+		ui.Row(c).FillWidth().Gap(8).Padding(7, 10).AlignItems(ui.Center).
+			Radius(8).Background(desktopAISoft()).Children(func() {
+			if approval {
+				ui.Icon(c, icons.Get("shield-alert")).FontSize(14).TextColor(color).Shrink(0)
+			} else {
+				ui.Spinner(c).Size(14, 14).Shrink(0)
+			}
+			ui.Text(c, status).Bold().FontSize(12).TextColor(color).SingleLine().Grow(1).MinWidth(0).Tooltip(status)
+		})
+	})
+}
+
 // desktopAIComposer is where the user asks: the context to attach, folded
 // to its first line, the question, which Enter sends and Shift+Enter
 // breaks, and the conversation's options.
@@ -629,10 +656,10 @@ func (a *App) desktopAIComposer(c *ui.Context, window *desktopWindow, state *des
 		if state.chat == nil || !slices.Contains(state.chat.Messages, state.editing) {
 			state.editing = nil
 		}
-		if state.status != "" {
+		if !busy && state.status != "" {
 			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Start).Children(func() {
 				ui.Scroll(c).MaxHeight(46).Grow(1).MinWidth(0).Children(func() { aiStatus(c, state.status, state.failed) })
-				if state.failed && state.retry != nil && !busy && ui.Button(c, locales.Retry()).Shrink(0).Clicked() {
+				if state.failed && state.retry != nil && ui.Button(c, locales.Retry()).Shrink(0).Clicked() {
 					a.desktopAIRedo(window, state, state.retry)
 				}
 			})

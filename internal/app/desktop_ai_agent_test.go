@@ -161,9 +161,11 @@ func (at *aiAgentTest) body(i int) string {
 // once and a restart once the user allows it, reading their output, and
 // keeps the commands, not the output, in the history.
 func TestDesktopAIAgentRunsCommands(t *testing.T) {
+	resume := make(chan struct{}, 1)
 	at := newAIAgentTest(t, func(body string) string {
 		switch {
 		case strings.Contains(body, `"tool_call_id":"call_2"`):
+			<-resume
 			return aiTextEvent("Done: nginx restarted.")
 		case strings.Contains(body, `"tool_call_id":"call_1"`):
 			return aiToolCallEvent("call_2", "systemctl restart nginx")
@@ -171,6 +173,7 @@ func TestDesktopAIAgentRunsCommands(t *testing.T) {
 			return aiToolCallEvent("call_1", "df -h")
 		}
 	})
+	defer close(resume)
 	at.state.model = "other-model"
 	at.ask("why is nginx down?")
 	at.platform.until(t, "the restart waits", func() bool {
@@ -200,8 +203,19 @@ func TestDesktopAIAgentRunsCommands(t *testing.T) {
 	if err := at.platform.tt.Click(locales.DesktopAICmdAllow()); err != nil {
 		t.Fatalf("allow: %v; %q", err, at.platform.tt.Texts())
 	}
+	at.platform.until(t, "the command finished and the model received the result", func() bool {
+		return cards[1].Status == aiCmdDone && at.body(2) != ""
+	})
+	at.platform.tt.Frame()
+	if !at.platform.tt.HasText(locales.DesktopAIContinuing()) {
+		t.Fatalf("waiting after an API command: %q", at.platform.tt.Texts())
+	}
+	resume <- struct{}{}
 	at.platform.until(t, "the answer", func() bool { return at.state.cancel == nil })
 	at.platform.tt.Frame()
+	if at.platform.tt.HasText(locales.DesktopAIContinuing()) || at.platform.tt.HasText(locales.DesktopAIGenerating()) {
+		t.Fatalf("progress stayed visible after the final reply: %q", at.platform.tt.Texts())
+	}
 	saveShot(t, at.platform.tt, "ai-agent-done.png")
 	if got := at.ran(); !slices.Equal(got, []string{"df -h", "systemctl restart nginx"}) {
 		t.Fatalf("ran %q", got)

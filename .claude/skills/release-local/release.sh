@@ -94,6 +94,7 @@ files=(
     "finallyshell_${version}_amd64.deb"
     "finallyshell_${version}_arm64.deb"
     "install.sh"
+    "install-mac.sh"
     "finallyshell-setup-$version-amd64.exe"
     "finallyshell-$version-windows-amd64.zip"
     "LICENSE.txt"

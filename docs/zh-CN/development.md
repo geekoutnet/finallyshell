@@ -195,11 +195,11 @@ pack=.claude/skills/docker-build/build.sh
 
 不指定 `--version` 时，取本地最新数字标签 `v2.0.*` 的下一个版本并附加 `-local`。产物、许可证和 `SHA256SUMS` 写到 `dist/docker/<版本>/`。成功后会替换该版本目录，即使只打包了部分平台；验证时请传入相同的平台和 `--no-dmg` 选项。源码（含未提交和未忽略的文件）流式传入临时容器，不修改宿主机工作区。Docker 命名卷保存 Go 模块、Go 编译缓存和 MyGo 原生库；`-j` 受 Docker 的 CPU 和内存限制，重建可复用这些缓存。不会打标签或上传。
 
-和开发版一样，本地包没有已签名的更新、Developer ID 签名或 Apple 公证。`rcodesign` 给 macOS 应用和 Ghostty 动态库做临时签名；`.icns` 与 CI 一样由 PNG 生成。HFS+ DMG 使用 zlib 而不是 CI 的 LZMA，且不带 Finder 的 `.DS_Store` 窗口布局；照常把应用拖到 `Applications` 链接即可。Windows 安装包仍用 NSIS，但改用 Deflate，便携 ZIP 也用更快的压缩设置；文件布局不变，体积会略大。确认是可信的本地包后，首次可尝试右键选择“打开”；较新的 macOS 可能需要在“隐私与安全性”中选择“仍要打开”，也可运行 `xattr -dr com.apple.quarantine /Applications/Finallyshell.app`。Linux 能检查包和签名，但不能验证 Finder、Gatekeeper 或应用实际启动。
+和开发版一样，本地包没有已签名的更新、Developer ID 签名或 Apple 公证。`rcodesign` 给 macOS 应用和 Ghostty 动态库做临时签名；`.icns` 与 CI 一样由 PNG 生成。HFS+ DMG 使用 zlib 而不是 CI 的 LZMA，且不带 Finder 的 `.DS_Store` 窗口布局；照常把应用拖到 `Applications` 链接即可。每个 DMG 里还有 `Allow-Finallyshell.command`：macOS 放行这个脚本后双击它，就会清除隔离标记（需要时先把应用复制进“应用程序”）；打了 DMG 的构建还会附带 `install-mac.sh`（`tools/release/install-mac.sh`），即 README 里的一行安装命令，它用 curl 下载，所以不会带隔离标记。它的镜像列表与更新程序的（`updates.go` 的 `updateMirrors`）相同，由测试保证两者一致。Windows 安装包仍用 NSIS，但改用 Deflate，便携 ZIP 也用更快的压缩设置；文件布局不变，体积会略大。确认是可信的本地包后，首次可尝试右键选择“打开”；较新的 macOS 可能需要在“隐私与安全性”中选择“仍要打开”，也可运行 `xattr -dr com.apple.quarantine /Applications/Finallyshell.app`。Linux 能检查包和签名，但不能验证 Finder、Gatekeeper 或应用实际启动。
 
 ## 发布本地打的包
 
-不想等 dev-build 工作流时，由维护者手动调用 `release-local` skill（`.claude/skills/release-local/`，输入 `/release-local`）。`release.sh plan` 检查当前在 `dev`、工作区干净且与 `origin/dev` 一致，并显示下一个 `v2.0.N`、提交和发布说明；`release.sh publish` 用 docker-build skill 按这个版本打五个平台的包并验包，在该提交上建草稿 Release，上传与 dev-build 发布相同的十二个文件（含 `SHA256SUMS`），核对大小后发布为最新版。上传失败时草稿保留，再运行一次 `publish` 会接着传。dev-build 工作流会跳过已经发布过的提交，并从最新的标签继续编号，两者不会冲突。
+不想等 dev-build 工作流时，由维护者手动调用 `release-local` skill（`.claude/skills/release-local/`，输入 `/release-local`）。`release.sh plan` 检查当前在 `dev`、工作区干净且与 `origin/dev` 一致，并显示下一个 `v2.0.N`、提交和发布说明；`release.sh publish` 用 docker-build skill 按这个版本打五个平台的包并验包，在该提交上建草稿 Release，上传与 dev-build 发布相同的文件，再加上 `install-mac.sh`（含 `SHA256SUMS`），核对大小后发布为最新版。上传失败时草稿保留，再运行一次 `publish` 会接着传。dev-build 工作流会跳过已经发布过的提交，并从最新的标签继续编号，两者不会冲突。
 
 ## 给更新签名
 

@@ -66,6 +66,9 @@ make_dmg() {
     mkdir "$work/root"
     mv -- "$app" "$work/root/Finallyshell.app"
     cp "$work/root/Finallyshell.app/Contents/Resources/AppIcon.icns" "$work/root/.VolumeIcon.icns"
+    # Double-clicked, it lets macOS open the app, not notarized yet.
+    tr -d '\r' < tools/release/Allow-Finallyshell.command > "$work/root/Allow-Finallyshell.command"
+    chmod 755 "$work/root/Allow-Finallyshell.command"
     bytes=$(du -sb "$work/root" | cut -f1)
     truncate -s "$(( (bytes / 1048576 + 8) * 1048576 ))" "$raw"
     mkfs.hfsplus -v Finallyshell "$raw"
@@ -153,6 +156,10 @@ collect() (
         done
     done
     cp resources/LICENSE.txt resources/THIRD_PARTY_LICENSES.txt "$destination/"
+    # The one-line installer of the macOS disk images, with them.
+    if compgen -G "$destination/finallyshell-*.dmg" > /dev/null; then
+        tr -d '\r' < tools/release/install-mac.sh > "$destination/install-mac.sh"
+    fi
     (cd "$destination"; sha256sum -- * > SHA256SUMS)
     if (( uid || gid )); then chown -R "$uid:$gid" "$destination"; fi
 )
@@ -387,7 +394,10 @@ verify_all() {
                     hfsplus "$raw" ls / | grep -E '^120755 .* Applications$'
                     hfsplus "$raw" ls /Finallyshell.app/Contents/Resources | grep -E '^100755 .* libghostty-vt.*\.dylib$'
                     hfsplus "$raw" ls /Finallyshell.app/Contents/MacOS | grep -E '^100755 .* Finallyshell$'
+                    hfsplus "$raw" ls / | grep -E '^100755 .* Allow-Finallyshell\.command$'
                     (cd "$dest"; hfsplus "$raw" extractall / > hfs.log)
+                    sh -n "$dest/Allow-Finallyshell.command" || die 'Allow-Finallyshell.command does not parse.'
+                    [[ -s install-mac.sh ]] && sh -n install-mac.sh || die 'Missing or broken install-mac.sh.'
                     [[ $(cat "$dest/Applications") == /Applications ]] || die 'Incorrect Applications symlink.'
                     cmp "$dest/.VolumeIcon.icns" "$app/Contents/Resources/AppIcon.icns"
                     chmod 755 "$app/Contents/MacOS/Finallyshell"

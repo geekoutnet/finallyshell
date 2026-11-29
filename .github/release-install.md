@@ -10,13 +10,17 @@
 | Debian, Ubuntu (ARM64) | `finallyshell_<version>_arm64.deb` |
 | Other Linux (ARM64) | `finallyshell-<version>-linux-arm64.tar.gz` with `install.sh`: `sh install.sh` installs it in `~/.local` |
 
-The macOS app is not notarized by Apple yet, so macOS blocks it the first time. After dragging it to Applications, run:
+On macOS, one line in Terminal installs it, or updates it, without "can't be verified": it picks the build for your Mac, downloads it through the app's update mirrors, checks it against `SHA256SUMS` and installs it in Applications (`install-mac.sh`).
+
+```sh
+curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh | sh
+```
+
+The macOS app is not notarized by Apple yet, so macOS blocks the `.dmg`'s app the first time. Allow the image's `Allow-Finallyshell.command` in System Settings, Privacy & Security ("Open Anyway") and double-click it; or, after dragging the app to Applications, run:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Finallyshell.app
-```
-
-or open System Settings, Privacy & Security, and click "Open Anyway". Windows SmartScreen may also warn about the unsigned installer: click "More info", then "Run anyway".
+``` Windows SmartScreen may also warn about the unsigned installer: click "More info", then "Run anyway".
 
 On Intel Macs the app draws its frames in memory rather than with the GPU, where some drivers leave the window blank and a frame that never finishes takes the whole session with it. If your Mac's GPU is fine with Metal, `MYGO_GPU=1` uses it.
 
@@ -40,13 +44,17 @@ Finallyshell checks for new versions and updates itself (Options › General ›
 | Debian、Ubuntu（ARM64） | `finallyshell_<版本>_arm64.deb` |
 | 其他 Linux（ARM64） | `finallyshell-<版本>-linux-arm64.tar.gz` 和 `install.sh`：运行 `sh install.sh` 装到 `~/.local` |
 
-macOS 版还没有经过 Apple 公证，第一次打开会被 macOS 拦下。把它拖进“应用程序”文件夹后，运行：
+macOS 在终端运行一行命令即可安装或更新，不会提示“无法验证开发者”：自动选对应芯片的包，经应用更新用的镜像下载，按 `SHA256SUMS` 校验后装进“应用程序”（`install-mac.sh`）。
+
+```sh
+curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh | sh
+```
+
+macOS 版还没有经过 Apple 公证，`.dmg` 里的应用第一次打开会被拦下。在“系统设置 › 隐私与安全性”里点“仍要打开”放行镜像里的 `Allow-Finallyshell.command`，再双击它；或者把应用拖进“应用程序”后运行：
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Finallyshell.app
-```
-
-或者在“系统设置 › 隐私与安全性”里点“仍要打开”。Windows 的 SmartScreen 可能会提示安装程序没有签名，点“更多信息”，再点“仍要运行”。
+```Windows 的 SmartScreen 可能会提示安装程序没有签名，点“更多信息”，再点“仍要运行”。
 
 在 Intel Mac 上应用用内存绘制，不经过 GPU：有些驱动会让窗口一片空白，一帧画不完还会拖住整个应用。如果你的 Mac 的 GPU 用 Metal 正常，`MYGO_GPU=1` 可以用回它。
 

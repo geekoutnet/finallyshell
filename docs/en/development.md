@@ -390,6 +390,13 @@ are unchanged, but the packages are larger.
 For a trusted local build, first try right-clicking the installed app and
 choosing **Open**; recent macOS versions may instead require **Privacy &
 Security → Open Anyway** or `xattr -dr com.apple.quarantine /Applications/Finallyshell.app`.
+Each DMG also holds `Allow-Finallyshell.command`, which does that (and
+copies the app into Applications first if needed) once macOS allows the
+script; and a build with DMGs adds `install-mac.sh`
+(`tools/release/install-mac.sh`), the one-line installer the README shows,
+which downloads with curl and so meets no quarantine. Its mirrors are the
+updater's (`updateMirrors` in `updates.go`); a test keeps the two lists
+the same.
 Linux verifies the packages and signatures but cannot validate Finder,
 Gatekeeper or actual app launch.
 
@@ -401,8 +408,8 @@ hand as `/release-local`). Its `release.sh plan` checks that the checkout is
 `dev`, clean and equal to `origin/dev`, and prints the next `v2.0.N`, the
 commit and the notes; `release.sh publish` builds the five platforms with
 the docker-build skill at that version, verifies them, creates a draft
-release at the commit, uploads the same twelve files a dev-build release
-has (with `SHA256SUMS`), checks their sizes and publishes the release as
+release at the commit, uploads the files a dev-build release has, and
+`install-mac.sh` (with `SHA256SUMS`), checks their sizes and publishes the release as
 the latest. A failed upload keeps the draft; running `publish` again
 resumes it. The dev-build workflow skips a commit that already has a
 release and numbers from the newest tag, so the two never collide.

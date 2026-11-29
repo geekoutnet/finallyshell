@@ -208,9 +208,9 @@
               <li><a data-asset="mac-intel" href="https://github.com/geekoutnet/finallyshell/releases/latest">Intel 芯片 <span>.dmg</span></a></li>
             </ul>
             <div class="how">
-              <p>还没有经过 Apple 公证。拖进“应用程序”后，在终端运行：</p>
-              <div class="cmd"><code>xattr -dr com.apple.quarantine /Applications/Finallyshell.app</code><button type="button">复制</button></div>
-              <p>或者在“系统设置 › 隐私与安全性”里点“仍要打开”。</p>
+              <p>推荐在终端运行一行命令安装或更新，打开时不会提示“无法验证开发者”：</p>
+              <div class="cmd"><code>curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh | sh</code><button type="button">复制</button></div>
+              <p>下载的 <code>.dmg</code> 还没有经过 Apple 公证：拖进“应用程序”后运行 <code>xattr -dr com.apple.quarantine /Applications/Finallyshell.app</code>，或者在“系统设置 › 隐私与安全性”里点“仍要打开”。</p>
             </div>
           </div>
           <div class="system" data-os="linux">

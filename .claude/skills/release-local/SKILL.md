@@ -10,7 +10,7 @@ The owner runs this by hand (`/release-local`, optionally with a version such
 as `2.0.20`). Local Docker packaging takes seconds where the dev-build
 workflow takes many minutes; this publishes those packages as the next
 `v2.0.N` release of `geekoutnet/finallyshell`, exactly like a dev-build
-release: the same twelve files, the same names, notes with the commits
+release: the same files and names, with `install-mac.sh` too, notes with the commits
 since the last release and `.github/release-install.md`, marked latest,
 unsigned (no update manifests).
 

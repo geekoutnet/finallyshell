@@ -40,13 +40,17 @@ Download the latest build from [Releases](https://github.com/geekoutnet/finallys
 | Debian, Ubuntu (ARM64) | `finallyshell_<version>_arm64.deb` |
 | Other Linux (ARM64) | `finallyshell-<version>-linux-arm64.tar.gz`; `sh install.sh` installs it in `~/.local` |
 
-The macOS app isn't notarized by Apple yet, so macOS blocks it the first time you open it. After dragging it to Applications, run:
+On macOS, install with one line in Terminal, and update with the same line. It picks the Apple silicon or Intel build, downloads it through the mirrors the app's updates use, checks it against the release's checksums and installs it in Applications, where it opens without "can't be verified":
+
+```bash
+curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh | sh
+```
+
+You can also download the `.dmg`. The macOS app isn't notarized by Apple yet, so macOS blocks it the first time you open it: allow the image's `Allow-Finallyshell.command` in System Settings › Privacy & Security ("Open Anyway"), then double-click it; or, after dragging the app to Applications, run:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Finallyshell.app
-```
-
-or open System Settings › Privacy & Security and click "Open Anyway". Windows SmartScreen may warn about the unsigned installer: click "More info", then "Run anyway".
+``` Windows SmartScreen may warn about the unsigned installer: click "More info", then "Run anyway".
 
 On Linux, the tray icon needs `libayatana-appindicator3`, and remembering passwords needs a Secret Service keyring (GNOME Keyring, KWallet, KeePassXC). Without them the app still works; it just keeps passwords in memory.
 
@@ -195,7 +199,7 @@ The defaults follow FinalShell; the panes' follow Ghostty on macOS and Windows T
 
 ## FAQ
 
-**macOS says the app is damaged or can't be opened.** It isn't notarized yet. Run the `xattr` command under [Install](#install).
+**macOS says the app is damaged or can't be opened.** It isn't notarized yet: install with the one-line command under [Install](#install), or run the `xattr` command there.
 
 **Where are my hosts and passwords stored?** Hosts and settings are JSON files in your user config folder (`~/Library/Application Support/finallyshell` on macOS, `%AppData%\finallyshell` on Windows, `~/.config/finallyshell` on Linux). Passwords are in Windows Credential Manager or the Linux Secret Service under the service name `finallyshell`, and on macOS in the encrypted file `secrets.enc` of the same folder. See [docs/en/configuration.md](docs/en/configuration.md).
 

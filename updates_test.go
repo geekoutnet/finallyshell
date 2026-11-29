@@ -224,3 +224,21 @@ func TestUpdateDue(t *testing.T) {
 		}
 	}
 }
+
+// The macOS one-line installer (tools/release/install-mac.sh) downloads
+// through the updater's mirrors, in their order: each list changes with
+// the other.
+func TestInstallMacMirrors(t *testing.T) {
+	data, err := os.ReadFile("tools/release/install-mac.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, ok := strings.Cut(string(data), "mirrors=\"")
+	list, _, closed := strings.Cut(rest, "\"")
+	if !ok || !closed {
+		t.Fatal("install-mac.sh has no mirrors=\"...\" list")
+	}
+	if got := strings.Fields(list); strings.Join(got, " ") != strings.Join(updateMirrors, " ") {
+		t.Errorf("install-mac.sh mirrors %q, updateMirrors %q", got, updateMirrors)
+	}
+}

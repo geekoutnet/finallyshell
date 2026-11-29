@@ -40,13 +40,17 @@
 | Debian、Ubuntu（ARM64） | `finallyshell_<版本>_arm64.deb` |
 | 其他 Linux（ARM64） | `finallyshell-<版本>-linux-arm64.tar.gz`，运行 `sh install.sh` 装到 `~/.local` |
 
-macOS 版还没有经过 Apple 公证，第一次打开会被拦下。拖进“应用程序”后运行：
+macOS 推荐在终端运行一行命令安装，以后更新也是这一行。它会自动选 Apple 芯片或 Intel 的包，从和应用更新相同的镜像下载、核对校验值后装进“应用程序”，打开时不会提示“无法验证开发者”：
+
+```bash
+curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh | sh
+```
+
+也可以下载 `.dmg`。macOS 版还没有经过 Apple 公证，第一次打开会被拦下：在“系统设置 › 隐私与安全性”里点“仍要打开”放行镜像里的 `Allow-Finallyshell.command`，再双击它；或者拖进“应用程序”后运行：
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Finallyshell.app
-```
-
-或者在“系统设置 › 隐私与安全性”里点“仍要打开”。Windows 的 SmartScreen 可能会提示安装程序没有签名，点“更多信息”，再点“仍要运行”。
+```Windows 的 SmartScreen 可能会提示安装程序没有签名，点“更多信息”，再点“仍要运行”。
 
 Linux 上托盘图标需要 `libayatana-appindicator3`，记住密码需要 Secret Service 密钥环（GNOME Keyring、KWallet、KeePassXC 等）。没有的话程序照样能用，只是密码只留在内存里。
 
@@ -195,7 +199,7 @@ locale 不是 UTF-8 的服务器也能用：终端可以转换 GBK、GB18030、B
 
 ## 常见问题
 
-**macOS 提示应用已损坏、无法打开。** 还没有公证，运行[安装](#安装)里的 `xattr` 命令。
+**macOS 提示应用已损坏、无法打开。** 还没有公证：用[安装](#安装)里的一行命令安装，或者运行那里的 `xattr` 命令。
 
 **主机和密码存在哪里？** 主机和设置是用户配置目录里的 JSON 文件（macOS 是 `~/Library/Application Support/finallyshell`，Windows 是 `%AppData%\finallyshell`，Linux 是 `~/.config/finallyshell`）。密码在 Windows 凭据管理器或 Linux 的 Secret Service 里，服务名是 `finallyshell`；macOS 上在同一目录的加密文件 `secrets.enc` 里。详见 [docs/zh-CN/configuration.md](docs/zh-CN/configuration.md)。
 

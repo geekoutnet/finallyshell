@@ -55,7 +55,10 @@ func (a *App) mihomoDeleteImpact(d *mihomoDelete) {
 	d.online = 0
 	d.sessions, d.tunnels = nil, nil
 	for _, s := range a.sessions {
-		if !s.isPanelTab() && (s.status == statusConnected || s.status == statusConnecting) && a.mihomoRouteUses(s.Host, d.ids) {
+		// The node the session actually dialed counts too: its host may have
+		// been edited since, but the runtime closes that connection.
+		if !s.isPanelTab() && (s.status == statusConnected || s.status == statusConnecting) &&
+			(a.mihomoRouteUses(s.Host, d.ids) || s.proxyNodeID != "" && slices.Contains(d.ids, s.proxyNodeID)) {
 			d.sessions = append(d.sessions, s)
 			if s.status == statusConnected {
 				d.online++

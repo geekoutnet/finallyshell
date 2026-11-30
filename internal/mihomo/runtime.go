@@ -840,6 +840,10 @@ func safeKernelError(ctx context.Context, err, fallback error) error {
 			return known
 		}
 	}
+	if errors.Is(err, ErrDelayTimeout) {
+		// The kernel's own timeout of a delay test: shown as a timeout.
+		return context.DeadlineExceeded
+	}
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}

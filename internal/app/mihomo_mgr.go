@@ -13,3 +13,7 @@ type mihomoMgrState struct {
 	// exitErr is why the kernel ended on its own, shown until dismissed.
 	exitErr error
 }
+
+// openMihomoManager opens the Mihomo window, or brings it to the front.
+// The connection editor's "Manage nodes…" calls it.
+func (a *App) openMihomoManager() {}

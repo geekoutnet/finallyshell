@@ -108,6 +108,14 @@ func (a *App) mihomoExited(err error) {
 	a.redraw()
 }
 
+// mihomoNodeLabel is how a node is shown in lists: "name · source".
+func (a *App) mihomoNodeLabel(n *config.MihomoNode) string {
+	if s := a.mihomo.store.Source(n.Source); s != nil && s.Name != "" {
+		return n.Name + " · " + s.Name
+	}
+	return n.Name
+}
+
 // closeMihomo stops the kernel as the app quits.
 func (a *App) closeMihomo() {
 	if a.mihomo.runtime != nil {

@@ -216,7 +216,9 @@ func TestCatalogLive(t *testing.T) {
 				fixture := q(path.Join(dir, "fixture"))
 				check("cd "+fixture+" && javac --release 17 Main.java && jar cfe app.jar Main Main.class", 30*time.Second)
 			}
-			check(compose("up", "-d", "--wait", "--wait-timeout", "300"), 20*time.Minute)
+			// Keep the startup deadline separate from registry transfer time.
+			check(compose("pull", "--policy", "missing"), 35*time.Minute)
+			check(compose("up", "-d", "--wait", "--wait-timeout", "300"), 6*time.Minute)
 			running := strings.Fields(check(compose("ps", "--status", "running", "--services"), 30*time.Second))
 			services := strings.Fields(check(compose("config", "--services"), 30*time.Second))
 			slices.Sort(running)

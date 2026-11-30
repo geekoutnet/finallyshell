@@ -86,7 +86,7 @@ go run ./tools/screenshots
 
 ## 网站
 
-项目网站 <https://geekoutnet.github.io/finallyshell/> 是 `site/` 里的静态页面：默认的简体中文 `index.html`、英文的 `en/index.html`，以及一份 `style.css` 和一份 `site.js`，没有构建步骤。脚本只在页面原有功能之上做增强，没有它页面照样能用：下载按钮按访问者的系统显示，从 GitHub API 读取最新版本的安装包和大小，左侧会话列表跟随当前章节，切换服务器管理的标签，以及复制按钮。它用的是 `docs/screenshots/` 里的截图和 `resources/icon.png`，由 `site/build.sh` 复制到页面旁边。本地查看：
+项目网站 <https://geekoutnet.github.io/finallyshell/> 是 `site/` 里的静态页面：默认的简体中文首页 `index.html` 和功能详解 `features/index.html`，`en/` 下是对应的英文两页，以及一份 `style.css` 和一份 `site.js`，没有构建步骤。脚本只在页面原有功能之上做增强，没有它页面照样能用：下载按钮和下载弹窗按访问者的系统显示（没有脚本时 `#download` 以 CSS target 方式打开弹窗），从 GitHub API 读取最新版本的安装包和大小以及 Star 数，切换产品预览和服务器管理的标签，移动端菜单，以及复制按钮。它用的是 `docs/screenshots/` 里的截图和 `resources/icon.png`，由 `site/build.sh` 复制到页面旁边。本地查看：
 
 ```sh
 sh site/build.sh && python3 -m http.server -d _site

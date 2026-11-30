@@ -1,30 +1,34 @@
-// Finallyshell's site: the visitor's system, the latest release's files,
-// the session list following the section in view, the server panels'
-// tabs, and the copy buttons. Everything works without it: the links go
-// to the releases page, and the panels all show.
+// Finallyshell's site: the visitor's system, the latest release and the
+// star count, the download dialog, the product previews, the server
+// panels' tabs, the mobile menu and the copy buttons. Everything works
+// without it: #download opens the dialog as a CSS target, the links go to
+// the releases page, the previews scroll and the panels all show.
 (() => {
   const zh = document.documentElement.lang.startsWith("zh");
   const t = (en, cn) => (zh ? cn : en);
   const repo = "geekoutnet/finallyshell";
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
-  // The visitor's system, for the download button and its column.
+  // The visitor's system: the download button says it, and its group in
+  // the dialog opens with a tag.
   const ua = navigator.userAgent;
   const os = /Windows/i.test(ua) ? "windows" : /Mac OS X|Macintosh/i.test(ua) ? "macos" : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? "linux" : "";
   const osName = { windows: "Windows", macos: "macOS", linux: "Linux" }[os];
-  const get = document.querySelector("[data-get]");
-  if (os) {
-    if (get) get.lastChild.textContent = " " + t(`Download for ${osName}`, `下载 ${osName} 版`);
-    const col = document.querySelector(`.system[data-os="${os}"]`);
-    if (col) {
-      col.classList.add("yours");
-      const h = col.querySelector("h3");
+  const get = $("[data-get] span");
+  if (get && os) get.textContent = t(`Download for ${osName}`, `下载 ${osName} 版`);
+  const groups = $$(".dialog-packages details");
+  const mine = groups.find((d) => d.dataset.os === os) || groups[0];
+  if (mine) {
+    mine.open = true;
+    if (os) {
       const tag = document.createElement("small");
       tag.textContent = t("Your system", "你的系统");
-      h.append(tag);
+      $("summary", mine).append(tag);
     }
   }
 
-  // The latest release: its version, and each file's own link.
+  // The latest release: its version, and each file's own link and size.
   const patterns = {
     "mac-arm": /-arm64\.dmg$/, "mac-intel": /-amd64\.dmg$/,
     "win-setup": /^finallyshell-setup-.*\.exe$/, "win-zip": /-windows-amd64\.zip$/,
@@ -32,68 +36,106 @@
     "tar-amd64": /-linux-amd64\.tar\.gz$/, "tar-arm64": /-linux-arm64\.tar\.gz$/,
   };
   const size = (n) => (n > 1 << 20 ? (n / (1 << 20)).toFixed(0) + " MB" : Math.max(1, n >> 10) + " KB");
-  fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((rel) => {
-      const version = document.querySelector("[data-version]");
+  const api = (path) =>
+    fetch(`https://api.github.com/repos/${repo}${path}`, { headers: { Accept: "application/vnd.github+json" } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+  if ($("[data-asset], [data-release]")) {
+    api("/releases/latest").then((rel) => {
+      for (const el of $$("[data-release]")) el.textContent = rel.tag_name || "--";
+      const version = $("[data-version]");
       if (version && rel.tag_name) {
         const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString(zh ? "zh-CN" : "en") : "";
-        version.innerHTML = "";
         const strong = document.createElement("strong");
         strong.textContent = rel.tag_name;
-        version.append(t("Latest release ", "最新版本 "), strong, date ? t(`, published ${date}.`, `，发布于 ${date}。`) : "");
+        version.replaceChildren(t("Latest release ", "最新版本 "), strong, date ? t(`, published ${date}.`, `，发布于 ${date}。`) : "");
       }
       for (const a of rel.assets || []) {
         for (const [key, re] of Object.entries(patterns)) {
-          if (!re.test(a.name)) continue;
-          const link = document.querySelector(`[data-asset="${key}"]`);
+          const link = re.test(a.name) && $(`[data-asset="${key}"]`);
           if (!link) continue;
           link.href = a.browser_download_url;
-          link.querySelector("span").textContent = size(a.size);
-          if (get && get.dataset.get === key) get.href = a.browser_download_url;
+          $("span", link).textContent = size(a.size);
         }
       }
-      // The button downloads the visitor's file straight away.
-      if (get) {
-        const pick = { windows: "win-setup", macos: "mac-arm", linux: "deb-amd64" }[os];
-        const link = pick && document.querySelector(`[data-asset="${pick}"]`);
-        if (link && link.href.includes("/download/")) get.href = os === "macos" ? "#download" : link.href;
-      }
-    })
-    .catch(() => {});
-
-  // The session list: the row of the section in view is selected.
-  const rows = [...document.querySelectorAll(".sessions a")];
-  const byId = new Map(rows.map((a) => [a.hash.slice(1), a]));
-  const select = (id) => {
-    for (const a of rows) a.setAttribute("aria-current", String(a.hash === "#" + id));
-    const row = byId.get(id);
-    const strip = row && row.closest("ol");
-    if (strip && strip.scrollWidth > strip.clientWidth) {
-      strip.scrollTo({ left: row.offsetLeft - 24, behavior: "smooth" });
-    }
-  };
-  const seen = new Map();
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) seen.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0);
-    let best = "", most = 0;
-    for (const [id, r] of seen) if (r > most) { best = id; most = r; }
-    if (best) select(best);
-  }, { rootMargin: "-20% 0px -55% 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
-  for (const id of byId.keys()) {
-    const el = document.getElementById(id);
-    if (el) io.observe(el);
+    }).catch(() => {});
+  }
+  if ($("[data-stars]")) {
+    api("").then((r) => {
+      const n = r.stargazers_count;
+      if (typeof n !== "number" || n < 1) return;
+      const text = n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+      for (const el of $$("[data-stars]")) el.textContent = text;
+    }).catch(() => {});
   }
 
-  // The top bar draws its line once the page scrolls.
-  const top = document.querySelector(".top");
-  const onScroll = () => top.classList.toggle("scrolled", scrollY > 8);
-  addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  // The download dialog. A page without it lets the link go to the home
+  // page's #download, which opens it there.
+  const dialog = $("#download.download-dialog");
+  if (dialog && dialog.showModal) {
+    const clearHash = () => {
+      if (location.hash === "#download") history.replaceState(null, "", location.pathname + location.search);
+    };
+    const open = () => { if (!dialog.open) dialog.showModal(); clearHash(); };
+    for (const a of $$("[data-open-download]")) {
+      a.addEventListener("click", (e) => { e.preventDefault(); closeMenu(); open(); });
+    }
+    $(".dialog-close", dialog).addEventListener("click", (e) => { e.preventDefault(); dialog.close(); });
+    dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+    if (location.hash === "#download") open();
+    addEventListener("hashchange", () => { if (location.hash === "#download") open(); });
+  }
+
+  // The mobile menu.
+  const toggle = $("#menu-toggle");
+  const menu = $("#mobile-menu");
+  function closeMenu() {
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+  }
+  if (toggle && menu) {
+    toggle.addEventListener("click", () => {
+      menu.hidden = !menu.hidden;
+      toggle.setAttribute("aria-expanded", String(!menu.hidden));
+    });
+    for (const a of $$("a", menu)) a.addEventListener("click", closeMenu);
+    addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+  }
+
+  // The product previews: the tabs scroll the track, and the track's
+  // position picks the tab.
+  const track = $(".preview-track");
+  if (track) {
+    const tabs = $$(".preview-tabs button");
+    const dots = $(".preview-dots");
+    const slides = $$(".preview-slide", track);
+    const marks = slides.map(() => dots.appendChild(document.createElement("span")));
+    let current = -1;
+    const mark = (i) => {
+      if (i === current) return;
+      current = i;
+      tabs.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+      marks.forEach((m, j) => m.classList.toggle("on", i === j));
+      const strip = tabs[i] && tabs[i].parentElement;
+      if (strip && strip.scrollWidth > strip.clientWidth) {
+        strip.scrollTo({ left: tabs[i].offsetLeft - 24, behavior: "smooth" });
+      }
+    };
+    tabs.forEach((b, i) => b.addEventListener("click", () => {
+      track.scrollTo({ left: i * track.clientWidth });
+      mark(i);
+    }));
+    let frame = 0;
+    track.addEventListener("scroll", () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => mark(Math.round(track.scrollLeft / track.clientWidth)));
+    }, { passive: true });
+    mark(0);
+  }
 
   // The server panels' tabs, with the arrow keys as tabs have them.
-  for (const list of document.querySelectorAll('[role="tablist"]')) {
-    const tabs = [...list.querySelectorAll('[role="tab"]')];
+  for (const list of $$('[role="tablist"]')) {
+    const tabs = $$('[role="tab"]', list);
     const show = (tab, focus) => {
       for (const t2 of tabs) {
         const on = t2 === tab;
@@ -116,9 +158,9 @@
   }
 
   // The copy buttons of the commands.
-  for (const b of document.querySelectorAll(".cmd button")) {
+  for (const b of $$(".cmd button")) {
     b.addEventListener("click", async () => {
-      const text = b.parentElement.querySelector("code").textContent;
+      const text = $("code", b.parentElement).textContent;
       try {
         await navigator.clipboard.writeText(text);
         b.textContent = t("Copied", "已复制");

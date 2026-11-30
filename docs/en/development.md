@@ -132,12 +132,15 @@ editor) come from the existing tests of those windows.
 ## Website
 
 The project site, <https://geekoutnet.github.io/finallyshell/>, is the
-static pages in `site/`: `index.html` in Simplified Chinese, the
-default, `en/index.html` in English, one `style.css` and one `site.js`,
-with no build step. The script only adds to pages that work without it:
-the visitor's system on the download button, the latest release's files
-and sizes from GitHub's API, the session list following the section in
-view, the server panels' tabs and the copy buttons. It shows the screenshots of `docs/screenshots/` and
+static pages in `site/`: the home page `index.html` and the feature
+guide `features/index.html` in Simplified Chinese, the default, the same
+two under `en/` in English, one `style.css` and one `site.js`, with no
+build step. The script only adds to pages that work without it: the
+visitor's system on the download button and in the download dialog
+(`#download`, which opens as a CSS target without it), the latest
+release's files and sizes and the star count from GitHub's API, the
+product previews' tabs, the server panels' tabs, the mobile menu and the
+copy buttons. It shows the screenshots of `docs/screenshots/` and
 `resources/icon.png`; `site/build.sh` copies them next to the pages. To
 look at it:
 

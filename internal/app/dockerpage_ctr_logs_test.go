@@ -96,11 +96,17 @@ func TestDockerCtrListSampling(t *testing.T) {
 	s := a.sessions[0]
 	state := &s.overview.docker
 	ids := []string{state.d.Containers[0].ID, state.d.Containers[1].ID, state.d.Containers[2].ID, state.d.Containers[3].ID}
+	want, _ := monitor.CmdOf(&state.d).CtrStatsScript(ids...)
 	calls := make(chan string, 10)
 	first := true
 	var mu sync.Mutex
+	var canceledOnce sync.Once
 	canceled := make(chan struct{})
 	state.run = func(ctx context.Context, _ *ssh.Client, script string, _ func(string)) (string, error) {
+		// Switching to Apps also probes Compose through this runner.
+		if script != want {
+			return "", errors.New("not a container statistics request")
+		}
 		calls <- script
 		mu.Lock()
 		sample := first
@@ -110,13 +116,12 @@ func TestDockerCtrListSampling(t *testing.T) {
 			return `{"Name":"gitea","CPUPerc":"27.0%","MemUsage":"2MiB / 4MiB","MemPerc":"50%"}`, nil
 		}
 		<-ctx.Done()
-		close(canceled)
+		canceledOnce.Do(func() { close(canceled) })
 		return "", ctx.Err()
 	}
 	a.openPanelTab(s, tabDocker)
 	tt.Frame()
 	p.until(t, "list CPU sample", func() bool { return state.d.Containers[3].Stats.CPU == 27 })
-	want, _ := monitor.CmdOf(&state.d).CtrStatsScript(ids...)
 	if got := <-calls; got != want {
 		t.Fatalf("list stats = %q, want %q", got, want)
 	}

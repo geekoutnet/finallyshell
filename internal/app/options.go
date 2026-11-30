@@ -37,6 +37,7 @@ const (
 	pageSync       = "sync"
 	pageAccount    = "account"
 	pageProxies    = "proxies"
+	pageMihomo     = "mihomo"
 )
 
 // optionPage is a page of the options window.
@@ -121,6 +122,10 @@ var optionPages = []optionPage{
 	{
 		id: pageProxies, title: locales.ProxyMgrTitle,
 		view: (*App).proxyOptionsPage,
+	},
+	{
+		id: pageMihomo, title: locales.MihomoTitle,
+		view: (*App).mihomoOptionsPage,
 	},
 	{
 		id: pageSync, title: locales.OptionsSync,

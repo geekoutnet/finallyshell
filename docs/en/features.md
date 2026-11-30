@@ -1230,7 +1230,8 @@ nothing of it.
 
 #### Mihomo nodes
 
-Mihomo, beside Proxies in the connection manager's toolbar, keeps proxy
+Mihomo, beside Proxies in the connection manager's toolbar, or the Mihomo
+page of Options, which shows the same library, keeps proxy
 nodes imported from subscriptions, files and pasted text, and runs them
 with the app's own mihomo kernel (v1.19.34, downloaded on first use and
 checked against its SHA256, or a local mihomo of that version). On a

@@ -58,15 +58,14 @@ func dockerSettingsTestApp(t *testing.T) (*App, *fakePlatform, *Session, *ui.Tes
 	return a, p, s, tt, settings, calls
 }
 
-func TestDockerSettingsBuiltinCatalog(t *testing.T) {
+func TestDockerSettingsAppCatalog(t *testing.T) {
 	_, _, s, tt, settings, _ := dockerSettingsTestApp(t)
 	var unexpected atomic.Int32
 	s.overview.docker.run = func(context.Context, *ssh.Client, string, func(string)) (string, error) {
 		unexpected.Add(1)
 		return "", errors.New("unexpected settings command")
 	}
-	const catalogVersion = "2026.11.30"
-	want := locales.DockerAppCatalog(36, catalogVersion)
+	want := locales.DockerAppCatalogSettings()
 	for _, mode := range []int{0, dockerSetCatalogMode, 2, dockerSetCatalogMode, 1, dockerSetCatalogMode, 0} {
 		settings.mode = mode
 		tt.Frame()
@@ -83,7 +82,7 @@ func TestDockerSettingsBuiltinCatalog(t *testing.T) {
 	if settings.status.loading || settings.status.request != nil {
 		t.Fatal("catalog started a settings status request")
 	}
-	if s.docker.apps.reading || s.docker.apps.read || s.docker.apps.catalog != nil || unexpected.Load() != 0 {
+	if s.docker.apps.reading || s.docker.apps.read || len(s.docker.apps.imports) != 0 || unexpected.Load() != 0 {
 		t.Fatalf("settings tab started a store or SSH read: %d commands", unexpected.Load())
 	}
 }

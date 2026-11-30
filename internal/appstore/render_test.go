@@ -13,10 +13,7 @@ import (
 )
 
 func TestRenderBuiltinDefaults(t *testing.T) {
-	catalog, err := Builtin()
-	if err != nil {
-		t.Fatal(err)
-	}
+	catalog := catalogFixture(t)
 	app := catalog.App("redis")
 	value := "cash" + "$literal"
 	r, err := Render(app, Install{Name: "test-redis", Values: map[string]string{"REDIS_PASSWORD": value}})
@@ -41,10 +38,7 @@ func TestRenderBuiltinDefaults(t *testing.T) {
 }
 
 func TestRenderBuiltinCatalogInstall(t *testing.T) {
-	catalog, err := Builtin()
-	if err != nil {
-		t.Fatal(err)
-	}
+	catalog := catalogFixture(t)
 	for _, app := range catalog.Apps {
 		t.Run(app.ID, func(t *testing.T) {
 			const project = "catalog-fixture"
@@ -87,10 +81,7 @@ func TestRenderBuiltinCatalogInstall(t *testing.T) {
 }
 
 func TestRenderBuiltinDatabaseSharing(t *testing.T) {
-	catalog, err := Builtin()
-	if err != nil {
-		t.Fatal(err)
-	}
+	catalog := catalogFixture(t)
 	app := catalog.App("nextcloud")
 	in := Install{Name: "nextcloud-fixture", Server: "example.test"}
 	redisPassword := RandomPassword(20)

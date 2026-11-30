@@ -62,13 +62,13 @@ func ExecLine(cli monitor.ComposeCLI, project monitor.Compose, service string, a
 // AdminLine reads the current password inside the database container.
 // The SQL stream remains on stdin all the way into the database client.
 func AdminLine(cli monitor.ComposeCLI, project monitor.Compose, app *App) (string, error) {
-	db := app.DatabaseInfo()
+	db := app.Database
 	if db == nil || !keyPattern.MatchString(db.Password) || db.User != "" && !keyPattern.MatchString(db.User) {
 		return "", errors.New("database administrator is unavailable")
 	}
 	secret := `"${` + db.Password + `:?}"`
 	var script string
-	switch app.DatabaseKind() {
+	switch app.Provides {
 	case "mysql":
 		script = `MYSQL_PWD=` + secret + ` exec mysql --batch -uroot`
 	case "mariadb":

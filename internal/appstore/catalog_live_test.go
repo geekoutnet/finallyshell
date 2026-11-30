@@ -5,10 +5,8 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
-	"net"
 	"os"
 	"path"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -19,18 +17,14 @@ import (
 
 	"finallyshell/internal/monitor"
 	"finallyshell/internal/remotefs"
-	"golang.org/x/crypto/ssh"
+	"finallyshell/internal/sshtest"
 )
 
 func TestBuiltinCatalogInventory(t *testing.T) {
-	catalog, err := Builtin()
-	if err != nil {
-		t.Fatal(err)
-	}
+	catalog := catalogFixture(t)
 	ids := strings.Fields("adminer code-server file-browser frps gitea go-app grafana ghost halo it-tools java-app jenkins mariadb memos mongo mysql n8n nextcloud nginx-proxy-manager node-app ollama open-webui openlist php-fpm phpmyadmin portainer postgres prometheus python-app rabbitmq redis rustdesk seaweedfs uptime-kuma vaultwarden wordpress")
-	version, count, err := BuiltinInventory()
-	if err != nil || version != catalog.Version || count != len(catalog.Apps) || count != len(ids) {
-		t.Fatalf("embedded catalog inventory: version %q, count %d, error %v", version, count, err)
+	if catalog.Version != "2026.11.30" || len(catalog.Apps) != len(ids) {
+		t.Fatalf("catalog fixture inventory: version %q, count %d", catalog.Version, len(catalog.Apps))
 	}
 	for _, id := range ids {
 		app := catalog.App(id)
@@ -59,33 +53,7 @@ func TestBuiltinCatalogInventory(t *testing.T) {
 // docker exec NAME ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub.
 // The Java and FastCGI fixtures need default-jdk-headless and libfcgi-bin in the clone.
 func TestCatalogLive(t *testing.T) {
-	spec := os.Getenv("FINALLYSHELL_TEST_SSH")
-	if os.Getenv("FINALLYSHELL_TEST_MUTATE") != "1" || spec == "" {
-		t.Skip("live tests require the testbox SSH settings and mutation opt-in")
-	}
-	name := os.Getenv("FINALLYSHELL_TESTBOX_NAME")
-	fingerprint := os.Getenv("FINALLYSHELL_TESTBOX_HOST_KEY")
-	credentials, endpoint, found := strings.Cut(spec, "@")
-	user, pass, _ := strings.Cut(credentials, ":")
-	host, port, err := net.SplitHostPort(endpoint)
-	if !found || err != nil || host != "127.0.0.1" || user != "root" || pass == "" || port == "2222" || !strings.HasPrefix(fingerprint, "SHA256:") ||
-		!regexp.MustCompile(`^fs-testbox-[1-9][0-9]*$`).MatchString(name) {
-		t.Fatal("expected the loopback root endpoint, exact name, and host key fingerprint of a testbox clone")
-	}
-	client, err := ssh.Dial("tcp", endpoint, &ssh.ClientConfig{
-		User: user, Auth: []ssh.AuthMethod{ssh.Password(pass)}, Timeout: 10 * time.Second,
-		HostKeyAlgorithms: []string{ssh.KeyAlgoED25519},
-		HostKeyCallback: func(_ string, _ net.Addr, key ssh.PublicKey) error {
-			if ssh.FingerprintSHA256(key) != fingerprint {
-				return fmt.Errorf("SSH host key does not identify the specified testbox clone")
-			}
-			return nil
-		},
-	})
-	if err != nil {
-		t.Fatalf("connect to testbox clone: %v", err)
-	}
-	t.Cleanup(func() { client.Close() })
+	client := sshtest.DialRootTestbox(t)
 	run := func(t *testing.T, script string, timeout time.Duration) (string, error) {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
@@ -98,9 +66,6 @@ func TestCatalogLive(t *testing.T) {
 	}
 	q := remotefs.ShellQuote
 	docker := (monitor.DockerCmd{}).Line
-	if got, err := run(t, "hostname", 10*time.Second); err != nil || strings.TrimSpace(got) != name {
-		t.Fatal("SSH hostname does not identify the specified testbox clone")
-	}
 	if _, err := run(t, docker("network", "create", AppNetwork), 30*time.Second); err != nil {
 		t.Fatal(err)
 	}
@@ -129,10 +94,7 @@ func TestCatalogLive(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	catalog, err := Builtin()
-	if err != nil {
-		t.Fatal(err)
-	}
+	catalog := catalogFixture(t)
 	for index, app := range catalog.Apps {
 		t.Run(app.ID, func(t *testing.T) {
 			t.Parallel()

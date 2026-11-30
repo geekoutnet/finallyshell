@@ -148,7 +148,7 @@ func Render(app *App, in Install) (Rendered, error) {
 		in.Domain, in.External = domains[0], false
 	}
 	r := Rendered{Compose: []string{ComposeFile}, Files: make(map[string][]byte), Secrets: slices.Clone(app.Secrets)}
-	if db := app.DatabaseInfo(); db != nil && db.Password != "" && !slices.Contains(r.Secrets, db.Password) {
+	if db := app.Database; db != nil && db.Password != "" && !slices.Contains(r.Secrets, db.Password) {
 		r.Secrets = append(r.Secrets, db.Password)
 	}
 	for _, use := range app.Uses {

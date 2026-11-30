@@ -26,34 +26,8 @@ type Database struct {
 	Name     string `json:"name,omitempty"`
 }
 
-func (app *App) DatabaseInfo() *Database {
-	if app.Database != nil {
-		return app.Database
-	}
-	switch app.ID {
-	case "mysql":
-		return &Database{"mysql", "MYSQL_PORT", 3306, "", "MYSQL_ROOT_PASSWORD", ""}
-	case "mariadb":
-		return &Database{"mariadb", "MARIADB_PORT", 3306, "", "MARIADB_ROOT_PASSWORD", ""}
-	case "postgres", "postgresql":
-		return &Database{"postgres", "PG_PORT", 5432, "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB"}
-	case "redis":
-		return &Database{"redis", "REDIS_PORT", 6379, "", "REDIS_PASSWORD", ""}
-	case "mongo", "mongodb":
-		return &Database{"mongo", "MONGO_PORT", 27017, "MONGO_INITDB_ROOT_USERNAME", "MONGO_INITDB_ROOT_PASSWORD", ""}
-	}
-	return nil
-}
-
 func CompatibleDatabase(wanted, actual string) bool {
 	return wanted != "" && (wanted == actual || wanted == "mysql" && actual == "mariadb")
-}
-
-func (app *App) DatabaseKind() string {
-	if app.ID == "mariadb" && app.Provides == "mysql" {
-		return "mariadb"
-	}
-	return app.Provides
 }
 
 type DatabaseTarget struct {

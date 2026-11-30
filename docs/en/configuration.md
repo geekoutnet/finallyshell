@@ -817,11 +817,14 @@ The official Compose upgrade installs the verified binary at `/usr/local/lib/doc
 
 ## Docker App Store
 
-The remote project's `.finallyshell-app.json` records its catalog ID and
-version, creation time, non-secret parameters, and any dedicated SQL
-database dependencies. Passwords stay in the project's `.env`. Both files
+The remote project's `.finallyshell-app.json` records the app ID, source ID,
+project name, version, creation time, non-secret parameters, and any dedicated
+SQL database dependencies. Passwords stay in the project's `.env`. Both files
 have mode `0600`. The default project directory is `/opt/compose/<name>/`.
 The App Store also records the project locally for the Compose section.
+Existing manifests without a source remain discoverable. Catalog lookup
+requires the same source and app ID. Removing a local catalog leaves remote
+project files, databases and backups in place.
 
 Applications join the server's `finallyshell-apps` network. Backups are
 written to `/opt/compose-backups/<name>/`; directory archives contain the
@@ -829,10 +832,12 @@ remote `.env` and must be treated as sensitive. Directory restore requires
 Python 3 and `flock` on the server and a project parent directory controlled
 by root or the account running the restore. It needs space beside the project
 for a private copy of the compressed archive and the extracted files. It
-accepts regular files and directories and discards archived ownership and
-special permissions. For built-in applications, data ownership follows the
-client's embedded template. A directory restore leaves the previous project
-alongside the current one with a `.restore-<id>` suffix.
+accepts regular files and directories and discards archived user and group
+ownership and special permissions. Projects that run as a custom user or
+group may need their data directory ownership or permissions corrected
+manually. A directory restore leaves the previous project alongside the
+current one with a `.restore-<id>` suffix. Keep that directory until you
+verify that the application works and can access its data.
 
 Catalogs imported from a local folder or ZIP archive are copied into
 `<config directory>/appstore/<source>/` on this device.

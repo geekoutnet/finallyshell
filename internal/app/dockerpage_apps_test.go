@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"maps"
 	"net/netip"
+	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,14 +21,22 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
+const dockerAppCatalogFixturePath = "../appstore/testdata/catalog"
+
+func dockerAppCatalogFixture(t *testing.T) *appstore.Catalog {
+	t.Helper()
+	catalog, err := appstore.Load(os.DirFS(dockerAppCatalogFixturePath), ".", "test-catalog")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return catalog
+}
+
 func dockerAppsTest(t *testing.T) (*App, *Session, *fakePlatform, *ui.Tester, <-chan dockerActionCall) {
 	t.Helper()
 	a, p, _, _ := dockerApp(t, demoDocker())
 	s := a.sessions[0]
-	cat, err := appstore.Builtin()
-	if err != nil {
-		t.Fatal(err)
-	}
+	cat := dockerAppCatalogFixture(t)
 	engine := &s.overview.docker.d
 	engine.Containers = nil
 	engineCmd := monitor.CmdOf(engine)
@@ -34,8 +44,8 @@ func dockerAppsTest(t *testing.T) (*App, *Session, *fakePlatform, *ui.Tester, <-
 	redis := cat.App("redis")
 	project := monitor.ComposeProject{Compose: monitor.Compose{Project: "test-redis", Dir: "/opt/compose/test-redis", Files: []string{appstore.ComposeFile}}, Total: 1}
 	project.Services = []monitor.Container{{ID: "abc123", Project: project.Project, Name: "test-redis", Service: "redis", Status: "exited", Ports: []monitor.PortBinding{{HostPort: 6379, Proto: "tcp"}}}}
-	row := dockerInstalledApp{redis, appstore.Installed{ID: "redis", Name: project.Project, Version: redis.DefaultVersion(), Marker: "test-marker", Params: map[string]string{"REDIS_PORT": "6379"}, Secrets: []string{"REDIS_PASSWORD"}}, project}
-	s.docker.apps = dockerAppsPage{client: s.client, catalog: cat, rows: []dockerInstalledApp{row}, read: true, at: time.Now(), engineAt: s.overview.docker.at}
+	row := dockerInstalledApp{redis, appstore.Installed{ID: "redis", Name: project.Project, Version: redis.DefaultVersion(), Source: redis.Source, Marker: "test-marker", Params: map[string]string{"REDIS_PORT": "6379"}, Secrets: []string{"REDIS_PASSWORD"}}, project}
+	s.docker.apps = dockerAppsPage{client: s.client, imports: []*appstore.Catalog{cat}, rows: []dockerInstalledApp{row}, read: true, at: time.Now(), engineAt: s.overview.docker.at}
 	calls := make(chan dockerActionCall, 8)
 	s.overview.docker.run = func(ctx context.Context, _ *ssh.Client, script string, progress func(string)) (string, error) {
 		if script == engineCmd.LocalEngine() {
@@ -71,6 +81,251 @@ func dockerAppsTest(t *testing.T) (*App, *Session, *fakePlatform, *ui.Tester, <-
 	return a, s, p, tt, calls
 }
 
+func TestDockerAppStoreWithoutCatalogs(t *testing.T) {
+	a, s, p, tt, _ := dockerAppsTest(t)
+	a.refreshDockerApps(s)
+	p.until(t, "empty store refresh", func() bool { return !s.docker.apps.reading })
+	wantTexts(t, tt, "empty store", "No application catalogs. Import a folder or ZIP file to get started.")
+	if tt.HasText("Redis") {
+		t.Error("the store listed a bundled application")
+	}
+	p.folder = dockerAppCatalogFixturePath
+	clickNamed(t, tt, locales.DockerAppImport())
+	if err := tt.ChooseMenuItem(locales.DockerAppImportFolder()); err != nil {
+		t.Fatal(err)
+	}
+	p.until(t, "imported catalog displayed", func() bool { return !s.docker.apps.importing && !s.docker.apps.reading && tt.HasText("Redis") })
+	if len(s.docker.apps.imports) != 1 {
+		t.Fatal("import did not populate the store")
+	}
+}
+
+func TestDockerAppDiscoversLegacyManifestWithoutMatchingSource(t *testing.T) {
+	for _, tc := range []struct {
+		name, source      string
+		imported, labeled bool
+	}{
+		{name: "no catalogs"},
+		{name: "legacy source with same ID", imported: true},
+		{name: "different source with same ID", source: "another-source", imported: true},
+		{name: "recorded version with stale container label", labeled: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a, s, p, tt, _ := dockerAppsTest(t)
+			if tc.imported {
+				if _, err := appstore.Import(config.AppCatalogsDir(), dockerAppCatalogFixturePath, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+			const manifestPath = "/opt/compose/old-cache/.finallyshell-app.json"
+			manifest := `{"id":"redis","name":"old-cache","version":"6.2-original","marker":"old-marker","source":"` + tc.source + `"}`
+			if tc.labeled {
+				s.overview.docker.d.Containers = []monitor.Container{{Project: "old-cache", ComposeDir: "/opt/compose/old-cache", ComposeFiles: "/opt/compose/old-cache/compose.yaml", Status: "exited",
+					Labels: map[string]string{appstore.LabelApp: "redis", appstore.LabelVersion: "5.0-stale"}}}
+			}
+			s.overview.docker.run = func(_ context.Context, _ *ssh.Client, script string, _ func(string)) (string, error) {
+				switch {
+				case strings.Contains(script, "find /opt/compose"):
+					return manifestPath + "\n", nil
+				case strings.Contains(script, manifestPath):
+					return manifest, nil
+				default:
+					return "", nil
+				}
+			}
+			s.docker.apps.mode = 1
+			a.refreshDockerApps(s)
+			p.until(t, "legacy manifest discovery", func() bool { return !s.docker.apps.reading })
+			if tc.imported && len(s.docker.apps.imports) != 1 {
+				t.Fatal("same-ID catalog was not loaded")
+			}
+			rows := s.docker.apps.rows
+			if len(rows) != 1 || rows[0].app != nil || rows[0].info.Name != "old-cache" || rows[0].info.Version != "6.2-original" || rows[0].info.Marker != "old-marker" {
+				t.Fatalf("discovered rows: %+v", rows)
+			}
+			status := locales.DockerAppUndeployed()
+			if tc.labeled {
+				status = locales.DockerAppStopped()
+			}
+			wantTexts(t, tt, "legacy app", "old-cache", "redis · 6.2-original · "+status)
+			composeClickButton(t, tt, locales.DockerAppDetails())
+			wantTexts(t, tt, "legacy details", "/opt/compose/old-cache")
+		})
+	}
+}
+
+func TestDockerAppLegacyManagement(t *testing.T) {
+	a, s, p, tt, calls := dockerAppsTest(t)
+	const project, dir = "test-redis", "/opt/compose/test-redis"
+	manifestPath := dir + "/" + appstore.ManifestFile
+	manifest := `{"id":"redis","name":"test-redis","version":"6.2-original","marker":"legacy-marker","dependencies":[{"Project":"legacy-db","Directory":"/opt/compose/legacy-db","Kind":"postgres","Database":"legacy_app","User":"legacy_user"}]}`
+	run := s.overview.docker.run
+	var archived atomic.Bool
+	s.overview.docker.run = func(ctx context.Context, client *ssh.Client, script string, progress func(string)) (string, error) {
+		switch {
+		case strings.Contains(script, "find /opt/compose"):
+			if archived.Load() {
+				return "", nil
+			}
+			return manifestPath + "\n", nil
+		case strings.Contains(script, manifestPath) && strings.Contains(script, "cat --"):
+			if archived.Load() {
+				return "", &monitor.DockerExit{Status: 40}
+			}
+			return manifest, nil
+		case strings.Contains(script, "mv -T --no-clobber -- '"+manifestPath+"' '"+manifestPath+".uninstalled-"):
+			out, err := run(ctx, client, script, progress)
+			if err == nil {
+				archived.Store(true)
+			}
+			return out, err
+		}
+		return run(ctx, client, script, progress)
+	}
+	a.readDocker = func(context.Context, *ssh.Client) (monitor.Docker, error) {
+		return monitor.Docker{Tool: "docker", State: monitor.DockerOK}, nil
+	}
+	page := &s.docker.apps
+	page.mode = 1
+	a.refreshDockerApps(s)
+	p.until(t, "legacy project discovered", func() bool { return !page.reading })
+	if len(page.imports) != 0 || len(page.rows) != 1 || page.rows[0].app != nil || page.rows[0].info.Source != "" ||
+		page.rows[0].project.Project != project || page.rows[0].project.Dir != dir {
+		t.Fatalf("legacy projects without a catalog: %+v", page.rows)
+	}
+	row := page.rows[0]
+	waitJob := func() {
+		t.Helper()
+		p.until(t, "application job result", func() bool { return page.job != nil && page.job.work.work.view.done })
+		if err := page.job.work.work.view.err; err != nil {
+			t.Fatal(err)
+		}
+	}
+	compose := func(action monitor.ComposeAction, label string) {
+		t.Helper()
+		a.dockerAppOpenDialog(s, row, string(action))
+		tt.Frame()
+		composeClickButton(t, tt, label)
+		call := waitDockerAction(t, calls, "cd '"+dir+"'")
+		want := "'-p' '" + project + "' '-f' 'compose.yaml' '" + string(action) + "'"
+		if !strings.Contains(call.script, want) {
+			t.Fatalf("wrong project or action: %s", call.script)
+		}
+		call.reply <- ""
+		waitJob()
+		composeClickButton(t, tt, locales.Close())
+		p.until(t, "application and Compose refreshed", func() bool { return !page.reading && !s.docker.compose.reading && !s.overview.docker.loading })
+	}
+	compose(monitor.ComposeUp, locales.DockerStart())
+	compose(monitor.ComposeStop, locales.DockerStop())
+	compose(monitor.ComposeUp, locales.DockerStart())
+	a.dockerAppOpenDialog(s, row, "uninstall")
+	d := page.dialog
+	d.database = true
+	a.dockerAppUninstall(s, d)
+	if d.err == nil || d.err.Error() != locales.DockerAppDatabaseOwnershipUnavailable() || page.job != nil || page.dialog != d {
+		t.Fatal("dependency cleanup did not fail before creating an uninstall job")
+	}
+	select {
+	case call := <-calls:
+		t.Fatalf("refused uninstall sent a command: %s", call.script)
+	default:
+	}
+	d.database = false
+	tt.Frame()
+	composeClickButton(t, tt, locales.DockerAppUninstall())
+	call := waitDockerAction(t, calls, "'-p' 'test-redis' '-f' 'compose.yaml' 'down'\n")
+	call.reply <- ""
+	call = waitDockerAction(t, calls, "mv -T --no-clobber -- '"+manifestPath+"' '"+manifestPath+".uninstalled-")
+	call.reply <- ""
+	waitJob()
+	entries, err := readComposeRegistry(composeRegistryPath(s))
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("uninstall left the project registered: %+v, %v", entries, err)
+	}
+	composeClickButton(t, tt, locales.Close())
+	p.until(t, "uninstalled project refreshed", func() bool { return !page.reading && !s.docker.compose.reading && !s.overview.docker.loading })
+	if len(page.rows) != 0 {
+		t.Fatalf("uninstalled project still listed: %+v", page.rows)
+	}
+}
+
+func TestDockerAppLegacyDatabaseDeletionRefusedBeforeComposeDown(t *testing.T) {
+	a, s, p, tt, calls := dockerAppsTest(t)
+	row := s.docker.apps.rows[0]
+	row.app, row.info.Source, s.docker.apps.imports = nil, "", nil
+	row.info.Dependencies = []appstore.Dependency{{Project: "legacy-db", Directory: "/opt/compose/legacy-db", Kind: "postgres", Database: "legacy_app", User: "legacy_user"}}
+	a.dockerAppOpenDialog(s, row, "uninstall")
+	d := s.docker.apps.dialog
+	tt.Frame()
+	wantTexts(t, tt, "unverifiable database", "Database ownership cannot be verified. Uninstalling will keep the linked databases and connections.")
+	name := locales.DockerAppRemoveDatabase("legacy-db/legacy_app")
+	if checkbox, ok := tt.AccessByRole(ui.RoleCheckBox, name); !ok || !checkbox.Disabled {
+		t.Errorf("linked database deletion is available: %+v", checkbox)
+	}
+	d.database = true
+	a.dockerAppUninstall(s, d)
+	if s.docker.apps.job != nil || s.docker.apps.dialog != d || d.err == nil {
+		t.Fatal("unverified linked deletion was not rejected before starting the uninstall")
+	}
+	select {
+	case call := <-calls:
+		t.Fatalf("unverified linked deletion issued a command: %s", call.script)
+	default:
+	}
+	d.database = false
+	a.dockerAppUninstall(s, d)
+	call := waitDockerAction(t, calls, "'-p' 'test-redis' '-f' 'compose.yaml' 'down'")
+	if strings.Contains(call.script, "'--volumes'") {
+		t.Fatal("ordinary uninstall removes volumes by default")
+	}
+	call.reply <- ""
+	call = waitDockerAction(t, calls, "mv -T --no-clobber --")
+	call.reply <- ""
+	p.until(t, "legacy uninstall finished", func() bool { return s.docker.apps.job != nil && s.docker.apps.job.work.work.view.done })
+	if err := s.docker.apps.job.work.work.view.err; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDockerAppLegacyBackupWithoutCatalog(t *testing.T) {
+	a, s, p, tt, calls := dockerAppsTest(t)
+	row := s.docker.apps.rows[0]
+	row.app = nil
+	a.dockerAppOpenDialog(s, row, "backup")
+	d := s.docker.apps.dialog
+	tt.Frame()
+	wantTexts(t, tt, "missing backup template", "The original catalog template is unavailable for this application.")
+	d.logical = true
+	a.dockerAppBackupJob(s, d)
+	if s.docker.apps.job != nil || d.err == nil {
+		t.Fatal("a logical backup request was silently changed to a directory backup")
+	}
+	d.logical = false
+	composeClickButton(t, tt, locales.DockerAppBackup())
+	call := waitDockerAction(t, calls, "env -u TAR_OPTIONS tar -czf")
+	call.reply <- ""
+	p.until(t, "legacy archive created", func() bool { return s.docker.apps.job != nil && s.docker.apps.job.work.work.view.done })
+	if err := s.docker.apps.job.work.work.view.err; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDockerAppProfileRequiresDeclaredDatabase(t *testing.T) {
+	row := dockerInstalledApp{
+		app:     &appstore.App{ID: "redis", Provides: "redis"},
+		info:    appstore.Installed{Params: map[string]string{"REDIS_PORT": "6379"}},
+		project: monitor.ComposeProject{Compose: monitor.Compose{Project: "cache"}},
+	}
+	if _, _, ok := dockerAppProfile(row); ok {
+		t.Fatal("an application name was treated as database metadata")
+	}
+	row.app.Database = &appstore.Database{Service: "cache", Port: "REDIS_PORT", Internal: 6379, Password: "REDIS_PASSWORD"}
+	if profile, _, ok := dockerAppProfile(row); !ok || profile.Port != 6379 {
+		t.Fatalf("declared database profile: %+v", profile)
+	}
+}
+
 func TestDockerAppStoreActions(t *testing.T) {
 	a, s, p, tt, calls := dockerAppsTest(t)
 	wantTexts(t, tt, "store", "Redis", locales.DockerAppInstall(), locales.DockerAppStore())
@@ -79,10 +334,11 @@ func TestDockerAppStoreActions(t *testing.T) {
 		t.Fatal("install form did not open")
 	}
 	composeClickButton(t, tt, locales.Cancel())
-	a.dockerAppOpenInstall(s, s.docker.apps.catalog.App("redis"), s.docker.apps.catalog.Version)
+	catalog := s.docker.apps.imports[0]
+	a.dockerAppOpenInstall(s, catalog.App("redis"), catalog.Version)
 	s.docker.apps.install.in.Values["REDIS_PASSWORD"] = ""
 	tt.Frame()
-	button, _ := tt.AccessByRole(ui.RoleButton, locales.DockerAppInstall())
+	button, _ := tt.AccessByRole(ui.RoleButton, locales.DockerAppReviewDeployment())
 	if !button.Disabled || !tt.HasText(locales.DockerAppInvalid("Password")) {
 		t.Fatalf("invalid field remained actionable: %v %q", button.Disabled, tt.Texts())
 	}
@@ -118,7 +374,7 @@ func TestDockerAppImportedInstallReview(t *testing.T) {
 	a, s, p, tt, calls := dockerAppsTest(t)
 	const source = "local-catalog"
 	const secret = "synthetic-password-78264510"
-	imported := *s.docker.apps.catalog.App("redis")
+	imported := *s.docker.apps.imports[0].App("redis")
 	imported.Source = source
 	imported.Chown = nil // The synthetic executor only handles unprivileged commands.
 	imported.Compose = strings.ReplaceAll(imported.Compose, "${REDIS_PASSWORD}", secret)
@@ -198,6 +454,12 @@ func TestDockerAppRestoreConfirmation(t *testing.T) {
 	dialog.file = "demo.tar.gz"
 	tt.Frame()
 	wantTexts(t, tt, "archive restore", locales.DockerAppRestoreText(dialog.file, row.project.Project), locales.DockerAppArchiveRestoreWarning())
+	wantTexts(t, tt, "archive ownership warning", "Directory archives restore regular files and directories without their original ownership. If the project runs as a custom user or group, you may need to adjust data directory permissions manually. Keep the original directory until you verify the application works.")
+	a.setLanguage("zh-Hans")
+	tt.Frame()
+	wantTexts(t, tt, "Chinese archive ownership warning", "目录归档按普通文件和目录恢复，不保留原文件的属主和属组。使用自定义用户或组的项目可能需要手动调整数据目录权限。请保留原目录，直到确认应用正常运行。")
+	a.setLanguage("en")
+	tt.Frame()
 	if button, ok := tt.AccessByRole(ui.RoleButton, locales.DockerAppRestore()); ok && !button.Disabled {
 		t.Fatal("restore is available before acknowledging the archive")
 	}
@@ -235,8 +497,9 @@ func TestDockerAppExternalLogicalRestoreDoesNotRunTemplate(t *testing.T) {
 func TestDockerAppEditedComposeReview(t *testing.T) {
 	a, s, p, tt, calls := dockerAppsTest(t)
 	a.network.api = &fakeNetwork{}
-	app := s.docker.apps.catalog.App("redis")
-	a.dockerAppOpenInstall(s, app, s.docker.apps.catalog.Version)
+	catalog := s.docker.apps.imports[0]
+	app := catalog.App("redis")
+	a.dockerAppOpenInstall(s, app, catalog.Version)
 	form := s.docker.apps.install
 	form.in.Values["REDIS_PORT"] = "16379"
 	form.code = &editor.State{Buffer: editor.NewBuffer(app.Compose)}
@@ -325,7 +588,8 @@ func TestDockerAppStoreScreenshots(t *testing.T) {
 					tt.Frame()
 					saveShot(t, tt, "store-"+name+".png")
 					page := &s.docker.apps
-					a.dockerAppOpenInstall(s, page.catalog.App("redis"), page.catalog.Version)
+					catalog := page.imports[0]
+					a.dockerAppOpenInstall(s, catalog.App("redis"), catalog.Version)
 					tt.Frame()
 					tt.Frame()
 					saveShot(t, tt, "install-"+name+".png")

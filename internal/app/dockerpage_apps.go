@@ -27,7 +27,6 @@ type dockerAppsPage struct {
 	client                   *ssh.Client
 	mode, stateFilter        int
 	category, search         string
-	catalog                  *appstore.Catalog
 	imports                  []*appstore.Catalog
 	rows                     []dockerInstalledApp
 	projects                 []monitor.ComposeProject
@@ -45,10 +44,6 @@ type dockerInstalledApp struct {
 	app     *appstore.App
 	info    appstore.Installed
 	project monitor.ComposeProject
-}
-
-func (row dockerInstalledApp) builtinTemplate() bool {
-	return row.app != nil && row.info.Marker != "" && row.info.Source == "" && row.app.Source == ""
 }
 
 func (row dockerInstalledApp) ports() []int {
@@ -86,17 +81,14 @@ func dockerAppEngineReason(s *Session) string {
 
 func dockerAppLang() string { return i18n.Locale() }
 
-func dockerAppFind(catalog *appstore.Catalog, imports []*appstore.Catalog, id, source string) *appstore.App {
-	if source != "" {
-		for _, imported := range imports {
-			if app := imported.App(id); app != nil && app.Source == source {
-				return app
-			}
-		}
+func dockerAppFind(imports []*appstore.Catalog, id, source string) *appstore.App {
+	if source == "" {
 		return nil
 	}
-	if catalog != nil {
-		return catalog.App(id)
+	for _, imported := range imports {
+		if app := imported.App(id); app != nil && app.Source == source {
+			return app
+		}
 	}
 	return nil
 }
@@ -122,8 +114,7 @@ func (a *App) refreshDockerApps(s *Session) {
 	ctx, cancel := context.WithTimeout(composeContext(s), dockerTimeout)
 	go func() {
 		defer cancel()
-		catalog, err := appstore.Builtin()
-		imports, importErr := appstore.Imports(config.AppCatalogsDir())
+		imports, err := appstore.Imports(config.AppCatalogsDir())
 		projects = dockerAppDiscover(ctx, remote, projects)
 		var rows []dockerInstalledApp
 		for _, project := range projects {
@@ -132,12 +123,13 @@ func (a *App) refreshDockerApps(s *Session) {
 			}
 			var info appstore.Installed
 			if content, readErr := remote.readFile(ctx, path.Join(project.Dir, appstore.ManifestFile)); readErr == nil {
-				info, _ = appstore.ParseInstalled([]byte(content))
+				if manifest, parseErr := appstore.ParseInstalled([]byte(content)); parseErr == nil {
+					info = manifest
+				}
 			}
 			if info.Name != project.Project || info.Directory != "" && info.Directory != project.Dir {
-				info = appstore.Installed{}
+				info = appstore.Identify(project.Services, appstore.Installed{})
 			}
-			info = appstore.Identify(project.Services, info)
 			if info.ID == "" {
 				continue
 			}
@@ -147,16 +139,16 @@ func (a *App) refreshDockerApps(s *Session) {
 			if info.Marker != "" {
 				_ = registerDockerApp(registry, project.Compose, info.Marker)
 			}
-			rows = append(rows, dockerInstalledApp{dockerAppFind(catalog, imports, info.ID, info.Source), info, project})
+			rows = append(rows, dockerInstalledApp{dockerAppFind(imports, info.ID, info.Source), info, project})
 		}
 		slices.SortStableFunc(rows, func(a, b dockerInstalledApp) int { return b.info.Created.Compare(a.info.Created) })
 		a.post(func() {
 			if page.readID != readID || s.client != remote.client || !slices.Contains(a.sessions, s) {
 				return
 			}
-			page.catalog, page.imports, page.rows, page.projects = catalog, imports, rows, projects
+			page.imports, page.rows, page.projects = imports, rows, projects
 			page.engineAt = engineAt
-			page.err, page.read, page.reading = errors.Join(err, importErr), true, false
+			page.err, page.read, page.reading = err, true, false
 		})
 	}()
 }
@@ -239,10 +231,6 @@ func (a *App) dockerAppsSection(c *ui.Context, s *Session) {
 		if page.err != nil {
 			ui.Text(c, locales.DockerAppFailure(page.err.Error())).TextColor(theme.Danger)
 		}
-		if page.reading && page.catalog == nil {
-			overviewMessage(c, "package", locales.DockerReading(), func() { ui.Spinner(c).Label(locales.DockerReading()) })
-			return
-		}
 		if page.mode == 0 {
 			a.dockerAppStore(c, s)
 		} else {
@@ -261,7 +249,12 @@ func (a *App) dockerAppsSection(c *ui.Context, s *Session) {
 
 func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 	page := &s.docker.apps
-	if page.catalog == nil {
+	if page.reading && !page.read {
+		overviewMessage(c, "package", locales.DockerReading(), func() { ui.Spinner(c).Label(locales.DockerReading()) })
+		return
+	}
+	if len(page.imports) == 0 {
+		overviewMessage(c, "package", locales.DockerAppNoCatalogs(), nil)
 		return
 	}
 	lang := dockerAppLang()
@@ -278,23 +271,31 @@ func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 					}
 				}
 				category("", locales.DockerAppAll())
-				categories := slices.Clone(page.catalog.Categories)
+				var categories []appstore.Category
+				seen := make(map[string]bool)
+				for _, catalog := range page.imports {
+					for _, item := range catalog.Categories {
+						if !seen[item.Key] {
+							seen[item.Key] = true
+							categories = append(categories, item)
+						}
+					}
+				}
 				slices.SortStableFunc(categories, func(a, b appstore.Category) int { return a.Order - b.Order })
+				if !seen[page.category] {
+					page.category = ""
+				}
 				for _, item := range categories {
 					category(item.Key, item.Name.In(lang))
-				}
-				if len(page.imports) != 0 {
-					category(":imported", locales.DockerAppExternal())
 				}
 			})
 		})
 		ui.Scroll(c.Key("app-store-list")).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(6, 8).Gap(7).Children(func() {
-				dockerAppCatalogInfo(c, page.catalog.Version, len(page.catalog.Apps))
 				shown := 0
-				for _, catalog := range append([]*appstore.Catalog{page.catalog}, page.imports...) {
+				for _, catalog := range page.imports {
 					for _, app := range catalog.Apps {
-						if page.category != "" && page.category != app.Category && !(page.category == ":imported" && app.Source != "") ||
+						if page.category != "" && page.category != app.Category ||
 							!dockerAppMatches(page.search, app.Name, app.ID, app.Description.In(lang)) {
 							continue
 						}
@@ -313,11 +314,6 @@ func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 func dockerAppMatches(search string, fields ...string) bool {
 	needle := strings.ToLower(strings.TrimSpace(search))
 	return needle == "" || slices.ContainsFunc(fields, func(field string) bool { return strings.Contains(strings.ToLower(field), needle) })
-}
-
-// dockerAppCatalogInfo is shared by the store and the Docker settings summary.
-func dockerAppCatalogInfo(c *ui.Context, version string, count int) {
-	widgets.Muted(c, locales.DockerAppCatalog(count, version)).FontSize(12)
 }
 
 func dockerAppIcon(c *ui.Context, app *appstore.App) {
@@ -390,7 +386,7 @@ func (a *App) dockerAppImport(s *Session, zipped bool) {
 			if err != nil && !errors.Is(err, os.ErrClosed) {
 				page.err = err
 			} else if file != "" {
-				page.category = ":imported"
+				page.category, page.search = "", ""
 				a.refreshDockerApps(s)
 			}
 		})

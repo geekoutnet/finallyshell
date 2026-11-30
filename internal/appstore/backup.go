@@ -190,18 +190,18 @@ ln -T -- "$temp" ` + ShellArgs(name) + "\n", nil
 }
 
 func RestoreScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix string) (string, error) {
-	return RestoreApplicationScript(cli, project, name, suffix, "", nil, "")
+	return RestoreApplicationScript(cli, project, name, suffix, "", nil, nil)
 }
 
 // RestoreWithBackupScript stops services for the optional backup only after
 // the incoming archive has been staged and fully checked.
 func RestoreWithBackupScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix, backup string, resume []string) (string, error) {
-	return RestoreApplicationScript(cli, project, name, suffix, backup, resume, "")
+	return RestoreApplicationScript(cli, project, name, suffix, backup, resume, nil)
 }
 
-// RestoreApplicationScript can apply data ownership declared by an embedded
-// template. Pass an empty built-in ID for other projects.
-func RestoreApplicationScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix, backup string, resume []string, builtinID string) (string, error) {
+// RestoreApplicationScript can apply an ownership map supplied by a trusted
+// caller to the staged tree. Ordinary directory restores pass no map.
+func RestoreApplicationScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix, backup string, resume []string, owners map[string]string) (string, error) {
 	var beforeSwitch string
 	if backup != "" {
 		script, err := BackupScript(cli, project, backup, true, resume, nil)
@@ -210,22 +210,17 @@ func RestoreApplicationScript(cli monitor.ComposeCLI, project monitor.Compose, n
 		}
 		beforeSwitch = "(\n" + script + ")\n"
 	}
-	if builtinID != "" {
-		catalog, err := Builtin()
-		if err != nil {
-			return "", err
-		}
-		app := catalog.App(builtinID)
-		if app == nil {
-			return "", errors.New("unknown built-in application")
-		}
+	if len(owners) != 0 {
 		ownerCommand, _ := DataOwnerCommand(cli.Engine)
 		var ownership strings.Builder
-		for _, dir := range slices.Sorted(maps.Keys(app.Chown)) {
+		for _, dir := range slices.Sorted(maps.Keys(owners)) {
+			if !ValidRelative(dir) || !ownerPattern.MatchString(owners[dir]) {
+				return "", errors.New("invalid application restore owner")
+			}
 			ownership.WriteString(`data="$stage/tree/"` + ShellArgs(dir) + `
 if [ -e "$data" ]; then
   [ -d "$data" ] && [ ! -L "$data" ] || exit 40
-  ` + ownerCommand + ` -hR -- ` + ShellArgs(app.Chown[dir]) + ` "$data"
+  ` + ownerCommand + ` -hR -- ` + ShellArgs(owners[dir]) + ` "$data"
 fi
 `)
 		}

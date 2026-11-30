@@ -1,16 +1,23 @@
 package appstore
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
 )
 
-func TestBuiltinCatalog(t *testing.T) {
-	catalog, err := Builtin()
+func catalogFixture(t *testing.T) *Catalog {
+	t.Helper()
+	catalog, err := Load(os.DirFS("testdata"), "catalog", "")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return catalog
+}
+
+func TestBuiltinCatalog(t *testing.T) {
+	catalog := catalogFixture(t)
 	if catalog.App("redis") == nil {
 		t.Fatal("redis missing")
 	}

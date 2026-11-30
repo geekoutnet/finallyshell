@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"finallyshell/internal/appstore"
 	"finallyshell/internal/monitor"
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
@@ -102,12 +101,7 @@ func (a *App) dockerSettingsSection(c *ui.Context, s *Session) {
 				a.dockerSettingsSecurity(c, s, p)
 			case dockerSetCatalogMode:
 				dockerSettingsCard(c, locales.DockerPageApps(), func() {
-					version, count, err := appstore.BuiltinInventory()
-					if err != nil {
-						widgets.Muted(c, locales.DockerAppFailure(err.Error()))
-						return
-					}
-					dockerAppCatalogInfo(c, version, count)
+					widgets.Muted(c, locales.DockerAppCatalogSettings()).Wrap()
 				})
 			default:
 				a.dockerSettingsService(c, s, p)

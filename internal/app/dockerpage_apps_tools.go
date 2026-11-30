@@ -14,7 +14,6 @@ import (
 	"finallyshell/internal/appstore"
 	"finallyshell/internal/config"
 	"finallyshell/internal/dbclient"
-	"finallyshell/internal/monitor"
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 	"github.com/egoist/mygo/ui"
@@ -62,6 +61,9 @@ func (a *App) dockerAppDetails(c *ui.Context, s *Session, d *dockerAppDialog) {
 		}
 	}
 	ui.Text(c, row.project.Dir).Selectable()
+	if row.app == nil {
+		widgets.Muted(c, locales.DockerAppTemplateUnavailable()).Wrap()
+	}
 	for _, key := range []string{"VERSION", "BIND_IP", "CPUS", "MEM_LIMIT", "TZ"} {
 		if value := row.info.Params[key]; value != "" {
 			widgets.Muted(c, key+"  "+value).Selectable()
@@ -76,27 +78,8 @@ func (a *App) dockerAppDetails(c *ui.Context, s *Session, d *dockerAppDialog) {
 		for _, note := range row.app.Notes {
 			widgets.Muted(c, note.In(dockerAppLang()))
 		}
-		var commands []appstore.Post
-		if row.builtinTemplate() {
-			commands = row.app.Post
-		}
-		for _, post := range commands {
-			label := post.Label.In(dockerAppLang())
-			why := dockerAppEngineReason(s)
-			if why == "" && !row.running() {
-				why = locales.DockerAppNeedsRunning()
-			}
-			if ui.Button(c, label).AlignSelf(ui.Start).Disabled(why != "").Tooltip(why).Clicked() {
-				remote := a.appRemote(s)
-				line, err := appstore.ExecLine(remote.cli, row.project.Compose, post.Service, post.Exec...)
-				if err != nil {
-					d.err = err
-					continue
-				}
-				a.dockerAppStartJob(s, row.project, label, false, false, func(ctx context.Context, _ func(string)) (string, error) {
-					return remote.command(ctx, line, nil)
-				}, nil)
-			}
+		for _, post := range row.app.Post {
+			ui.Button(c, post.Label.In(dockerAppLang())).AlignSelf(ui.Start).Disabled(true).Tooltip(locales.DockerAppTrustedTemplateRequired())
 		}
 	}
 	if len(row.info.Secrets) == 0 {
@@ -148,7 +131,7 @@ func dockerAppProfile(row dockerInstalledApp) (dbclient.Profile, *appstore.Datab
 	if row.app == nil {
 		return empty, nil, false
 	}
-	db := row.app.DatabaseInfo()
+	db := row.app.Database
 	if db == nil {
 		return empty, nil, false
 	}
@@ -181,42 +164,23 @@ func (a *App) dockerAppProfileNames(s *Session, row dockerInstalledApp) []string
 	return names
 }
 
-func (a *App) dockerAppRemoveProfile(s *Session, row dockerInstalledApp) {
-	page := a.dbPageOf(s)
-	for _, p := range a.db.profiles[s.Host.ID] {
-		if p.ID != "docker-app-"+row.project.Project {
-			continue
-		}
-		if err := a.dbSaveProfile(page, p, true); err != nil {
-			a.notify(locales.DockerAppFailure(err.Error()))
-			return
-		}
-		if conn := page.connections[p.ID]; conn != nil {
-			conn.disconnect()
-			delete(page.connections, p.ID)
-		}
-		a.deleteSecret(dbSecretKey(s.Host.ID, p.ID))
-	}
-}
-
 func (a *App) dockerAppDatabaseDialog(c *ui.Context, s *Session, d *dockerAppDialog) (string, func()) {
+	if d.mode == "password" {
+		widgets.Muted(c, locales.DockerAppTrustedTemplateRequired())
+		return "", nil
+	}
+	if d.row.app == nil {
+		widgets.Muted(c, locales.DockerAppTemplateUnavailable())
+		return "", nil
+	}
+	if d.row.app.Database == nil {
+		widgets.Muted(c, locales.DockerAppDatabaseMetadataUnavailable())
+		return "", nil
+	}
 	profile, db, ok := dockerAppProfile(d.row)
 	if !ok {
 		widgets.Muted(c, locales.DockerAppDatabaseUnavailable())
 		return "", nil
-	}
-	if d.mode == "password" {
-		if !d.row.builtinTemplate() {
-			widgets.Muted(c, locales.DockerAppDatabaseUnavailable())
-			return "", nil
-		}
-		dockerAppField(c, locales.DockerAppNewPassword(), &d.password, true)
-		ui.Text(c, locales.DockerAppPasswordHelp(d.row.project.Project))
-		sql, err := appstore.PasswordSQL(d.row.app.Provides, profile.User, d.password)
-		if err != nil {
-			return "", nil
-		}
-		return locales.DockerAppChangePassword(), func() { a.dockerAppChangePassword(s, d, db, profile, sql) }
 	}
 	ui.Text(c, locales.DockerAppDatabaseConnect(d.row.project.Project, profile.Port))
 	ui.Checkbox(c, &d.remember, locales.RememberPassword())
@@ -236,67 +200,6 @@ func (a *App) dockerAppDatabaseDialog(c *ui.Context, s *Session, d *dockerAppDia
 			a.dbConnect(page, profile, values[db.Password], profile.Remember)
 		})
 	}
-}
-
-func (a *App) dockerAppChangePassword(s *Session, d *dockerAppDialog, db *appstore.Database, profile dbclient.Profile, sql string) {
-	remote, row, password := a.appRemote(s), d.row, d.password
-	line, err := appstore.AdminLine(remote.cli, row.project.Compose, row.app)
-	if err != nil {
-		d.err = err
-		return
-	}
-	s.docker.apps.dialog = nil
-	a.dockerAppStartJob(s, row.project, locales.DockerAppChangePassword()+" · "+row.project.Project, true, false,
-		func(ctx context.Context, report func(string)) (string, error) {
-			file := path.Join(row.project.Dir, appstore.EnvFile)
-			old, err := remote.readFile(ctx, file)
-			if err != nil {
-				return "", err
-			}
-			values, err := appstore.ParseEnv(old)
-			if err != nil {
-				return "", err
-			}
-			undo, err := appstore.PasswordSQL(row.app.Provides, profile.User, values[db.Password])
-			if err != nil {
-				return "", err
-			}
-			values[db.Password] = password
-			updated, err := appstore.EncodeEnv(values)
-			if err != nil {
-				return "", err
-			}
-			if err := remote.sql(ctx, line, sql); err != nil {
-				return "", err
-			}
-			if err := remote.replace(ctx, file, []byte(updated)); err != nil {
-				cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), dockerTimeout)
-				defer cancel()
-				return "", errors.Join(err, remote.sql(cleanup, line, undo))
-			}
-			out, err := remote.action(ctx, row.project.Compose, monitor.ComposeUp, monitor.ComposeOptions{}, report)
-			if err != nil {
-				cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), dockerTimeout)
-				defer cancel()
-				_, retryErr := remote.action(cleanup, row.project.Compose, monitor.ComposeUp, monitor.ComposeOptions{}, nil)
-				if retryErr == nil {
-					err = nil
-				} else {
-					err = errors.Join(err, retryErr)
-				}
-			}
-			return out, err
-		}, func() {
-			page := a.dbPageOf(s)
-			if conn := page.connections[profile.ID]; conn != nil {
-				conn.disconnect()
-			}
-			for _, p := range a.db.profiles[s.Host.ID] {
-				if p.ID == profile.ID && p.Remember {
-					a.setSecret(dbSecretKey(s.Host.ID, p.ID), password)
-				}
-			}
-		})
 }
 
 func (a *App) dockerAppBackupDialog(c *ui.Context, s *Session, d *dockerAppDialog) (string, func()) {
@@ -331,7 +234,7 @@ func (a *App) dockerAppBackupDialog(c *ui.Context, s *Session, d *dockerAppDialo
 				})
 				ui.MenuButton(c, locales.DockerCmpActions(), func(menu *ui.Menu) {
 					why := ""
-					if !strings.HasSuffix(backup.Name, ".tar.gz") && !dockerAppCanRestoreLogical(row, backup.Name) {
+					if !strings.HasSuffix(backup.Name, ".tar.gz") {
 						why = locales.DockerAppRestoreUnavailable()
 					}
 					if menu.Item(locales.DockerAppRestore()).Disabled(why != "").Subtitle(why).Chosen() {
@@ -354,8 +257,10 @@ func (a *App) dockerAppBackupDialog(c *ui.Context, s *Session, d *dockerAppDialo
 		}
 	case "backup":
 		ui.Text(c, locales.DockerAppBackupText(row.project.Project, backupDir))
-		if row.builtinTemplate() && row.app.Dump != nil {
-			composeCheckbox(c, &d.logical, locales.DockerAppLogical(), !row.running(), locales.DockerAppNeedsRunning())
+		if row.app == nil {
+			widgets.Muted(c, locales.DockerAppTemplateUnavailable()).Wrap()
+		} else if row.app.Dump != nil {
+			composeCheckbox(c, &d.logical, locales.DockerAppLogical(), true, locales.DockerAppTrustedTemplateRequired())
 		}
 		composeCheckbox(c, &d.stop, locales.DockerAppBackupStop(), d.logical, locales.DockerAppLogical())
 		if !d.stop && !d.logical {
@@ -364,14 +269,12 @@ func (a *App) dockerAppBackupDialog(c *ui.Context, s *Session, d *dockerAppDialo
 		return locales.DockerAppBackup(), func() { a.dockerAppBackupJob(s, d) }
 	case "restore":
 		ui.Text(c, locales.DockerAppRestoreText(d.file, row.project.Project))
-		warning := locales.DockerAppLogicalRestoreWarning()
-		if strings.HasSuffix(d.file, ".tar.gz") {
-			warning = locales.DockerAppArchiveRestoreWarning()
-		} else if !dockerAppCanRestoreLogical(row, d.file) {
+		if !strings.HasSuffix(d.file, ".tar.gz") {
 			widgets.Muted(c, locales.DockerAppRestoreUnavailable())
 			return "", nil
 		}
-		ui.Text(c, warning).TextColor(colors.warningText)
+		ui.Text(c, locales.DockerAppArchiveRestoreWarning()).TextColor(colors.warningText)
+		ui.Text(c, locales.DockerAppArchiveOwnershipWarning()).TextColor(colors.warningText).Wrap()
 		ui.Checkbox(c, &d.backup, locales.DockerAppBackupFirst())
 		ui.Checkbox(c, &d.trustBackup, locales.DockerAppTrustRestore())
 		if !d.trustBackup {
@@ -410,7 +313,15 @@ func (a *App) dockerAppPickBackup(s *Session, d *dockerAppDialog) {
 }
 
 func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
-	if d.mode == "restore" && (!d.trustBackup || !strings.HasSuffix(d.file, ".tar.gz") && !dockerAppCanRestoreLogical(d.row, d.file)) {
+	if d.mode == "backup" && d.logical {
+		reason := locales.DockerAppTrustedTemplateRequired()
+		if d.row.app == nil {
+			reason = locales.DockerAppTemplateUnavailable()
+		}
+		d.err = errors.New(reason)
+		return
+	}
+	if d.mode == "restore" && (!d.trustBackup || !strings.HasSuffix(d.file, ".tar.gz")) {
 		return
 	}
 	remote, row := a.appRemote(s), d.row
@@ -420,7 +331,7 @@ func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
 		func(ctx context.Context, report func(string)) (string, error) {
 			switch d.mode {
 			case "backup":
-				return remote.backup(ctx, row, d.stop, d.logical, report)
+				return remote.backup(ctx, row, d.stop, nil, report)
 			case "delete-backup":
 				script, err := appstore.BackupDelete(row.project.Project, d.file)
 				if err != nil {
@@ -428,40 +339,16 @@ func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
 				}
 				return remote.fileCommand(ctx, script, report)
 			case "restore":
-				if strings.HasSuffix(d.file, ".tar.gz") {
-					project, suffix := row.project.Compose, config.NewHostID()
-					var backup, builtinID string
-					if d.backup {
-						backup = dockerAppBackupName(project.Project, "tar.gz")
-					}
-					if row.builtinTemplate() {
-						builtinID = row.app.ID
-					}
-					script, err := appstore.RestoreApplicationScript(remote.cli, project, d.file, suffix, backup, dockerAppRunningServices(row), builtinID)
-					if err != nil {
-						return "", err
-					}
-					if builtinID != "" && len(row.app.Chown) != 0 {
-						if _, needsRoot := appstore.DataOwnerCommand(remote.cli.Engine); needsRoot {
-							return remote.root(ctx, remote.client, remote.backupOwner()+script, report)
-						}
-					}
-					return remote.fileCommand(ctx, remote.backupOwner()+script, report)
-				}
-				file, err := appstore.BackupPath(row.project.Project, d.file)
-				if err != nil {
-					return "", err
-				}
+				project, suffix := row.project.Compose, config.NewHostID()
+				var backup string
 				if d.backup {
-					if _, err := remote.backup(ctx, row, true, false, report); err != nil {
-						return "", err
-					}
+					backup = dockerAppBackupName(project.Project, "tar.gz")
 				}
-				line, err := appstore.ExecLine(remote.cli, row.project.Compose, row.app.Dump.Service, row.app.Dump.Restore...)
+				script, err := appstore.RestoreWithBackupScript(remote.cli, project, d.file, suffix, backup, dockerAppRunningServices(row))
 				if err != nil {
 					return "", err
 				}
-				return remote.command(ctx, "("+line+") < "+composeShellArg(file), report)
+				return remote.fileCommand(ctx, remote.backupOwner()+script, report)
 			case "upload-backup":
 				file, err := appstore.BackupPath(row.project.Project, filepath.Base(d.file))
 				if err != nil || sc == nil {
@@ -507,10 +394,6 @@ func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
 			}
 			return "", nil
 		}, func() { a.dockerAppOpenDialog(s, row, "backups") })
-}
-
-func dockerAppCanRestoreLogical(row dockerInstalledApp, file string) bool {
-	return row.builtinTemplate() && row.app.Dump != nil && len(row.app.Dump.Restore) != 0 && path.Ext(file) == "."+row.app.Dump.Ext
 }
 
 func (a *App) dockerAppModelDialog(c *ui.Context, s *Session, d *dockerAppDialog) (string, func()) {

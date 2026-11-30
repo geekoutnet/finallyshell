@@ -80,7 +80,7 @@ esac
 			var err error
 			const prior = "before.tar.gz"
 			if tc.builtinOwnership {
-				script, err = RestoreApplicationScript(cli, project, "demo.tar.gz", "test-id", "", nil, "redis")
+				script, err = RestoreApplicationScript(cli, project, "demo.tar.gz", "test-id", "", nil, catalogFixture(t).App("redis").Chown)
 			} else if tc.backupFirst {
 				script, err = RestoreWithBackupScript(cli, project, "demo.tar.gz", "test-id", prior, []string{"app"})
 			} else {
@@ -156,7 +156,8 @@ esac
 func TestAppRestoreBuiltinDataOwnership(t *testing.T) {
 	project := monitor.Compose{Project: "demo", Dir: "/opt/compose/demo", Files: []string{ComposeFile}}
 	cli := monitor.ComposeCLI{Flavor: monitor.ComposeV2, Engine: monitor.DockerCmd{Tool: "docker"}}
-	script, err := RestoreApplicationScript(cli, project, "demo.tar.gz", "fixture", "", nil, "redis")
+	owners := catalogFixture(t).App("redis").Chown
+	script, err := RestoreApplicationScript(cli, project, "demo.tar.gz", "fixture", "", nil, owners)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +173,7 @@ func TestAppRestoreBuiltinDataOwnership(t *testing.T) {
 		t.Fatal("plain restore changed data ownership")
 	}
 	cli.Engine.Tool, cli.Flavor = "podman", monitor.ComposePodman
-	podman, err := RestoreApplicationScript(cli, project, "demo.tar.gz", "fixture", "", nil, "redis")
+	podman, err := RestoreApplicationScript(cli, project, "demo.tar.gz", "fixture", "", nil, owners)
 	if err != nil || !strings.Contains(podman, cli.Engine.Line("unshare", "chown")+" -hR") {
 		t.Fatalf("rootless Podman ownership mapping missing: %v", err)
 	}

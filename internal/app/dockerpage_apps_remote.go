@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"maps"
 	"path"
@@ -209,20 +208,10 @@ mkdir -p -- "$d"
 	return privileged || used, err
 }
 
-func (r dockerAppRemote) sql(ctx context.Context, line, sql string) error {
-	// No SQL or database-client output enters the progress view.
-	_, err := r.ssh.exec(ctx, r.cli.Engine.Root, line, "database", []byte(sql))
-	if err != nil {
-		return fmt.Errorf("database operation: %w", err)
-	}
-	return nil
-}
-
-func (r dockerAppRemote) backup(ctx context.Context, row dockerInstalledApp, stop, logical bool, report func(string)) (string, error) {
+func (r dockerAppRemote) backup(ctx context.Context, row dockerInstalledApp, stop bool, dump *appstore.Dump, report func(string)) (string, error) {
 	ext := "tar.gz"
-	var dump *appstore.Dump
-	if logical && row.builtinTemplate() && row.app.Dump != nil {
-		dump, ext = row.app.Dump, row.app.Dump.Ext
+	if dump != nil {
+		ext = dump.Ext
 	}
 	name := dockerAppBackupName(row.project.Project, ext)
 	script, err := appstore.BackupScript(r.cli, row.project.Compose, name, stop, dockerAppRunningServices(row), dump)

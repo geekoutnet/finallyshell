@@ -34630,26 +34630,24 @@ func (msgs Messages) DockerAppAll() string {
 	return Catalog.Format(msgs.locale, "dockerAppAll", nil)
 }
 
-// DockerAppExternal says "External apps"
+// DockerAppNoCatalogs says "No application catalogs. Import a folder or ZIP file to get started."
 // in the language the app shows.
-func DockerAppExternal() string { return In(i18n.Locale()).DockerAppExternal() }
+func DockerAppNoCatalogs() string { return In(i18n.Locale()).DockerAppNoCatalogs() }
 
-// DockerAppExternal says "External apps"
+// DockerAppNoCatalogs says "No application catalogs. Import a folder or ZIP file to get started."
 // in the language of msgs.
-func (msgs Messages) DockerAppExternal() string {
-	return Catalog.Format(msgs.locale, "dockerAppExternal", nil)
+func (msgs Messages) DockerAppNoCatalogs() string {
+	return Catalog.Format(msgs.locale, "dockerAppNoCatalogs", nil)
 }
 
-// DockerAppCatalog says "{count, plural, one {Built-in catalog {version} · # app} other {Built-in catalog {version} · # apps}}"
+// DockerAppCatalogSettings says "Import a catalog folder or ZIP file in the App Store. Installed projects can still be managed when their catalog is u…"
 // in the language the app shows.
-func DockerAppCatalog(count int, version string) string {
-	return In(i18n.Locale()).DockerAppCatalog(count, version)
-}
+func DockerAppCatalogSettings() string { return In(i18n.Locale()).DockerAppCatalogSettings() }
 
-// DockerAppCatalog says "{count, plural, one {Built-in catalog {version} · # app} other {Built-in catalog {version} · # apps}}"
+// DockerAppCatalogSettings says "Import a catalog folder or ZIP file in the App Store. Installed projects can still be managed when their catalog is u…"
 // in the language of msgs.
-func (msgs Messages) DockerAppCatalog(count int, version string) string {
-	return Catalog.Format(msgs.locale, "dockerAppCatalog", map[string]any{"count": count, "version": version})
+func (msgs Messages) DockerAppCatalogSettings() string {
+	return Catalog.Format(msgs.locale, "dockerAppCatalogSettings", nil)
 }
 
 // DockerAppNoResults says "No matching applications"
@@ -34754,13 +34752,13 @@ func (msgs Messages) DockerAppTrustInstall() string {
 	return Catalog.Format(msgs.locale, "dockerAppTrustInstall", nil)
 }
 
-// DockerAppExternalReviewFailure says "Could not finish the deployment checks. Check the server connection and any selected database, then try again."
+// DockerAppExternalReviewFailure says "Could not finish the deployment checks. Check the server connection, then try again."
 // in the language the app shows.
 func DockerAppExternalReviewFailure() string {
 	return In(i18n.Locale()).DockerAppExternalReviewFailure()
 }
 
-// DockerAppExternalReviewFailure says "Could not finish the deployment checks. Check the server connection and any selected database, then try again."
+// DockerAppExternalReviewFailure says "Could not finish the deployment checks. Check the server connection, then try again."
 // in the language of msgs.
 func (msgs Messages) DockerAppExternalReviewFailure() string {
 	return Catalog.Format(msgs.locale, "dockerAppExternalReviewFailure", nil)
@@ -34836,6 +34834,18 @@ func DockerAppDatabaseUnavailable() string { return In(i18n.Locale()).DockerAppD
 // in the language of msgs.
 func (msgs Messages) DockerAppDatabaseUnavailable() string {
 	return Catalog.Format(msgs.locale, "dockerAppDatabaseUnavailable", nil)
+}
+
+// DockerAppDatabaseMetadataUnavailable says "The catalog does not declare a database connection for this application."
+// in the language the app shows.
+func DockerAppDatabaseMetadataUnavailable() string {
+	return In(i18n.Locale()).DockerAppDatabaseMetadataUnavailable()
+}
+
+// DockerAppDatabaseMetadataUnavailable says "The catalog does not declare a database connection for this application."
+// in the language of msgs.
+func (msgs Messages) DockerAppDatabaseMetadataUnavailable() string {
+	return Catalog.Format(msgs.locale, "dockerAppDatabaseMetadataUnavailable", nil)
 }
 
 // DockerAppInvalid says "Check the value for {field}."
@@ -35010,14 +35020,14 @@ func (msgs Messages) DockerAppGenerate() string {
 	return Catalog.Format(msgs.locale, "dockerAppGenerate", nil)
 }
 
-// DockerAppOwnDatabase says "Deploy the bundled database ({kind})"
+// DockerAppBundledDatabase says "This deployment uses the database services defined in its Compose files."
 // in the language the app shows.
-func DockerAppOwnDatabase(kind string) string { return In(i18n.Locale()).DockerAppOwnDatabase(kind) }
+func DockerAppBundledDatabase() string { return In(i18n.Locale()).DockerAppBundledDatabase() }
 
-// DockerAppOwnDatabase says "Deploy the bundled database ({kind})"
+// DockerAppBundledDatabase says "This deployment uses the database services defined in its Compose files."
 // in the language of msgs.
-func (msgs Messages) DockerAppOwnDatabase(kind string) string {
-	return Catalog.Format(msgs.locale, "dockerAppOwnDatabase", map[string]any{"kind": kind})
+func (msgs Messages) DockerAppBundledDatabase() string {
+	return Catalog.Format(msgs.locale, "dockerAppBundledDatabase", nil)
 }
 
 // DockerAppPortBusy says "Port {port} is already in use on the server."
@@ -35190,6 +35200,28 @@ func (msgs Messages) DockerAppUpdateUnavailable() string {
 	return Catalog.Format(msgs.locale, "dockerAppUpdateUnavailable", nil)
 }
 
+// DockerAppTemplateUnavailable says "The original catalog template is unavailable for this application."
+// in the language the app shows.
+func DockerAppTemplateUnavailable() string { return In(i18n.Locale()).DockerAppTemplateUnavailable() }
+
+// DockerAppTemplateUnavailable says "The original catalog template is unavailable for this application."
+// in the language of msgs.
+func (msgs Messages) DockerAppTemplateUnavailable() string {
+	return Catalog.Format(msgs.locale, "dockerAppTemplateUnavailable", nil)
+}
+
+// DockerAppTrustedTemplateRequired says "This action requires a verified application template."
+// in the language the app shows.
+func DockerAppTrustedTemplateRequired() string {
+	return In(i18n.Locale()).DockerAppTrustedTemplateRequired()
+}
+
+// DockerAppTrustedTemplateRequired says "This action requires a verified application template."
+// in the language of msgs.
+func (msgs Messages) DockerAppTrustedTemplateRequired() string {
+	return Catalog.Format(msgs.locale, "dockerAppTrustedTemplateRequired", nil)
+}
+
 // DockerAppBackups says "Backups"
 // in the language the app shows.
 func DockerAppBackups() string { return In(i18n.Locale()).DockerAppBackups() }
@@ -35326,6 +35358,18 @@ func (msgs Messages) DockerAppRemoveDatabase(names string) string {
 	return Catalog.Format(msgs.locale, "dockerAppRemoveDatabase", map[string]any{"names": names})
 }
 
+// DockerAppDatabaseOwnershipUnavailable says "Database ownership cannot be verified. Uninstalling will keep the linked databases and connections."
+// in the language the app shows.
+func DockerAppDatabaseOwnershipUnavailable() string {
+	return In(i18n.Locale()).DockerAppDatabaseOwnershipUnavailable()
+}
+
+// DockerAppDatabaseOwnershipUnavailable says "Database ownership cannot be verified. Uninstalling will keep the linked databases and connections."
+// in the language of msgs.
+func (msgs Messages) DockerAppDatabaseOwnershipUnavailable() string {
+	return Catalog.Format(msgs.locale, "dockerAppDatabaseOwnershipUnavailable", nil)
+}
+
 // DockerAppConfirm says "Run “{action}” for {name}?"
 // in the language the app shows.
 func DockerAppConfirm(action string, name string) string {
@@ -35346,26 +35390,6 @@ func DockerAppReveal() string { return In(i18n.Locale()).DockerAppReveal() }
 // in the language of msgs.
 func (msgs Messages) DockerAppReveal() string {
 	return Catalog.Format(msgs.locale, "dockerAppReveal", nil)
-}
-
-// DockerAppNewPassword says "New database password"
-// in the language the app shows.
-func DockerAppNewPassword() string { return In(i18n.Locale()).DockerAppNewPassword() }
-
-// DockerAppNewPassword says "New database password"
-// in the language of msgs.
-func (msgs Messages) DockerAppNewPassword() string {
-	return Catalog.Format(msgs.locale, "dockerAppNewPassword", nil)
-}
-
-// DockerAppPasswordHelp says "Change the database password for {name} and update its .env and any saved connection credential."
-// in the language the app shows.
-func DockerAppPasswordHelp(name string) string { return In(i18n.Locale()).DockerAppPasswordHelp(name) }
-
-// DockerAppPasswordHelp says "Change the database password for {name} and update its .env and any saved connection credential."
-// in the language of msgs.
-func (msgs Messages) DockerAppPasswordHelp(name string) string {
-	return Catalog.Format(msgs.locale, "dockerAppPasswordHelp", map[string]any{"name": name})
 }
 
 // DockerAppDatabaseConnect says "Save and open a database connection for {name} on server port {port}."
@@ -35420,11 +35444,11 @@ func (msgs Messages) DockerAppNoBackups() string {
 	return Catalog.Format(msgs.locale, "dockerAppNoBackups", nil)
 }
 
-// DockerAppRestoreUnavailable says "This application has no restore command for this backup format."
+// DockerAppRestoreUnavailable says "Restoring this backup format requires a verified database template."
 // in the language the app shows.
 func DockerAppRestoreUnavailable() string { return In(i18n.Locale()).DockerAppRestoreUnavailable() }
 
-// DockerAppRestoreUnavailable says "This application has no restore command for this backup format."
+// DockerAppRestoreUnavailable says "Restoring this backup format requires a verified database template."
 // in the language of msgs.
 func (msgs Messages) DockerAppRestoreUnavailable() string {
 	return Catalog.Format(msgs.locale, "dockerAppRestoreUnavailable", nil)
@@ -35506,16 +35530,16 @@ func (msgs Messages) DockerAppArchiveRestoreWarning() string {
 	return Catalog.Format(msgs.locale, "dockerAppArchiveRestoreWarning", nil)
 }
 
-// DockerAppLogicalRestoreWarning says "Restore sends the backup to the application’s database restore command and may overwrite its data."
+// DockerAppArchiveOwnershipWarning says "Directory archives restore regular files and directories without their original ownership. If the project runs as a c…"
 // in the language the app shows.
-func DockerAppLogicalRestoreWarning() string {
-	return In(i18n.Locale()).DockerAppLogicalRestoreWarning()
+func DockerAppArchiveOwnershipWarning() string {
+	return In(i18n.Locale()).DockerAppArchiveOwnershipWarning()
 }
 
-// DockerAppLogicalRestoreWarning says "Restore sends the backup to the application’s database restore command and may overwrite its data."
+// DockerAppArchiveOwnershipWarning says "Directory archives restore regular files and directories without their original ownership. If the project runs as a c…"
 // in the language of msgs.
-func (msgs Messages) DockerAppLogicalRestoreWarning() string {
-	return Catalog.Format(msgs.locale, "dockerAppLogicalRestoreWarning", nil)
+func (msgs Messages) DockerAppArchiveOwnershipWarning() string {
+	return Catalog.Format(msgs.locale, "dockerAppArchiveOwnershipWarning", nil)
 }
 
 // DockerAppTrustRestore says "I trust this backup and understand what restore will change."

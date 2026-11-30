@@ -1,9 +1,7 @@
-// Package appstore is the App Store of the Docker tab: a catalog of
-// applications built into the program, each a Compose file with the
-// parameters an install form asks for. The catalog is our own; nothing
-// in it comes from another panel's store.
+// Package appstore reads application catalogs for the Docker tab and
+// manages the metadata, configuration and backups of installed projects.
 //
-// An application is a folder of catalog/: app.json (App), compose.yaml,
+// An application is a folder in a catalog: app.json (App), compose.yaml,
 // optionally compose.gpu.yaml (added with -f when the GPU is used) and
 // files/ (written next to compose.yaml on install). compose.yaml refers
 // to parameters only as ${KEY}; their values go in the project's .env,
@@ -11,7 +9,6 @@
 package appstore
 
 import (
-	"embed"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -20,14 +17,10 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"finallyshell/internal/monitor"
 )
-
-//go:embed catalog
-var catalogFS embed.FS
 
 // Text is a text in each language, by locale ("en", "zh-Hans").
 type Text map[string]string
@@ -154,7 +147,7 @@ type App struct {
 	Compose    string            `json:"-"` // compose.yaml
 	ComposeGPU string            `json:"-"` // compose.gpu.yaml, or ""
 	Files      map[string][]byte `json:"-"` // files/, by path relative to files/
-	Source     string            `json:"-"` // "" for the built-in catalog, else the imported source's name
+	Source     string            `json:"-"` // the imported source's name
 }
 
 // DefaultVersion is the version installed unless another is chosen.
@@ -210,38 +203,6 @@ var (
 	tagPattern   = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$`)
 	ownerPattern = regexp.MustCompile(`^[0-9]+:[0-9]+$`)
 )
-
-// Builtin is the catalog built into the program.
-func Builtin() (*Catalog, error) { return Load(catalogFS, "catalog", "") }
-
-// BuiltinInventory reports the version and size of the embedded catalog.
-func BuiltinInventory() (version string, count int, err error) {
-	info, err := builtinInventory()
-	return info.version, info.count, err
-}
-
-type catalogInventory struct {
-	version string
-	count   int
-}
-
-var builtinInventory = sync.OnceValues(func() (catalogInventory, error) {
-	index, err := readCatalogIndex(catalogFS, "catalog")
-	if err != nil {
-		return catalogInventory{}, err
-	}
-	entries, err := fs.ReadDir(catalogFS, "catalog")
-	if err != nil {
-		return catalogInventory{}, err
-	}
-	count := 0
-	for _, entry := range entries {
-		if entry.IsDir() {
-			count++
-		}
-	}
-	return catalogInventory{version: index.Version, count: count}, nil
-})
 
 func readCatalogIndex(fsys fs.FS, root string) (Catalog, error) {
 	var catalog Catalog

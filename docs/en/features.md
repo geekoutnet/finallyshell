@@ -1437,10 +1437,9 @@ The NVIDIA card detects GPUs through `nvidia-smi`. GPU details update approximat
 
 ### Docker tab › App Store
 
-Browse the built-in application catalog by category or search. The catalog
-ships with Finallyshell and updates with the client. You can also import a
-catalog in the same format from a local folder or ZIP archive. An external
-catalog supplies deployment definitions that can run code, access server
+Import an application catalog from a local folder or ZIP archive, then browse
+by category or search. The Store starts empty and offers the import action.
+Catalogs supply deployment definitions that can run code, access server
 files and expose ports. Review the deployment, open the rendered Compose
 files if needed, and confirm that you trust the source before installing.
 Compose uses `.env` on the server. The review leaves `.env` hidden and only
@@ -1452,24 +1451,33 @@ unless you enable external access. Giving a web application a domain keeps
 its port on loopback and opens the website wizard once the engine reports a
 published TCP port for that project. The
 advanced settings let you set resource limits, a time zone or a custom
-Compose file. Custom Compose goes through deployment review. Compatible
-applications can use bundled services, share an installed built-in Redis,
-or create an isolated database and user on an installed built-in SQL instance.
+Compose file. Custom Compose goes through deployment review. Applications
+can use database services defined in their Compose files. The App Store
+does not provision databases or users in another project.
 
-The Installed view shows status, versions, ports, sites with matching ports
-and actions. Uninstalling an application leaves those websites in place.
-Open details, logs, a terminal or the project directory, edit the Compose
-files, or start, stop, restart, rebuild, update or uninstall a project.
-Updates can back up data and pull images first. Database applications can
-open a saved connection in the Database tab. Ollama applications can list,
-inspect, download and remove models.
+The Installed view discovers existing projects from Compose and saved
+project metadata. If the original catalog is unavailable, the view shows
+the recorded project name, app ID and version. You can still open details,
+logs, a terminal or the project directory, edit Compose files, start, stop,
+restart, rebuild, or uninstall the project. Uninstalling keeps related
+websites, databases in other projects and saved connections. Directory data
+and named volumes are removed only when explicitly selected. Version updates,
+database connections defined by a template, and Ollama model management require
+a matching catalog source. Updates can back up data and pull images first.
+Template-defined post-install commands and database password changes are
+unavailable in the App Store.
 
 Directory backups include the project files, `.env` and data stored inside
-the directory. Stop services while taking a backup for consistency. Some
-database templates in the built-in catalog also offer logical backups. You can upload, download,
-restore or delete archives. Restore only trusted backups. Restoring a directory
-archive stops the application, replaces its directory and runs the Compose
-configuration in the backup. The former directory is kept for recovery.
+the directory. Stop services while taking a backup for consistency. You can
+upload, download, restore or delete directory archives without a catalog.
+Logical database backup and restore are unavailable in the App Store.
+Restore only trusted backups. Restoring a directory archive stops the
+application, replaces its directory and runs the Compose configuration in
+the backup. Restore extracts regular files and directories without their
+original ownership. If the project runs as a custom user or group, you may
+need to correct data directory ownership or permissions manually. Keep the
+previous directory until you verify that the application works and can access
+its data.
 The App Store uses Docker Compose or podman-compose. GPU reservations and
 Ollama model management use Docker.
 
@@ -1613,7 +1621,7 @@ The wizard prefers host-installed Caddy and its automatic HTTPS. It offers Nginx
 - **Saving:** The editor uses root access on a recognized Linux Docker system service with the default socket and config path. It uses Python 3 and `dockerd --validate` with the live service’s flags, verifies the file has not changed, and backs it up as `daemon.json.bak-<yyyymmddHHMMSS>` (UTC) before replacement. Restarting is a separate confirmation. Docker 20.10 can read the file but cannot save with this validation. Changing the data directory leaves existing data in its old location. Log rotation defaults apply to newly created containers.
 - **Install, upgrade and uninstall:** Install Docker from the official convenience script with a choice of source, or from the server’s distribution repositories. Settings shows the Compose version and can upgrade via the installed package or a SHA-256-verified official GitHub release. After you type the host name, uninstall checks that it can remove the Docker-specific packages before stopping the service. Shared runtimes such as containerd and runc are kept for the administrator to manage separately. Deleting `/var/lib/docker` is an explicit option. Long operations stream output and can be cancelled. Changes already made by a package manager can remain after cancellation.
 - **Security:** Scan a selected local image with `aquasec/trivy:latest`, which Docker pulls before scanning. The scanner uses a temporary image archive and a persistent vulnerability database cache. The result lists vulnerabilities by severity, installed and fixed versions. The host baseline reviews the Docker socket, group members, service permissions, TCP API, audit rules, daemon isolation settings and running containers, with repair advice alongside each finding.
-- **App Store:** Shows the version and number of apps in this client's built-in catalog.
+- **App Store** explains where to import catalogs and how catalog availability affects installed projects.
 
 <a id="terminal-section"></a>
 

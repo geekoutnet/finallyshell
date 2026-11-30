@@ -27,19 +27,19 @@ type dockerAppJob struct {
 }
 
 type dockerAppDialog struct {
-	row                          dockerInstalledApp
-	mode, value, typed, password string
-	err                          error
-	reading, reveal, remember    bool
-	backup, pull, volumes, data  bool
-	database, stop, logical      bool
-	trustBackup                  bool
-	file                         string
-	profiles                     []string
-	values                       map[string]string
-	backups                      []appstore.Backup
-	models                       []appstore.Model
-	scroll                       ui.ScrollState
+	row                         dockerInstalledApp
+	mode, value, typed          string
+	err                         error
+	reading, reveal, remember   bool
+	backup, pull, volumes, data bool
+	database, stop, logical     bool
+	trustBackup                 bool
+	file                        string
+	profiles                    []string
+	values                      map[string]string
+	backups                     []appstore.Backup
+	models                      []appstore.Model
+	scroll                      ui.ScrollState
 }
 
 func (a *App) dockerAppStartJob(s *Session, project monitor.ComposeProject, title string, mutates, follow bool, task func(context.Context, func(string)) (string, error), finish func()) {
@@ -291,23 +291,27 @@ func (a *App) dockerAppMenu(menu *ui.Menu, s *Session, row dockerInstalledApp) {
 		open(label, string(action), why)
 	}
 	update := engine
-	if update == "" && len(dockerAppUpdates(row)) == 0 {
-		update = locales.DockerAppUpdateUnavailable()
+	if update == "" {
+		if row.app == nil {
+			update = locales.DockerAppTemplateUnavailable()
+		} else if len(dockerAppUpdates(row)) == 0 {
+			update = locales.DockerAppUpdateUnavailable()
+		}
 	}
 	open(locales.DockerAppUpdate(), "update", update)
 	open(locales.DockerAppBackups(), "backups", engine)
 	if row.app != nil && row.app.Provides != "" {
 		why := stateReason
-		if _, _, ok := dockerAppProfile(row); !ok && why == "" {
-			why = locales.DockerAppDatabaseUnavailable()
+		if why == "" {
+			if row.app.Database == nil {
+				why = locales.DockerAppDatabaseMetadataUnavailable()
+			} else if _, _, ok := dockerAppProfile(row); !ok {
+				why = locales.DockerAppDatabaseUnavailable()
+			}
 		}
 		open(locales.DockerAppOpenDatabase(), "database", why)
 		if row.app.Provides == "mysql" || row.app.Provides == "mariadb" || row.app.Provides == "postgres" {
-			why := stateReason
-			if why == "" && !row.builtinTemplate() {
-				why = locales.DockerAppDatabaseUnavailable()
-			}
-			open(locales.DockerAppChangePassword(), "password", why)
+			open(locales.DockerAppChangePassword(), "password", locales.DockerAppTrustedTemplateRequired())
 		}
 	}
 	if row.app != nil && row.app.Ollama {
@@ -408,6 +412,10 @@ func (a *App) dockerAppDialogView(c *ui.Context, s *Session) {
 				a.dockerAppCompose(s, d, monitor.ComposeLogs, monitor.ComposeOptions{Tail: 500, Follow: true})
 			}
 		case "update":
+			if d.row.app == nil {
+				widgets.Muted(c, locales.DockerAppTemplateUnavailable())
+				break
+			}
 			ui.MenuButton(c, d.value, func(menu *ui.Menu) {
 				for _, v := range d.row.app.Versions {
 					if v.Tag == d.row.info.Version {
@@ -441,7 +449,9 @@ func (a *App) dockerAppDialogView(c *ui.Context, s *Session) {
 				for _, dep := range d.row.info.Dependencies {
 					names = append(names, dep.Project+"/"+dep.Database)
 				}
-				ui.Checkbox(c, &d.database, locales.DockerAppRemoveDatabase(strings.Join(names, ", ")))
+				reason := locales.DockerAppDatabaseOwnershipUnavailable()
+				composeCheckbox(c, &d.database, locales.DockerAppRemoveDatabase(strings.Join(names, ", ")), true, reason)
+				widgets.Muted(c, reason).Wrap()
 			}
 			if d.data {
 				dockerAppField(c, locales.DockerCmpDeleteType(d.row.project.Project), &d.typed, false)
@@ -492,7 +502,7 @@ func (a *App) dockerAppUpdate(s *Session, d *dockerAppDialog) {
 	a.dockerAppStartJob(s, row.project, locales.DockerAppUpdate()+" · "+row.project.Project+" → "+target, true, false,
 		func(ctx context.Context, report func(string)) (string, error) {
 			if backup {
-				if _, err := remote.backup(ctx, row, true, false, report); err != nil {
+				if _, err := remote.backup(ctx, row, true, nil, report); err != nil {
 					return "", err
 				}
 			}
@@ -544,23 +554,26 @@ func (r dockerAppRemote) update(ctx context.Context, row dockerInstalledApp, tar
 }
 
 func (a *App) dockerAppUninstall(s *Session, d *dockerAppDialog) {
+	// The manifest has no authenticated binding to a provisioned database
+	// or to the saved connection. Reject the request before stopping Compose.
+	if d.database {
+		d.err = errors.New(locales.DockerAppDatabaseOwnershipUnavailable())
+		return
+	}
+	if s.docker.apps.job != nil || dockerAppEngineReason(s) != "" || monitor.CheckComposeProject(d.row.project.Compose) != nil {
+		return
+	}
 	row, remote, registry := d.row, a.appRemote(s), composeRegistryPath(s)
-	data, volumes, database := d.data, d.volumes, d.database
+	data, volumes := d.data, d.volumes
 	if data && (d.typed != row.project.Project || row.info.Marker == "") {
 		return
 	}
-	catalog := s.docker.apps.catalog
 	s.docker.apps.dialog = nil
 	a.dockerAppStartJob(s, row.project, locales.DockerAppUninstall()+" · "+row.project.Project, true, false,
 		func(ctx context.Context, report func(string)) (string, error) {
 			out, err := remote.action(ctx, row.project.Compose, monitor.ComposeDown, monitor.ComposeOptions{Volumes: volumes}, report)
 			if err != nil {
 				return out, err
-			}
-			if database {
-				if err := remote.dropDependencies(ctx, row.info.Dependencies, catalog); err != nil {
-					return out, err
-				}
 			}
 			if data {
 				if err := remote.removeDir(ctx, row); err != nil {
@@ -573,11 +586,7 @@ func (a *App) dockerAppUninstall(s *Session, d *dockerAppDialog) {
 				}
 			}
 			return out, updateComposeRegistry(registry, composeRegistration{Project: row.project.Project}, true)
-		}, func() {
-			if database {
-				a.dockerAppRemoveProfile(s, row)
-			}
-		})
+		}, nil)
 }
 
 func (r dockerAppRemote) removeDir(ctx context.Context, row dockerInstalledApp) error {
@@ -594,34 +603,4 @@ rm -rf --one-file-system -- "$1"`
 		return err
 	}
 	return r.files.remove(ctx, row.project.Dir, row.info.Marker)
-}
-
-func (r dockerAppRemote) dropDependencies(ctx context.Context, deps []appstore.Dependency, catalog *appstore.Catalog) error {
-	for _, dep := range deps {
-		text, err := r.readFile(ctx, path.Join(dep.Directory, appstore.ManifestFile))
-		if err != nil {
-			return err
-		}
-		info, err := appstore.ParseInstalled([]byte(text))
-		if err != nil || info.Name != dep.Project || info.Marker == "" || info.Source != "" {
-			return errComposeDirectoryChanged
-		}
-		template := dockerAppFind(catalog, nil, info.ID, "")
-		if template == nil || template.DatabaseKind() != dep.Kind {
-			return errComposeDirectoryChanged
-		}
-		project := monitor.Compose{Project: dep.Project, Dir: dep.Directory, Files: []string{appstore.ComposeFile}}
-		line, err := appstore.AdminLine(r.cli, project, template)
-		if err != nil {
-			return err
-		}
-		sql, err := appstore.DatabaseSQL(dep.Kind, dep.Database, dep.User, "", true)
-		if err != nil {
-			return err
-		}
-		if err := r.sql(ctx, line, sql); err != nil {
-			return err
-		}
-	}
-	return nil
 }

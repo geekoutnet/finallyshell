@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,7 +25,6 @@ type dockerAppInstall struct {
 	advanced, gpu, checking bool
 	code                    *editor.State
 	reason                  string
-	selected                map[int]dockerInstalledApp
 	review                  *dockerAppInstallReview
 }
 
@@ -38,13 +36,11 @@ type dockerAppInstallReview struct {
 	deploy  func()
 }
 
-func (f *dockerAppInstall) needsReview() bool { return f.app.Source != "" || f.code != nil }
-
 func (a *App) dockerAppOpenInstall(s *Session, app *appstore.App, catalog string) {
 	if dockerAppEngineReason(s) != "" {
 		return
 	}
-	f := &dockerAppInstall{app: app, catalog: catalog, selected: make(map[int]dockerInstalledApp)}
+	f := &dockerAppInstall{app: app, catalog: catalog}
 	name := app.ID[:min(len(app.ID), 50)] + "-" + strings.ToLower(appstore.RandomPassword(4))
 	f.in = appstore.Install{Name: name, Version: app.DefaultVersion(), Server: s.Host.Addr, Values: make(map[string]string)}
 	for _, p := range app.Params {
@@ -98,28 +94,6 @@ func (f *dockerAppInstall) render() (appstore.Install, appstore.Rendered, string
 			return in, appstore.Rendered{}, locales.DockerCmpInvalidFiles()
 		}
 	}
-	in.Databases = make(map[int]appstore.DatabaseTarget)
-	for i, selected := range f.selected {
-		if !selected.builtinTemplate() {
-			return in, appstore.Rendered{}, locales.DockerAppDatabaseUnavailable()
-		}
-		db := selected.app.DatabaseInfo()
-		if db == nil {
-			return in, appstore.Rendered{}, locales.DockerAppInvalid(locales.DockerAppDatabase())
-		}
-		host := ""
-		for _, ct := range selected.project.Services {
-			if ct.Service == db.Service && ct.Status == "running" && !ct.Paused &&
-				slices.ContainsFunc(ct.Networks, func(n monitor.ContainerNetwork) bool { return n.Name == appstore.AppNetwork }) {
-				host = ct.Name
-				break
-			}
-		}
-		if host == "" {
-			return in, appstore.Rendered{}, locales.DockerAppDatabaseUnavailable()
-		}
-		in.Databases[i] = appstore.DatabaseTarget{Kind: selected.app.DatabaseKind(), Host: host, Project: selected.project.Project, Port: db.Internal}
-	}
 	result, err := appstore.Render(f.app, in)
 	if err != nil {
 		return in, result, dockerAppRenderError(f.app, err)
@@ -157,7 +131,7 @@ func dockerAppModal(c *ui.Context, open *bool, title string, body func(), footer
 func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 	page := &s.docker.apps
 	f := page.install
-	if f.needsReview() && (f.checking || f.review != nil) {
+	if f.checking || f.review != nil {
 		a.dockerAppInstallReviewView(c, s, f)
 		return
 	}
@@ -189,8 +163,8 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 				dockerAppParameter(c.Key(p.Key), f, p)
 			}
 		}
-		for i, use := range f.app.Uses {
-			a.dockerAppDatabaseChoice(c.Key(strconv.Itoa(i)), page, f, i, use)
+		if len(f.app.Uses) != 0 {
+			widgets.Muted(c, locales.DockerAppBundledDatabase()).Wrap()
 		}
 		if f.app.Web != nil {
 			dockerAppField(c, locales.DockerAppDomain(), &f.in.Domain, false)
@@ -261,11 +235,7 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 		if f.checking {
 			ui.Spinner(c).Label(locales.DockerReading())
 		}
-		label := locales.DockerAppInstall()
-		if f.needsReview() {
-			label = locales.DockerAppReviewDeployment()
-		}
-		if ui.PrimaryButton(c, label).Disabled(reason != "" || f.checking || dockerAppEngineReason(s) != "").Tooltip(reason).Clicked() {
+		if ui.PrimaryButton(c, locales.DockerAppReviewDeployment()).Disabled(reason != "" || f.checking || dockerAppEngineReason(s) != "").Tooltip(reason).Clicked() {
 			a.dockerAppCheckInstall(s, f)
 		}
 	})
@@ -285,7 +255,8 @@ func (a *App) dockerAppInstallReviewView(c *ui.Context, s *Session, f *dockerApp
 	dockerAppModal(c, &open, locales.DockerAppInstallTitle(f.app.Name), func() {
 		if f.app.Source != "" {
 			dockerAppExternalSource(c, f.app.Source)
-		} else {
+		}
+		if f.code != nil {
 			ui.Text(c, locales.DockerAppEditedComposeTrust()).TextColor(colors.warningText)
 		}
 		if review == nil {
@@ -330,12 +301,6 @@ func dockerAppField(c *ui.Context, label string, value *string, private bool) {
 
 func dockerAppParameter(c *ui.Context, f *dockerAppInstall, p appstore.Param) {
 	label, value := p.Label.In(dockerAppLang()), f.in.Values[p.Key]
-	for i := range f.selected {
-		use := f.app.Uses[i]
-		if slices.Contains([]string{use.Host, use.Port, use.Database, use.User, use.Password}, p.Key) {
-			return
-		}
-	}
 	switch p.Type {
 	case appstore.ParamBool:
 		checked := value == "true"
@@ -368,32 +333,6 @@ func dockerAppParameter(c *ui.Context, f *dockerAppInstall, p appstore.Param) {
 	if warning := p.Warning.In(dockerAppLang()); warning != "" && (p.Type != appstore.ParamBool || value == "true") {
 		ui.Text(c, warning).TextColor(colors.warningText).FontSize(12)
 	}
-}
-
-func (a *App) dockerAppDatabaseChoice(c *ui.Context, page *dockerAppsPage, f *dockerAppInstall, i int, use appstore.Uses) {
-	label := locales.DockerAppOwnDatabase(use.Kind)
-	if row, ok := f.selected[i]; ok {
-		label = row.project.Project
-	}
-	ui.Text(c, locales.DockerAppDatabase()).FontSize(12)
-	ui.MenuButton(c, label, func(menu *ui.Menu) {
-		if menu.Item(locales.DockerAppOwnDatabase(use.Kind)).Chosen() {
-			delete(f.selected, i)
-		}
-		for _, row := range page.rows {
-			if row.builtinTemplate() && appstore.CompatibleDatabase(use.Kind, row.app.DatabaseKind()) && row.app.DatabaseInfo() != nil {
-				reason := ""
-				if use.Kind == "mongo" {
-					reason = locales.DockerAppDatabaseUnavailable()
-				} else if !row.running() {
-					reason = locales.DockerAppDatabaseUnavailable()
-				}
-				if menu.Item(row.project.Project).Disabled(reason != "").Subtitle(reason).Chosen() {
-					f.selected[i] = row
-				}
-			}
-		}
-	}).Label(locales.DockerAppDatabase()).AlignSelf(ui.Start)
 }
 
 func dockerAppProject(s *Session, f *dockerAppInstall) (monitor.ComposeProject, string) {
@@ -443,13 +382,8 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 	project.Files = rendered.Compose
 	containers := slices.Clone(s.overview.docker.d.Containers)
 	remote := a.appRemote(s)
-	needsReview := f.needsReview()
 	network := a.netAPI()
 	registry := composeRegistryPath(s)
-	selected := make(map[int]dockerInstalledApp)
-	for key, row := range f.selected {
-		selected[key] = row
-	}
 	ctx, cancel := context.WithTimeout(composeContext(s), dockerTimeout)
 	go func() {
 		defer cancel()
@@ -462,40 +396,13 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 			}
 		}
 		port := dockerAppPortConflict(rendered.Ports, sockets, containers)
-		if err == nil && port == 0 {
-			for index, target := range in.Databases {
-				if target.Kind != "redis" {
-					continue
-				}
-				row := selected[index]
-				content, readErr := remote.readFile(ctx, path.Join(row.project.Dir, appstore.EnvFile))
-				if readErr != nil {
-					err = readErr
-					break
-				}
-				values, parseErr := appstore.ParseEnv(content)
-				if parseErr != nil {
-					err = parseErr
-					break
-				}
-				target.AdminPassword = values[row.app.DatabaseInfo().Password]
-				in.Databases[index] = target
-			}
-			if err == nil && len(in.Databases) > 0 {
-				rendered, err = appstore.Render(f.app, in)
-			}
-		}
 		a.post(func() {
 			if page.install != f || s.client != remote.client {
 				return
 			}
 			f.checking = false
 			if err != nil {
-				if needsReview {
-					f.reason = locales.DockerAppExternalReviewFailure()
-				} else {
-					f.reason = locales.DockerAppFailure(err.Error())
-				}
+				f.reason = locales.DockerAppExternalReviewFailure()
 				return
 			}
 			if port != 0 {
@@ -520,11 +427,8 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 				}
 				page.install = nil
 				manifest := appstore.NewInstalled(f.app, rendered, f.catalog, in.Domain, config.NewHostID(), time.Now())
-				a.dockerAppStartJob(s, project, locales.DockerAppInstallTitle(project.Project), true, false, func(ctx context.Context, report func(string)) (string, error) {
-					if needsReview && f.app.Source == "" {
-						return remote.installReviewed(ctx, project.Compose, f.app, rendered, manifest, selected, registry)
-					}
-					return remote.install(ctx, project.Compose, f.app, rendered, manifest, selected, registry, report)
+				a.dockerAppStartJob(s, project, locales.DockerAppInstallTitle(project.Project), true, false, func(ctx context.Context, _ func(string)) (string, error) {
+					return remote.installReviewed(ctx, project.Compose, f.app, rendered, manifest, registry)
 				}, func() {
 					row := dockerInstalledApp{f.app, manifest, project}
 					if in.Domain != "" {
@@ -534,11 +438,7 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 					}
 				})
 			}
-			if !needsReview {
-				deploy()
-			} else {
-				f.review = &dockerAppInstallReview{project: project, compose: rendered.Compose, files: rendered.Files, deploy: deploy}
-			}
+			f.review = &dockerAppInstallReview{project: project, compose: rendered.Compose, files: rendered.Files, deploy: deploy}
 		})
 	}()
 }
@@ -551,120 +451,43 @@ func dockerAppSingleInstanceExists(page *dockerAppsPage, app *appstore.App) bool
 
 var errDockerAppExternalDeployment = errors.New("external deployment failed")
 
-func (r dockerAppRemote) install(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, selected map[int]dockerInstalledApp, registry string, report func(string)) (string, error) {
-	if app.Source != "" {
-		return r.installReviewed(ctx, project, app, rendered, manifest, selected, registry)
-	}
-	return r.deploy(ctx, project, app, rendered, manifest, selected, registry, report)
-}
-
-func (r dockerAppRemote) installReviewed(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, selected map[int]dockerInstalledApp, registry string) (string, error) {
+func (r dockerAppRemote) installReviewed(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, registry string) (string, error) {
 	// Reviewed Compose files can contain literal secrets outside the schema.
-	_, err := r.deploy(ctx, project, app, rendered, manifest, selected, registry, nil)
+	err := r.deploy(ctx, project, app, rendered, manifest, registry)
 	if err != nil && ctx.Err() == nil {
 		return "", errDockerAppExternalDeployment
 	}
 	return "", ctx.Err()
 }
 
-func (r dockerAppRemote) deploy(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, selected map[int]dockerInstalledApp, registry string, report func(string)) (string, error) {
+func (r dockerAppRemote) deploy(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, registry string) error {
 	manifest.Directory = project.Dir
-	type connection struct{ line, provision, drop string }
-	var connections []connection
-	for i, row := range selected {
-		use := app.Uses[i]
-		if use.Kind == "redis" {
-			continue
-		}
-		line, err := appstore.AdminLine(r.cli, row.project.Compose, row.app)
-		if err != nil {
-			return "", err
-		}
-		name, user := rendered.Values[use.Database], rendered.Values[use.User]
-		kind := row.app.DatabaseKind()
-		provision, err := appstore.DatabaseSQL(kind, name, user, rendered.Values[use.Password], false)
-		if err != nil {
-			return "", err
-		}
-		drop, err := appstore.DatabaseSQL(kind, name, user, "", true)
-		if err != nil {
-			return "", err
-		}
-		connections = append(connections, connection{line, provision, drop})
-		manifest.Dependencies = append(manifest.Dependencies, appstore.Dependency{
-			Project: row.project.Project, Directory: row.project.Dir, Kind: kind,
-			Database: name, User: user,
-		})
-	}
 	if err := r.network(ctx); err != nil {
-		return "", err
+		return err
 	}
-	initial := manifest
-	initial.Dependencies = nil
-	if _, err := r.write(ctx, project, app, rendered, initial); err != nil {
-		return "", err
+	if _, err := r.write(ctx, project, app, rendered, manifest); err != nil {
+		return err
 	}
 	if err := registerDockerApp(registry, project, manifest.Marker); err != nil {
-		return "", err
-	}
-	var secrets []string
-	for _, key := range rendered.Secrets {
-		if value := rendered.Values[key]; value != "" {
-			secrets = append(secrets, value, strings.ReplaceAll(value, "$", "$$"))
-		}
-	}
-	redact := func(text string) string {
-		for _, value := range secrets {
-			text = strings.ReplaceAll(text, value, "••••••••")
-		}
-		return text
+		return err
 	}
 	if output, err := r.action(ctx, project, monitor.ComposeValidate, monitor.ComposeOptions{}, nil); err != nil {
 		// Older podman-compose versions do not implement config. The rendered
 		// YAML was parsed locally and up performs the engine-side validation.
 		if r.cli.Flavor != monitor.ComposePodman || !strings.Contains(output, "invalid choice: 'config'") {
-			return redact(output), err
+			return err
 		}
-	}
-	if len(connections) > 0 {
-		completed := 0
-		var failure error
-		for _, connection := range connections {
-			if failure = r.sql(ctx, connection.line, connection.provision); failure != nil {
-				break
-			}
-			completed++
-		}
-		if failure == nil {
-			var data []byte
-			data, failure = manifest.Encode()
-			if failure == nil {
-				failure = r.replace(ctx, path.Join(project.Dir, appstore.ManifestFile), data)
-			}
-		}
-		if failure != nil {
-			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), dockerTimeout)
-			defer cancel()
-			for _, connection := range connections[:completed] {
-				_ = r.sql(cleanup, connection.line, connection.drop)
-			}
-			return "", failure
-		}
-	}
-	if report != nil && len(secrets) != 0 {
-		original := report
-		report = func(text string) { original(redact(text)) }
 	}
 	if r.cli.Flavor == monitor.ComposeV2 {
 		line, err := appstore.ComposeLine(r.cli, project, "up", "-d", "--pull", "missing", "--remove-orphans")
 		if err != nil {
-			return "", err
+			return err
 		}
-		out, err := r.command(ctx, line, report)
-		return redact(out), err
+		_, err = r.command(ctx, line, nil)
+		return err
 	}
-	out, err := r.action(ctx, project, monitor.ComposeUp, monitor.ComposeOptions{}, report)
-	return redact(out), err
+	_, err := r.action(ctx, project, monitor.ComposeUp, monitor.ComposeOptions{}, nil)
+	return err
 }
 
 func (row dockerInstalledApp) siteTarget(containers []monitor.Container, loopbackOnly bool) dockerSiteTarget {

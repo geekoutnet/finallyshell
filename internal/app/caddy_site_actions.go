@@ -157,6 +157,14 @@ func (a *App) caddySiteConfirm(s *Session, row *caddySiteRow, action string, rem
 }
 
 func (a *App) caddySiteOpenForm(s *Session, row *caddySiteRow, duplicate, templates bool) {
+	a.caddySiteOpenFormFrom(s, row, duplicate, templates, caddyfile.SiteSpec{Type: caddyfile.Static})
+}
+
+func (a *App) caddySiteOpenFormWith(s *Session, spec caddyfile.SiteSpec) {
+	a.caddySiteOpenFormFrom(s, nil, false, false, spec)
+}
+
+func (a *App) caddySiteOpenFormFrom(s *Session, row *caddySiteRow, duplicate, templates bool, spec caddyfile.SiteSpec) {
 	page := &s.caddy.sites
 	if page.blocked() != "" || page.mainDoc == nil {
 		return
@@ -167,7 +175,6 @@ func (a *App) caddySiteOpenForm(s *Session, row *caddySiteRow, duplicate, templa
 	main, _ := page.main()
 	file, doc := main, page.mainDoc
 	var node *caddyfile.Node
-	spec := caddyfile.SiteSpec{Type: caddyfile.Static}
 	title, original := locales.CsiteNew(), ""
 	if row != nil {
 		if row.raw || !row.active() {

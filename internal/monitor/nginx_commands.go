@@ -84,6 +84,24 @@ type NginxTemplate struct {
 	Names                  []string
 	Root, Certificate, Key string
 	Port                   int
+	WebSocket              bool
+	ClientMaxBody          string
+}
+
+var nginxBodySize = regexp.MustCompile(`^([0-9]+)([kmg]?)$`)
+
+func nginxTemplateBodySize(value string) (string, bool) {
+	value = strings.ToLower(strings.TrimSpace(value))
+	if value == "" {
+		return "", true
+	}
+	parts := nginxBodySize.FindStringSubmatch(value)
+	if parts == nil {
+		return "", false
+	}
+	size, err := strconv.ParseInt(parts[1], 10, 64)
+	shift := strings.Index(" kmg", parts[2]) * 10
+	return value, err == nil && size <= (1<<63-1)>>shift
 }
 
 func (form NginxTemplate) Render() (string, error) {
@@ -99,13 +117,25 @@ func (form NginxTemplate) Render() (string, error) {
 	if tls && (!ValidNginxPath(form.Certificate) || !ValidNginxPath(form.Key)) {
 		return "", errNginxInput
 	}
+	size, ok := nginxTemplateBodySize(form.ClientMaxBody)
+	if !ok {
+		return "", errNginxInput
+	}
 	text := "server {\n    listen 80;\n"
 	if tls {
 		text += "    listen 443 ssl;\n    ssl_certificate " + form.Certificate + ";\n    ssl_certificate_key " + form.Key + ";\n"
 	}
 	text += "    server_name " + strings.Join(form.Names, " ") + ";\n"
+	if size != "" {
+		text += "    client_max_body_size " + size + ";\n"
+	}
 	if form.Port != 0 {
-		text += fmt.Sprintf("    location / {\n        proxy_pass http://127.0.0.1:%d;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n", form.Port)
+		text += fmt.Sprintf("    location / {\n        proxy_pass http://127.0.0.1:%d;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n", form.Port)
+		if form.WebSocket {
+			// This site can be installed without a map in the main http block.
+			text += "        proxy_http_version 1.1;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection \"upgrade\";\n"
+		}
+		text += "    }\n"
 	} else {
 		text += "    root " + form.Root + ";\n    location / {\n        try_files $uri $uri/ =404;\n    }\n"
 	}
@@ -366,6 +396,7 @@ cleanup() {
     'rm' '-f' "$tmp"
 }
 trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 'cat' >"$tmp"
 actual=$('sha256sum' <"$tmp")
 [ "${actual%% *}" = "$expected" ]
@@ -374,13 +405,11 @@ actual=$('sha256sum' <"$tmp")
 created=1
 if [ -n "$link" ]; then 'add_link'; enabled=1; fi
 'nginx' '-t'
-created=''
-enabled=''
 `
 	if reload {
-		script += nginxReload(systemd)
+		script += nginxReload(systemd) + "\n"
 	}
-	return script, nil
+	return script + "created=''\nenabled=''\n", nil
 }
 
 func (inventory NginxInventory) CertbotIssueWithBackups(domains []string, email string, now time.Time) (string, []string, error) {

@@ -290,6 +290,9 @@ func (a *App) certsJobView(c *ui.Context, w *desktopWindow, d *certsDialog) {
 			ui.Icon(c, icons.Get("circle-check")).TextColor(theme.Success)
 			ui.Text(c, locales.CertsIssued(job.saved.NotAfter.Local().Format("2006-01-02"))).Bold()
 		})
+		if job.renew != "" {
+			widgets.Muted(c, locales.DockerSiteDeployRenew()).FontSize(12).FillWidth()
+		}
 	}
 	ui.Row(c).Gap(8).AlignSelf(ui.End).Wrap().Children(func() {
 		switch {
@@ -298,6 +301,7 @@ func (a *App) certsJobView(c *ui.Context, w *desktopWindow, d *certsDialog) {
 				job.cancel()
 			}
 		case job.stage == certsStageDone:
+			a.certDeployButton(c, w.session, job.saved)
 			if ui.Button(c, locales.Done()).Clicked() {
 				st.dialog, st.job = nil, nil
 			}

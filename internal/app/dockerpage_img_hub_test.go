@@ -102,8 +102,23 @@ func TestDockerImageContainerLinks(t *testing.T) {
 	a.openDockerPage(s, dockerSecImages)
 	tt.Frame()
 	rowMenu(t, tt, "library/demo:stable", locales.DockerImgRun())
-	if a.ctrDlg == nil || a.ctrDlg.ctr.form.config.Image != "library/demo:stable" || a.ctrDlg.ctr.form.config.Restart != "unless-stopped" {
+	if s.docker.section != dockerSecContainers || a.ctrDlg == nil || a.ctrDlg.ctr == nil || a.ctrDlg.ctr.form == nil {
 		t.Fatal("run image did not prefill the new container form")
+	}
+	form := a.ctrDlg.ctr.form
+	if form.edit || form.config.Image != "library/demo:stable" || form.config.Restart != "unless-stopped" || !form.config.Pull ||
+		form.noteEditable != (a.hosts.Host(s.Host.ID) != nil) {
+		t.Fatalf("unexpected tagged image form: %+v", form.config)
+	}
+	clickButton(t, tt, locales.Cancel())
+	a.openDockerPage(s, dockerSecImages)
+	tt.Frame()
+	rowMenu(t, tt, locales.DockerImgDangling(), locales.DockerImgRun())
+	if a.ctrDlg == nil || a.ctrDlg.ctr == nil || a.ctrDlg.ctr.form == nil {
+		t.Fatal("untagged image did not open the new container form")
+	}
+	if cfg := a.ctrDlg.ctr.form.config; cfg.Image != imgTestLooseID || cfg.Pull || cfg.Restart != "unless-stopped" {
+		t.Fatalf("unexpected untagged image form: %+v", cfg)
 	}
 }
 

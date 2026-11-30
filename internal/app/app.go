@@ -308,6 +308,8 @@ type App struct {
 	// and the container whose details show (docker_dialog.go).
 	readDocker dockerReader
 	ctrDlg     *containerDialog
+	dockerSite *dockerSiteWizard
+	certDeploy *certDeployDialog
 	// frame counts the main window's frames, which tells a tab shown
 	// again from one shown in every frame.
 	frame uint64

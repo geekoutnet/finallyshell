@@ -244,12 +244,7 @@ func (a *App) dockerContainerMenu(c *ui.Context, m *ui.Menu, s *Session, ct *mon
 			}
 		}
 	}).Disabled(len(internal) == 0 || !ct.Running)
-	var sitePorts []int
-	for _, binding := range ct.Ports {
-		if binding.Proto == "tcp" && binding.HostPort > 0 && binding.HostPort <= 65535 && !slices.Contains(sitePorts, binding.HostPort) {
-			sitePorts = append(sitePorts, binding.HostPort)
-		}
-	}
+	sitePorts := dockerSiteTCPPorts(ct, false)
 	siteReason := ""
 	if !readable {
 		siteReason = locales.DockerUnavailable()
@@ -257,7 +252,7 @@ func (a *App) dockerContainerMenu(c *ui.Context, m *ui.Menu, s *Session, ct *mon
 		siteReason = locales.DockerCtrFNoTCP()
 	}
 	if m.Item(locales.DockerSiteCreate()).Disabled(siteReason != "").Subtitle(siteReason).Chosen() {
-		a.openDockerSiteWizard(s, dockerSiteTarget{Name: ct.Name, Container: ct.Name, Project: ct.Project, Ports: sitePorts})
+		a.openDockerSiteWizard(s, dockerSiteTarget{Name: ct.Name, Container: ct.ID, Project: ct.Project, Ports: sitePorts})
 	}
 	m.Separator()
 	for _, action := range []dockerAction{dockerRename, dockerPolicy, dockerRecreate, dockerRemove, dockerForceRemove} {

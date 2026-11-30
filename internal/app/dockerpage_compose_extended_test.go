@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/internal/monitor"
@@ -99,6 +100,11 @@ func TestDockerComposeTemplateProjectWritesSameContent(t *testing.T) {
 func TestDockerComposeContainerActions(t *testing.T) {
 	a, p, tt, reader, calls := composePageTestApp(t)
 	s := a.sessions[0]
+	state := &s.overview.docker
+	s.dockerSiteEngine = &dockerSiteEngineCheck{
+		client: s.client, connection: s.ctx, cmd: monitor.CmdOf(&state.d),
+		snapshot: state.at, checked: time.Now(), result: "remote",
+	}
 	rows := s.docker.compose.serviceRows
 	for i := range rows {
 		rows[i].Running = rows[i].Status == "running"
@@ -114,8 +120,9 @@ func TestDockerComposeContainerActions(t *testing.T) {
 	if a.ctrDlg == nil || a.ctrDlg.id != rows[2].ID {
 		t.Fatalf("container details: %+v", a.ctrDlg)
 	}
-	a.ctrDlg = nil
-	tt.Frame()
+	top := waitDockerAction(t, calls, "'top' '"+rows[2].ID+"'")
+	top.reply <- "PID USER %CPU %MEM ELAPSED COMMAND\n43 root 0.2 2.5 00:21 nginx"
+	composeClickButton(t, tt, locales.Close())
 	label := dockerKill.title(false)
 	tt.RightClickAt(x, y)
 	if err := tt.ChooseMenuItem(locales.DockerComposeXContainer(), label); err != nil {

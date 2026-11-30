@@ -240,6 +240,7 @@ func (a *App) containerSections(c *ui.Context, d *containerDialog, ct *monitor.C
 	})
 	ctrSection(c, locales.DockerSecNetwork(), nil, func() { ctrNetwork(c, ct) })
 	ctrSection(c, locales.DockerSecPorts(), nil, func() { ctrRows(c, ctrPorts(ct), ctrLabelW) })
+	a.dockerContainerSites(c, d, ct)
 	ctrSection(c, locales.DockerSecMounts(), nil, func() { ctrMounts(c, ct) })
 	ctrSection(c, locales.DockerSecResources(), nil, func() { ctrRows(c, ctrResources(ct), ctrLabelW) })
 	ctrSection(c, locales.DockerSecEnv(), func() {

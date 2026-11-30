@@ -14,6 +14,7 @@ import (
 
 func TestDockerCtrImportPortsAndBoot(t *testing.T) {
 	a, p, tt, reader, calls := ctrTestApp(t, true)
+	a.overviewDockerPage(a.sessions[0]).gpu.load.read = true
 	clickButton(t, tt, locales.DockerCtrNew())
 	form := a.ctrDlg.ctr.form
 	clickButton(t, tt, locales.DockerCtrFImport())

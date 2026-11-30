@@ -65,6 +65,8 @@ type Session struct {
 	server   serverPage    // the System tab, see serverpage.go
 	caddy    caddyPage     // the Caddy tab, see caddypage.go
 
+	dockerSiteEngine *dockerSiteEngineCheck
+
 	hostKeyQ *sshx.HostKeyQuestion
 	cancel   context.CancelFunc
 	// ctx is the connection's, which cancel ends: the panes' followers

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -213,17 +214,30 @@ func (a *App) siteOfferRestore(s *Session, dialog *systemDialog, change monitor.
 }
 
 func (a *App) siteNew(s *Session) {
+	a.siteNewWith(s, monitor.NginxTemplate{}, "")
+}
+
+func (a *App) siteNewWith(s *Session, initial monitor.NginxTemplate, name string) {
+	a.siteNewWithFollowup(s, initial, name, false)
+}
+
+func (a *App) siteNewWithFollowup(s *Session, initial monitor.NginxTemplate, name string, issue bool) {
 	page := &s.server.sites
 	dialog := &systemDialog{client: s.client, title: locales.SiteNew()}
 	page.dialog = dialog
-	var name, domains, root, port, certificate, key string
+	domains, root, certificate, key := strings.Join(initial.Names, " "), initial.Root, initial.Certificate, initial.Key
+	maxBody, websocket := initial.ClientMaxBody, initial.WebSocket
+	var port string
 	var template int
-	var tls bool
+	if initial.Port != 0 {
+		template, port = 1, strconv.Itoa(initial.Port)
+	}
+	tls := certificate != "" || key != ""
 	var form func(*ui.Context, float32)
 	form = func(c *ui.Context, height float32) {
-		values := monitor.NginxTemplate{Names: strings.Fields(domains), Root: strings.TrimSpace(root)}
+		values := monitor.NginxTemplate{}
 		validPort := true
-		ui.Scroll(c).MaxHeight(height / 2).FillWidth().Children(func() {
+		ui.Scroll(c).MaxHeight(max(140, height-205)).KeepScrollbars(true).FillWidth().Children(func() {
 			ui.Column(c).FillWidth().Gap(6).Children(func() {
 				systemSelect(c, &template, locales.SiteTemplate(), []string{locales.SiteStatic(), locales.SiteProxy()})
 				siteField(c, locales.SiteName(), &name)
@@ -234,21 +248,34 @@ func (a *App) siteNew(s *Session) {
 					siteField(c, locales.SiteProxyPort(), &port)
 					values.Port, _ = strconv.Atoi(strings.TrimSpace(port))
 					validPort = values.Port > 0
+					ui.Checkbox(c, &websocket, locales.DockerSiteWebSocket())
+					values.WebSocket = websocket
 				}
+				siteField(c, locales.DockerSiteMaxBody(), &maxBody)
 				ui.Checkbox(c, &tls, locales.SiteUseTLS())
 				if tls {
-					siteField(c, locales.SiteCertPath(), &certificate)
-					siteField(c, locales.SiteKeyPath(), &key)
+					ctrFieldRow(c, ctrFormField{label: locales.SiteCertPath(), value: &certificate},
+						ctrFormField{label: locales.SiteKeyPath(), value: &key})
 					values.Certificate, values.Key = strings.TrimSpace(certificate), strings.TrimSpace(key)
 				}
 			})
 		})
-		values.Root, values.Names = strings.TrimSpace(root), strings.Fields(domains)
+		values.Root, values.Names, values.ClientMaxBody = strings.TrimSpace(root), strings.Fields(domains), maxBody
 		reload := page.status.State == "active"
 		file, link, err := page.inventory.NewSite(name)
 		text, renderErr := values.Render()
 		script, commandErr := page.inventory.CreateCommand(name, text, reload, page.status.Unit)
 		valid := err == nil && renderErr == nil && commandErr == nil && validPort && (!tls || values.Certificate != "" && values.Key != "")
+		if initial.Port != 0 {
+			if reason := dockerSiteReason(s, "nginx", values.Names); reason != "" {
+				valid = false
+				ui.Text(c, reason).FontSize(12).TextColor(theme.Warning).FillWidth()
+			}
+		}
+		if slices.Contains(page.inventory.Files, file) || slices.Contains(page.inventory.Files, link) || page.inventory.Links[name] != "" {
+			valid = false
+			ui.Text(c, locales.DockerSiteDomainUsed()).FontSize(12).TextColor(theme.Warning).FillWidth()
+		}
 		if !valid {
 			ui.Text(c, locales.SiteFormHint()).FontSize(12).TextColor(theme.TextMuted)
 		}
@@ -259,7 +286,13 @@ func (a *App) siteNew(s *Session) {
 			}
 			dialog.body, dialog.consequence = nil, locales.SiteCreateWarning()+" "+siteApplyHint(reload)
 			dialog.back = func() { dialog.body, dialog.target, dialog.consequence, dialog.confirm = form, "", "", nil }
-			dialog.confirm = func() { a.siteWork(s, dialog, script, strings.NewReader(text), true) }
+			dialog.confirm = func() {
+				if issue && !tls {
+					a.dockerSiteCreateWithCertbot(s, dialog, script, text, values.Names)
+				} else {
+					a.siteWork(s, dialog, script, strings.NewReader(text), true)
+				}
+			}
 		}
 	}
 	dialog.body = form

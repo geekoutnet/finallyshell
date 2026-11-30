@@ -185,10 +185,14 @@ func (a *App) certRenew(s *Session, dry bool) {
 }
 
 func (a *App) certIssue(s *Session) {
+	a.certIssueWith(s, "")
+}
+
+func (a *App) certIssueWith(s *Session, domains string) {
 	page := &s.server.sites
 	dialog := &systemDialog{client: s.client, title: locales.CertIssue()}
 	page.dialog = dialog
-	var domains, email string
+	var email string
 	var form func(*ui.Context, float32)
 	form = func(c *ui.Context, _ float32) {
 		siteField(c, locales.SiteDomains(), &domains)
@@ -196,7 +200,7 @@ func (a *App) certIssue(s *Session) {
 		ui.Text(c, locales.CertIssueHint()).FontSize(12).TextColor(theme.TextMuted)
 		names := strings.Fields(domains)
 		command, backups, err := page.inventory.CertbotIssueWithBackups(names, strings.TrimSpace(email), time.Now())
-		if ui.PrimaryButton(c, locales.CertIssueNext()).Disabled(err != nil).AlignSelf(ui.End).Clicked() {
+		if ui.PrimaryButton(c, locales.CertIssueNext()).Disabled(err != nil || page.reading).AlignSelf(ui.End).Clicked() {
 			dialog.target = strings.Join(names, ", ") + "\n\n" + locales.CertBackups() + "\n" + strings.Join(backups, "\n")
 			dialog.body, dialog.consequence = nil, locales.CertIssueWarning()
 			dialog.back = func() { dialog.body, dialog.target, dialog.consequence, dialog.confirm = form, "", "", nil }

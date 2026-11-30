@@ -341,19 +341,23 @@ func (a *App) mihomoProxyFields(c *ui.Context, ed *connEditor, problem string) {
 	pf := &ed.proxy
 	a.mihomoSourceSelect(c, pf)
 	var labels []string
+	var listed []*config.MihomoNode
 	ids := map[string]string{}
 	chosen := ""
 	for _, node := range a.mihomo.store.Nodes {
 		if node.Gone {
 			continue
 		}
-		label := nodeProxyChoiceLabel(a.mihomoNodeLabel(node), ids)
+		// Each choice says how its last delay test went, so a node that
+		// timed out is not picked by mistake.
+		label := nodeProxyChoiceLabel(a.mihomoNodeLabel(node)+" · "+a.mihomoDelaySummary(node.ID), ids)
 		ids[label] = node.ID
 		if node.ID == pf.nodeID {
 			chosen = label
 		}
 		if pf.nodeSource == "" || node.Source == pf.nodeSource {
 			labels = append(labels, label)
+			listed = append(listed, node)
 		}
 	}
 	if chosen == "" && pf.nodeProblem(a.mihomo.store) == locales.NodeProxyUnavailable() {
@@ -378,11 +382,23 @@ func (a *App) mihomoProxyFields(c *ui.Context, ed *connEditor, problem string) {
 				pf.clearNodeProbe()
 			}
 		}
+		if pf.nodeID != "" && chosen != "" {
+			mihomoDelayCell(c, a.mihomo.mgr.delays[pf.nodeID])
+		}
 	}).Error(problem)
 	ui.Field(c.Key("mihomo-actions"), "", func() {
 		ui.Row(c).Gap(6).Wrap().Children(func() {
 			if ui.Button(c, locales.NodeProxyManage()).Clicked() {
 				a.openMihomoManager()
+			}
+			// Tests the nodes the list shows; without the kernel, the Mihomo
+			// window offers its download.
+			if ui.Button(c, locales.MihomoTestDelay()).Disabled(len(listed) == 0 || a.mihomo.mgr.kernelJob != nil).Clicked() {
+				if a.mihomoKernelAvailable() {
+					a.startMihomoDelayTests(listed)
+				} else {
+					a.openMihomoManager()
+				}
 			}
 			if pf.nodeID != "" && chosen != "" {
 				a.mihomoProbeButton(c, ed)

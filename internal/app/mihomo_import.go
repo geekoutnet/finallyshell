@@ -58,6 +58,8 @@ type mihomoImport struct {
 	statuses                     []subscription.Status
 	checked                      []bool
 	list                         ui.ListState
+	// tests are the preview's delay tests (mihomo_preview_delay.go).
+	tests *mihomoPreviewTests
 }
 
 func mihomoSourceSecret(id string) string    { return "mihomo/source/" + id }
@@ -84,6 +86,7 @@ func (a *App) dismissMihomoImport() {
 		if e.work != nil {
 			e.work()
 		}
+		a.stopMihomoPreviewTests(e)
 		m.importing = nil
 	}
 }
@@ -395,6 +398,7 @@ func (a *App) loadMihomoImport(e *mihomoImport) {
 			} else if err != nil || result == nil {
 				e.problem = locales.MihomoReadFailed()
 			} else {
+				a.stopMihomoPreviewTests(e) // its entries are another result's
 				e.sourceID, e.result, e.content = sourceID, result, ""
 				a.cancelMihomoRefresh(sourceID)
 				e.providers = slices.Clone(result.Providers)
@@ -486,6 +490,7 @@ func (a *App) prepareMihomoPreview(e *mihomoImport) {
 				return
 			}
 			previous := e.checked
+			a.stopMihomoPreviewTests(e) // its entries are another result's
 			e.result, e.verified, e.verifiedKernel = result, true, kernel
 			a.setMihomoPreview(e, previous)
 		})
@@ -563,6 +568,7 @@ func (a *App) saveMihomoImport(e *mihomoImport, picked []int, valid int) {
 			a.forgetMihomoDelay(node.ID)
 		}
 		m := &a.mihomo.mgr
+		a.stopMihomoPreviewTests(e)
 		m.source, m.query, m.importing = source.ID, "", nil
 		m.selected.Clear()
 		a.scheduleMihomoRefresh()

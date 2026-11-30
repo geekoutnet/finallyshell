@@ -169,6 +169,9 @@ func (a *App) closeMihomo() {
 		return
 	}
 	m.mgr.stop()
+	if e := m.mgr.importing; e != nil {
+		a.stopMihomoPreviewTests(e)
+	}
 	if m.mgr.refreshTicker != nil {
 		m.mgr.refreshTicker.Stop()
 		m.mgr.refreshTicker = nil

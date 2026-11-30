@@ -5658,6 +5658,8 @@
   "mihomoSame": "已存在",
   "mihomoSaveFailed": "无法保存 Mihomo 更改。",
   "mihomoSearch": "搜索名称或服务器",
+  "mihomoTestPreview": "测试连通性",
+  "mihomoSelectReachable": "只选可用节点",
   "mihomoSelectAll": "全选",
   "mihomoSelectedCount": "已选 {count} 个",
   "@mihomoSelectedCount": {"placeholders": {"count": {"type": "int"}}},

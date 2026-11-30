@@ -32,6 +32,13 @@ func (a *App) mihomoPreviewView(c *ui.Context, e *mihomoImport) {
 			if ui.Button(c, locales.MihomoClearSelection()).Disabled(busy || len(picked) == 0).Clicked() {
 				clear(e.checked)
 			}
+			testing := e.mihomoPreviewTesting()
+			if ui.Button(c, locales.MihomoTestPreview()).Disabled(busy || testing || valid == 0).Clicked() {
+				a.testMihomoPreview(e)
+			}
+			if ui.Button(c, locales.MihomoSelectReachable()).Disabled(busy || testing || !e.mihomoPreviewTested()).Clicked() {
+				e.pickReachable()
+			}
 			widgets.Muted(c, locales.MihomoPreviewCounts(counts[0], counts[1], counts[2], counts[3], counts[4])).FontSize(12)
 		})
 		a.mihomoPreviewTable(c, e, busy)
@@ -91,7 +98,8 @@ func (a *App) mihomoPreviewTable(c *ui.Context, e *mihomoImport, busy bool) {
 		{ID: "name", Title: locales.MihomoName(), MinWidth: 106},
 		{ID: "type", Title: locales.MihomoType(), Width: 63, MinWidth: 46},
 		{ID: "server", Title: locales.MihomoServer(), MinWidth: 103},
-		{ID: "status", Title: locales.MihomoStatus(), Width: min(300, width*0.37), MinWidth: 210},
+		{ID: "delay", Title: locales.MihomoDelay(), Width: 93, MinWidth: 72},
+		{ID: "status", Title: locales.MihomoStatus(), Width: min(300, width*0.32), MinWidth: 180},
 	}
 	e.list.Label = func(row int) string { return e.result.Entries[row].Name }
 	ui.Table(c, &e.list, columns, len(e.statuses), func(row, col int) {
@@ -109,6 +117,13 @@ func (a *App) mihomoPreviewTable(c *ui.Context, e *mihomoImport, busy bool) {
 			text = entry.Type
 		case "server":
 			text = mihomoEntryAddress(entry)
+		case "delay":
+			if e.tests != nil && e.tests.results[row] != nil {
+				mihomoDelayCell(c, e.tests.results[row])
+			} else if status != subscription.StatusInvalid {
+				mihomoDelayCell(c, nil)
+			}
+			return
 		case "status":
 			text, color = mihomoPreviewStatus(status, entry.Problem)
 		}

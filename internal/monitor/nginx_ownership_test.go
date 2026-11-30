@@ -38,3 +38,23 @@ func TestNginxOwnershipFor(t *testing.T) {
 		})
 	}
 }
+
+func TestNginxOwnershipFromSelectedConfigDump(t *testing.T) {
+	const main = "/etc/nginx/nginx.conf"
+	const panel = "/www/server/panel/vhost/nginx/"
+	const fragment = panel + "./example.conf"
+	dump := "# configuration file " + main + ":\nhttp { include " + fragment + "; }\n" +
+		"# configuration file " + fragment + ":\nserver { listen 80; server_name example.test; }\n"
+	tree, err := ParseNginx(dump)
+	if err != nil || tree.Main != main || len(tree.Sites) != 1 || len(tree.Files) != 2 || tree.Files[1] != panel+"example.conf" {
+		t.Fatalf("did not parse the included panel fixture: %v", err)
+	}
+	// The dump's names have been lexically normalized, not verified on disk.
+	// This fixture supplies independent panel evidence and an actual include.
+	if got := NginxOwnershipFor(true, tree.Files); got != NginxOwnershipBaoTa {
+		t.Errorf("classified the system Nginx config with a panel fragment as %q", got)
+	}
+	if got := NginxOwnershipFor(false, tree.Files); got != NginxOwnershipUnknown {
+		t.Errorf("classified the path alone as %q", got)
+	}
+}

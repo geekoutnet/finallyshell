@@ -1,0 +1,177 @@
+package monitor
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func checkNginxLogDirectives(t *testing.T, tree NginxTree, want []NginxLogDirective) {
+	t.Helper()
+	if got := tree.LogDirectives; !slices.Equal(got, want) {
+		t.Fatalf("log directives:\n got %+v\nwant %+v", got, want)
+	}
+}
+
+func TestNginxLogDirectivesOrderAndSource(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/nginx.conf:
+http {
+ access_log /tmp/one;
+ access_log /tmp/two;
+ include site.conf;
+ access_log /tmp/three;
+}
+error_log /tmp/main.err;
+stream { server { access_log /tmp/stream; } }
+mail { server { error_log stderr; } }
+# configuration file /etc/nginx/snippet.conf:
+# The directive starts on the next line, not on its argument line.
+error_log
+ /tmp/local.err warn;
+# configuration file /etc/nginx/site.conf:
+server {
+ location /private { include snippet.conf; }
+}
+include snippet.conf;
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const main = "/etc/nginx/nginx.conf"
+	const snippet = "/etc/nginx/snippet.conf"
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/one", main, "http", 2},
+		{"access_log", "/tmp/two", main, "http", 3},
+		{"error_log", "/tmp/local.err", snippet, "http/server/location", 2},
+		{"error_log", "/tmp/local.err", snippet, "http", 2},
+		{"access_log", "/tmp/three", main, "http", 5},
+		{"error_log", "/tmp/main.err", main, "main", 7},
+		{"access_log", "/tmp/stream", main, "stream/server", 8},
+		{"error_log", "stderr", main, "mail/server", 9},
+	})
+	if len(tree.Sites) != 1 || tree.Sites[0].AccessLog != "/tmp/three" || tree.Sites[0].ErrorLog != "/tmp/local.err" {
+		t.Fatalf("site settings changed: %+v", tree.Sites)
+	}
+}
+
+func TestNginxLogDirectivesFollowOnlyReachableFilesInIncludeOrder(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/nginx.conf:
+http { include conf.d/*.conf; }
+# configuration file /etc/nginx/conf.d/z.conf:
+access_log /tmp/z;
+# configuration file /etc/nginx/unreferenced.conf:
+access_log /tmp/unreferenced;
+# configuration file /etc/nginx/conf.d/a.conf:
+access_log /tmp/a;
+# configuration file /etc/nginx/conf.d/bad.conf:
+access_log /tmp/bad;
+server {
+`
+	tree, err := ParseNginx(dump)
+	if err != nil || !slices.Equal(tree.Unparsed, []string{"/etc/nginx/conf.d/bad.conf"}) {
+		t.Fatalf("unparsed files=%v, err=%v", tree.Unparsed, err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/z", "/etc/nginx/conf.d/z.conf", "http", 1},
+		{"access_log", "/tmp/a", "/etc/nginx/conf.d/a.conf", "http", 1},
+	})
+}
+
+func TestNginxLogDirectivesKeepTargets(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/nginx.conf:
+http {
+ server {}
+ server {
+  access_log off;
+  access_log /logs/${host}.log combined;
+  access_log syslog:server=unix:/dev/log,severity=info combined;
+  access_log logs/access.log combined;
+  access_log "logs/with space.log" combined;
+  location /private {
+   error_log stderr warn;
+  }
+ }
+}
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const main = "/etc/nginx/nginx.conf"
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "off", main, "http/server", 4},
+		{"access_log", "/logs/${host}.log", main, "http/server", 5},
+		{"access_log", "syslog:server=unix:/dev/log,severity=info", main, "http/server", 6},
+		{"access_log", "logs/access.log", main, "http/server", 7},
+		{"access_log", "logs/with space.log", main, "http/server", 8},
+		{"error_log", "stderr", main, "http/server/location", 10},
+	})
+	if len(tree.Sites) != 2 || tree.Sites[0].AccessLog != "logs/access.log" || tree.Sites[0].ErrorLog != "logs/error.log" || tree.Sites[1].ErrorLog != "logs/error.log" {
+		t.Fatalf("site defaults or location inheritance changed: %+v", tree.Sites)
+	}
+}
+
+func TestNginxLogDirectivesSkipIncludeCycleAcrossBlocks(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/nginx.conf:
+stream {
+ include a.conf;
+ access_log /tmp/after;
+}
+# configuration file /etc/nginx/a.conf:
+server {
+ error_log /tmp/a;
+ include b.conf;
+}
+# configuration file /etc/nginx/b.conf:
+include a.conf;
+error_log /tmp/b;
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"error_log", "/tmp/a", "/etc/nginx/a.conf", "stream/server", 2},
+		{"error_log", "/tmp/b", "/etc/nginx/b.conf", "stream/server", 2},
+		{"access_log", "/tmp/after", "/etc/nginx/nginx.conf", "stream", 3},
+	})
+}
+
+func TestNginxLogDirectivesLimitIncludeDepth(t *testing.T) {
+	var dump strings.Builder
+	dump.WriteString("# configuration file /etc/nginx/nginx.conf:\nstream { include 1.conf; access_log /tmp/after; }\n")
+	for i := 1; i <= 33; i++ {
+		fmt.Fprintf(&dump, "# configuration file /etc/nginx/%d.conf:\n", i)
+		if i >= 32 {
+			fmt.Fprintf(&dump, "access_log /tmp/%d;\n", i)
+		}
+		if i < 33 {
+			fmt.Fprintf(&dump, "include %d.conf;\n", i+1)
+		}
+	}
+	tree, err := ParseNginx(dump.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/32", "/etc/nginx/32.conf", "stream", 1},
+		{"access_log", "/tmp/after", "/etc/nginx/nginx.conf", "stream", 1},
+	})
+}
+
+func TestNginxLogDirectivesMaintainSeparateStepBudget(t *testing.T) {
+	const includes, directives = 128, 1024 // One walk fits; two exceed 200,000 nodes.
+	const fragment = "# configuration file /etc/nginx/logs.conf:\n"
+	dump := "# configuration file /etc/nginx/nginx.conf:\nhttp {\n" +
+		strings.Repeat("include logs.conf;\n", includes) + "server { listen 8080; }\n}\n" +
+		fragment + strings.Repeat("access_log /tmp/http;\n", directives)
+	tree, err := ParseNginx(dump)
+	if err != nil || len(tree.Sites) != 1 || tree.Sites[0].Listen[0].Port != 8080 || tree.Sites[0].AccessLog != "/tmp/http" {
+		t.Fatalf("site parsing lost its expansion budget: sites=%+v, err=%v", tree.Sites, err)
+	}
+	if got, want := len(tree.LogDirectives), includes*directives; got != want {
+		t.Fatalf("log declaration expansion did not retain its own step budget: got %d, want %d", got, want)
+	}
+}

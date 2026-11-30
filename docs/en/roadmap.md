@@ -81,7 +81,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+- Nginx desktop management: start with multi-instance discovery, configuration ownership and log locations, then extend sites, proxies, certificates and advanced traffic management. Integration requires the Docker dual-instance, validation failure and rollback checks.
 
 ## Next
 

@@ -107,6 +107,9 @@ type privilegeStream struct {
 func newPrivilegeStream(request PrivilegeRequest) *privilegeStream {
 	stream := &privilegeStream{request: request, prompt: make(chan struct{}), retry: make(chan struct{}, 1), ready: make(chan struct{}), rejected: make(chan error, 1)}
 	stream.stdout = privilegeOutput{secret: request.Password, limit: procOutputLimit, progress: request.progress}
+	if request.streamOnly {
+		stream.stdout.limit = 64 << 10
+	}
 	stream.stderr = privilegeOutput{secret: request.Password, limit: 64 << 10}
 	return stream
 }

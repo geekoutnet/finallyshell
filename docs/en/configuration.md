@@ -231,6 +231,8 @@ Fields with empty values are not written. Missing fields mean:
 |---|---|---|
 | `noMonitor` | The server monitor is on. | `true`: no monitor, and no extra exec channel. |
 | `monitorIfaces` | The network graph shows the busiest interface. | A list of interface names, such as `["eth0", "wg0"]`: the graph shows their sum. Names the server does not have are skipped, and with none left the graph shows the busiest. |
+| `dockerNotes` | No container notes. | Container names mapped to notes for this host. Syncs with the host. |
+| `dockerPinned` | No pinned containers. | Container names in pin order for this host. Syncs with the host. |
 | `termType` | `xterm-256color` | The `TERM` sent to the server. |
 | `backspace` | The global setting (`termBackspace`). | `del`: Backspace sends `^?`; `ctrl-h`: it sends `^H`. |
 | `delete` | The global setting (`termDelete`). | `vt220`: Delete sends `ESC [3~`; `del`: `^?`; `ctrl-h`: `^H`. |
@@ -308,6 +310,7 @@ default.
 | `sidebarWidth`, `treeWidth` | Widths of the sidebar and the file panel's folder tree, as last dragged. | The app's defaults. |
 | `monitorPercent`, `terminalPercent` | The server monitor's share of the sidebar and the terminal's share of the main area, in percent. | The app's defaults. |
 | `monitorHidden` | The parts of the server monitor hidden from its context menu, for every host: any of `uptime`, `cpu`, `processes`, `network`, `latency`, `disks`, such as `["processes", "disks"]`. A part added in a later version shows until hidden. | Every part shows. |
+| `dockerCtrHidden` | Optional columns hidden in the Docker Containers list on this device. Values are `id`, `image`, `status`, `ports`, `ip`, `cpu`, `mem`, `created`, and `notes`. | Show all columns that fit. |
 | `procListPercent`, `procFieldsPercent` | In the Processes tab, the process list's share above the details, and the details' fields' share beside the environment variables, in percent. | The app's defaults. |
 | `netListPercent` | In the Network tab, the table's share above the connections and trace tabs, in percent. | The app's defaults. |
 | `bottomPanelHidden` | `true` collapses the bottom panel under the terminal to its row of tabs, or, on the right, hides its column. | Open. |
@@ -457,7 +460,7 @@ Each settings key is either synced or kept on each computer; the lists are
 `syncedSettings` and `localSettings` in `internal/config/sync.go`. Kept
 local: `sidebarWidth`, `monitorPercent`, `terminalPercent`, `treeWidth`,
 `procListPercent`, `procFieldsPercent`, `netListPercent`,
-`monitorHidden`, `bottomPanelHidden`, `sidebarHidden`, `bottomPanelSide`, `rightPanelWidth`,
+`monitorHidden`, `dockerCtrHidden`, `bottomPanelHidden`, `sidebarHidden`, `bottomPanelSide`, `rightPanelWidth`,
 `monitorSide`, `rightMonitorPercent`, `commandEditorShown`,
 `commandEditorWidth`, `commandEditorPercent`, `commandEditorNoEnter`,
 `commandEditorClear`, `codeEditorFontSize`, `termBackground`, `localShell`, `sshAgent`, `x11Display`, `downloadDir`,

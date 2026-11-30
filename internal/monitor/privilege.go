@@ -36,6 +36,8 @@ type PrivilegeOptions struct {
 	Progress    func(string)
 	ScriptStdin bool
 	Interrupt   bool
+	// StreamOnly keeps just a diagnostic prefix while Progress receives stdout.
+	StreamOnly bool
 }
 
 type PrivilegeAnswer struct {
@@ -65,6 +67,7 @@ type PrivilegeRequest struct {
 	progress   func(string)
 	frameInput bool
 	interrupt  bool
+	streamOnly bool
 }
 
 type PrivilegeResult struct {
@@ -386,7 +389,7 @@ else
 fi`)
 
 func privilegeCommand(script string, opts PrivilegeOptions, answer PrivilegeAnswer) PrivilegeRequest {
-	request := PrivilegeRequest{Action: script, Password: answer.Password, method: answer.Method, ready: "ready-" + rand.Text(), Stdin: opts.Stdin, progress: opts.Progress, interrupt: opts.Interrupt}
+	request := PrivilegeRequest{Action: script, Password: answer.Password, method: answer.Method, ready: "ready-" + rand.Text(), Stdin: opts.Stdin, progress: opts.Progress, interrupt: opts.Interrupt, streamOnly: opts.StreamOnly}
 	body := `export LC_ALL=C
 [ "$(id -u)" = 0 ] || exit 125
 printf '%s\n' ` + request.ready + "\n"

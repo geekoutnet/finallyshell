@@ -117,6 +117,8 @@ func TestDockerPrivilegePasswordAndActions(t *testing.T) {
 			result.Stdout = `{"Server":{"Version":"27.3.1","ApiVersion":"1.47"}}`
 		case strings.Contains(script, "'system' 'df'"):
 			result.Stdout = `{"Type":"Images","TotalCount":"2","Active":"1","Size":"25MB"}`
+		case strings.Contains(script, "'stats' '--no-stream'"):
+			result.Stdout = `{"ID":"a12345","CPUPerc":"1.0%","MemUsage":"1MiB / 1GiB"}`
 		default:
 			t.Errorf("unexpected root script %q", script)
 		}

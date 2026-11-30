@@ -14,7 +14,7 @@ import (
 	"github.com/egoist/mygo/ui/chart"
 )
 
-const ctrStatsInterval = 2 * time.Second
+const ctrStatsInterval = 3 * time.Second
 const ctrStatsHistory = 30
 
 type ctrStats struct {
@@ -23,12 +23,15 @@ type ctrStats struct {
 	cancel context.CancelFunc
 	series map[string]*ctrStatSeries
 	err    string
+	cache  bool
 }
 
 type ctrStatSeries struct {
 	last                monitor.ContainerStats
 	at                  time.Time
 	cpu, memory, rx, tx []float64
+	blockR, blockW      []float64
+	cache               []float64
 }
 
 func ctrStatsReason(target dockerTarget, ids []string) string {
@@ -64,7 +67,12 @@ func (a *App) ctrReadStats(modal *ctrModal, now time.Time) {
 		stats.err = locales.DockerCtrMustRun()
 		return
 	}
-	script, err := monitor.CmdOf(&target.session.overview.docker.d).CtrStatsScript(ids...)
+	cmd := monitor.CmdOf(&target.session.overview.docker.d)
+	script, err := cmd.CtrStatsScript(ids...)
+	readCache := stats.cache && len(ids) == 1 && cmd.Tool != "podman"
+	if readCache {
+		script, err = cmd.CtrStatsWithCacheScript(ids[0])
+	}
 	if err != nil {
 		stats.err = ctrErrorText(err)
 		return
@@ -75,6 +83,7 @@ func (a *App) ctrReadStats(modal *ctrModal, now time.Time) {
 		defer cancel()
 		output, err := run(ctx, target.client, script, nil)
 		samples := monitor.ParseCtrStats(containers, output)
+		cache, hasCache := monitor.ParseCtrMemoryCache(output)
 		at := time.Now()
 		a.post(func() {
 			if a.ctrDlg == nil || a.ctrDlg.ctr != modal || !target.available() {
@@ -97,33 +106,42 @@ func (a *App) ctrReadStats(modal *ctrModal, now time.Time) {
 					stats.series[id] = series
 				}
 				series.append(sample, at)
+				if readCache && hasCache && stats.cache {
+					series.cache = ctrAddPoint(series.cache, float64(cache))
+				} else {
+					series.cache = nil
+				}
 			}
 		})
 	}()
 }
 
+func ctrAddPoint(values []float64, value float64) []float64 {
+	if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {
+		value = 0
+	}
+	if len(values) == ctrStatsHistory {
+		copy(values, values[1:])
+		values = values[:len(values)-1]
+	}
+	return append(values, value)
+}
+
 func (series *ctrStatSeries) append(sample monitor.ContainerStats, at time.Time) {
-	add := func(values []float64, value float64) []float64 {
-		if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {
-			value = 0
-		}
-		if len(values) == ctrStatsHistory {
-			copy(values, values[1:])
-			values = values[:len(values)-1]
-		}
-		return append(values, value)
-	}
-	var rx, tx float64
+	var rx, tx, blockR, blockW float64
 	if seconds := at.Sub(series.at).Seconds(); !series.at.IsZero() && seconds > 0 {
-		if sample.NetRx >= series.last.NetRx {
-			rx = float64(sample.NetRx-series.last.NetRx) / seconds
+		rate := func(current, previous uint64) float64 {
+			if current < previous {
+				return 0
+			}
+			return float64(current-previous) / seconds
 		}
-		if sample.NetTx >= series.last.NetTx {
-			tx = float64(sample.NetTx-series.last.NetTx) / seconds
-		}
+		rx, tx = rate(sample.NetRx, series.last.NetRx), rate(sample.NetTx, series.last.NetTx)
+		blockR, blockW = rate(sample.BlockRead, series.last.BlockRead), rate(sample.BlockWrite, series.last.BlockWrite)
 	}
-	series.cpu, series.memory = add(series.cpu, sample.CPU), add(series.memory, float64(sample.MemUsed))
-	series.rx, series.tx = add(series.rx, rx), add(series.tx, tx)
+	series.cpu, series.memory = ctrAddPoint(series.cpu, sample.CPU), ctrAddPoint(series.memory, float64(sample.MemUsed))
+	series.rx, series.tx = ctrAddPoint(series.rx, rx), ctrAddPoint(series.tx, tx)
+	series.blockR, series.blockW = ctrAddPoint(series.blockR, blockR), ctrAddPoint(series.blockW, blockW)
 	series.last, series.at = sample, at
 }
 
@@ -137,10 +155,19 @@ func (a *App) ctrStatsView(c *ui.Context, modal *ctrModal, height float32, open 
 		c.After(stats.next.Sub(now))
 	}
 	ui.Text(c, locales.DockerCtrStats()).FontSize(16).Bold()
+	if len(stats.ids) == 1 && modal.target.session.overview.docker.d.Tool != "podman" {
+		if ui.Checkbox(c, &stats.cache, locales.DockerCtrLShowCache()).Tooltip(locales.DockerCtrLCacheHint()).Changed() {
+			stats.next = now
+			for _, series := range stats.series {
+				series.cache = nil
+			}
+			c.Invalidate()
+		}
+	}
 	if stats.err != "" {
 		ui.Text(c, stats.err).TextColor(theme.Danger).MaxLines(3).Selectable()
 	}
-	ui.Scroll(c).MaxHeight(max(height-180, 140)).FillWidth().Children(func() {
+	ui.Scroll(c).MaxHeight(max(height-225, 140)).FillWidth().Children(func() {
 		ui.Column(c).Gap(10).FillWidth().Padding(0, 8, 0, 0).Children(func() {
 			for _, id := range stats.ids {
 				ct := dockerContainer(modal.target.session, id)
@@ -170,10 +197,28 @@ func ctrStatsCard(c *ui.Context, ct *monitor.Container, series *ctrStatSeries, b
 		last := series.last
 		percent := func(value float64) string { return fmt.Sprintf("%.1f%%", value) }
 		rate := func(value float64) string { return formatBytes(value) + "/s" }
+		limit := last.MemLimit
+		if ct.Memory > 0 {
+			limit = uint64(ct.Memory)
+		}
 		ui.Row(c).Gap(12).Wrap().FillWidth().Children(func() {
+			widgets.Muted(c, locales.DockerCtrLMemoryLimit()+"  "+formatBytes(float64(limit))).FontSize(12)
+			widgets.Muted(c, locales.DockerCtrLTraffic()+"  ↓ "+formatBytes(float64(last.NetRx))+"  ↑ "+formatBytes(float64(last.NetTx))).FontSize(12)
+		})
+		ui.Row(c).Gap(12).FillWidth().Children(func() {
 			ctrStatsGraph(c, locales.Cpu(), percent(last.CPU), [][]float64{series.cpu}, []ui.Color{theme.Accent}, percent)
-			ctrStatsGraph(c, locales.DockerMemUsage(), formatBytes(float64(last.MemUsed))+" / "+formatBytes(float64(last.MemLimit)), [][]float64{series.memory}, []ui.Color{theme.Success}, formatBytes)
+			values := [][]float64{series.memory}
+			palette := []ui.Color{theme.Success}
+			memory := formatBytes(float64(last.MemUsed))
+			if len(series.cache) != 0 {
+				values, palette = append(values, series.cache), append(palette, txChart)
+				memory += "  ·  " + locales.DockerCtrLCache() + " " + formatBytes(series.cache[len(series.cache)-1])
+			}
+			ctrStatsGraph(c, locales.DockerMemUsage(), memory, values, palette, formatBytes)
+		})
+		ui.Row(c).Gap(12).FillWidth().Children(func() {
 			ctrStatsGraph(c, locales.DockerNetIO(), "↓ "+rate(series.rx[len(series.rx)-1])+"  ↑ "+rate(series.tx[len(series.tx)-1]), [][]float64{series.rx, series.tx}, []ui.Color{rxChart, txChart}, rate)
+			ctrStatsGraph(c, locales.DockerBlockIO(), locales.DockerBlockIOValue(rate(series.blockR[len(series.blockR)-1]), rate(series.blockW[len(series.blockW)-1])), [][]float64{series.blockR, series.blockW}, []ui.Color{rxChart, txChart}, rate)
 		})
 		widgets.Muted(c, locales.DockerBlockIO()+": "+locales.DockerBlockIOValue(formatBytes(float64(last.BlockRead)), formatBytes(float64(last.BlockWrite)))+
 			"  ·  "+locales.DockerCtrPIDs(last.PIDs)).FontSize(12)
@@ -181,7 +226,7 @@ func ctrStatsCard(c *ui.Context, ct *monitor.Container, series *ctrStatSeries, b
 }
 
 func ctrStatsGraph(c *ui.Context, label, value string, data [][]float64, palette []ui.Color, format func(float64) string) {
-	ui.Column(c.Key(label)).Gap(5).Grow(1).Basis(200).MinWidth(135).Children(func() {
+	ui.Column(c.Key(label)).Gap(5).Grow(1).Basis(0).MinWidth(0).Children(func() {
 		widgets.Muted(c, label).FontSize(12)
 		ui.Text(c, value).SingleLine().Tooltip(value).FontFeatures("tnum")
 		peak := 0.0

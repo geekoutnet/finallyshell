@@ -184,6 +184,9 @@ func TestSyncTwoDevices(t *testing.T) {
 	f := one.a.hosts.AddFolder("prod", "")
 	web.Folder = f.ID
 	web.MonitorIfaces = []string{"eth0", "wg0"}
+	web.DockerNotes = map[string]string{"nginx": "edge proxy"}
+	web.DockerPinned = []string{"nginx"}
+	one.a.settings.DockerCtrHidden = config.NewNames("ip")
 	one.a.settings.TermTheme, one.a.settings.SidebarWidth = "Nord", 333
 	one.a.hosts.MarkConnected("h1", web.CreatedAt.AddDate(1, 0, 0))
 	one.sync(t)
@@ -207,6 +210,9 @@ func TestSyncTwoDevices(t *testing.T) {
 	}
 	if two.a.settings.TermTheme != "Nord" || two.a.settings.SidebarWidth != 0 {
 		t.Fatalf("settings %+v", two.a.settings)
+	}
+	if h.DockerNotes["nginx"] != "edge proxy" || !slices.Equal(h.DockerPinned, web.DockerPinned) || two.a.settings.DockerCtrHidden != "" {
+		t.Fatal("container annotations should sync and hidden columns should stay local")
 	}
 	if loaded, _ := config.LoadHosts(); len(loaded.Hosts) != 2 {
 		t.Fatalf("hosts.json has %d hosts", len(loaded.Hosts))

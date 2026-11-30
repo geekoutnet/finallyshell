@@ -21,6 +21,8 @@ type ctrForm struct {
 	previewScroll                         ui.ScrollState
 	section                               int
 	title, warning                        string
+	note                                  string
+	noteEditable                          bool
 	edit                                  bool
 }
 
@@ -28,6 +30,7 @@ type ctrEnvRow struct{ key, value string }
 
 func (a *App) openCtrForm(target dockerTarget, ct *monitor.Container, duplicate bool) {
 	form := &ctrForm{title: locales.DockerCtrNew(), config: monitor.CtrConfig{Pull: true, Restart: "no"}}
+	form.noteEditable = target.session.Host != nil && a.hosts.Host(target.session.Host.ID) != nil
 	if ct != nil {
 		config, err := monitor.CtrConfigOf(ct)
 		if err != nil {
@@ -47,6 +50,9 @@ func (a *App) openCtrForm(target dockerTarget, ct *monitor.Container, duplicate 
 			target.id, target.name, target.project = "", "", ""
 		} else {
 			form.inspect = slices.Clone(ct.Inspect)
+			if form.noteEditable {
+				form.note = target.session.Host.DockerNotes[ct.Name]
+			}
 		}
 		form.command, form.entrypoint = ctrArgsText(config.Command), ctrArgsText(config.Entrypoint)
 		form.labels = strings.Join(form.config.Labels, "\n")
@@ -240,6 +246,9 @@ func (form *ctrForm) general(c *ui.Context, docker *monitor.Docker) {
 	ctrField(c, locales.DockerCtrImageTag(), &config.Image, "nginx:alpine", ctrChoices(images))
 	ui.Checkbox(c, &config.Pull, locales.DockerCtrPull())
 	ctrField(c, locales.FieldName(), &config.Name, "web", nil)
+	if form.noteEditable {
+		ctrField(c, locales.DockerCtrLNote(), &form.note, "", nil)
+	}
 	ctrField(c, locales.DockerCommand(), &form.command, `["nginx", "-g", "daemon off;"]`, nil)
 	ctrField(c, locales.DockerEntrypoint(), &form.entrypoint, `["/bin/sh"]`, nil)
 	widgets.Muted(c, locales.DockerCtrArgsHint()).FontSize(12)

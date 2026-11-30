@@ -53,6 +53,7 @@ const (
 	ctrSortStatus
 	ctrSortCPU
 	ctrSortMemory
+	ctrSortCreated
 )
 
 // dockerState is a session's Docker cards.
@@ -78,11 +79,13 @@ type dockerState struct {
 }
 
 type ctrList struct {
-	filter      string
-	sortBy      int
-	desc, flat  bool
-	hideStopped bool
-	closed      map[string]bool
+	filter       string
+	sortBy       int
+	desc, flat   bool
+	statusFilter int
+	closed       map[string]bool
+	notes        map[string]string
+	pinned       []string
 	// widths are the widths the user dragged the columns to.
 	widths widgets.ColumnWidths
 }
@@ -180,7 +183,20 @@ func (a *App) readDockerAccess(s *Session, authorize bool) {
 				return
 			}
 			ds.loading, ds.authing, ds.cancel, ds.err, ds.autoRoot = false, false, nil, err, auto
-			if ds.work != nil && ds.work.done {
+			if work := ds.work; work != nil && work.done {
+				if err == nil && work.err == nil && work.target.id != "" {
+					switch work.action {
+					case dockerRename:
+						for _, ct := range d.Containers {
+							if ct.ID == work.target.id && ct.Name != work.target.name {
+								a.updateCtrAnnotationNames(s, []string{work.target.name}, ct.Name)
+								break
+							}
+						}
+					case dockerRemove, dockerForceRemove:
+						a.updateCtrAnnotationNames(s, []string{work.target.name}, "")
+					}
+				}
 				ds.work = nil
 			}
 			switch {
@@ -765,6 +781,8 @@ func ctrCompare(sortBy int, desc bool) func(a, b *monitor.Container) int {
 			r = cmp.Compare(cpu(b), cpu(a))
 		case ctrSortMemory:
 			r = cmp.Compare(mem(b), mem(a))
+		case ctrSortCreated:
+			r = b.Created.Compare(a.Created)
 		}
 		if r == 0 {
 			r = strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
@@ -796,7 +814,7 @@ func (list *ctrList) groups(containers []monitor.Container, now time.Time) (grou
 	rest := &ctrGroup{}
 	for i := range containers {
 		ct := &containers[i]
-		if list.hideStopped && ct.Status != "running" && ct.Status != "restarting" && ct.Status != "paused" || !ctrMatches(ct, q, now) {
+		if !ctrMatchesState(ct.Status, list.statusFilter) || !strings.Contains(strings.ToLower(list.notes[ct.Name]), q) && !ctrMatches(ct, q, now) {
 			continue
 		}
 		shown++
@@ -809,7 +827,17 @@ func (list *ctrList) groups(containers []monitor.Container, now time.Time) (grou
 		}
 		g.list = append(g.list, ct)
 	}
-	order := ctrCompare(list.sortBy, list.desc)
+	compare := ctrCompare(list.sortBy, list.desc)
+	pins := make(map[string]int, len(list.pinned))
+	for i, name := range list.pinned {
+		pins[name] = len(list.pinned) - i
+	}
+	order := func(a, b *monitor.Container) int {
+		if rank := cmp.Compare(pins[b.Name], pins[a.Name]); rank != 0 {
+			return rank
+		}
+		return compare(a, b)
+	}
 	for _, g := range byProject {
 		slices.SortFunc(g.list, order)
 		groups = append(groups, *g)
@@ -822,7 +850,7 @@ func (list *ctrList) groups(containers []monitor.Container, now time.Time) (grou
 			}
 			return r
 		}
-		return order(a.list[0], b.list[0])
+		return compare(a.list[0], b.list[0])
 	})
 	slices.SortFunc(rest.list, order)
 	if len(rest.list) > 0 {
@@ -834,23 +862,26 @@ func (list *ctrList) groups(containers []monitor.Container, now time.Time) (grou
 // ctrColumns are the columns of the containers that fit in width, and the
 // widths the user gave them.
 type ctrColumns struct {
-	image, status, ports, ip bool
-	w                        widgets.ColumnWidths
+	image, status, ports, ip, cpu, mem, id, created, notes bool
+	w                                                      widgets.ColumnWidths
 }
 
 func ctrColumnsFor(width float32) ctrColumns {
-	return ctrColumns{status: width >= 520, ip: width >= 640, ports: width >= 780, image: width >= 920}
+	return ctrColumns{status: width >= 520, ip: width >= 640, ports: width >= 780, image: width >= 920, cpu: true, mem: true}
 }
 
 // The default widths of the containers' columns besides the name and the
 // image, which share what is left; the user drags them wider or narrower.
 const (
-	ctrDotW    = 22
-	ctrStatusW = 168
-	ctrPortsW  = 172
-	ctrIPW     = 118
-	ctrCPUW    = 56
-	ctrMemW    = 108
+	ctrDotW     = 22
+	ctrStatusW  = 168
+	ctrPortsW   = 172
+	ctrIPW      = 118
+	ctrCPUW     = 56
+	ctrMemW     = 108
+	ctrIDW      = 95
+	ctrCreatedW = 96
+	ctrNotesW   = 108
 )
 
 // dockerContainers is the card of the containers, across the width.
@@ -858,6 +889,7 @@ func (a *App) dockerContainers(c *ui.Context, s *Session, width float32) {
 	ds := &s.overview.docker
 	d := &ds.d
 	now := time.Now()
+	ds.ctrList.hostAnnotations(s.Host)
 	groups, shown := ds.ctrGroups(now)
 	cols := ds.ctrList.columns(width - 24)
 	ui.Column(c).FillWidth().Background(colors.card).Border(1, colors.line).Radius(8).Padding(8, 12, 12, 12).Gap(8).Children(func() {
@@ -955,7 +987,11 @@ func (a *App) ctrHeader(c *ui.Context, ds *ctrList, cols ctrColumns, leading fun
 			}
 		}
 	}
-	ui.Row(c).Gap(10).Padding(2, 6, 4, 6).AlignItems(ui.Center).FillWidth().BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
+	header := ui.Row(c).Gap(10).Padding(2, 6, 4, 6).AlignItems(ui.Center).FillWidth().BorderWidth(0, 0, 1, 0).BorderColor(colors.line)
+	if leading != nil {
+		header.ContextMenu(a.ctrColumnsMenu)
+	}
+	header.Children(func() {
 		if leading != nil {
 			leading()
 		}
@@ -977,8 +1013,21 @@ func (a *App) ctrHeader(c *ui.Context, ds *ctrList, cols ctrColumns, leading fun
 		if cols.ip {
 			head("ip", locales.DockerColIP(), -1, ctrIPW, false)
 		}
-		head("cpu", locales.Cpu(), ctrSortCPU, ctrCPUW, true)
-		head("mem", locales.DockerColMemory(), ctrSortMemory, ctrMemW, true)
+		if cols.cpu {
+			head("cpu", locales.Cpu(), ctrSortCPU, ctrCPUW, true)
+		}
+		if cols.mem {
+			head("mem", locales.DockerColMemory(), ctrSortMemory, ctrMemW, true)
+		}
+		if cols.id {
+			head("id", locales.DockerID(), -1, ctrIDW, false)
+		}
+		if cols.created {
+			head("created", locales.DockerCtrLCreated(), ctrSortCreated, ctrCreatedW, false)
+		}
+		if cols.notes {
+			head("notes", locales.DockerCtrLNote(), -1, ctrNotesW, false)
+		}
 		ui.Box(c).Width(ctrMenuW).Shrink(0)
 	})
 }
@@ -1044,8 +1093,12 @@ func (a *App) ctrGroupView(c *ui.Context, s *Session, list *ctrList, g ctrGroup,
 					count = work.busyText()
 				}
 				widgets.Muted(c, count).FontSize(12).SingleLine().Grow(1).MinWidth(0).Tooltip(count)
-				widgets.Muted(c, fmt.Sprintf("%.1f%%", cpu)).FontSize(12).Width(cols.w.Width("cpu", ctrCPUW)).Shrink(0).TextAlign(ui.End).FontFeatures("tnum")
-				widgets.Muted(c, formatBytes(float64(mem))).FontSize(12).Width(cols.w.Width("mem", ctrMemW)).Shrink(0).TextAlign(ui.End).FontFeatures("tnum")
+				if cols.cpu {
+					widgets.Muted(c, fmt.Sprintf("%.1f%%", cpu)).FontSize(12).Width(cols.w.Width("cpu", ctrCPUW)).Shrink(0).TextAlign(ui.End).FontFeatures("tnum")
+				}
+				if cols.mem {
+					widgets.Muted(c, formatBytes(float64(mem))).FontSize(12).Width(cols.w.Width("mem", ctrMemW)).Shrink(0).TextAlign(ui.End).FontFeatures("tnum")
+				}
 			})
 			dockerMoreButton(c, title, menu)
 		})
@@ -1090,21 +1143,28 @@ func (a *App) ctrRow(c *ui.Context, s *Session, ct *monitor.Container, indent bo
 			page.click(ct.ID, content.ClickModifiers())
 			c.Invalidate()
 		}
-		content.Children(func() { ctrRowCells(c, ct, indent, cols, status, busy) })
+		content.Children(func() { a.ctrRowCells(c, s, ct, indent, cols, status, busy, now) })
 		dockerMoreButton(c, ct.Name, menu)
 	})
 }
 
-func ctrRowCells(c *ui.Context, ct *monitor.Container, indent bool, cols ctrColumns, status string, busy bool) {
+func (a *App) ctrRowCells(c *ui.Context, s *Session, ct *monitor.Container, indent bool, cols ctrColumns, status string, busy bool, now time.Time) {
 	// The names line up, a project's containers' dots indented.
+	pinned := s.Host != nil && slices.Contains(s.Host.DockerPinned, ct.Name)
 	ui.Row(c).Width(ctrDotW).Shrink(0).Children(func() {
+		if pinned {
+			ui.Icon(c, icons.Get("pin")).FontSize(11).Width(12).TextColor(theme.Accent).Tooltip(locales.DockerCtrLPinned())
+		}
 		dot := widgets.StatusDot(c, ctrColor(ct)).Tooltip(status)
-		if indent {
+		if indent && !pinned {
 			dot.Margin(0, 0, 0, 14)
 		}
 	})
 	name := ct.Name
 	tip := ct.Name
+	if pinned {
+		tip += "\n" + locales.DockerCtrLPinned()
+	}
 	if ct.Service != "" && ct.Project != "" {
 		tip += "\n" + ct.Project + " / " + ct.Service
 	}
@@ -1132,6 +1192,30 @@ func ctrRowCells(c *ui.Context, ct *monitor.Container, indent bool, cols ctrColu
 		ips := ctrIPs(ct)
 		widgets.Muted(c, firstAndMore(ips)).FontSize(12).SingleLine().Width(cols.w.Width("ip", ctrIPW)).Shrink(0).Tooltip(strings.Join(ips, "\n"))
 	}
-	ui.Text(c, ctrCPUText(ct)).FontSize(12).Width(cols.w.Width("cpu", ctrCPUW)).Shrink(0).TextAlign(ui.End).SingleLine().FontFeatures("tnum")
-	ui.Text(c, ctrMemText(ct)).FontSize(12).Width(cols.w.Width("mem", ctrMemW)).Shrink(0).TextAlign(ui.End).SingleLine().FontFeatures("tnum")
+	if cols.cpu {
+		ctrListGauge(c, cols.w.Width("cpu", ctrCPUW), ct, false)
+	}
+	if cols.mem {
+		ctrListGauge(c, cols.w.Width("mem", ctrMemW), ct, true)
+	}
+	if cols.id {
+		widgets.Muted(c, ct.ID[:min(12, len(ct.ID))]).FontSize(12).SingleLine().Width(cols.w.Width("id", ctrIDW)).Shrink(0).Tooltip(ct.ID)
+	}
+	if cols.created {
+		text := "-"
+		if !ct.Created.IsZero() {
+			text = locales.DockerCtrLAgo(humanDuration(now.Sub(ct.Created)))
+		}
+		widgets.Muted(c, text).FontSize(12).SingleLine().Width(cols.w.Width("created", ctrCreatedW)).Shrink(0).Tooltip(localTime(ct.Created))
+	}
+	if cols.notes {
+		note := ""
+		if s.Host != nil {
+			note = s.Host.DockerNotes[ct.Name]
+		}
+		cell := widgets.Muted(c, cmp.Or(note, "-")).FontSize(12).SingleLine().Width(cols.w.Width("notes", ctrNotesW)).Shrink(0).Tooltip(note)
+		if cell.DoubleClicked() && ctrListMetadataReason(a, s, ct) == "" {
+			a.openCtrNote(s, ct)
+		}
+	}
 }

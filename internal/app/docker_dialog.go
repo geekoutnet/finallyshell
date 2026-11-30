@@ -25,12 +25,17 @@ import (
 // containerDialog is the dialog of a container of s's Docker cards, by
 // its ID, so that a new read shows the container as it is now.
 type containerDialog struct {
-	s       *Session
-	id      string
-	showEnv bool
-	action  *dockerActionDialog
-	logs    *dockerLogsDialog
-	ctr     *ctrModal
+	s                *Session
+	id               string
+	showEnv          bool
+	action           *dockerActionDialog
+	logs             *dockerLogsDialog
+	ctr              *ctrModal
+	note             *ctrNoteDialog
+	logManager       *ctrLogManager
+	inspect, topOnly bool
+	inspectScroll    ui.ScrollState
+	top              ctrTopRead
 }
 
 func (a *App) openContainer(s *Session, id string) {
@@ -79,10 +84,24 @@ func (a *App) containerDialogView(c *ui.Context) {
 		a.dockerLogsView(c, d)
 		return
 	}
+	if d.logManager != nil {
+		a.ctrLogManagerView(c, d)
+		return
+	}
+	if d.note != nil {
+		a.ctrNoteView(c, d)
+		return
+	}
 	ct := d.container()
 	if ct == nil {
+		if d.top.cancel != nil {
+			d.top.cancel()
+		}
 		a.ctrDlg = nil
 		return
+	}
+	if !d.inspect && !d.top.started {
+		a.loadCtrTop(d, ct)
 	}
 	open := true
 	ui.Modal(c, &open, func() {
@@ -96,15 +115,36 @@ func (a *App) containerDialogView(c *ui.Context) {
 					widgets.Muted(c, ct.Image+"  ·  "+ctrStatusText(ct, time.Now())).SingleLine()
 				})
 			})
-			ui.Scroll(c).MaxHeight(max(h-190, 200)).FillWidth().Children(func() {
-				ui.Column(c).FillWidth().Gap(10).Padding(0, 8, 0, 0).Children(func() {
-					a.containerSections(c, d, ct)
+			if d.inspect {
+				ui.Checkbox(c, &d.showEnv, locales.DockerShowValues())
+				if text := ctrInspectText(ct.Inspect, d.showEnv); text != "" {
+					dockerOutput(c, text, false, max(h-220, 125), &d.inspectScroll)
+				} else {
+					widgets.Muted(c, locales.DockerCtrInspectMissing())
+				}
+			} else {
+				ui.Scroll(c).MaxHeight(max(h-190, 125)).FillWidth().Children(func() {
+					ui.Column(c).FillWidth().Gap(10).Padding(0, 8, 0, 0).Children(func() {
+						if !d.topOnly {
+							a.containerSections(c, d, ct)
+						}
+						a.ctrTopSection(c, d, ct)
+					})
 				})
-			})
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				if iconTextButton(c, "copy", locales.DockerCopyJSON()).Clicked() {
-					c.WriteClipboard(inspectJSON(ct.Inspect))
-					c.Toast(locales.CopiedText(ct.Name))
+			}
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
+				if !d.topOnly {
+					label := locales.DockerCtrLInspect()
+					if d.inspect {
+						label = locales.DockerDetails()
+					}
+					if ui.Button(c, label).Disabled(len(ct.Inspect) == 0).Clicked() {
+						d.inspect = !d.inspect
+					}
+					if iconTextButton(c, "copy", locales.DockerCopyJSON()).Clicked() {
+						c.WriteClipboard(ctrInspectText(ct.Inspect, d.showEnv))
+						c.Toast(locales.CopiedText(ct.Name))
+					}
 				}
 				ui.Spacer(c)
 				if ui.PrimaryButton(c, locales.Close()).Clicked() {
@@ -114,6 +154,9 @@ func (a *App) containerDialogView(c *ui.Context) {
 		})
 	})
 	if !open && a.ctrDlg == d {
+		if d.top.cancel != nil {
+			d.top.cancel()
+		}
 		a.ctrDlg = nil
 	}
 }
@@ -183,7 +226,18 @@ func shellWords(words []string) string {
 const ctrLabelW = 150
 
 func (a *App) containerSections(c *ui.Context, d *containerDialog, ct *monitor.Container) {
-	ctrSection(c, locales.DockerSecGeneral(), nil, func() { ctrRows(c, ctrGeneral(ct), ctrLabelW) })
+	ctrSection(c, locales.DockerSecGeneral(), func() {
+		reason := ctrListMetadataReason(a, d.s, ct)
+		if ui.Button(c, locales.DockerCtrLEditNote()).Disabled(reason != "").Tooltip(reason).Clicked() {
+			a.openCtrNote(d.s, ct)
+		}
+	}, func() {
+		rows := ctrGeneral(ct)
+		if d.s.Host != nil {
+			rows = append(rows, labelValue{locales.DockerCtrLNote(), d.s.Host.DockerNotes[ct.Name]})
+		}
+		ctrRows(c, rows, ctrLabelW)
+	})
 	ctrSection(c, locales.DockerSecNetwork(), nil, func() { ctrNetwork(c, ct) })
 	ctrSection(c, locales.DockerSecPorts(), nil, func() { ctrRows(c, ctrPorts(ct), ctrLabelW) })
 	ctrSection(c, locales.DockerSecMounts(), nil, func() { ctrMounts(c, ct) })

@@ -178,12 +178,25 @@ type dockerLogsDialog struct {
 	next                time.Time
 	cancel              context.CancelFunc
 	scroll              ui.ScrollState
+	rangeMode           int
+	reload              bool
+	startDate, endDate  string
+	allConfirmed        bool
+	confirmAll          bool
+	expanded            bool
+	size                *ctrLogInventory
+	transfer            *ctrLogTransfer
+	returnTo            *containerDialog
 }
 
 func (a *App) openDockerLogs(target dockerTarget) {
 	d := &dockerLogsDialog{target: target, tail: "200"}
 	a.ctrDlg = &containerDialog{s: target.session, logs: d}
 	a.loadDockerLogs(d, 200)
+	if target.id != "" && target.session.overview.docker.d.Tool != "podman" {
+		d.size = &ctrLogInventory{}
+		a.readCtrLogSizes(target, d.size, false, []string{target.id})
+	}
 }
 
 func (a *App) loadDockerLogs(d *dockerLogsDialog, tail int) {
@@ -195,7 +208,15 @@ func (a *App) loadDockerLogs(d *dockerLogsDialog, tail int) {
 	var script string
 	var err error
 	if d.target.id != "" {
-		script, err = cmd.LogsScript(d.target.id, tail)
+		since, until, valid := d.logRange(time.Now())
+		if !valid {
+			return
+		}
+		if d.rangeMode == 0 {
+			script, err = cmd.LogsScript(d.target.id, tail)
+		} else {
+			script, err = cmd.CtrLogsScript(d.target.id, tail, since, until)
+		}
 	} else {
 		project, _ := d.target.projectInfo()
 		script, err = cmd.ComposeLogsScript(project, tail)
@@ -222,6 +243,10 @@ func (a *App) loadDockerLogs(d *dockerLogsDialog, tail int) {
 				d.scroll.Y = math.MaxFloat32
 			}
 			d.output, d.err, d.busy, d.cancel = output, err, false, nil
+			if d.reload {
+				d.reload = false
+				a.refreshCtrLogs(d)
+			}
 		})
 	}()
 }
@@ -237,13 +262,28 @@ func (a *App) dockerLogsView(c *ui.Context, dialog *containerDialog) {
 		width, height := c.Size()
 		ui.Column(c).Width(min(max(width-64, 280), 840)).Gap(10).Children(func() {
 			ui.Text(c, locales.DockerLogs()).FontSize(16).Bold()
-			ui.Text(c, d.target.name).Selectable()
+			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, d.target.name).Selectable().SingleLine().Tooltip(d.target.name).Grow(1).MinWidth(0)
+				if d.target.id != "" && !d.confirmAll {
+					label := locales.DockerCtrLExpand()
+					if d.expanded {
+						label = locales.DockerCtrLCollapse()
+					}
+					if ui.Button(c, label).Clicked() {
+						d.expanded = !d.expanded
+					}
+				}
+			})
+			if d.target.id != "" && a.ctrLogSpecialView(c, d) {
+				return
+			}
+			_, _, validRange := d.logRange(time.Now())
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
 				label := locales.DockerLogTail()
 				ui.Text(c, label)
 				input := ui.TextInput(c, &d.tail).Label(label).Width(70)
 				tail, err := strconv.Atoi(d.tail)
-				valid := err == nil && tail >= 1 && tail <= 10000
+				valid := validRange && err == nil && tail >= 1 && tail <= 10000
 				refresh := ui.Button(c, locales.Refresh()).Disabled(d.busy || !valid).Clicked()
 				if refresh || input.Submitted() && valid {
 					a.loadDockerLogs(d, tail)
@@ -268,7 +308,7 @@ func (a *App) dockerLogsView(c *ui.Context, dialog *containerDialog) {
 			ui.SearchField(c, &d.query).Placeholder(locales.DockerLogFilter()).Label(locales.DockerLogFilter()).FillWidth()
 			output := filterDockerLogs(d.output, d.query)
 			if d.err != nil {
-				ui.Text(c, d.err.Error()).TextColor(theme.Danger).Selectable()
+				ui.Text(c, d.err.Error()).TextColor(theme.Danger).Selectable().MaxLines(3)
 			}
 			if output == "" {
 				output = locales.DockerLogEmpty()
@@ -278,8 +318,25 @@ func (a *App) dockerLogsView(c *ui.Context, dialog *containerDialog) {
 					output = locales.DockerLogNoMatches()
 				}
 			}
-			dockerOutput(c, output, d.wrap, min(380, max(height-280, 100)), &d.scroll)
-			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+			reserve := float32(280)
+			if d.target.id != "" {
+				reserve = 380
+				if d.transfer != nil {
+					reserve += 45
+				}
+				if d.err != nil {
+					reserve += 42
+				}
+			}
+			outputHeight := max(height-reserve, 90)
+			if !d.expanded {
+				outputHeight = min(380, outputHeight)
+			}
+			dockerOutput(c, output, d.wrap, outputHeight, &d.scroll)
+			ui.Row(c).Gap(8).Justify(ui.End).Wrap().Children(func() {
+				if d.target.id != "" {
+					a.ctrLogButtons(c, d, validRange)
+				}
 				if ui.Button(c, locales.CopyAll()).Disabled(d.output == "").Clicked() {
 					c.WriteClipboard(d.output)
 				}
@@ -295,11 +352,18 @@ func (a *App) dockerLogsView(c *ui.Context, dialog *containerDialog) {
 }
 
 func (a *App) closeDockerLogs(dialog *containerDialog) {
-	if dialog.logs.cancel != nil {
-		dialog.logs.cancel()
+	d := dialog.logs
+	if d.cancel != nil {
+		d.cancel()
+	}
+	if d.size != nil && d.size.cancel != nil {
+		d.size.cancel()
+	}
+	if d.transfer != nil && d.transfer.cancel != nil {
+		d.transfer.cancel()
 	}
 	if a.ctrDlg == dialog {
-		a.ctrDlg = nil
+		a.ctrDlg = d.returnTo
 	}
 }
 

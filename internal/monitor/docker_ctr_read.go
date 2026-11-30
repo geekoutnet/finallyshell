@@ -10,24 +10,76 @@ import (
 	"strings"
 )
 
+// CtrStatsWithCacheScript uses the same local Unix socket as the Docker
+// CLI. Cache is opportunistic and the regular CLI sample still works
+// without curl, a local socket, or Engine support for one-shot stats.
+func (cmd DockerCmd) CtrStatsWithCacheScript(id string) (string, error) {
+	script, err := cmd.CtrStatsScript(id)
+	if err != nil || cmd.Tool == "podman" {
+		return script, err
+	}
+	curl := "curl"
+	if cmd.Sudo {
+		curl = "sudo -n curl"
+	}
+	return script + `[ "$?" -eq 0 ] || exit 1
+endpoint=${DOCKER_HOST:-}
+if [ -z "$endpoint" ] || [ -n "${DOCKER_CONTEXT:-}" ]; then
+  endpoint=$(` + cmd.Line("context", "inspect", "--format", `{{.Endpoints.docker.Host}}`) + ` 2>/dev/null) || exit 0
+fi
+case "$endpoint" in unix:///*) socket=${endpoint#unix://} ;; *) exit 0 ;; esac
+[ -S "$socket" ] || exit 0
+cache=$(` + curl + ` --silent --fail --max-time 2 --unix-socket "$socket" ` + dockerQuote("http://localhost/containers/"+id+"/stats?stream=false&one-shot=true") + ` 2>/dev/null) || exit 0
+printf 'FS_CTR_CACHE %s\n' "$cache"
+`, nil
+}
+
+func ParseCtrMemoryCache(output string) (uint64, bool) {
+	for line := range strings.SplitSeq(output, "\n") {
+		data, ok := strings.CutPrefix(line, "FS_CTR_CACHE ")
+		if !ok {
+			continue
+		}
+		var sample struct {
+			Memory struct {
+				Stats map[string]uint64
+			} `json:"memory_stats"`
+		}
+		if json.Unmarshal([]byte(data), &sample) == nil {
+			if cache, ok := sample.Memory.Stats["cache"]; ok {
+				return cache, true
+			}
+			cache, ok := sample.Memory.Stats["inactive_file"]
+			return cache, ok
+		}
+	}
+	return 0, false
+}
+
 func (cmd DockerCmd) CtrStatsScript(ids ...string) (string, error) {
 	if err := checkRefs(ids); err != nil {
 		return "", err
 	}
-	return scriptHead + cmd.Line(append([]string{"stats", "--no-stream", "--format", "{{json .}}"}, ids...)...) + "\n", nil
+	format := "{{json .}}"
+	if cmd.Tool == "podman" {
+		format = "json"
+	}
+	return scriptHead + cmd.Line(append([]string{"stats", "--no-stream", "--format", format}, ids...)...) + "\n", nil
 }
 
 func ParseCtrStats(containers []Container, output string) map[string]ContainerStats {
 	samples := make(map[string]ContainerStats, len(containers))
-	forLines(output, func(line []byte) {
-		var sample struct {
-			statsJSON
-			CPU  string
-			PIDS json.RawMessage
-		}
-		if json.Unmarshal(line, &sample) != nil {
-			return
-		}
+	type statsSample struct {
+		statsJSON
+		CPU       string
+		PIDS      json.RawMessage
+		PodCPU    string `json:"cpu_percent"`
+		PodMemory string `json:"mem_usage"`
+		PodMemPct string `json:"mem_percent"`
+		PodNet    string `json:"net_io"`
+		PodBlock  string `json:"block_io"`
+	}
+	apply := func(sample statsSample) {
 		id := sample.ID
 		if id == "" {
 			id = sample.Container
@@ -45,6 +97,10 @@ func ParseCtrStats(containers []Container, output string) map[string]ContainerSt
 		if cpu == "" {
 			cpu = sample.CPU
 		}
+		if sample.PodCPU != "" {
+			cpu, sample.MemUsage, sample.MemPerc = sample.PodCPU, sample.PodMemory, sample.PodMemPct
+			sample.NetIO, sample.BlockIO = sample.PodNet, sample.PodBlock
+		}
 		if len(pids) == 0 {
 			pids = sample.PIDS
 		}
@@ -55,6 +111,19 @@ func ParseCtrStats(containers []Container, output string) map[string]ContainerSt
 		stats.NetRx, stats.NetTx = parseSizePair(sample.NetIO)
 		stats.BlockRead, stats.BlockWrite = parseSizePair(sample.BlockIO)
 		samples[containers[index].ID] = stats
+	}
+	var array []statsSample
+	if output = strings.TrimSpace(output); strings.HasPrefix(output, "[") && json.Unmarshal([]byte(output), &array) == nil {
+		for _, sample := range array {
+			apply(sample)
+		}
+		return samples
+	}
+	forLines(output, func(line []byte) {
+		var sample statsSample
+		if json.Unmarshal(line, &sample) == nil {
+			apply(sample)
+		}
 	})
 	return samples
 }

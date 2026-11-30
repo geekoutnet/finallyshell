@@ -1433,7 +1433,7 @@ The NVIDIA card detects GPUs through `nvidia-smi`. GPU details update approximat
 
 ### Docker tab › Containers
 
-Filter and sort containers, group by Compose project, and show or hide stopped containers. Select rows using checkboxes, Ctrl/Command-click, or Shift-click, then use the selection menu for lifecycle actions or live stats. Double-click a row for details, or use its menu for logs, a shell, published ports, and more. **Open in desktop browser (from the server)** opens a running container in the desktop browser, whose connections leave from the server: each published port on the server's loopback (or the address it is bound to), then each port of the container at its address on each of its networks, so a port that is not published opens too. Removal and other destructive operations show what they affect before proceeding.
+Filter and sort containers, group by Compose project, and filter by all, running, paused, or stopped. Select rows using checkboxes, Ctrl/Command-click, or Shift-click, then use the selection menu for lifecycle actions or live stats. Double-click a row for details, or use its menu for logs, a shell, published ports, and more. **Open in desktop browser (from the server)** opens a running container in the desktop browser, whose connections leave from the server: each published port on the server's loopback (or the address it is bound to), then each port of the container at its address on each of its networks, so a port that is not published opens too. Removal and other destructive operations show what they affect before proceeding.
 
 Once root access is authorized, all Docker sections and logs use that
 account. For an interactive container shell, the terminal sends the
@@ -1442,9 +1442,17 @@ command but never types a stored password: enter it in the terminal if
 
 **New container** configures the image, command, ports, mounts, environment, network, and resource limits. The run-command preview masks environment and log-option values. **Duplicate container** copies settings without reusing published ports or a static IP; mounts may still share data. **Edit container** replaces a standalone Docker container, retaining settings not shown by the form and attempting to restore the original if the replacement fails. It requires the Docker Unix socket and `curl`; edit Compose services in their Compose file instead. Replacement does not keep changes in the writable layer.
 
-**Live stats** samples CPU, memory, network rates, disk I/O, and PIDs every two seconds while open. **Container files** requires a running, unpaused container with suitable shell utilities. Browse, rename, create directories, and delete entries there. Copy files or folders between the container and an absolute path on the SSH server. The app checks that the destination is free before copying; use the SSH file panel for transfers between the server and your computer. The row menu can also commit a container to an image or export its filesystem as a tar on the server, excluding mounted volumes. Both can include sensitive data.
+**Container files** requires a running, unpaused container with suitable shell utilities. Browse, rename, create directories, and delete entries there. Copy files or folders between the container and an absolute path on the SSH server. The app checks that the destination is free before copying; use the SSH file panel for transfers between the server and your computer. The row menu can also commit a container to an image or export its filesystem as a tar on the server, excluding mounted volumes. Both can include sensitive data.
 
 Directory listings also work in Alpine containers with BusyBox. If the listing cannot represent a filename unambiguously, the app rejects it rather than showing a different name. Renaming reports a conflict instead of overwriting an existing entry.
+
+#### Logs and monitoring
+
+The Containers list samples CPU and memory every three seconds while visible. Use **Columns** or the header's context menu to choose columns. Narrow windows hide columns as space runs out. Hover over **Created** for the exact time. Add notes or pin containers using the row menu. Search includes notes, and pinned rows appear first within their Compose project or the ungrouped list. Notes and pins sync with the saved host by container name.
+
+Container logs open at the last 200 lines. Filter the preview or select the last three days, last seven days, all logs, or a custom inclusive date range in your local time zone. Previews show at most 10,000 lines. **Download logs** streams timestamped standard output and error to a local file for the chosen range. **Log manager** lists log drivers and sorts by active log file size when available. Reading sizes requires Python 3, a verifiable Docker engine on the SSH host, and access to its data directory. Read sizes as root if needed. Clearing is disabled because the active Docker log cannot be safely truncated during rotation. Podman supports viewing and downloading logs.
+
+**Live stats** samples every three seconds while open. It shows CPU and memory usage, the memory limit, network and disk I/O rates, cumulative traffic and disk I/O, and the process count. With a single Docker container selected, enable the memory cache line when the server has `curl` and the session can access the Docker Unix socket. The container details and row menu offer a refreshable process table and a read-only inspect JSON view. Environment values are masked until you show them.
 
 ### Docker tab › Images
 

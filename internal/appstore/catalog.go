@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"finallyshell/internal/appstore/baota"
 	"finallyshell/internal/monitor"
 )
 
@@ -169,9 +170,12 @@ type Category struct {
 
 // Catalog is the applications of the store and their categories.
 type Catalog struct {
-	Version    string     `json:"version"` // YYYY.MM.DD
-	Categories []Category `json:"categories"`
-	Apps       []*App     `json:"-"` // by ID
+	Version    string              `json:"version"` // YYYY.MM.DD
+	Categories []Category          `json:"categories"`
+	Apps       []*App              `json:"-"` // by ID
+	Baota      *baota.LocalCatalog `json:"-"` // browse metadata for a BaoTa import
+	Source     string              `json:"-"` // exact persisted import ID, if imported
+	baotaRoot  string              // absolute path of the published snapshot
 }
 
 // App is the application id, or nil.

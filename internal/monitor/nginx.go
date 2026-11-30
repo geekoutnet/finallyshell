@@ -2,6 +2,7 @@ package monitor
 
 import (
 	"errors"
+	"iter"
 	"path"
 	"slices"
 	"strconv"
@@ -31,11 +32,15 @@ type NginxTree struct {
 	// Unparsed are the files of the dump this parser could not read.
 	Unparsed []string
 	// Upstreams are the servers of each upstream block, by name.
-	Upstreams      map[string][]string
-	includes       []string
-	digest         string
-	httpIncludes   []string
-	hasCredentials bool
+	Upstreams map[string][]string
+	// LogDirectives are explicit log declarations in expanded configuration order.
+	LogDirectives []NginxLogDirective
+	// LogDirectivesIncomplete reports that some log declarations may be missing.
+	LogDirectivesIncomplete bool
+	includes                []string
+	digest                  string
+	httpIncludes            []string
+	hasCredentials          bool
 }
 
 type nginxNode struct {
@@ -248,8 +253,14 @@ func luaLongBracket(text string, index int) (int, bool) {
 	return level + end + len(closing), true
 }
 
+const (
+	nginxMaxBlockDepth   = 64
+	nginxMaxIncludeDepth = 32
+	nginxMaxExpandSteps  = 200000
+)
+
 func nginxNodes(tokens *[]nginxToken, depth int) ([]nginxNode, error) {
-	if depth > 64 {
+	if depth > nginxMaxBlockDepth {
 		return nil, errNginxDump
 	}
 	var nodes []nginxNode
@@ -355,6 +366,11 @@ func ParseNginx(dump string) (NginxTree, error) {
 		}
 	}
 	config.collectIncludes()
+	if config.err == nil {
+		config.collectLogDirectives()
+	} else {
+		config.tree.LogDirectivesIncomplete = true
+	}
 	return config.tree, config.err
 }
 
@@ -363,6 +379,16 @@ func (config *nginxConfig) include(pattern string) string {
 		return path.Join(path.Dir(config.tree.Main), pattern)
 	}
 	return path.Clean(pattern)
+}
+
+func nginxMatchingIncludes(files []string, pattern string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for _, file := range files {
+			if matches, _ := path.Match(pattern, file); matches && !yield(file) {
+				return
+			}
+		}
+	}
 }
 
 func (config *nginxConfig) expand(nodes []nginxNode, file string, depth int) []nginxSource {
@@ -375,7 +401,7 @@ func (config *nginxConfig) expandHTTP(nodes []nginxNode, file string) []nginxSou
 
 func (config *nginxConfig) expandIn(nodes []nginxNode, file string, depth int, includes *[]string) []nginxSource {
 	config.steps += len(nodes)
-	if depth > 32 || config.steps > 200000 {
+	if depth > nginxMaxIncludeDepth || config.steps > nginxMaxExpandSteps {
 		config.err = errNginxDump
 		return nil
 	}
@@ -386,10 +412,8 @@ func (config *nginxConfig) expandIn(nodes []nginxNode, file string, depth int, i
 			if includes != nil {
 				*includes = append(*includes, pattern)
 			}
-			for _, child := range config.tree.Files {
-				if matches, _ := path.Match(pattern, child); matches {
-					expanded = append(expanded, config.expandIn(config.files[child], child, depth+1, includes)...)
-				}
+			for child := range nginxMatchingIncludes(config.tree.Files, pattern) {
+				expanded = append(expanded, config.expandIn(config.files[child], child, depth+1, includes)...)
 			}
 		} else {
 			expanded = append(expanded, nginxSource{node, file})

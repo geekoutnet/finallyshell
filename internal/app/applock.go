@@ -75,6 +75,7 @@ func (a *App) LockNow() {
 		return
 	}
 	a.lock.locked = true
+	a.clearVisibleSiteReadOnly()
 	a.stopIdleLock()
 	a.lock.generation++
 	a.lock.options = nil
@@ -92,6 +93,7 @@ func (a *App) LockNow() {
 }
 
 func (a *App) WindowMinimized() {
+	a.clearVisibleSiteReadOnly()
 	if a.settings.LockOnMinimize {
 		a.LockNow()
 	}

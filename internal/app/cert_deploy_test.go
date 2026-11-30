@@ -102,3 +102,23 @@ func TestDockerSiteCertificateWildcardCoverage(t *testing.T) {
 		t.Fatal("wildcard coverage is not limited to one label")
 	}
 }
+
+// Certificate deployment is not bound to a verified Nginx instance, so it
+// never reloads the default service; it says when a site needs a reload.
+func TestCertDeployDoesNotReloadNginx(t *testing.T) {
+	const domain = "app.example.test"
+	chain, _ := certDeployPaths(domain)
+	page := &serverSitesPage{loaded: true}
+	page.status = monitor.NginxStatus{Installed: true, State: "active", Systemd: true, Unit: true}
+	page.inventory.Main = monitor.NginxMain
+	page.inventory.Sites = []monitor.NginxSite{{Names: []string{domain}, Certificates: []string{chain}}}
+	if reload := certDeployNginxReload(page, chain); reload != "" {
+		t.Fatalf("deployment would reload Nginx: %q", reload)
+	}
+	if got := certDeployReloadNote(page, chain, ""); got != " "+locales.DockerSiteDeployNoReload() {
+		t.Fatalf("note for a site using the bundle = %q", got)
+	}
+	if got := certDeployReloadNote(page, "/etc/ssl/other/fullchain.pem", ""); got != "" {
+		t.Fatalf("note for an unused bundle = %q", got)
+	}
+}

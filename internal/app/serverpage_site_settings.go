@@ -15,11 +15,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The Nginx settings tab of the Sites page, as a hosting panel has them:
-// the service (start, stop, restart, reload, test), the main configuration
-// file and the logs, and the performance settings of nginx.conf
-// (monitor.NginxSettings), saved as an edit of the file is: with a backup,
-// tested by nginx, reloaded, and undone at once when nginx refuses it.
+// The Nginx settings tab shows the service, configuration, logs and
+// performance settings. Unbound legacy controls remain read-only.
 
 // nginxTuning is the performance settings' form.
 type nginxTuning struct {
@@ -114,32 +111,21 @@ func (a *App) nginxServiceCard(c *ui.Context, s *Session) {
 			}
 			widgets.Muted(c, strings.Join(info, " · ")).FontSize(12).SingleLine().MinWidth(0).Shrink(1)
 		})
-		running := nginxRunning(status)
-		mutate := siteMutationReason(page)
-		when := func(cond bool, reason string) string {
-			if cond {
-				return reason
-			}
-			return ""
-		}
+		mutate := siteLegacyIntentReason(siteLifecycleIntent)
 		ui.Row(c).Gap(6).Wrap().Children(func() {
-			start := cmp.Or(mutate, when(running, locales.SiteRunning()))
-			if ui.PrimaryButton(c, locales.SiteStart()).Disabled(start != "").Tooltip(start).Clicked() {
+			if ui.PrimaryButton(c, locales.SiteStart()).Disabled(mutate != "").Tooltip(mutate).Clicked() {
 				a.siteServiceAction(s, "start", locales.SiteStart(), "")
 			}
-			stop := cmp.Or(mutate, when(!running, locales.SiteNotRunning()))
-			if ui.Button(c, locales.SiteStop()).Disabled(stop != "").Tooltip(stop).Clicked() {
+			if ui.Button(c, locales.SiteStop()).Disabled(mutate != "").Tooltip(mutate).Clicked() {
 				a.siteServiceAction(s, "stop", locales.SiteStop(), locales.SiteStopWarning())
 			}
-			restart := cmp.Or(mutate, when(!status.Unit, locales.SiteNeedSystemd()))
-			if ui.Button(c, locales.SiteRestart()).Disabled(restart != "").Tooltip(restart).Clicked() {
+			if ui.Button(c, locales.SiteRestart()).Disabled(mutate != "").Tooltip(mutate).Clicked() {
 				a.siteServiceAction(s, "restart", locales.SiteRestart(), locales.SiteRestartWarning())
 			}
-			reload := cmp.Or(mutate, when(!running, locales.SiteNotRunning()))
-			if ui.Button(c, locales.SiteReload()).Disabled(reload != "").Tooltip(reload).Clicked() {
+			if ui.Button(c, locales.SiteReload()).Disabled(mutate != "").Tooltip(mutate).Clicked() {
 				a.siteServiceAction(s, "reload", locales.SiteReload(), locales.SiteReloadWarning())
 			}
-			test := siteGeneralReason(page)
+			test := siteLegacyIntentReason(siteValidateIntent)
 			if ui.Button(c, locales.SiteTest()).Disabled(test != "").Tooltip(test).Clicked() {
 				a.siteServiceAction(s, "test", locales.SiteTest(), "")
 			}
@@ -160,8 +146,8 @@ func (a *App) nginxFilesCard(c *ui.Context, s *Session) {
 				}
 			})
 		}
-		row(locales.SiteMainConfig(), main, locales.Edit(), siteReadyReason(page), func() {
-			a.siteEditor(s, main, true)
+		row(locales.SiteMainConfig(), main, locales.SiteReadonlyPreview(), siteGeneralReason(page), func() {
+			a.siteEditor(s, main)
 		})
 		for _, log := range []struct{ label, file string }{{locales.SiteErrorLog(), nginxErrorLog}, {locales.SiteAccessLog(), nginxAccessLog}} {
 			row(log.label, log.file, locales.SiteViewLog(), siteGeneralReason(page), func() { a.siteOpenLog(s, log.label, log.file) })
@@ -180,12 +166,16 @@ func (a *App) siteOpenLog(s *Session, label, file string) {
 		return
 	}
 	if script := monitor.NginxLogsCommand(file); script != "" {
-		a.siteCommand(s, label, file, "", script, nil, false)
+		a.siteCommand(s, siteReadLogIntent, label, file, "", script, nil, false)
 	}
 }
 
 // readNginxTuning reads nginx.conf for the performance settings.
 func (a *App) readNginxTuning(s *Session) {
+	scope := siteScopeFor(s)
+	if !siteLegacyCurrent(s, scope) {
+		return
+	}
 	page := &s.server.sites
 	t := &page.tuning
 	main := page.inventory.Main
@@ -195,14 +185,15 @@ func (a *App) readNginxTuning(s *Session) {
 		return
 	}
 	t.reading, t.err = true, ""
-	client := s.client
 	run := a.sitesRoot(s)
+	finish := beginSiteLegacyOperation(s, scope)
 	go func() {
-		ctx, cancel := context.WithTimeout(systemContext(s), 30*time.Second)
+		ctx, cancel := context.WithTimeout(scope.life, 30*time.Second)
 		defer cancel()
 		text, stderr, err := run(ctx, script, nil, nil)
 		a.post(func() {
-			if page.client != client {
+			finish()
+			if !siteLegacyCurrent(s, scope) {
 				return
 			}
 			t.reading, t.loaded = false, true
@@ -289,7 +280,7 @@ func (a *App) nginxTuningCard(c *ui.Context, s *Session) {
 					t.edits[name] = value
 				}
 			}
-			reason := siteReadyReason(page)
+			reason := siteLegacyIntentReason(siteTuneIntent)
 			if ui.PrimaryButton(c, locales.Save()).Disabled(invalid || len(changes) == 0 || reason != "").Tooltip(reason).Clicked() {
 				a.saveNginxTuning(s, changes)
 			}
@@ -311,6 +302,9 @@ func nginxTuningChanges(t *nginxTuning) map[string]string {
 // saveNginxTuning asks, then writes the changed settings to nginx.conf,
 // tests it and reloads nginx, as the editor saves a file.
 func (a *App) saveNginxTuning(s *Session, changes map[string]string) {
+	if siteLegacyIntentReason(siteTuneIntent) != "" {
+		return
+	}
 	page := &s.server.sites
 	t := &page.tuning
 	text, err := monitor.ApplyNginxSettings(t.original, changes)
@@ -339,9 +333,9 @@ func (a *App) saveNginxTuning(s *Session, changes map[string]string) {
 	dialog := &systemDialog{client: s.client, title: locales.SiteTuneSaveTitle(), target: main + "\n" + strings.Join(lines, "\n"),
 		consequence: locales.SiteSaveWarning(change.Backup) + " " + siteApplyHint(reload)}
 	page.dialog = dialog
-	dialog.confirm = func() {
+	dialog.confirm = siteLegacyConfirm(s, dialog, siteTuneIntent, func() {
 		// Read again once written, or once undone.
 		t.loaded = false
 		a.siteWriteConfig(s, dialog, change, script, text, reload, false, nil)
-	}
+	})
 }

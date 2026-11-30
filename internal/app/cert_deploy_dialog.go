@@ -64,10 +64,7 @@ func (a *App) openCertDeploy(s *Session, cert certs.Cert) {
 			reload := certDeployNginxReload(&s.server.sites, chain)
 			dialog.target = s.label() + "\n" + chain + "\n" + key
 			dialog.body, dialog.failure, dialog.output = nil, "", ""
-			dialog.consequence = locales.DockerSiteDeployWarning()
-			if reload != "" {
-				dialog.consequence += " " + locales.DockerSiteDeployReload()
-			}
+			dialog.consequence = locales.DockerSiteDeployWarning() + certDeployReloadNote(&s.server.sites, chain, reload)
 			dialog.back = func() {
 				dialog.body, dialog.consequence, dialog.confirm, dialog.target = form, "", nil, s.label()
 			}
@@ -96,15 +93,30 @@ func (a *App) certDeployDialogView(c *ui.Context) {
 	}
 }
 
+// certDeployNginxUses reports whether a site in the legacy inventory names chain.
+func certDeployNginxUses(page *serverSitesPage, chain string) bool {
+	return slices.ContainsFunc(page.inventory.Sites, func(site monitor.NginxSite) bool {
+		return slices.ContainsFunc(site.Certificates, func(file string) bool { return page.inventory.CertificatePath(file) == chain })
+	})
+}
+
+// certDeployNginxReload is empty while legacy reloads are refused: the
+// default service is not bound to a verified instance.
 func certDeployNginxReload(page *serverSitesPage, chain string) string {
-	if page.status.State != "active" || siteReadyReason(page) != "" {
+	if siteLegacyIntentReason(siteLifecycleIntent) != "" || page.status.State != "active" || !certDeployNginxUses(page, chain) {
 		return ""
 	}
-	for _, site := range page.inventory.Sites {
-		if slices.ContainsFunc(site.Certificates, func(file string) bool { return page.inventory.CertificatePath(file) == chain }) {
-			reload, _ := monitor.NginxActionCommand("reload", page.status.Unit, page.inventory.Main)
-			return reload
-		}
+	reload, _ := monitor.NginxActionCommand("reload", page.status.Unit, page.inventory.Main)
+	return reload
+}
+
+// certDeployReloadNote tells what happens to Nginx after the files are written.
+func certDeployReloadNote(page *serverSitesPage, chain, reload string) string {
+	switch {
+	case reload != "":
+		return " " + locales.DockerSiteDeployReload()
+	case certDeployNginxUses(page, chain):
+		return " " + locales.DockerSiteDeployNoReload()
 	}
 	return ""
 }

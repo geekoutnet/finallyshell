@@ -36,6 +36,32 @@ func TestSystemdParsers(t *testing.T) {
 	}
 }
 
+func TestSystemdReadsNginxMetadataForInactiveAliases(t *testing.T) {
+	read := func(_ context.Context, script string) (string, string, error) {
+		switch {
+		case strings.Contains(script, "'list-units'"):
+			return `[]`, "", nil
+		case strings.Contains(script, "'list-unit-files'"):
+			return "edge.service alias\nreverse-proxy.service disabled\nnginx-reports.service disabled\n", "", nil
+		case strings.Contains(script, "'show'"):
+			for _, want := range []string{"Names", "FragmentPath", "ExecStart", "'edge.service'", "'reverse-proxy.service'"} {
+				if !strings.Contains(script, want) {
+					t.Errorf("metadata request did not include %s", want)
+				}
+			}
+			return "Id=reverse-proxy.service\nNames=reverse-proxy.service edge.service\nFragmentPath=/etc/systemd/system/reverse-proxy.service\nCanReload=yes\nExecStart={ path=/opt/web/sbin/nginx ; argv[]=/opt/web/sbin/nginx -c /srv/web.conf ; }\n\nId=nginx-reports.service\nNames=nginx-reports.service\nFragmentPath=/etc/systemd/system/nginx-reports.service\nExecStart={ path=/usr/bin/report ; argv[]=/usr/bin/report nginx ; }\n", "", nil
+		}
+		return "", "", errors.New("unexpected read")
+	}
+	rows, systemd, err := ReadServices(t.Context(), read)
+	if err != nil || !systemd || len(rows) != 3 {
+		t.Fatalf("services = %#v %v %v", rows, systemd, err)
+	}
+	if !rows[0].Nginx || !rows[1].Nginx || rows[2].Nginx || !rows[0].CanReload || !rows[1].CanReload {
+		t.Fatalf("metadata did not propagate to canonical inactive unit and its alias: %#v", rows)
+	}
+}
+
 func TestSystemdReadFallback(t *testing.T) {
 	read := func(_ context.Context, script string) (string, string, error) {
 		switch {

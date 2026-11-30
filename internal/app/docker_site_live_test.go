@@ -138,6 +138,11 @@ exec nginx -g 'daemon off;'`
 	check(monitor.SystemCommand("systemctl", "start", "nginx"))
 	a.dockerSiteInventories(s, true)
 	p.until(t, "refreshed web servers", func() bool { return !s.caddy.sites.reading && !s.server.sites.reading })
+	// The Nginx route only previews: no certificate, site file or reload.
+	workers := func() string {
+		return check("ps -o pid= --ppid \"$(cat /run/nginx.pid)\" | sort")
+	}
+	before := workers()
 	cert := dockerSiteFixtureCertificate(t, nginxDomain)
 	a.openDockerSiteWizard(s, dockerSiteTarget{Name: name, Container: name, Ports: []int{published}, Domain: nginxDomain, WebSocket: true, ClientMaxBody: "10M"})
 	p.until(t, "DNS action", func() bool { return tt.HasText(locales.DockerSiteCheckDNS()) })
@@ -149,42 +154,38 @@ exec nginx -g 'daemon off;'`
 	p.until(t, "local certificate list", func() bool { return len(w.list) == 1 })
 	tt.Frame()
 	composeClickButton(t, tt, locales.DockerSitePreview())
-	composeClickButton(t, tt, locales.SvcConfirm())
-	p.until(t, "certificate deployed", func() bool { return a.dockerSite == nil || w.dialog.failure != "" })
-	if w.dialog.failure != "" {
-		t.Fatal(w.dialog.failure)
-	}
-	composeClickButton(t, tt, locales.SiteCreate())
-	composeClickButton(t, tt, locales.SvcConfirm())
-	page := &s.server.sites
-	p.until(t, "Nginx transaction result", func() bool { return page.dialog.done && !page.reading })
-	if page.dialog.failure != "" {
-		t.Fatalf("Nginx apply failed: %s %s", page.dialog.failure, page.dialog.output)
-	}
-	waitForSite("Nginx", nginxDomain)
-	if out := check(curlCommand("-k", "--resolve", nginxDomain+":443:127.0.0.1", "https://"+nginxDomain+"/")); out != fixture {
-		t.Fatalf("Nginx TLS proxy response: %q", out)
-	}
-	if !linked("nginx", nginxDomain, true) {
-		t.Fatalf("missing Nginx linked website: %+v", a.dockerSitesFor(s, []int{published}))
-	}
-	if out := check(curlCommand("-H", "Host: "+nginxDomain, "-H", "Connection: upgrade", "-H", "Upgrade: websocket", "http://127.0.0.1/headers")); out != nginxDomain+"|websocket|upgrade" {
-		t.Fatalf("Nginx did not forward the WebSocket upgrade headers: %q", out)
+	p.until(t, "read-only Nginx preview", func() bool { return tt.HasText(locales.DockerSiteNginxReadonly()) })
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.SvcConfirm()); ok {
+		t.Fatal("the Nginx preview offered a confirmation")
 	}
 	chain, key := certDeployPaths(nginxDomain)
+	absent := "for f in " + monitor.NginxAvailable + nginxDomain + " " + monitor.NginxEnabled + nginxDomain + " " + chain + "; do test ! -e \"$f\" || echo \"$f\"; done"
+	if out := check(absent); out != "" {
+		t.Fatalf("the Nginx preview wrote files: %q", out)
+	}
+	a.dockerSite = nil
+
+	// A certificate deployment writes the bundle but leaves Nginx running as it was.
+	deploy := func(step string) {
+		t.Helper()
+		a.openCertDeploy(s, dockerSiteFixtureCertificate(t, nginxDomain))
+		tt.Frame()
+		composeClickButton(t, tt, locales.DockerSitePreview())
+		composeClickButton(t, tt, locales.SvcConfirm())
+		p.until(t, step, func() bool { return a.certDeploy.dialog.done || a.certDeploy.dialog.failure != "" })
+		if dialog := a.certDeploy.dialog; dialog.failure != "" {
+			t.Fatalf("%s: %s %s", step, dialog.failure, dialog.output)
+		}
+		composeClickButton(t, tt, locales.Close())
+	}
+	deploy("first bundle deployed")
 	if mode := check(monitor.SystemCommand("stat", "-c", "%a", certDeployRoot, certDeployRoot+"/"+nginxDomain, key)); mode != "700\n700\n600" {
 		t.Fatalf("unexpected certificate permissions: %q", mode)
 	}
 	first := check(monitor.SystemCommand("sha256sum", chain))
-	composeClickButton(t, tt, locales.Close())
-	cert = dockerSiteFixtureCertificate(t, nginxDomain)
-	a.openCertDeploy(s, cert)
-	tt.Frame()
-	composeClickButton(t, tt, locales.DockerSitePreview())
-	composeClickButton(t, tt, locales.SvcConfirm())
-	p.until(t, "renewed bundle deployed and reloaded", func() bool { return a.certDeploy.dialog.done || a.certDeploy.dialog.failure != "" })
-	if dialog := a.certDeploy.dialog; dialog.failure != "" || !strings.Contains(dialog.output, "/backup-") {
-		t.Fatalf("redeployment: %s %s", dialog.failure, dialog.output)
+	deploy("renewed bundle deployed")
+	if after := workers(); after != before {
+		t.Fatalf("certificate deployment reloaded Nginx: workers %q, then %q", before, after)
 	}
 	current := check(monitor.SystemCommand("sha256sum", chain))
 	if current == first {

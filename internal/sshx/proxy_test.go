@@ -29,15 +29,26 @@ import (
 // "secret", answers "ping" requests, and forwards direct-tcpip channels
 // when forward is set.
 type testServer struct {
-	addr    string
-	host    string
-	port    int
-	forward bool
-	open    atomic.Int32 // connections logged in and not closed yet
+	addr        string
+	host        string
+	port        int
+	fingerprint string
+	forward     bool
+	open        atomic.Int32 // connections logged in and not closed yet
 }
 
 func startServer(t *testing.T, forward bool) *testServer {
 	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return serveTestSSH(t, ln, forward)
+}
+
+func serveTestSSH(t *testing.T, ln net.Listener, forward bool) *testServer {
+	t.Helper()
+	t.Cleanup(func() { ln.Close() })
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -53,12 +64,7 @@ func startServer(t *testing.T, forward bool) *testServer {
 		return nil, nil
 	}}
 	cfg.AddHostKey(signer)
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { ln.Close() })
-	srv := &testServer{addr: ln.Addr().String(), forward: forward}
+	srv := &testServer{addr: ln.Addr().String(), forward: forward, fingerprint: ssh.FingerprintSHA256(signer.PublicKey())}
 	srv.host, srv.port = splitAddr(t, srv.addr)
 	go func() {
 		for {

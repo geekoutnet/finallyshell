@@ -695,7 +695,11 @@ func (a *App) applyPayloadFrom(p, before *cloudsync.Payload) error {
 		}
 		for index, host := range hosts {
 			if old := a.hosts.Host(host.ID); old != nil {
+				revokedMonitor := execAllowed(old) && !execAllowed(host)
 				*old = *host
+				if revokedMonitor {
+					a.revokeSiteReadOnly(old)
+				}
 				hosts[index] = old
 			}
 		}

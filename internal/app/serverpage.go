@@ -30,16 +30,17 @@ const (
 // serverPage is a session's System tab: the section shown and the state
 // of each, which their files keep.
 type serverPage struct {
-	section  int
-	services serverServicesPage // serverpage_services.go
-	logs     serverLogsPage     // serverpage_logs.go
-	cron     serverCronPage     // serverpage_cron.go
-	disk     serverDiskPage     // serverpage_disk.go
-	updates  serverUpdatesPage  // serverpage_updates.go
-	security serverSecurityPage // serverpage_security.go
-	firewall serverFirewallPage // serverpage_firewall.go
-	sites    serverSitesPage    // serverpage_sites.go
-	openwrt  openWrtPage        // openwrt.go: the sections on OpenWrt
+	section     int
+	services    serverServicesPage  // serverpage_services.go
+	logs        serverLogsPage      // serverpage_logs.go
+	cron        serverCronPage      // serverpage_cron.go
+	disk        serverDiskPage      // serverpage_disk.go
+	updates     serverUpdatesPage   // serverpage_updates.go
+	security    serverSecurityPage  // serverpage_security.go
+	firewall    serverFirewallPage  // serverpage_firewall.go
+	sites       serverSitesPage     // serverpage_sites.go
+	siteQueries siteReadOnlyQueries // keeps slots across changes of site view
+	openwrt     openWrtPage         // openwrt.go: the sections on OpenWrt
 }
 
 // serverSectionNames are the labels of the sections' row, by section.

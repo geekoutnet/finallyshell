@@ -123,26 +123,13 @@ func (a *App) certToolsMenu(menu *ui.Menu, s *Session) {
 	if page.reading || page.dialog != nil && page.dialog.busy {
 		busy = locales.SiteBusy()
 	}
-	reason := busy
-	if !page.status.Certbot {
-		reason = cmp.Or(reason, locales.CertNoCertbot())
-	}
-	if page.status.Installed {
-		reason = cmp.Or(reason, siteReadyReason(page))
-		if !page.inventory.CertbotBackupAvailable(time.Now()) {
-			reason = cmp.Or(reason, locales.CertUnsafeBackup())
-		}
-	}
-	if resourceMenuItem(menu, locales.CertDryRun(), reason, false) {
+	if resourceMenuItem(menu, locales.CertDryRun(), siteLegacyIntentReason(siteCertDryRunIntent), false) {
 		a.certRenew(s, true)
 	}
-	if resourceMenuItem(menu, locales.CertRenew(), reason, true) {
+	if resourceMenuItem(menu, locales.CertRenew(), siteLegacyIntentReason(siteCertRenewIntent), true) {
 		a.certRenew(s, false)
 	}
-	if !page.certbotNginx {
-		reason = cmp.Or(reason, locales.CertNoPlugin())
-	}
-	if resourceMenuItem(menu, locales.CertIssue(), cmp.Or(reason, siteReadyReason(page)), false) {
+	if resourceMenuItem(menu, locales.CertIssue(), siteLegacyIntentReason(siteCertIssueIntent), false) {
 		a.certIssue(s)
 	}
 	if resourceMenuItem(menu, locales.CertSchedule(), busy, false) {
@@ -166,6 +153,13 @@ func siteInstalled(found bool) string {
 }
 
 func (a *App) certRenew(s *Session, dry bool) {
+	intent := siteCertRenewIntent
+	if dry {
+		intent = siteCertDryRunIntent
+	}
+	if siteLegacyIntentReason(intent) != "" {
+		return
+	}
 	page := &s.server.sites
 	command := monitor.CertbotRenewCommand(dry)
 	target, title, warning := "Certbot", locales.CertRenew(), locales.CertRenewWarning()
@@ -181,7 +175,7 @@ func (a *App) certRenew(s *Session, dry bool) {
 		}
 		target += "\n\n" + locales.CertBackups() + "\n" + strings.Join(backups, "\n")
 	}
-	a.siteCommand(s, title, target, warning, command+" 2>&1", nil, true)
+	a.siteCommand(s, intent, title, target, warning, command+" 2>&1", nil, true)
 }
 
 func (a *App) certIssue(s *Session) {
@@ -189,6 +183,9 @@ func (a *App) certIssue(s *Session) {
 }
 
 func (a *App) certIssueWith(s *Session, domains string) {
+	if siteLegacyIntentReason(siteCertIssueIntent) != "" {
+		return
+	}
 	page := &s.server.sites
 	dialog := &systemDialog{client: s.client, title: locales.CertIssue()}
 	page.dialog = dialog
@@ -204,7 +201,9 @@ func (a *App) certIssueWith(s *Session, domains string) {
 			dialog.target = strings.Join(names, ", ") + "\n\n" + locales.CertBackups() + "\n" + strings.Join(backups, "\n")
 			dialog.body, dialog.consequence = nil, locales.CertIssueWarning()
 			dialog.back = func() { dialog.body, dialog.target, dialog.consequence, dialog.confirm = form, "", "", nil }
-			dialog.confirm = func() { a.siteWork(s, dialog, command+" 2>&1", nil, true) }
+			dialog.confirm = siteLegacyConfirm(s, dialog, siteCertIssueIntent, func() {
+				a.siteWork(s, dialog, siteCertIssueIntent, command+" 2>&1", nil, true)
+			})
 		}
 	}
 	dialog.body = form
@@ -225,14 +224,25 @@ func (a *App) siteCheckDomain(s *Session, domain string) {
 }
 
 func (a *App) siteTLSProbe(s *Session, dialog *systemDialog, host string) {
+	scope := siteScopeFor(s)
+	if !siteLegacyDialogCurrent(s, scope, dialog) {
+		return
+	}
 	page := &s.server.sites
 	script := monitor.CertificateRemoteCommand(host)
 	read, local := sitesReader(s), page.localTLS
 	if local == nil {
 		local = monitor.CertificateLocal
 	}
-	ctx, cancel := context.WithTimeout(systemContext(s), 12*time.Second)
-	dialog.body, dialog.target, dialog.busy, dialog.cancel = nil, host+":443", true, cancel
+	ctx, cancel := context.WithTimeout(scope.life, 12*time.Second)
+	// The UI can cancel a queued result independently of the worker's context cleanup.
+	dialogCanceled := false
+	dialog.body, dialog.target, dialog.busy = nil, host+":443", true
+	dialog.cancel = func() {
+		dialogCanceled = true
+		cancel()
+	}
+	finish := beginSiteLegacyOperation(s, scope)
 	go func() {
 		defer cancel()
 		localResult := make(chan string, 1)
@@ -248,10 +258,16 @@ func (a *App) siteTLSProbe(s *Session, dialog *systemDialog, host string) {
 			err = fmt.Errorf("%w: %s", err, stderr)
 		}
 		remote := certificateProbeResult(cert, err, false)
+		// Cancellation does not finish the operation; both runners must return.
 		output := locales.CertFromServer() + "\n" + remote + "\n\n" + locales.CertFromComputer() + "\n" + <-localResult
 		a.post(func() {
-			if page.dialog == dialog && systemReady(s, dialog.client) {
-				dialog.output, dialog.busy, dialog.done = siteClean(output), false, true
+			finish()
+			if !siteLegacyDialogCurrent(s, scope, dialog) {
+				return
+			}
+			dialog.busy, dialog.done, dialog.cancel = false, true, nil
+			if !dialogCanceled {
+				dialog.output = siteClean(output)
 			}
 		})
 	}()

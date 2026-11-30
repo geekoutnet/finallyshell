@@ -222,8 +222,8 @@ func TestDockerSiteWizardBindingAddresses(t *testing.T) {
 }
 
 func TestDockerSiteWizardRechecksEngineAtConfirmation(t *testing.T) {
-	a, p, tt, s, fake := sitesTestApp(t)
-	s.caddy.sites.loaded = true
+	a, p, tt, s, fake := caddySiteUI(t, nil, nil)
+	s.server.sites.loaded = true
 	var calls atomic.Int32
 	dockerSiteFakeEngine(s, func(context.Context, *ssh.Client, string, func(string)) (string, error) {
 		if calls.Add(1) == 1 {
@@ -233,11 +233,14 @@ func TestDockerSiteWizardRechecksEngineAtConfirmation(t *testing.T) {
 	})
 	a.openDockerSiteWizard(s, dockerSiteTarget{Domain: "dashboard.example.test", Ports: []int{5678}})
 	dockerSiteWaitForPreview(t, p, tt)
+	if a.dockerSite.server != "caddy" {
+		t.Fatalf("fixture chose %q, want Caddy", a.dockerSite.server)
+	}
 	composeClickButton(t, tt, locales.DockerSitePreview())
 	composeClickButton(t, tt, locales.SvcConfirm())
 	p.until(t, "remote engine at confirmation", func() bool { return tt.HasText(locales.DockerSiteEngineRemote()) })
-	if s.server.sites.dialog != nil || len(fake.calls) != 0 || calls.Load() != 2 {
-		t.Fatal("confirmation reached the Nginx form or did not recheck the engine")
+	if s.caddy.sites.form != nil || len(fake.changes) != 0 || calls.Load() != 2 {
+		t.Fatal("confirmation reached the Caddy form or did not recheck the engine")
 	}
 }
 
@@ -268,9 +271,9 @@ func TestDockerSiteRebindRechecksEngine(t *testing.T) {
 }
 
 func TestDockerSiteWizardRejectsBindingChangedAfterPreview(t *testing.T) {
-	a, p, tt, s, _ := sitesTestApp(t)
+	a, p, tt, s, _ := caddySiteUI(t, nil, nil)
 	dockerSiteLocalFixture(s)
-	s.caddy.sites.loaded = true
+	s.server.sites.loaded = true
 	container := monitor.Container{ID: "demo", Ports: []monitor.PortBinding{{HostIP: "127.0.0.1", HostPort: 5678, Proto: "tcp"}}}
 	s.overview.docker.d.Containers = []monitor.Container{container}
 	a.openDockerSiteWizard(s, dockerSiteTarget{Container: container.ID, Domain: "dashboard.example.test", Ports: []int{5678}})
@@ -278,7 +281,7 @@ func TestDockerSiteWizardRejectsBindingChangedAfterPreview(t *testing.T) {
 	composeClickButton(t, tt, locales.DockerSitePreview())
 	s.overview.docker.d.Containers[0].Ports[0].HostIP = "192.0.2.50"
 	composeClickButton(t, tt, locales.SvcConfirm())
-	if a.dockerSite == nil || a.dockerSite.dialog.failure != locales.DockerSiteBindNoLoopback() || s.server.sites.dialog != nil {
+	if a.dockerSite == nil || a.dockerSite.dialog.failure != locales.DockerSiteBindNoLoopback() || s.caddy.sites.form != nil {
 		t.Fatal("confirmation opened the website form after the port lost its loopback binding")
 	}
 	button, ok := tt.AccessByRole(ui.RoleButton, locales.DockerSitePreview())
@@ -320,120 +323,57 @@ func TestDockerSiteCaddyWizardConfirmation(t *testing.T) {
 	}
 }
 
-func TestDockerSiteNginxWizardConfirmation(t *testing.T) {
-	a, p, tt, s, fake := sitesTestApp(t)
-	dockerSiteLocalFixture(s)
-	s.caddy.sites.loaded = true
-	a.openDockerSiteWizard(s, dockerSiteTarget{Name: "dashboard", Domain: "dashboard.example.test", Ports: []int{5678}, WebSocket: true, ClientMaxBody: "10G"})
-	dockerSiteWaitForPreview(t, p, tt)
-	composeClickButton(t, tt, locales.DockerSitePreview())
-	composeClickButton(t, tt, locales.SvcConfirm())
-	p.until(t, "Nginx form", func() bool { return s.server.sites.dialog != nil })
-	composeClickButton(t, tt, locales.SiteCreate())
-	composeClickButton(t, tt, locales.Cancel())
-	if len(fake.calls) != 0 {
-		t.Fatal("cancel ran Nginx create")
-	}
-	composeClickButton(t, tt, locales.SiteCreate())
-	composeClickButton(t, tt, locales.SvcConfirm())
-	p.until(t, "Nginx site form writes", func() bool { return len(fake.calls) > 0 })
-	call := <-fake.calls
-	if !strings.Contains(call.command, monitor.NginxAvailable+"dashboard.example.test") || !strings.Contains(call.command, "'nginx' '-t'") || !strings.Contains(call.command, "'systemctl' 'reload' 'nginx.service'") {
-		t.Fatalf("unexpected Nginx create script: %s", call.command)
-	}
-	for _, want := range []string{"server_name dashboard.example.test;", "127.0.0.1:5678;", "client_max_body_size 10g;", "proxy_set_header Upgrade $http_upgrade;"} {
-		if !strings.Contains(call.input, want) {
-			t.Errorf("configuration missing %q: %s", want, call.input)
-		}
-	}
-	p.until(t, "Nginx create finished", func() bool { return s.server.sites.dialog.done && !s.server.sites.reading })
-}
-
-func TestDockerSiteNginxWizardRechecksAfterCertificateDeployment(t *testing.T) {
-	for _, result := range []string{"local", "remote"} {
-		t.Run(result, func(t *testing.T) {
+// Legacy Nginx creation, Certbot and reloads have no verified instance
+// binding, so every Nginx source of the wizard stops at the preview.
+func TestDockerSiteNginxWizardOnlyPreviews(t *testing.T) {
+	for _, source := range []struct {
+		name  string
+		value int
+	}{{"http", dockerSiteHTTP}, {"local", dockerSiteLocal}, {"certbot", dockerSiteCertbot}, {"existing", dockerSiteExisting}} {
+		t.Run(source.name, func(t *testing.T) {
 			a, p, tt, s, fake := sitesTestApp(t)
+			dockerSiteLocalFixture(s)
 			s.caddy.sites.loaded = true
 			const domain = "dashboard.example.test"
 			dockerSiteFixtureCertificate(t, domain)
-			var calls, deployed atomic.Int32
-			dockerSiteFakeEngine(s, func(context.Context, *ssh.Client, string, func(string)) (string, error) {
-				if calls.Add(1) <= 2 {
-					return "local", nil
-				}
-				return result, nil
-			})
+			var privileged atomic.Int32
 			s.overview.memory.privilege = nil
 			s.overview.memory.privilegeRunner = func(ctx context.Context, req monitor.PrivilegeRequest) (monitor.PrivilegeResult, error) {
-				if strings.Contains(req.Action, "domain='"+domain+"'") && req.Stdin != nil {
-					deployed.Add(1)
-					return monitor.PrivilegeResult{Stdout: "finallyshell-deployed\n", Started: true}, nil
+				// Inventory reads go through here too; count only writes and issuance.
+				if req.Stdin != nil || strings.Contains(req.Action, "'--nginx'") || strings.Contains(req.Action, domain) {
+					privileged.Add(1)
 				}
 				return fake.privilege(ctx, req)
 			}
-			a.openDockerSiteWizard(s, dockerSiteTarget{Domain: domain, Ports: []int{5678}})
-			a.dockerSite.source = dockerSiteLocal
-			dockerSiteWaitForPreview(t, p, tt)
-			composeClickButton(t, tt, locales.DockerSitePreview())
-			composeClickButton(t, tt, locales.SvcConfirm())
-			if result == "local" {
-				p.until(t, "Nginx form after certificate deployment", func() bool { return s.server.sites.dialog != nil })
-			} else {
-				p.until(t, "remote engine after certificate deployment", func() bool { return tt.HasText(locales.DockerSiteEngineRemote()) })
-				if s.server.sites.dialog != nil {
-					t.Fatal("Nginx form opened after a switch to a remote engine")
-				}
+			a.openDockerSiteWizard(s, dockerSiteTarget{Name: "dashboard", Domain: domain, Ports: []int{5678}, WebSocket: true, ClientMaxBody: "10G"})
+			w := a.dockerSite
+			w.source, w.cert, w.key = source.value, "/etc/ssl/dashboard/fullchain.pem", "/etc/ssl/dashboard/privkey.pem"
+			s.server.sites.certbotNginx = true
+			if source.value == dockerSiteLocal {
+				p.until(t, "local certificate list", func() bool { return len(w.list) == 1 })
 			}
-			if deployed.Load() != 1 || calls.Load() != 3 {
-				t.Fatalf("deployment calls = %d, engine checks = %d", deployed.Load(), calls.Load())
+			dockerSiteWaitForPreview(t, p, tt)
+			if w.server != "nginx" {
+				t.Fatalf("fixture chose %q, want Nginx", w.server)
+			}
+			composeClickButton(t, tt, locales.DockerSitePreview())
+			p.until(t, "read-only Nginx preview", func() bool { return tt.HasText(locales.DockerSiteNginxReadonly()) })
+			if _, ok := tt.AccessByRole(ui.RoleButton, locales.SvcConfirm()); ok || w.dialog.confirm != nil {
+				t.Fatal("the Nginx preview offered a confirmation")
+			}
+			// A stale confirmation or a direct call must not reach the form either.
+			a.dockerSiteOpenForm(w, []string{domain})
+			a.siteNewWithFollowup(s, w.nginxSpec([]string{domain}), domain, source.value == dockerSiteCertbot)
+			a.certIssueWith(s, domain)
+			a.dockerSiteCreateWithCertbot(s, w.dialog, "fake-create", "fixture", []string{domain})
+			tt.Frame()
+			if s.server.sites.dialog != nil || len(fake.calls) != 0 || privileged.Load() != 0 {
+				t.Fatal("the Nginx route opened a form, wrote a site, deployed a certificate or ran Certbot")
+			}
+			if w.dialog.failure != locales.DockerSiteNginxReadonly() {
+				t.Fatalf("refusal = %q, want the read-only reason", w.dialog.failure)
 			}
 		})
-	}
-}
-
-func TestDockerSiteCertbotFollowsConfirmedHTTPCreate(t *testing.T) {
-	a, p, tt, s, fake := sitesTestApp(t)
-	dockerSiteLocalFixture(s)
-	s.caddy.sites.loaded = true
-	page := &s.server.sites
-	a.openDockerSiteWizard(s, dockerSiteTarget{Name: "dashboard", Domain: "certbot.example.test", Ports: []int{5678}})
-	a.dockerSite.source = dockerSiteCertbot
-	page.certbotNginx = false
-	p.until(t, "Certbot disabled reason", func() bool { return tt.HasText(locales.DockerSiteCertbotMissing()) })
-	button, ok := tt.AccessByRole(ui.RoleButton, locales.DockerSitePreview())
-	if !ok || !button.Disabled || !tt.HasText(locales.DockerSiteCertbotMissing()) {
-		t.Fatal("Certbot without the Nginx plugin should show a disabled reason")
-	}
-	page.certbotNginx = true
-	tt.Frame()
-	composeClickButton(t, tt, locales.DockerSitePreview())
-	composeClickButton(t, tt, locales.SvcConfirm())
-	p.until(t, "Nginx form", func() bool { return page.dialog != nil })
-	composeClickButton(t, tt, locales.SiteCreate())
-	composeClickButton(t, tt, locales.SvcConfirm())
-	p.until(t, "Certbot follow-up", func() bool { return !page.reading && tt.HasText(locales.DockerSiteNginxNext()) })
-	call := <-fake.calls
-	if strings.Contains(call.command, "'certbot'") || strings.Contains(call.input, "ssl_certificate") {
-		t.Fatal("the HTTP create action tried to issue a certificate")
-	}
-	composeClickButton(t, tt, locales.DockerSiteNginxNext())
-	if page.dialog.title != locales.CertIssue() {
-		t.Fatal("the Certbot issuance form did not open")
-	}
-	typeInto(t, tt, locales.CertEmail(), "site@example.test")
-	composeClickButton(t, tt, locales.CertIssueNext())
-	if !strings.Contains(page.dialog.target, "certbot.example.test") {
-		t.Fatal("Certbot did not receive the site domains")
-	}
-	composeClickButton(t, tt, locales.Cancel())
-	if len(fake.calls) != 0 {
-		t.Fatal("cancel ran Certbot")
-	}
-	composeClickButton(t, tt, locales.CertIssueNext())
-	composeClickButton(t, tt, locales.SvcConfirm())
-	p.until(t, "confirmed Certbot command", func() bool { return len(fake.calls) != 0 })
-	if call := <-fake.calls; !strings.Contains(call.command, "'certbot' '--nginx'") || !strings.Contains(call.command, "'-d' 'certbot.example.test'") {
-		t.Fatalf("unexpected Certbot command: %s", call.command)
 	}
 }
 
@@ -479,11 +419,9 @@ func TestDockerSiteScreenshots(t *testing.T) {
 					dockerSiteWaitForPreview(t, p, tt)
 					saveShot(t, tt, "docker-site-setup-"+suffix)
 					composeClickButton(t, tt, locales.DockerSitePreview())
+					p.until(t, "read-only Nginx preview", func() bool { return tt.HasText(locales.DockerSiteNginxReadonly()) })
 					saveShot(t, tt, "docker-site-preview-"+suffix)
-					composeClickButton(t, tt, locales.SvcConfirm())
-					p.until(t, "Nginx form", func() bool { return s.server.sites.dialog != nil })
-					saveShot(t, tt, "docker-site-nginx-form-"+suffix)
-					s.server.sites.dialog = nil
+					a.dockerSite = nil
 					s.overview.docker.d.Containers = []monitor.Container{{ID: "dashboard", Name: "dashboard", Image: "nginx:alpine", Running: true,
 						Ports: []monitor.PortBinding{{HostIP: "127.0.0.1", HostPort: 8080, Port: 80, Proto: "tcp"}}}}
 					a.openContainer(s, "dashboard")

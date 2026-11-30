@@ -89,7 +89,7 @@ func DialBulk(ctx context.Context, host *config.Host, opts Options) (*ssh.Client
 	}
 	auth := make(chan authResult)
 	go func() {
-		methods, agent, err := authMethods(host, opts)
+		methods, agent, err := authMethods(ctx, host, opts)
 		select {
 		case auth <- authResult{methods, agent, err}:
 		case <-ctx.Done():

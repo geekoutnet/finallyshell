@@ -138,7 +138,9 @@ func dockerSiteReason(s *Session, server string, domains []string) string {
 		}
 	} else {
 		page := &s.server.sites
-		if reason := siteNewReason(page); reason != "" {
+		// The preview stays available; creating the site is refused there
+		// and again before the website form would open.
+		if reason := siteGeneralReason(page); reason != "" {
 			return reason
 		}
 		for _, site := range page.inventory.Sites {
@@ -356,11 +358,19 @@ func (a *App) dockerSitePreview(w *dockerSiteWizard, domains []string, text stri
 	dialog.target = strings.Join(domains, ", ") + " → 127.0.0.1:" + w.port + " · " + dockerSiteServerLabel(w.server)
 	dialog.consequence = locales.DockerSiteOpenForm()
 	if w.server == "nginx" && w.source == dockerSiteLocal {
-		dialog.consequence = locales.DockerSiteDeployAndOpen() + "\n" + locales.DockerSiteDeployWarning()
 		chain, _ := certDeployPaths(domains[0])
-		if certDeployNginxReload(&w.s.server.sites, chain) != "" {
-			dialog.consequence += " " + locales.DockerSiteDeployReload()
-		}
+		page := &w.s.server.sites
+		dialog.consequence = locales.DockerSiteDeployAndOpen() + "\n" + locales.DockerSiteDeployWarning() +
+			certDeployReloadNote(page, chain, certDeployNginxReload(page, chain))
+	}
+	// Legacy Nginx creation, Certbot and reloads are refused until a
+	// verified targeted write backend exists; only the preview remains.
+	nginxRefused := ""
+	if w.server == "nginx" {
+		nginxRefused = siteLegacyIntentReason(siteCreateIntent)
+	}
+	if nginxRefused != "" {
+		dialog.consequence = locales.DockerSiteNginxReadonly()
 	}
 	preview := editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, SoftWrap: true, NoFolding: true,
 		NoActiveLine: true, NoScrollPastEnd: true, KeepScrollbars: true, Label: locales.DockerSitePreview()}
@@ -375,6 +385,9 @@ func (a *App) dockerSitePreview(w *dockerSiteWizard, domains []string, text stri
 	}
 	dialog.back = func() {
 		dialog.body, dialog.target, dialog.consequence, dialog.confirm = previous, w.target.Name, "", nil
+	}
+	if nginxRefused != "" {
+		return
 	}
 	dialog.confirm = func() {
 		if _, _, reason := w.binding(); reason != "" {
@@ -441,6 +454,10 @@ func (a *App) dockerSiteOpenForm(w *dockerSiteWizard, domains []string) {
 		a.openPanelTab(s, tabCaddy)
 		a.openCaddyPage(s, caddySecSites)
 		a.caddySiteOpenFormWith(s, w.caddySpec(domains))
+		return
+	}
+	if siteLegacyIntentReason(siteCreateIntent) != "" {
+		dockerSiteRejectPreview(w.dialog, locales.DockerSiteNginxReadonly())
 		return
 	}
 	form := w.nginxSpec(domains)

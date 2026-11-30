@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -17,7 +18,8 @@ type ServiceUnit struct {
 	Name, Description, Load, Active, Sub, Enabled string
 	PID, Memory                                   int64
 	Entered                                       string
-	CanReload                                     bool
+	CanReload, Nginx                              bool
+	Aliases                                       []string
 }
 
 func SystemCommand(args ...string) string {
@@ -74,11 +76,24 @@ func ParseServiceProperties(text string) map[string]ServiceUnit {
 	rows := make(map[string]ServiceUnit)
 	for block := range strings.SplitSeq(strings.ReplaceAll(text, "\r\n", "\n"), "\n\n") {
 		row := ServiceUnit{Memory: -1}
+		var names []string
 		for line := range strings.SplitSeq(block, "\n") {
 			key, value, _ := strings.Cut(line, "=")
 			switch key {
 			case "Id":
 				row.Name = value
+			case "Names":
+				names = strings.Fields(value)
+			case "FragmentPath":
+				row.Nginx = row.Nginx || path.IsAbs(value) && path.Base(value) == "nginx.service"
+			case "SourcePath":
+				row.Nginx = row.Nginx || value == "/etc/init.d/nginx"
+			case "ExecStart", "ExecReload", "ExecStop":
+				// Only the executable field is evidence: descriptions and argv
+				// can mention nginx without controlling it. Do not inspect shell text.
+				record, prefix := strings.CutPrefix(value, "{ path=")
+				exe, _, field := strings.Cut(record, " ; argv[]=")
+				row.Nginx = row.Nginx || prefix && field && path.IsAbs(exe) && path.Base(exe) == "nginx"
 			case "MainPID":
 				row.PID, _ = strconv.ParseInt(value, 10, 64)
 			case "MemoryCurrent":
@@ -92,7 +107,16 @@ func ParseServiceProperties(text string) map[string]ServiceUnit {
 			}
 		}
 		if ValidService(row.Name) {
+			for _, name := range names {
+				if name != row.Name && ValidService(name) {
+					row.Aliases = append(row.Aliases, name)
+				}
+			}
+			row.Nginx = row.Nginx || row.Name == "nginx.service" || slices.Contains(row.Aliases, "nginx.service")
 			rows[row.Name] = row
+			for _, name := range row.Aliases {
+				rows[name] = row
+			}
 		}
 	}
 	return rows
@@ -148,14 +172,9 @@ exit 127`)
 	}
 	files, detail, fileErr := read(ctx, systemctl("list-unit-files", "--type=service", "--no-pager", "--no-legend", "--full"))
 	byName := make(map[string]int, len(rows))
-	var loaded []string
 	for index := range rows {
-		row := &rows[index]
-		row.Memory = -1
-		byName[row.Name] = index
-		if row.Active == "active" || row.Active == "reloading" {
-			loaded = append(loaded, row.Name)
-		}
+		rows[index].Memory = -1
+		byName[rows[index].Name] = index
 	}
 	for _, file := range ParseServiceFiles(files) {
 		if index, ok := byName[file.Name]; ok {
@@ -166,14 +185,25 @@ exit 127`)
 			rows = append(rows, file)
 		}
 	}
-	for names := range slices.Chunk(loaded, 64) {
-		command, _ := ServiceReadCommand("show", names...)
-		output, _, err := read(ctx, command)
-		if err == nil {
-			for name, props := range ParseServiceProperties(output) {
-				if index, ok := byName[name]; ok {
-					rows[index].PID, rows[index].Memory, rows[index].Entered, rows[index].CanReload = props.PID, props.Memory, props.Entered, props.CanReload
-				}
+	// Inactive and file-only units can still be started or enabled, so they
+	// need the same identity metadata as active services.
+	var units []string
+	for _, row := range rows {
+		if !strings.HasSuffix(row.Name, "@.service") {
+			units = append(units, row.Name)
+		}
+	}
+	for names := range slices.Chunk(units, 64) {
+		command, _ := ServiceReadCommand("metadata", names...)
+		output, _, _ := read(ctx, command)
+		// One unit can be unavailable without invalidating another unit's
+		// properties in the same batch.
+		for name, props := range ParseServiceProperties(output) {
+			if index, ok := byName[name]; ok {
+				row := &rows[index]
+				row.PID, row.Memory, row.Entered, row.CanReload = props.PID, props.Memory, props.Entered, props.CanReload
+				row.Nginx = row.Nginx || props.Nginx
+				row.Aliases = props.Aliases
 			}
 		}
 	}
@@ -214,6 +244,8 @@ func ServiceReadCommand(action string, names ...string) (string, error) {
 		args = []string{"cat", "--no-pager"}
 	case "show":
 		args = []string{"show", "--no-pager", "-p", "Id,MemoryCurrent,MainPID,ActiveEnterTimestamp,CanReload,LoadState,ActiveState,SubState,UnitFileState,FragmentPath"}
+	case "metadata":
+		args = []string{"show", "--no-pager", "-p", "Id,Names,MemoryCurrent,MainPID,ActiveEnterTimestamp,CanReload,FragmentPath,SourcePath,ExecStart,ExecReload,ExecStop"}
 	default:
 		return "", errors.New("invalid service read")
 	}

@@ -1,12 +1,16 @@
 package sshx
 
 import (
+	"context"
 	"errors"
+	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/internal/sshtest"
@@ -46,6 +50,62 @@ func TestAgentLogin(t *testing.T) {
 	waitFor(t, "the agent's connection closed", func() bool { return ag.Open() == 0 })
 	if ag.Conns() != 1 || ag.Signs() != 1 {
 		t.Errorf("%d connections, %d signatures", ag.Conns(), ag.Signs())
+	}
+}
+
+func TestDialWithPeerCanceledDuringAgentList(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "agent.sock")
+	ln, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	ln.(*net.UnixListener).SetDeadline(time.Now().Add(5 * time.Second))
+	checkAgentListCancellation(t, path, func() (io.ReadCloser, error) {
+		conn, err := ln.Accept()
+		if err == nil {
+			conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		}
+		return conn, err
+	})
+}
+
+func checkAgentListCancellation(t *testing.T, path string, accept func() (io.ReadCloser, error)) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	opts := agentOptions(t, path)
+	srv := startServer(t, false)
+	h := target(srv, nil)
+	h.Auth = config.AuthAgent
+	done := make(chan error, 1)
+	go func() {
+		client, peer, err := DialWithPeer(ctx, h, opts)
+		if client != nil {
+			client.Close()
+		}
+		if client != nil || peer != (PeerIdentity{}) {
+			err = errors.New("dial returned a client or peer")
+		}
+		done <- err
+	}()
+	conn, err := accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var request [5]byte
+	if _, err := io.ReadFull(conn, request[:]); err != nil || request != [5]byte{0, 0, 0, 1, 11} {
+		t.Fatalf("agent did not receive a request-identities packet: %v, %v", request, err)
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("dial after cancellation: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("dial stayed blocked waiting for agent.List")
 	}
 }
 

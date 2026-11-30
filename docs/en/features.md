@@ -1423,6 +1423,14 @@ reach the engine, the app shows the administrator’s sudo commands. For
 Docker it also shows `usermod -aG docker <user>`; reconnect after a group
 change. Membership of the `docker` group grants root-equivalent access.
 
+### Docker tab › Overview
+
+The Docker dashboard shows the engine version, storage driver and root directory, cgroup, operating system and kernel, CPUs, and memory. Open a resource tile to manage containers, Compose projects, images, networks, volumes, or registries. The registry number counts the indexes reported by the Docker daemon, including Docker Hub. The Docker tiles on the server’s Overview tab also open the corresponding parts of the Docker tab.
+
+While the dashboard is visible, it samples container CPU and memory approximately every three seconds and ranks the four busiest containers for each metric. Total CPU is expressed as a percentage of one logical CPU, so it can exceed 100%. Disk usage comes from the engine and links to its System section. Recent events shows up to six engine events from the last 30 minutes. Registry management requires Docker.
+
+The NVIDIA card detects GPUs through `nvidia-smi`. GPU details update approximately every two seconds while visible, with driver and CUDA versions, VRAM, utilization, temperature, fan, power, clocks, and active compute processes. A dash means the device or driver did not provide that metric. Docker GPU support is detected from the `nvidia` runtime or the NVIDIA CDI file. When a card is detected and support is missing, the Toolkit setup guide provides APT and DNF commands. **Run in a terminal** opens a new SSH terminal with the commands pasted in for review. Press Enter to submit them. They add NVIDIA’s repository, configure the Docker runtime, and restart Docker, which can interrupt containers.
+
 ### Docker tab › Containers
 
 Filter and sort containers, group by Compose project, and show or hide stopped containers. Select rows using checkboxes, Ctrl/Command-click, or Shift-click, then use the selection menu for lifecycle actions or live stats. Double-click a row for details, or use its menu for logs, a shell, published ports, and more. **Open in desktop browser (from the server)** opens a running container in the desktop browser, whose connections leave from the server: each published port on the server's loopback (or the address it is bound to), then each port of the container at its address on each of its networks, so a port that is not published opens too. Removal and other destructive operations show what they affect before proceeding.

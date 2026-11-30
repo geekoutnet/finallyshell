@@ -307,6 +307,10 @@ DNS 属性。恢复后仍保留首次备份。这些文件不会复制到本机�
 
 `ai` 保存 `providers`，每个服务商有 `id`、`name`、`preset`、`protocol`（省略为 OpenAI Chat Completions，`responses` 为 OpenAI Responses，`anthropic` 为 Anthropic Claude）、`endpoint`、`model`（默认模型）和 `models`（在 AI 设置页勾选的其他模型，最多 199 个，对话可以在其中切换）；2.0.53 及更早版本的单个 `provider`、`endpoint`、`model`、`models` 读取时会变成服务商 `default`。`aiCurrent` 只保存在本机：默认使用的服务商，`cli` 表示 `aiCli` 的命令行工具、`systemPrompt`、`sendContext`、`noServerProfile`（为 true 时不随提问发送服务器概况）、`contextTokens`（上下文预算，单位 token，缺省为 200000）和 `denyCommands`（需要手动确认的命令，正则表达式）。这些偏好可以同步；每个接口的 API 密钥（可选）保存在系统凭据库中。`shortcuts.generateAI` 可覆盖默认的 Ctrl+Shift+I（macOS 为 Cmd+I），也可设为 `none` 禁用。`chats.json` 在本机保留最近 24 个对话，每个最多 160 条消息（问题、回复和命令）；超出预算被压缩过的对话还保存 `summary`，被摘要代替的消息标记为 `compacted`；每个对话还保存它发送的服务器概况 `profile`。
 
+### Docker 总览与显卡探测
+
+总览数据保留在当前 SSH 会话内，不新增主机或应用设置项。显卡探测会检查 `/etc/cdi/nvidia.yaml`。在终端提交工具包配置指南中的命令后，软件源会添加到 `/etc/apt/sources.list.d/` 或 `/etc/yum.repos.d/`，`nvidia-ctk` 会更新系统级 Docker 安装的 `/etc/docker/daemon.json`。
+
 ### Caddy 文件
 
 Caddy 页不添加主机或应用设置。它使用远程服务器上检测到的配置、环境变量文件和数据目录。常见路径有 `/etc/caddy/Caddyfile`、用于托管布局的 `sites/` 目录、`/etc/caddy/.backups/` 下的备份，以及 `/var/lib/caddy/.local/share/caddy` 下的服务数据。Docker 或自定义服务的路径可能不同。导出的本地根证书不包含私钥。

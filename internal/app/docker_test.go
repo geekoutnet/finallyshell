@@ -49,7 +49,7 @@ func (f *fakeDocker) next(t *testing.T) dockerRead {
 	select {
 	case r := <-f.reads:
 		return r
-	default:
+	case <-time.After(time.Second):
 		t.Fatal("no Docker read started")
 	}
 	return dockerRead{}
@@ -240,7 +240,7 @@ func TestOverviewDocker(t *testing.T) {
 	wantTexts(t, tt, "panel",
 		"Docker", "26.1.4", locales.DockerAPI("1.45"), locales.OverviewRunning(4), locales.OverviewPaused(1), locales.OverviewStopped(1),
 		"overlay2", "/var/lib/docker", "systemd, v2", "3.214GB", "5.202GB", locales.OverviewReclaimable("1.032GB"),
-		locales.DockerDiskLine("3.214GB", "1.02GB (31%)"), locales.DockerWarnings(1),
+		locales.DockerWarnings(1), locales.DockerPageCompose(), locales.DockerPageRegistry(),
 		locales.DockerContainers(), locales.DockerCount(6, 4), "shop", locales.DockerOther(),
 		"shop-web-1", "nginx:1.27-alpine", "0.0.0.0:8080→80/tcp  +1", "172.20.0.3  +1", "12.6%", "24.0M / 512M",
 		locales.DockerUpHealth(locales.DurDays(3), locales.DockerUnhealthy()),

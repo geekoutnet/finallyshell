@@ -263,7 +263,7 @@ func (a *App) dockerCard(c *ui.Context, s *Session, width float32) {
 			dockerProblem(c, locales.DockerFailed(d.Error), "")
 			return
 		}
-		cols := 6
+		cols := 4
 		switch inner := width - 24; {
 		case inner < 365:
 			cols = 2
@@ -271,7 +271,7 @@ func (a *App) dockerCard(c *ui.Context, s *Session, width float32) {
 			cols = 3
 		}
 		ui.Grid(c).Columns(cols).Gap(8).FillWidth().Children(func() {
-			dockerTiles(c, d)
+			a.dockerTiles(c, s)
 		})
 		ui.Row(c).FillWidth().Wrap().GapX(14).GapY(2).Children(func() {
 			for i, r := range dockerSummary(d) {
@@ -283,8 +283,14 @@ func (a *App) dockerCard(c *ui.Context, s *Session, width float32) {
 
 // dockerTiles are the summary card's tiles: the version, the containers
 // by state, the images, volumes and networks with what their disk holds,
-// and the disk use in all, which a click copies line by line.
-func dockerTiles(c *ui.Context, d *monitor.Docker) {
+// and the disk use in all. Resource tiles open their Docker section.
+func (a *App) dockerTiles(c *ui.Context, s *Session) {
+	d := &s.overview.docker.d
+	page := a.overviewDockerPage(s)
+	a.loadDockerOverview(s, page, false)
+	link := func(tile ui.Element, section int, name, detail string) {
+		dockerOverviewLink(tile, name, detail, "", func() { a.openDockerPage(s, section) })
+	}
 	disk := map[string]string{}
 	var size, reclaim uint64
 	var lines []string
@@ -311,11 +317,11 @@ func dockerTiles(c *ui.Context, d *monitor.Docker) {
 	} else if d.Sudo {
 		about = append(about, locales.DockerViaSudo())
 	}
-	statTile(c.Key("version"), locales.DockerVersion(), orDash(d.Version), text(strings.Join(about, ", "))).
-		Tooltip(dockerVersionText(d))
+	link(statTile(c.Key("version"), locales.DockerVersion(), orDash(d.Version), text(strings.Join(about, ", "))),
+		dockerSecOverview, locales.DockerVersion(), dockerVersionText(d))
 
 	counts := locales.DockerContainerCounts(d.NumContainers, d.Running, d.Paused, d.Stopped)
-	statTile(c.Key("containers"), locales.DockerContainers(), strconv.Itoa(d.NumContainers), func() {
+	link(statTile(c.Key("containers"), locales.DockerContainers(), strconv.Itoa(d.NumContainers), func() {
 		ui.Row(c).Wrap().GapX(8).GapY(2).Children(func() {
 			state := func(color ui.Color, text string) {
 				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
@@ -327,26 +333,27 @@ func dockerTiles(c *ui.Context, d *monitor.Docker) {
 			state(colors.gaugeBusy, locales.OverviewPaused(d.Paused))
 			state(theme.TextMuted, locales.OverviewStopped(d.Stopped))
 		})
-	}).Tooltip(counts).Label(locales.DockerContainers() + ": " + counts)
+	}), dockerSecContainers, locales.DockerContainers(), counts)
 
-	statTile(c.Key("images"), locales.DockerImages(), strconv.Itoa(max(d.NumImages, len(d.Images))), text(disk["Images"]))
-	statTile(c.Key("volumes"), locales.DockerVolumes(), strconv.Itoa(len(d.Volumes)), text(disk["Local Volumes"]))
-	statTile(c.Key("networks"), locales.DockerNetworks(), strconv.Itoa(len(d.Networks)), nil)
+	link(statTile(c.Key("images"), locales.DockerImages(), strconv.Itoa(max(d.NumImages, len(d.Images))), text(disk["Images"])),
+		dockerSecImages, locales.DockerImages(), disk["Images"])
+	link(statTile(c.Key("volumes"), locales.DockerVolumes(), strconv.Itoa(len(d.Volumes)), text(disk["Local Volumes"])),
+		dockerSecVolumes, locales.DockerVolumes(), disk["Local Volumes"])
+	link(statTile(c.Key("networks"), locales.DockerNetworks(), strconv.Itoa(len(d.Networks)), nil),
+		dockerSecNetworks, locales.DockerNetworks(), "")
+	link(statTile(c.Key("compose"), locales.DockerPageCompose(), strconv.Itoa(dockerOverviewProjectCount(s, page)), nil),
+		dockerSecCompose, locales.DockerPageCompose(), "")
+	registries, reason := dockerOverviewRegistryCount(page)
+	dockerOverviewLink(statTile(c.Key("registries"), locales.DockerPageRegistry(), registries, text(reason)), locales.DockerPageRegistry(), registries, reason,
+		func() { a.openDockerPage(s, dockerSecRegistry) })
 
 	if len(d.Disk) == 0 {
-		statTile(c.Key("disk"), locales.DockerDiskUsage(), "-", nil)
+		link(statTile(c.Key("disk"), locales.DockerDiskUsage(), "-", nil), dockerSecSystem, locales.DockerDiskUsage(), "")
 		return
 	}
 	all := strings.Join(lines, "\n")
-	tile := statTile(c.Key("disk"), locales.DockerDiskUsage(), dockerSize(size), text(locales.OverviewReclaimable(dockerSize(reclaim)))).
-		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(all).Tooltip(all)
-	if tile.Hovered() {
-		tile.Background(theme.Text.Alpha(0.08))
-	}
-	if tile.Clicked() {
-		c.WriteClipboard(all)
-		c.Toast(locales.CopiedText(locales.DockerDiskUsage()))
-	}
+	link(statTile(c.Key("disk"), locales.DockerDiskUsage(), dockerSize(size), text(locales.OverviewReclaimable(dockerSize(reclaim)))),
+		dockerSecSystem, locales.DockerDiskUsage(), all)
 }
 
 // statTile is a tile of a number: what it counts, its value large, and

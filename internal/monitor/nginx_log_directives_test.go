@@ -363,6 +363,56 @@ access_log /tmp/dot;
 	checkNginxLogIncomplete(t, tree, false)
 }
 
+func TestNginxLogDirectivesGlobRejectsParentSegments(t *testing.T) {
+	const main = "/etc/nginx/main"
+	const file = "/etc/nginx/logs.conf"
+	for _, pattern := range []string{"*/../logs.conf", "../nginx/log*.conf"} {
+		t.Run(pattern, func(t *testing.T) {
+			dump := "# configuration file " + main + ":\nstream {\n include " + pattern + ";\n" +
+				" access_log /tmp/middle;\n include ../nginx/logs.conf;\n include log?.conf;\n}\n" +
+				"# configuration file " + file + ":\naccess_log /tmp/file;\n"
+			tree, err := ParseNginx(dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkNginxLogDirectives(t, tree, []NginxLogDirective{
+				{"access_log", "/tmp/middle", main, "stream", 3},
+				{"access_log", "/tmp/file", file, "stream", 1},
+				{"access_log", "/tmp/file", file, "stream", 1},
+			})
+			checkNginxLogIncomplete(t, tree, true)
+		})
+	}
+}
+
+func TestNginxLogDirectivesGlobRejectsLeadingCaret(t *testing.T) {
+	const main = "/etc/nginx/main"
+	const dump = `# configuration file ` + main + `:
+stream {
+ include [^a].conf;
+ access_log /tmp/middle;
+ include [!a].conf;
+ include literal-[a^].conf;
+ include literal-[\^a].conf;
+}
+# configuration file /etc/nginx/b.conf:
+access_log /tmp/negation;
+# configuration file /etc/nginx/literal-^.conf:
+access_log /tmp/literal;
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/middle", main, "stream", 3},
+		{"access_log", "/tmp/negation", "/etc/nginx/b.conf", "stream", 1},
+		{"access_log", "/tmp/literal", "/etc/nginx/literal-^.conf", "stream", 1},
+		{"access_log", "/tmp/literal", "/etc/nginx/literal-^.conf", "stream", 1},
+	})
+	checkNginxLogIncomplete(t, tree, true)
+}
+
 func TestNginxLogDirectivesGlobUncertainClasses(t *testing.T) {
 	for _, pattern := range []string{"[[:digit:]].conf", "[[=a=]].conf", "[[.a.]].conf"} {
 		t.Run(pattern, func(t *testing.T) {

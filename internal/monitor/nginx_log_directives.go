@@ -63,7 +63,14 @@ func (walk *nginxLogWalk) file(file, context string, scope nginxLogScope, blockD
 	return ok
 }
 
-func (walk *nginxLogWalk) include(pattern string, visit func(string) bool) bool {
+func (walk *nginxLogWalk) include(raw string, visit func(string) bool) bool {
+	// Cleaning can erase a glob component before "..". The dump cannot
+	// tell us which directories that component would have matched.
+	if strings.ContainsAny(raw, "*?[") && slices.Contains(strings.Split(raw, "/"), "..") {
+		walk.config.tree.LogDirectivesIncomplete = true
+		return true
+	}
+	pattern := walk.config.include(raw)
 	if !strings.ContainsAny(pattern, "*?[") {
 		return walk.take() && visit(pattern)
 	}
@@ -123,7 +130,11 @@ func parseNginxLogGlobPart(part string) (nginxLogGlobPart, bool) {
 				continue
 			}
 			inClass = true
-			if part[i+1] == '!' {
+			switch part[i+1] {
+			case '^':
+				// POSIX leaves a native leading caret unspecified.
+				return nginxLogGlobPart{}, false
+			case '!':
 				normalized.WriteString(part[start : i+1])
 				normalized.WriteByte('^')
 				i++
@@ -170,7 +181,7 @@ func (walk *nginxLogWalk) nodes(nodes []nginxNode, file, context string, scope n
 		name := node.words[0]
 		switch {
 		case !node.block && name == "include" && len(node.words) == 2:
-			if !walk.include(walk.config.include(node.words[1]), func(child string) bool {
+			if !walk.include(node.words[1], func(child string) bool {
 				return walk.file(child, context, scope, blockDepth, includeDepth+1)
 			}) {
 				return false

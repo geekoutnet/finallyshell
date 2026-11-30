@@ -33786,6 +33786,1352 @@ func (msgs Messages) DockerPageSettings() string {
 	return Catalog.Format(msgs.locale, "dockerPageSettings", nil)
 }
 
+// DockerSetService says "Service"
+// in the language the app shows.
+func DockerSetService() string { return In(i18n.Locale()).DockerSetService() }
+
+// DockerSetService says "Service"
+// in the language of msgs.
+func (msgs Messages) DockerSetService() string {
+	return Catalog.Format(msgs.locale, "dockerSetService", nil)
+}
+
+// DockerSetDaemon says "Daemon"
+// in the language the app shows.
+func DockerSetDaemon() string { return In(i18n.Locale()).DockerSetDaemon() }
+
+// DockerSetDaemon says "Daemon"
+// in the language of msgs.
+func (msgs Messages) DockerSetDaemon() string {
+	return Catalog.Format(msgs.locale, "dockerSetDaemon", nil)
+}
+
+// DockerSetSecurity says "Security"
+// in the language the app shows.
+func DockerSetSecurity() string { return In(i18n.Locale()).DockerSetSecurity() }
+
+// DockerSetSecurity says "Security"
+// in the language of msgs.
+func (msgs Messages) DockerSetSecurity() string {
+	return Catalog.Format(msgs.locale, "dockerSetSecurity", nil)
+}
+
+// DockerSetLocalOnly says "This action requires Docker’s local system socket."
+// in the language the app shows.
+func DockerSetLocalOnly() string { return In(i18n.Locale()).DockerSetLocalOnly() }
+
+// DockerSetLocalOnly says "This action requires Docker’s local system socket."
+// in the language of msgs.
+func (msgs Messages) DockerSetLocalOnly() string {
+	return Catalog.Format(msgs.locale, "dockerSetLocalOnly", nil)
+}
+
+// DockerSetNoService says "Systemd service is unavailable."
+// in the language the app shows.
+func DockerSetNoService() string { return In(i18n.Locale()).DockerSetNoService() }
+
+// DockerSetNoService says "Systemd service is unavailable."
+// in the language of msgs.
+func (msgs Messages) DockerSetNoService() string {
+	return Catalog.Format(msgs.locale, "dockerSetNoService", nil)
+}
+
+// DockerSetAlreadyActive says "Running"
+// in the language the app shows.
+func DockerSetAlreadyActive() string { return In(i18n.Locale()).DockerSetAlreadyActive() }
+
+// DockerSetAlreadyActive says "Running"
+// in the language of msgs.
+func (msgs Messages) DockerSetAlreadyActive() string {
+	return Catalog.Format(msgs.locale, "dockerSetAlreadyActive", nil)
+}
+
+// DockerSetNotActive says "Stopped"
+// in the language the app shows.
+func DockerSetNotActive() string { return In(i18n.Locale()).DockerSetNotActive() }
+
+// DockerSetNotActive says "Stopped"
+// in the language of msgs.
+func (msgs Messages) DockerSetNotActive() string {
+	return Catalog.Format(msgs.locale, "dockerSetNotActive", nil)
+}
+
+// DockerSetAlreadyEnabled says "Enabled at boot"
+// in the language the app shows.
+func DockerSetAlreadyEnabled() string { return In(i18n.Locale()).DockerSetAlreadyEnabled() }
+
+// DockerSetAlreadyEnabled says "Enabled at boot"
+// in the language of msgs.
+func (msgs Messages) DockerSetAlreadyEnabled() string {
+	return Catalog.Format(msgs.locale, "dockerSetAlreadyEnabled", nil)
+}
+
+// DockerSetAlreadyDisabled says "Disabled at boot"
+// in the language the app shows.
+func DockerSetAlreadyDisabled() string { return In(i18n.Locale()).DockerSetAlreadyDisabled() }
+
+// DockerSetAlreadyDisabled says "Disabled at boot"
+// in the language of msgs.
+func (msgs Messages) DockerSetAlreadyDisabled() string {
+	return Catalog.Format(msgs.locale, "dockerSetAlreadyDisabled", nil)
+}
+
+// DockerSetStart says "Start service"
+// in the language the app shows.
+func DockerSetStart() string { return In(i18n.Locale()).DockerSetStart() }
+
+// DockerSetStart says "Start service"
+// in the language of msgs.
+func (msgs Messages) DockerSetStart() string {
+	return Catalog.Format(msgs.locale, "dockerSetStart", nil)
+}
+
+// DockerSetStop says "Stop service"
+// in the language the app shows.
+func DockerSetStop() string { return In(i18n.Locale()).DockerSetStop() }
+
+// DockerSetStop says "Stop service"
+// in the language of msgs.
+func (msgs Messages) DockerSetStop() string {
+	return Catalog.Format(msgs.locale, "dockerSetStop", nil)
+}
+
+// DockerSetRestart says "Restart service"
+// in the language the app shows.
+func DockerSetRestart() string { return In(i18n.Locale()).DockerSetRestart() }
+
+// DockerSetRestart says "Restart service"
+// in the language of msgs.
+func (msgs Messages) DockerSetRestart() string {
+	return Catalog.Format(msgs.locale, "dockerSetRestart", nil)
+}
+
+// DockerSetEnable says "Enable at boot"
+// in the language the app shows.
+func DockerSetEnable() string { return In(i18n.Locale()).DockerSetEnable() }
+
+// DockerSetEnable says "Enable at boot"
+// in the language of msgs.
+func (msgs Messages) DockerSetEnable() string {
+	return Catalog.Format(msgs.locale, "dockerSetEnable", nil)
+}
+
+// DockerSetDisable says "Disable at boot"
+// in the language the app shows.
+func DockerSetDisable() string { return In(i18n.Locale()).DockerSetDisable() }
+
+// DockerSetDisable says "Disable at boot"
+// in the language of msgs.
+func (msgs Messages) DockerSetDisable() string {
+	return Catalog.Format(msgs.locale, "dockerSetDisable", nil)
+}
+
+// DockerSetPodmanService says "Controls Podman’s API socket. Podman CLI containers are independent of this socket."
+// in the language the app shows.
+func DockerSetPodmanService() string { return In(i18n.Locale()).DockerSetPodmanService() }
+
+// DockerSetPodmanService says "Controls Podman’s API socket. Podman CLI containers are independent of this socket."
+// in the language of msgs.
+func (msgs Messages) DockerSetPodmanService() string {
+	return Catalog.Format(msgs.locale, "dockerSetPodmanService", nil)
+}
+
+// DockerSetCompose says "Compose version"
+// in the language the app shows.
+func DockerSetCompose() string { return In(i18n.Locale()).DockerSetCompose() }
+
+// DockerSetCompose says "Compose version"
+// in the language of msgs.
+func (msgs Messages) DockerSetCompose() string {
+	return Catalog.Format(msgs.locale, "dockerSetCompose", nil)
+}
+
+// DockerSetComposeMissing says "Compose was not found."
+// in the language the app shows.
+func DockerSetComposeMissing() string { return In(i18n.Locale()).DockerSetComposeMissing() }
+
+// DockerSetComposeMissing says "Compose was not found."
+// in the language of msgs.
+func (msgs Messages) DockerSetComposeMissing() string {
+	return Catalog.Format(msgs.locale, "dockerSetComposeMissing", nil)
+}
+
+// DockerSetUpgrade says "Upgrade Compose"
+// in the language the app shows.
+func DockerSetUpgrade() string { return In(i18n.Locale()).DockerSetUpgrade() }
+
+// DockerSetUpgrade says "Upgrade Compose"
+// in the language of msgs.
+func (msgs Messages) DockerSetUpgrade() string {
+	return Catalog.Format(msgs.locale, "dockerSetUpgrade", nil)
+}
+
+// DockerSetEngine says "Docker Engine"
+// in the language the app shows.
+func DockerSetEngine() string { return In(i18n.Locale()).DockerSetEngine() }
+
+// DockerSetEngine says "Docker Engine"
+// in the language of msgs.
+func (msgs Messages) DockerSetEngine() string {
+	return Catalog.Format(msgs.locale, "dockerSetEngine", nil)
+}
+
+// DockerSetServiceConfirm says "{action} for {unit} on {host}?"
+// in the language the app shows.
+func DockerSetServiceConfirm(action string, unit string, host string) string {
+	return In(i18n.Locale()).DockerSetServiceConfirm(action, unit, host)
+}
+
+// DockerSetServiceConfirm says "{action} for {unit} on {host}?"
+// in the language of msgs.
+func (msgs Messages) DockerSetServiceConfirm(action string, unit string, host string) string {
+	return Catalog.Format(msgs.locale, "dockerSetServiceConfirm", map[string]any{"action": action, "unit": unit, "host": host})
+}
+
+// DockerSetServiceDowntime says "Running containers may stop while the Docker service is unavailable."
+// in the language the app shows.
+func DockerSetServiceDowntime() string { return In(i18n.Locale()).DockerSetServiceDowntime() }
+
+// DockerSetServiceDowntime says "Running containers may stop while the Docker service is unavailable."
+// in the language of msgs.
+func (msgs Messages) DockerSetServiceDowntime() string {
+	return Catalog.Format(msgs.locale, "dockerSetServiceDowntime", nil)
+}
+
+// DockerSetInstall says "Install Docker"
+// in the language the app shows.
+func DockerSetInstall() string { return In(i18n.Locale()).DockerSetInstall() }
+
+// DockerSetInstall says "Install Docker"
+// in the language of msgs.
+func (msgs Messages) DockerSetInstall() string {
+	return Catalog.Format(msgs.locale, "dockerSetInstall", nil)
+}
+
+// DockerSetInstallConfirm says "Install Docker on {host}? This changes the server’s system packages and starts Docker."
+// in the language the app shows.
+func DockerSetInstallConfirm(host string) string {
+	return In(i18n.Locale()).DockerSetInstallConfirm(host)
+}
+
+// DockerSetInstallConfirm says "Install Docker on {host}? This changes the server’s system packages and starts Docker."
+// in the language of msgs.
+func (msgs Messages) DockerSetInstallConfirm(host string) string {
+	return Catalog.Format(msgs.locale, "dockerSetInstallConfirm", map[string]any{"host": host})
+}
+
+// DockerSetInstaller says "Official installer"
+// in the language the app shows.
+func DockerSetInstaller() string { return In(i18n.Locale()).DockerSetInstaller() }
+
+// DockerSetInstaller says "Official installer"
+// in the language of msgs.
+func (msgs Messages) DockerSetInstaller() string {
+	return Catalog.Format(msgs.locale, "dockerSetInstaller", nil)
+}
+
+// DockerSetDistro says "Distribution packages"
+// in the language the app shows.
+func DockerSetDistro() string { return In(i18n.Locale()).DockerSetDistro() }
+
+// DockerSetDistro says "Distribution packages"
+// in the language of msgs.
+func (msgs Messages) DockerSetDistro() string {
+	return Catalog.Format(msgs.locale, "dockerSetDistro", nil)
+}
+
+// DockerSetSource says "Package source"
+// in the language the app shows.
+func DockerSetSource() string { return In(i18n.Locale()).DockerSetSource() }
+
+// DockerSetSource says "Package source"
+// in the language of msgs.
+func (msgs Messages) DockerSetSource() string {
+	return Catalog.Format(msgs.locale, "dockerSetSource", nil)
+}
+
+// DockerSetOfficialSource says "Docker"
+// in the language the app shows.
+func DockerSetOfficialSource() string { return In(i18n.Locale()).DockerSetOfficialSource() }
+
+// DockerSetOfficialSource says "Docker"
+// in the language of msgs.
+func (msgs Messages) DockerSetOfficialSource() string {
+	return Catalog.Format(msgs.locale, "dockerSetOfficialSource", nil)
+}
+
+// DockerSetAliyun says "Aliyun"
+// in the language the app shows.
+func DockerSetAliyun() string { return In(i18n.Locale()).DockerSetAliyun() }
+
+// DockerSetAliyun says "Aliyun"
+// in the language of msgs.
+func (msgs Messages) DockerSetAliyun() string {
+	return Catalog.Format(msgs.locale, "dockerSetAliyun", nil)
+}
+
+// DockerSetAzureChina says "Azure China"
+// in the language the app shows.
+func DockerSetAzureChina() string { return In(i18n.Locale()).DockerSetAzureChina() }
+
+// DockerSetAzureChina says "Azure China"
+// in the language of msgs.
+func (msgs Messages) DockerSetAzureChina() string {
+	return Catalog.Format(msgs.locale, "dockerSetAzureChina", nil)
+}
+
+// DockerSetCustom says "Custom HTTPS mirror"
+// in the language the app shows.
+func DockerSetCustom() string { return In(i18n.Locale()).DockerSetCustom() }
+
+// DockerSetCustom says "Custom HTTPS mirror"
+// in the language of msgs.
+func (msgs Messages) DockerSetCustom() string {
+	return Catalog.Format(msgs.locale, "dockerSetCustom", nil)
+}
+
+// DockerSetOfficialInstallHint says "Downloads the installer from get.docker.com, configures a package source, and installs Docker Engine, containerd and …"
+// in the language the app shows.
+func DockerSetOfficialInstallHint() string { return In(i18n.Locale()).DockerSetOfficialInstallHint() }
+
+// DockerSetOfficialInstallHint says "Downloads the installer from get.docker.com, configures a package source, and installs Docker Engine, containerd and …"
+// in the language of msgs.
+func (msgs Messages) DockerSetOfficialInstallHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetOfficialInstallHint", nil)
+}
+
+// DockerSetDistroInstallHint says "Uses the repositories already configured on the server and installs the distribution’s Docker and Compose packages."
+// in the language the app shows.
+func DockerSetDistroInstallHint() string { return In(i18n.Locale()).DockerSetDistroInstallHint() }
+
+// DockerSetDistroInstallHint says "Uses the repositories already configured on the server and installs the distribution’s Docker and Compose packages."
+// in the language of msgs.
+func (msgs Messages) DockerSetDistroInstallHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetDistroInstallHint", nil)
+}
+
+// DockerSetNoPackage says "No supported package manager was detected."
+// in the language the app shows.
+func DockerSetNoPackage() string { return In(i18n.Locale()).DockerSetNoPackage() }
+
+// DockerSetNoPackage says "No supported package manager was detected."
+// in the language of msgs.
+func (msgs Messages) DockerSetNoPackage() string {
+	return Catalog.Format(msgs.locale, "dockerSetNoPackage", nil)
+}
+
+// DockerSetNoComposePackage says "No distribution-managed Compose package is installed."
+// in the language the app shows.
+func DockerSetNoComposePackage() string { return In(i18n.Locale()).DockerSetNoComposePackage() }
+
+// DockerSetNoComposePackage says "No distribution-managed Compose package is installed."
+// in the language of msgs.
+func (msgs Messages) DockerSetNoComposePackage() string {
+	return Catalog.Format(msgs.locale, "dockerSetNoComposePackage", nil)
+}
+
+// DockerSetNoEnginePackage says "No distribution-managed Docker Engine package is installed."
+// in the language the app shows.
+func DockerSetNoEnginePackage() string { return In(i18n.Locale()).DockerSetNoEnginePackage() }
+
+// DockerSetNoEnginePackage says "No distribution-managed Docker Engine package is installed."
+// in the language of msgs.
+func (msgs Messages) DockerSetNoEnginePackage() string {
+	return Catalog.Format(msgs.locale, "dockerSetNoEnginePackage", nil)
+}
+
+// DockerSetGitHub says "GitHub release"
+// in the language the app shows.
+func DockerSetGitHub() string { return In(i18n.Locale()).DockerSetGitHub() }
+
+// DockerSetGitHub says "GitHub release"
+// in the language of msgs.
+func (msgs Messages) DockerSetGitHub() string {
+	return Catalog.Format(msgs.locale, "dockerSetGitHub", nil)
+}
+
+// DockerSetPackageUpgradeHint says "Refreshes package metadata and upgrades the installed Compose package using the server’s configured repositories."
+// in the language the app shows.
+func DockerSetPackageUpgradeHint() string { return In(i18n.Locale()).DockerSetPackageUpgradeHint() }
+
+// DockerSetPackageUpgradeHint says "Refreshes package metadata and upgrades the installed Compose package using the server’s configured repositories."
+// in the language of msgs.
+func (msgs Messages) DockerSetPackageUpgradeHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetPackageUpgradeHint", nil)
+}
+
+// DockerSetBinaryUpgradeHint says "Downloads the latest official Linux Compose plugin and SHA-256 checksum from GitHub. Replaces /usr/local/lib/docker/c…"
+// in the language the app shows.
+func DockerSetBinaryUpgradeHint() string { return In(i18n.Locale()).DockerSetBinaryUpgradeHint() }
+
+// DockerSetBinaryUpgradeHint says "Downloads the latest official Linux Compose plugin and SHA-256 checksum from GitHub. Replaces /usr/local/lib/docker/c…"
+// in the language of msgs.
+func (msgs Messages) DockerSetBinaryUpgradeHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetBinaryUpgradeHint", nil)
+}
+
+// DockerSetUninstall says "Uninstall Docker"
+// in the language the app shows.
+func DockerSetUninstall() string { return In(i18n.Locale()).DockerSetUninstall() }
+
+// DockerSetUninstall says "Uninstall Docker"
+// in the language of msgs.
+func (msgs Messages) DockerSetUninstall() string {
+	return Catalog.Format(msgs.locale, "dockerSetUninstall", nil)
+}
+
+// DockerSetUninstallConfirm says "Stop Docker and remove its Docker-specific packages on {host}? Docker containers will be interrupted."
+// in the language the app shows.
+func DockerSetUninstallConfirm(host string) string {
+	return In(i18n.Locale()).DockerSetUninstallConfirm(host)
+}
+
+// DockerSetUninstallConfirm says "Stop Docker and remove its Docker-specific packages on {host}? Docker containers will be interrupted."
+// in the language of msgs.
+func (msgs Messages) DockerSetUninstallConfirm(host string) string {
+	return Catalog.Format(msgs.locale, "dockerSetUninstallConfirm", map[string]any{"host": host})
+}
+
+// DockerSetKeepRuntime says "Shared runtimes such as containerd and runc are kept. An administrator can manage them separately."
+// in the language the app shows.
+func DockerSetKeepRuntime() string { return In(i18n.Locale()).DockerSetKeepRuntime() }
+
+// DockerSetKeepRuntime says "Shared runtimes such as containerd and runc are kept. An administrator can manage them separately."
+// in the language of msgs.
+func (msgs Messages) DockerSetKeepRuntime() string {
+	return Catalog.Format(msgs.locale, "dockerSetKeepRuntime", nil)
+}
+
+// DockerSetInventory says "{containers, plural, one {# container} other {# containers}} · {images, plural, one {# image} other {# images}} · {…"
+// in the language the app shows.
+func DockerSetInventory(containers int, images int, volumes int) string {
+	return In(i18n.Locale()).DockerSetInventory(containers, images, volumes)
+}
+
+// DockerSetInventory says "{containers, plural, one {# container} other {# containers}} · {images, plural, one {# image} other {# images}} · {…"
+// in the language of msgs.
+func (msgs Messages) DockerSetInventory(containers int, images int, volumes int) string {
+	return Catalog.Format(msgs.locale, "dockerSetInventory", map[string]any{"containers": containers, "images": images, "volumes": volumes})
+}
+
+// DockerSetDeleteData says "Delete /var/lib/docker as well"
+// in the language the app shows.
+func DockerSetDeleteData() string { return In(i18n.Locale()).DockerSetDeleteData() }
+
+// DockerSetDeleteData says "Delete /var/lib/docker as well"
+// in the language of msgs.
+func (msgs Messages) DockerSetDeleteData() string {
+	return Catalog.Format(msgs.locale, "dockerSetDeleteData", nil)
+}
+
+// DockerSetDeleteDataHint says "This permanently deletes Docker data under that path, including stored containers, images and volumes."
+// in the language the app shows.
+func DockerSetDeleteDataHint() string { return In(i18n.Locale()).DockerSetDeleteDataHint() }
+
+// DockerSetDeleteDataHint says "This permanently deletes Docker data under that path, including stored containers, images and volumes."
+// in the language of msgs.
+func (msgs Messages) DockerSetDeleteDataHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetDeleteDataHint", nil)
+}
+
+// DockerSetTypeHost says "Type {host} to confirm"
+// in the language the app shows.
+func DockerSetTypeHost(host string) string { return In(i18n.Locale()).DockerSetTypeHost(host) }
+
+// DockerSetTypeHost says "Type {host} to confirm"
+// in the language of msgs.
+func (msgs Messages) DockerSetTypeHost(host string) string {
+	return Catalog.Format(msgs.locale, "dockerSetTypeHost", map[string]any{"host": host})
+}
+
+// DockerSetCommon says "Common settings"
+// in the language the app shows.
+func DockerSetCommon() string { return In(i18n.Locale()).DockerSetCommon() }
+
+// DockerSetCommon says "Common settings"
+// in the language of msgs.
+func (msgs Messages) DockerSetCommon() string {
+	return Catalog.Format(msgs.locale, "dockerSetCommon", nil)
+}
+
+// DockerSetUseRaw says "Open the Raw tab to edit this configuration."
+// in the language the app shows.
+func DockerSetUseRaw() string { return In(i18n.Locale()).DockerSetUseRaw() }
+
+// DockerSetUseRaw says "Open the Raw tab to edit this configuration."
+// in the language of msgs.
+func (msgs Messages) DockerSetUseRaw() string {
+	return Catalog.Format(msgs.locale, "dockerSetUseRaw", nil)
+}
+
+// DockerSetNoChanges says "No configuration changes."
+// in the language the app shows.
+func DockerSetNoChanges() string { return In(i18n.Locale()).DockerSetNoChanges() }
+
+// DockerSetNoChanges says "No configuration changes."
+// in the language of msgs.
+func (msgs Messages) DockerSetNoChanges() string {
+	return Catalog.Format(msgs.locale, "dockerSetNoChanges", nil)
+}
+
+// DockerSetDataRoot says "Docker data directory"
+// in the language the app shows.
+func DockerSetDataRoot() string { return In(i18n.Locale()).DockerSetDataRoot() }
+
+// DockerSetDataRoot says "Docker data directory"
+// in the language of msgs.
+func (msgs Messages) DockerSetDataRoot() string {
+	return Catalog.Format(msgs.locale, "dockerSetDataRoot", nil)
+}
+
+// DockerSetDataRootCurrent says "Active data directory: {path}"
+// in the language the app shows.
+func DockerSetDataRootCurrent(path string) string {
+	return In(i18n.Locale()).DockerSetDataRootCurrent(path)
+}
+
+// DockerSetDataRootCurrent says "Active data directory: {path}"
+// in the language of msgs.
+func (msgs Messages) DockerSetDataRootCurrent(path string) string {
+	return Catalog.Format(msgs.locale, "dockerSetDataRootCurrent", map[string]any{"path": path})
+}
+
+// DockerSetDataRootHint says "Docker will use the new directory after restarting. Existing containers, images and volumes stay in the previous dire…"
+// in the language the app shows.
+func DockerSetDataRootHint() string { return In(i18n.Locale()).DockerSetDataRootHint() }
+
+// DockerSetDataRootHint says "Docker will use the new directory after restarting. Existing containers, images and volumes stay in the previous dire…"
+// in the language of msgs.
+func (msgs Messages) DockerSetDataRootHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetDataRootHint", nil)
+}
+
+// DockerSetDataRootAck says "I have prepared the new data directory"
+// in the language the app shows.
+func DockerSetDataRootAck() string { return In(i18n.Locale()).DockerSetDataRootAck() }
+
+// DockerSetDataRootAck says "I have prepared the new data directory"
+// in the language of msgs.
+func (msgs Messages) DockerSetDataRootAck() string {
+	return Catalog.Format(msgs.locale, "dockerSetDataRootAck", nil)
+}
+
+// DockerSetSaveConfirm says "Validate and replace /etc/docker/daemon.json on {host}? An existing file will be backed up."
+// in the language the app shows.
+func DockerSetSaveConfirm(host string) string { return In(i18n.Locale()).DockerSetSaveConfirm(host) }
+
+// DockerSetSaveConfirm says "Validate and replace /etc/docker/daemon.json on {host}? An existing file will be backed up."
+// in the language of msgs.
+func (msgs Messages) DockerSetSaveConfirm(host string) string {
+	return Catalog.Format(msgs.locale, "dockerSetSaveConfirm", map[string]any{"host": host})
+}
+
+// DockerSetInsecure says "Insecure registries (host:port or CIDR)"
+// in the language the app shows.
+func DockerSetInsecure() string { return In(i18n.Locale()).DockerSetInsecure() }
+
+// DockerSetInsecure says "Insecure registries (host:port or CIDR)"
+// in the language of msgs.
+func (msgs Messages) DockerSetInsecure() string {
+	return Catalog.Format(msgs.locale, "dockerSetInsecure", nil)
+}
+
+// DockerSetLogDriver says "Log driver"
+// in the language the app shows.
+func DockerSetLogDriver() string { return In(i18n.Locale()).DockerSetLogDriver() }
+
+// DockerSetLogDriver says "Log driver"
+// in the language of msgs.
+func (msgs Messages) DockerSetLogDriver() string {
+	return Catalog.Format(msgs.locale, "dockerSetLogDriver", nil)
+}
+
+// DockerSetMaxSize says "Max log size (e.g. 10m)"
+// in the language the app shows.
+func DockerSetMaxSize() string { return In(i18n.Locale()).DockerSetMaxSize() }
+
+// DockerSetMaxSize says "Max log size (e.g. 10m)"
+// in the language of msgs.
+func (msgs Messages) DockerSetMaxSize() string {
+	return Catalog.Format(msgs.locale, "dockerSetMaxSize", nil)
+}
+
+// DockerSetMaxFile says "Max log files"
+// in the language the app shows.
+func DockerSetMaxFile() string { return In(i18n.Locale()).DockerSetMaxFile() }
+
+// DockerSetMaxFile says "Max log files"
+// in the language of msgs.
+func (msgs Messages) DockerSetMaxFile() string {
+	return Catalog.Format(msgs.locale, "dockerSetMaxFile", nil)
+}
+
+// DockerSetLogHint says "Rotation for json-file or local applies to newly created containers. Recreate existing containers to use the new defa…"
+// in the language the app shows.
+func DockerSetLogHint() string { return In(i18n.Locale()).DockerSetLogHint() }
+
+// DockerSetLogHint says "Rotation for json-file or local applies to newly created containers. Recreate existing containers to use the new defa…"
+// in the language of msgs.
+func (msgs Messages) DockerSetLogHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetLogHint", nil)
+}
+
+// DockerSetIPv6 says "Enable IPv6"
+// in the language the app shows.
+func DockerSetIPv6() string { return In(i18n.Locale()).DockerSetIPv6() }
+
+// DockerSetIPv6 says "Enable IPv6"
+// in the language of msgs.
+func (msgs Messages) DockerSetIPv6() string {
+	return Catalog.Format(msgs.locale, "dockerSetIPv6", nil)
+}
+
+// DockerSetIPv6CIDR says "Default bridge IPv6 subnet"
+// in the language the app shows.
+func DockerSetIPv6CIDR() string { return In(i18n.Locale()).DockerSetIPv6CIDR() }
+
+// DockerSetIPv6CIDR says "Default bridge IPv6 subnet"
+// in the language of msgs.
+func (msgs Messages) DockerSetIPv6CIDR() string {
+	return Catalog.Format(msgs.locale, "dockerSetIPv6CIDR", nil)
+}
+
+// DockerSetGenerateULA says "Generate an IPv6 subnet"
+// in the language the app shows.
+func DockerSetGenerateULA() string { return In(i18n.Locale()).DockerSetGenerateULA() }
+
+// DockerSetGenerateULA says "Generate an IPv6 subnet"
+// in the language of msgs.
+func (msgs Messages) DockerSetGenerateULA() string {
+	return Catalog.Format(msgs.locale, "dockerSetGenerateULA", nil)
+}
+
+// DockerSetLiveRestore says "Keep containers running during daemon downtime"
+// in the language the app shows.
+func DockerSetLiveRestore() string { return In(i18n.Locale()).DockerSetLiveRestore() }
+
+// DockerSetLiveRestore says "Keep containers running during daemon downtime"
+// in the language of msgs.
+func (msgs Messages) DockerSetLiveRestore() string {
+	return Catalog.Format(msgs.locale, "dockerSetLiveRestore", nil)
+}
+
+// DockerSetIPTablesHint says "Disabling iptables may break port publishing and container networking."
+// in the language the app shows.
+func DockerSetIPTablesHint() string { return In(i18n.Locale()).DockerSetIPTablesHint() }
+
+// DockerSetIPTablesHint says "Disabling iptables may break port publishing and container networking."
+// in the language of msgs.
+func (msgs Messages) DockerSetIPTablesHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetIPTablesHint", nil)
+}
+
+// DockerSetIPTables says "Manage iptables rules"
+// in the language the app shows.
+func DockerSetIPTables() string { return In(i18n.Locale()).DockerSetIPTables() }
+
+// DockerSetIPTables says "Manage iptables rules"
+// in the language of msgs.
+func (msgs Messages) DockerSetIPTables() string {
+	return Catalog.Format(msgs.locale, "dockerSetIPTables", nil)
+}
+
+// DockerSetPools says "Default address pools"
+// in the language the app shows.
+func DockerSetPools() string { return In(i18n.Locale()).DockerSetPools() }
+
+// DockerSetPools says "Default address pools"
+// in the language of msgs.
+func (msgs Messages) DockerSetPools() string {
+	return Catalog.Format(msgs.locale, "dockerSetPools", nil)
+}
+
+// DockerSetPoolsHint says "One address pool per line, with the base CIDR and subnet size, e.g. 10.32.0.0/12 24."
+// in the language the app shows.
+func DockerSetPoolsHint() string { return In(i18n.Locale()).DockerSetPoolsHint() }
+
+// DockerSetPoolsHint says "One address pool per line, with the base CIDR and subnet size, e.g. 10.32.0.0/12 24."
+// in the language of msgs.
+func (msgs Messages) DockerSetPoolsHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetPoolsHint", nil)
+}
+
+// DockerSetCgroup says "Cgroup driver (systemd or cgroupfs)"
+// in the language the app shows.
+func DockerSetCgroup() string { return In(i18n.Locale()).DockerSetCgroup() }
+
+// DockerSetCgroup says "Cgroup driver (systemd or cgroupfs)"
+// in the language of msgs.
+func (msgs Messages) DockerSetCgroup() string {
+	return Catalog.Format(msgs.locale, "dockerSetCgroup", nil)
+}
+
+// DockerSetCgroupHint says "For cgroup v2, systemd is the usual driver on systemd hosts."
+// in the language the app shows.
+func DockerSetCgroupHint() string { return In(i18n.Locale()).DockerSetCgroupHint() }
+
+// DockerSetCgroupHint says "For cgroup v2, systemd is the usual driver on systemd hosts."
+// in the language of msgs.
+func (msgs Messages) DockerSetCgroupHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetCgroupHint", nil)
+}
+
+// DockerSetProxyVersion says "Daemon proxy settings require Docker 23 or later."
+// in the language the app shows.
+func DockerSetProxyVersion() string { return In(i18n.Locale()).DockerSetProxyVersion() }
+
+// DockerSetProxyVersion says "Daemon proxy settings require Docker 23 or later."
+// in the language of msgs.
+func (msgs Messages) DockerSetProxyVersion() string {
+	return Catalog.Format(msgs.locale, "dockerSetProxyVersion", nil)
+}
+
+// DockerSetHTTPProxy says "Daemon HTTP proxy"
+// in the language the app shows.
+func DockerSetHTTPProxy() string { return In(i18n.Locale()).DockerSetHTTPProxy() }
+
+// DockerSetHTTPProxy says "Daemon HTTP proxy"
+// in the language of msgs.
+func (msgs Messages) DockerSetHTTPProxy() string {
+	return Catalog.Format(msgs.locale, "dockerSetHTTPProxy", nil)
+}
+
+// DockerSetHTTPSProxy says "Daemon HTTPS proxy"
+// in the language the app shows.
+func DockerSetHTTPSProxy() string { return In(i18n.Locale()).DockerSetHTTPSProxy() }
+
+// DockerSetHTTPSProxy says "Daemon HTTPS proxy"
+// in the language of msgs.
+func (msgs Messages) DockerSetHTTPSProxy() string {
+	return Catalog.Format(msgs.locale, "dockerSetHTTPSProxy", nil)
+}
+
+// DockerSetNoProxy says "Proxy exceptions"
+// in the language the app shows.
+func DockerSetNoProxy() string { return In(i18n.Locale()).DockerSetNoProxy() }
+
+// DockerSetNoProxy says "Proxy exceptions"
+// in the language of msgs.
+func (msgs Messages) DockerSetNoProxy() string {
+	return Catalog.Format(msgs.locale, "dockerSetNoProxy", nil)
+}
+
+// DockerSetMirrorHint says "Enter HTTPS URLs. Docker tries them in order. A check requests an nginx manifest from the SSH host."
+// in the language the app shows.
+func DockerSetMirrorHint() string { return In(i18n.Locale()).DockerSetMirrorHint() }
+
+// DockerSetMirrorHint says "Enter HTTPS URLs. Docker tries them in order. A check requests an nginx manifest from the SSH host."
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorHint", nil)
+}
+
+// DockerSetMirrorCheck says "Check mirror"
+// in the language the app shows.
+func DockerSetMirrorCheck() string { return In(i18n.Locale()).DockerSetMirrorCheck() }
+
+// DockerSetMirrorCheck says "Check mirror"
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorCheck() string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorCheck", nil)
+}
+
+// DockerSetMirrorCheckAll says "Check all"
+// in the language the app shows.
+func DockerSetMirrorCheckAll() string { return In(i18n.Locale()).DockerSetMirrorCheckAll() }
+
+// DockerSetMirrorCheckAll says "Check all"
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorCheckAll() string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorCheckAll", nil)
+}
+
+// DockerSetMirrorPresets says "Common mirrors"
+// in the language the app shows.
+func DockerSetMirrorPresets() string { return In(i18n.Locale()).DockerSetMirrorPresets() }
+
+// DockerSetMirrorPresets says "Common mirrors"
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorPresets() string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorPresets", nil)
+}
+
+// DockerSetFirstMirror says "Already first."
+// in the language the app shows.
+func DockerSetFirstMirror() string { return In(i18n.Locale()).DockerSetFirstMirror() }
+
+// DockerSetFirstMirror says "Already first."
+// in the language of msgs.
+func (msgs Messages) DockerSetFirstMirror() string {
+	return Catalog.Format(msgs.locale, "dockerSetFirstMirror", nil)
+}
+
+// DockerSetLastMirror says "Already last."
+// in the language the app shows.
+func DockerSetLastMirror() string { return In(i18n.Locale()).DockerSetLastMirror() }
+
+// DockerSetLastMirror says "Already last."
+// in the language of msgs.
+func (msgs Messages) DockerSetLastMirror() string {
+	return Catalog.Format(msgs.locale, "dockerSetLastMirror", nil)
+}
+
+// DockerSetMoveUp says "Move up"
+// in the language the app shows.
+func DockerSetMoveUp() string { return In(i18n.Locale()).DockerSetMoveUp() }
+
+// DockerSetMoveUp says "Move up"
+// in the language of msgs.
+func (msgs Messages) DockerSetMoveUp() string {
+	return Catalog.Format(msgs.locale, "dockerSetMoveUp", nil)
+}
+
+// DockerSetMoveDown says "Move down"
+// in the language the app shows.
+func DockerSetMoveDown() string { return In(i18n.Locale()).DockerSetMoveDown() }
+
+// DockerSetMoveDown says "Move down"
+// in the language of msgs.
+func (msgs Messages) DockerSetMoveDown() string {
+	return Catalog.Format(msgs.locale, "dockerSetMoveDown", nil)
+}
+
+// DockerSetNeedsPython says "This check requires Python 3 on the server."
+// in the language the app shows.
+func DockerSetNeedsPython() string { return In(i18n.Locale()).DockerSetNeedsPython() }
+
+// DockerSetNeedsPython says "This check requires Python 3 on the server."
+// in the language of msgs.
+func (msgs Messages) DockerSetNeedsPython() string {
+	return Catalog.Format(msgs.locale, "dockerSetNeedsPython", nil)
+}
+
+// DockerSetMirrorInvalid says "Enter one or more valid HTTPS mirror URLs."
+// in the language the app shows.
+func DockerSetMirrorInvalid() string { return In(i18n.Locale()).DockerSetMirrorInvalid() }
+
+// DockerSetMirrorInvalid says "Enter one or more valid HTTPS mirror URLs."
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorInvalid() string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorInvalid", nil)
+}
+
+// DockerSetMirrorOK says "Available · {ms} ms · {time}"
+// in the language the app shows.
+func DockerSetMirrorOK(ms string, time_ string) string {
+	return In(i18n.Locale()).DockerSetMirrorOK(ms, time_)
+}
+
+// DockerSetMirrorOK says "Available · {ms} ms · {time}"
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorOK(ms string, time_ string) string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorOK", map[string]any{"ms": ms, "time": time_})
+}
+
+// DockerSetMirrorConnect says "Could not connect or verify TLS"
+// in the language the app shows.
+func DockerSetMirrorConnect() string { return In(i18n.Locale()).DockerSetMirrorConnect() }
+
+// DockerSetMirrorConnect says "Could not connect or verify TLS"
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorConnect() string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorConnect", nil)
+}
+
+// DockerSetMirrorAuth says "Authentication failed or requires a different server"
+// in the language the app shows.
+func DockerSetMirrorAuth() string { return In(i18n.Locale()).DockerSetMirrorAuth() }
+
+// DockerSetMirrorAuth says "Authentication failed or requires a different server"
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorAuth() string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorAuth", nil)
+}
+
+// DockerSetMirrorHTTP says "HTTP {status}"
+// in the language the app shows.
+func DockerSetMirrorHTTP(status string) string { return In(i18n.Locale()).DockerSetMirrorHTTP(status) }
+
+// DockerSetMirrorHTTP says "HTTP {status}"
+// in the language of msgs.
+func (msgs Messages) DockerSetMirrorHTTP(status string) string {
+	return Catalog.Format(msgs.locale, "dockerSetMirrorHTTP", map[string]any{"status": status})
+}
+
+// DockerSetImageScan says "Scan image"
+// in the language the app shows.
+func DockerSetImageScan() string { return In(i18n.Locale()).DockerSetImageScan() }
+
+// DockerSetImageScan says "Scan image"
+// in the language of msgs.
+func (msgs Messages) DockerSetImageScan() string {
+	return Catalog.Format(msgs.locale, "dockerSetImageScan", nil)
+}
+
+// DockerSetScanHint says "Scan a local image for known vulnerabilities with Trivy."
+// in the language the app shows.
+func DockerSetScanHint() string { return In(i18n.Locale()).DockerSetScanHint() }
+
+// DockerSetScanHint says "Scan a local image for known vulnerabilities with Trivy."
+// in the language of msgs.
+func (msgs Messages) DockerSetScanHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetScanHint", nil)
+}
+
+// DockerSetScanConfirm says "Docker pulls aquasec/trivy:latest. Trivy downloads its vulnerability database and keeps it in the finallyshell-trivy-…"
+// in the language the app shows.
+func DockerSetScanConfirm() string { return In(i18n.Locale()).DockerSetScanConfirm() }
+
+// DockerSetScanConfirm says "Docker pulls aquasec/trivy:latest. Trivy downloads its vulnerability database and keeps it in the finallyshell-trivy-…"
+// in the language of msgs.
+func (msgs Messages) DockerSetScanConfirm() string {
+	return Catalog.Format(msgs.locale, "dockerSetScanConfirm", nil)
+}
+
+// DockerSetPickImage says "Select a local image"
+// in the language the app shows.
+func DockerSetPickImage() string { return In(i18n.Locale()).DockerSetPickImage() }
+
+// DockerSetPickImage says "Select a local image"
+// in the language of msgs.
+func (msgs Messages) DockerSetPickImage() string {
+	return Catalog.Format(msgs.locale, "dockerSetPickImage", nil)
+}
+
+// DockerSetNoImages says "No local images are available."
+// in the language the app shows.
+func DockerSetNoImages() string { return In(i18n.Locale()).DockerSetNoImages() }
+
+// DockerSetNoImages says "No local images are available."
+// in the language of msgs.
+func (msgs Messages) DockerSetNoImages() string {
+	return Catalog.Format(msgs.locale, "dockerSetNoImages", nil)
+}
+
+// DockerSetScanSummary says "{image} · {count, plural, one {# vulnerability} other {# vulnerabilities}}"
+// in the language the app shows.
+func DockerSetScanSummary(image string, count int) string {
+	return In(i18n.Locale()).DockerSetScanSummary(image, count)
+}
+
+// DockerSetScanSummary says "{image} · {count, plural, one {# vulnerability} other {# vulnerabilities}}"
+// in the language of msgs.
+func (msgs Messages) DockerSetScanSummary(image string, count int) string {
+	return Catalog.Format(msgs.locale, "dockerSetScanSummary", map[string]any{"image": image, "count": count})
+}
+
+// DockerSetAllSeverities says "All severities"
+// in the language the app shows.
+func DockerSetAllSeverities() string { return In(i18n.Locale()).DockerSetAllSeverities() }
+
+// DockerSetAllSeverities says "All severities"
+// in the language of msgs.
+func (msgs Messages) DockerSetAllSeverities() string {
+	return Catalog.Format(msgs.locale, "dockerSetAllSeverities", nil)
+}
+
+// DockerSetSeverity says "Severity"
+// in the language the app shows.
+func DockerSetSeverity() string { return In(i18n.Locale()).DockerSetSeverity() }
+
+// DockerSetSeverity says "Severity"
+// in the language of msgs.
+func (msgs Messages) DockerSetSeverity() string {
+	return Catalog.Format(msgs.locale, "dockerSetSeverity", nil)
+}
+
+// DockerSetSeverityCritical says "Critical"
+// in the language the app shows.
+func DockerSetSeverityCritical() string { return In(i18n.Locale()).DockerSetSeverityCritical() }
+
+// DockerSetSeverityCritical says "Critical"
+// in the language of msgs.
+func (msgs Messages) DockerSetSeverityCritical() string {
+	return Catalog.Format(msgs.locale, "dockerSetSeverityCritical", nil)
+}
+
+// DockerSetSeverityHigh says "High"
+// in the language the app shows.
+func DockerSetSeverityHigh() string { return In(i18n.Locale()).DockerSetSeverityHigh() }
+
+// DockerSetSeverityHigh says "High"
+// in the language of msgs.
+func (msgs Messages) DockerSetSeverityHigh() string {
+	return Catalog.Format(msgs.locale, "dockerSetSeverityHigh", nil)
+}
+
+// DockerSetSeverityMedium says "Medium"
+// in the language the app shows.
+func DockerSetSeverityMedium() string { return In(i18n.Locale()).DockerSetSeverityMedium() }
+
+// DockerSetSeverityMedium says "Medium"
+// in the language of msgs.
+func (msgs Messages) DockerSetSeverityMedium() string {
+	return Catalog.Format(msgs.locale, "dockerSetSeverityMedium", nil)
+}
+
+// DockerSetSeverityLow says "Low"
+// in the language the app shows.
+func DockerSetSeverityLow() string { return In(i18n.Locale()).DockerSetSeverityLow() }
+
+// DockerSetSeverityLow says "Low"
+// in the language of msgs.
+func (msgs Messages) DockerSetSeverityLow() string {
+	return Catalog.Format(msgs.locale, "dockerSetSeverityLow", nil)
+}
+
+// DockerSetSeverityUnknown says "Unknown"
+// in the language the app shows.
+func DockerSetSeverityUnknown() string { return In(i18n.Locale()).DockerSetSeverityUnknown() }
+
+// DockerSetSeverityUnknown says "Unknown"
+// in the language of msgs.
+func (msgs Messages) DockerSetSeverityUnknown() string {
+	return Catalog.Format(msgs.locale, "dockerSetSeverityUnknown", nil)
+}
+
+// DockerSetVuln says "Vulnerability"
+// in the language the app shows.
+func DockerSetVuln() string { return In(i18n.Locale()).DockerSetVuln() }
+
+// DockerSetVuln says "Vulnerability"
+// in the language of msgs.
+func (msgs Messages) DockerSetVuln() string {
+	return Catalog.Format(msgs.locale, "dockerSetVuln", nil)
+}
+
+// DockerSetPackage says "Package"
+// in the language the app shows.
+func DockerSetPackage() string { return In(i18n.Locale()).DockerSetPackage() }
+
+// DockerSetPackage says "Package"
+// in the language of msgs.
+func (msgs Messages) DockerSetPackage() string {
+	return Catalog.Format(msgs.locale, "dockerSetPackage", nil)
+}
+
+// DockerSetInstalled says "Installed version"
+// in the language the app shows.
+func DockerSetInstalled() string { return In(i18n.Locale()).DockerSetInstalled() }
+
+// DockerSetInstalled says "Installed version"
+// in the language of msgs.
+func (msgs Messages) DockerSetInstalled() string {
+	return Catalog.Format(msgs.locale, "dockerSetInstalled", nil)
+}
+
+// DockerSetFixed says "Fixed version"
+// in the language the app shows.
+func DockerSetFixed() string { return In(i18n.Locale()).DockerSetFixed() }
+
+// DockerSetFixed says "Fixed version"
+// in the language of msgs.
+func (msgs Messages) DockerSetFixed() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixed", nil)
+}
+
+// DockerSetBaseline says "Host security baseline"
+// in the language the app shows.
+func DockerSetBaseline() string { return In(i18n.Locale()).DockerSetBaseline() }
+
+// DockerSetBaseline says "Host security baseline"
+// in the language of msgs.
+func (msgs Messages) DockerSetBaseline() string {
+	return Catalog.Format(msgs.locale, "dockerSetBaseline", nil)
+}
+
+// DockerSetBaselineHint says "Review the system Docker service and running containers for common risks."
+// in the language the app shows.
+func DockerSetBaselineHint() string { return In(i18n.Locale()).DockerSetBaselineHint() }
+
+// DockerSetBaselineHint says "Review the system Docker service and running containers for common risks."
+// in the language of msgs.
+func (msgs Messages) DockerSetBaselineHint() string {
+	return Catalog.Format(msgs.locale, "dockerSetBaselineHint", nil)
+}
+
+// DockerSetBaselineConfirm says "Read service arguments, daemon settings, permissions, audit rules, group membership and running container settings us…"
+// in the language the app shows.
+func DockerSetBaselineConfirm() string { return In(i18n.Locale()).DockerSetBaselineConfirm() }
+
+// DockerSetBaselineConfirm says "Read service arguments, daemon settings, permissions, audit rules, group membership and running container settings us…"
+// in the language of msgs.
+func (msgs Messages) DockerSetBaselineConfirm() string {
+	return Catalog.Format(msgs.locale, "dockerSetBaselineConfirm", nil)
+}
+
+// DockerSetBaselineSummary says "{count, plural, one {# finding} other {# findings}}"
+// in the language the app shows.
+func DockerSetBaselineSummary(count int) string {
+	return In(i18n.Locale()).DockerSetBaselineSummary(count)
+}
+
+// DockerSetBaselineSummary says "{count, plural, one {# finding} other {# findings}}"
+// in the language of msgs.
+func (msgs Messages) DockerSetBaselineSummary(count int) string {
+	return Catalog.Format(msgs.locale, "dockerSetBaselineSummary", map[string]any{"count": count})
+}
+
+// DockerSetRiskSocket says "Docker socket permissions"
+// in the language the app shows.
+func DockerSetRiskSocket() string { return In(i18n.Locale()).DockerSetRiskSocket() }
+
+// DockerSetRiskSocket says "Docker socket permissions"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskSocket() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskSocket", nil)
+}
+
+// DockerSetFixSocket says "Docker API access can grant root-level control. Configure docker.socket with owner root, group docker and mode 0660."
+// in the language the app shows.
+func DockerSetFixSocket() string { return In(i18n.Locale()).DockerSetFixSocket() }
+
+// DockerSetFixSocket says "Docker API access can grant root-level control. Configure docker.socket with owner root, group docker and mode 0660."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixSocket() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixSocket", nil)
+}
+
+// DockerSetRiskMembers says "Docker group members"
+// in the language the app shows.
+func DockerSetRiskMembers() string { return In(i18n.Locale()).DockerSetRiskMembers() }
+
+// DockerSetRiskMembers says "Docker group members"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskMembers() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskMembers", nil)
+}
+
+// DockerSetFixMembers says "Members of the docker group can control the host through the Docker API. Remove accounts that do not need this access."
+// in the language the app shows.
+func DockerSetFixMembers() string { return In(i18n.Locale()).DockerSetFixMembers() }
+
+// DockerSetFixMembers says "Members of the docker group can control the host through the Docker API. Remove accounts that do not need this access."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixMembers() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixMembers", nil)
+}
+
+// DockerSetRiskFiles says "Docker configuration permissions"
+// in the language the app shows.
+func DockerSetRiskFiles() string { return In(i18n.Locale()).DockerSetRiskFiles() }
+
+// DockerSetRiskFiles says "Docker configuration permissions"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskFiles() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskFiles", nil)
+}
+
+// DockerSetFixFiles says "Protect service files from changes by other users. Set root ownership, mode 0644 for systemd units and 0755 for /etc/…"
+// in the language the app shows.
+func DockerSetFixFiles() string { return In(i18n.Locale()).DockerSetFixFiles() }
+
+// DockerSetFixFiles says "Protect service files from changes by other users. Set root ownership, mode 0644 for systemd units and 0755 for /etc/…"
+// in the language of msgs.
+func (msgs Messages) DockerSetFixFiles() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixFiles", nil)
+}
+
+// DockerSetRiskAudit says "Docker audit rule"
+// in the language the app shows.
+func DockerSetRiskAudit() string { return In(i18n.Locale()).DockerSetRiskAudit() }
+
+// DockerSetRiskAudit says "Docker audit rule"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskAudit() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskAudit", nil)
+}
+
+// DockerSetFixAudit says "Host audit logs can track changes to the Docker CLI. Check that auditd has an active rule for /usr/bin/docker."
+// in the language the app shows.
+func DockerSetFixAudit() string { return In(i18n.Locale()).DockerSetFixAudit() }
+
+// DockerSetFixAudit says "Host audit logs can track changes to the Docker CLI. Check that auditd has an active rule for /usr/bin/docker."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixAudit() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixAudit", nil)
+}
+
+// DockerSetRiskTCP says "Docker TCP API without client TLS verification"
+// in the language the app shows.
+func DockerSetRiskTCP() string { return In(i18n.Locale()).DockerSetRiskTCP() }
+
+// DockerSetRiskTCP says "Docker TCP API without client TLS verification"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskTCP() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskTCP", nil)
+}
+
+// DockerSetFixTCP says "A TCP listener without client verification can expose root-level control. Use the Unix socket or require mutual TLS."
+// in the language the app shows.
+func DockerSetFixTCP() string { return In(i18n.Locale()).DockerSetFixTCP() }
+
+// DockerSetFixTCP says "A TCP listener without client verification can expose root-level control. Use the Unix socket or require mutual TLS."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixTCP() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixTCP", nil)
+}
+
+// DockerSetRiskUserNS says "User namespace remapping is disabled"
+// in the language the app shows.
+func DockerSetRiskUserNS() string { return In(i18n.Locale()).DockerSetRiskUserNS() }
+
+// DockerSetRiskUserNS says "User namespace remapping is disabled"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskUserNS() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskUserNS", nil)
+}
+
+// DockerSetFixUserNS says "Remapping reduces the effects of container root on the host. Plan storage and bind mount ownership before enabling us…"
+// in the language the app shows.
+func DockerSetFixUserNS() string { return In(i18n.Locale()).DockerSetFixUserNS() }
+
+// DockerSetFixUserNS says "Remapping reduces the effects of container root on the host. Plan storage and bind mount ownership before enabling us…"
+// in the language of msgs.
+func (msgs Messages) DockerSetFixUserNS() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixUserNS", nil)
+}
+
+// DockerSetRiskICC says "Default bridge allows container-to-container traffic"
+// in the language the app shows.
+func DockerSetRiskICC() string { return In(i18n.Locale()).DockerSetRiskICC() }
+
+// DockerSetRiskICC says "Default bridge allows container-to-container traffic"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskICC() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskICC", nil)
+}
+
+// DockerSetFixICC says "Unrelated containers can communicate on the default bridge. Use separate networks and consider setting icc to false."
+// in the language the app shows.
+func DockerSetFixICC() string { return In(i18n.Locale()).DockerSetFixICC() }
+
+// DockerSetFixICC says "Unrelated containers can communicate on the default bridge. Use separate networks and consider setting icc to false."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixICC() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixICC", nil)
+}
+
+// DockerSetRiskNNP says "New privileges are allowed by default"
+// in the language the app shows.
+func DockerSetRiskNNP() string { return In(i18n.Locale()).DockerSetRiskNNP() }
+
+// DockerSetRiskNNP says "New privileges are allowed by default"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskNNP() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskNNP", nil)
+}
+
+// DockerSetFixNNP says "Set no-new-privileges to true or apply it to individual containers to restrict privilege gains during exec."
+// in the language the app shows.
+func DockerSetFixNNP() string { return In(i18n.Locale()).DockerSetFixNNP() }
+
+// DockerSetFixNNP says "Set no-new-privileges to true or apply it to individual containers to restrict privilege gains during exec."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixNNP() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixNNP", nil)
+}
+
+// DockerSetRiskPrivileged says "Privileged container"
+// in the language the app shows.
+func DockerSetRiskPrivileged() string { return In(i18n.Locale()).DockerSetRiskPrivileged() }
+
+// DockerSetRiskPrivileged says "Privileged container"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskPrivileged() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskPrivileged", nil)
+}
+
+// DockerSetFixPrivileged says "Privileged containers bypass many isolation controls. Recreate with only the capabilities and devices it needs."
+// in the language the app shows.
+func DockerSetFixPrivileged() string { return In(i18n.Locale()).DockerSetFixPrivileged() }
+
+// DockerSetFixPrivileged says "Privileged containers bypass many isolation controls. Recreate with only the capabilities and devices it needs."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixPrivileged() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixPrivileged", nil)
+}
+
+// DockerSetRiskNetwork says "Host network namespace"
+// in the language the app shows.
+func DockerSetRiskNetwork() string { return In(i18n.Locale()).DockerSetRiskNetwork() }
+
+// DockerSetRiskNetwork says "Host network namespace"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskNetwork() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskNetwork", nil)
+}
+
+// DockerSetFixNetwork says "Host mode shares the server’s network stack. Use an isolated network and publish the required ports."
+// in the language the app shows.
+func DockerSetFixNetwork() string { return In(i18n.Locale()).DockerSetFixNetwork() }
+
+// DockerSetFixNetwork says "Host mode shares the server’s network stack. Use an isolated network and publish the required ports."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixNetwork() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixNetwork", nil)
+}
+
+// DockerSetRiskPID says "Host PID namespace"
+// in the language the app shows.
+func DockerSetRiskPID() string { return In(i18n.Locale()).DockerSetRiskPID() }
+
+// DockerSetRiskPID says "Host PID namespace"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskPID() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskPID", nil)
+}
+
+// DockerSetFixPID says "The container can see host processes. Recreate with an isolated PID namespace."
+// in the language the app shows.
+func DockerSetFixPID() string { return In(i18n.Locale()).DockerSetFixPID() }
+
+// DockerSetFixPID says "The container can see host processes. Recreate with an isolated PID namespace."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixPID() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixPID", nil)
+}
+
+// DockerSetRiskMount says "Docker socket mounted in a container"
+// in the language the app shows.
+func DockerSetRiskMount() string { return In(i18n.Locale()).DockerSetRiskMount() }
+
+// DockerSetRiskMount says "Docker socket mounted in a container"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskMount() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskMount", nil)
+}
+
+// DockerSetFixMount says "A mounted Docker socket gives the container access to the host’s Docker API. Remove the mount if the workload does …"
+// in the language the app shows.
+func DockerSetFixMount() string { return In(i18n.Locale()).DockerSetFixMount() }
+
+// DockerSetFixMount says "A mounted Docker socket gives the container access to the host’s Docker API. Remove the mount if the workload does …"
+// in the language of msgs.
+func (msgs Messages) DockerSetFixMount() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixMount", nil)
+}
+
+// DockerSetRiskCap says "Container has SYS_ADMIN or all capabilities"
+// in the language the app shows.
+func DockerSetRiskCap() string { return In(i18n.Locale()).DockerSetRiskCap() }
+
+// DockerSetRiskCap says "Container has SYS_ADMIN or all capabilities"
+// in the language of msgs.
+func (msgs Messages) DockerSetRiskCap() string {
+	return Catalog.Format(msgs.locale, "dockerSetRiskCap", nil)
+}
+
+// DockerSetFixCap says "SYS_ADMIN grants broad control over kernel operations. Recreate with only the required capabilities."
+// in the language the app shows.
+func DockerSetFixCap() string { return In(i18n.Locale()).DockerSetFixCap() }
+
+// DockerSetFixCap says "SYS_ADMIN grants broad control over kernel operations. Recreate with only the required capabilities."
+// in the language of msgs.
+func (msgs Messages) DockerSetFixCap() string {
+	return Catalog.Format(msgs.locale, "dockerSetFixCap", nil)
+}
+
 // DockerSiteCreate says "Create website…"
 // in the language the app shows.
 func DockerSiteCreate() string { return In(i18n.Locale()).DockerSiteCreate() }

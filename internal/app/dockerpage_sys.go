@@ -71,9 +71,6 @@ func (a *App) dockerSystemSection(c *ui.Context, s *Session) {
 			if resourceMenuItem(m, locales.DockerSysCleanup(), cleanupReason(s, page), true) {
 				a.openDockerCleanup(s, page)
 			}
-			if resourceMenuItem(m, locales.DockerSysConfig(), daemonUnavailable(s, page), false) {
-				a.openDaemonConfig(s, page)
-			}
 		})
 	})
 	ui.Column(c.Key(system.mode)).Grow(1).MinHeight(0).FillWidth().Children(func() {

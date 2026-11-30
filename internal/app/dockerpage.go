@@ -178,9 +178,20 @@ func (a *App) dockerPageOf(c *ui.Context, s *Session) {
 		if d.Version != "" {
 			widgets.Muted(c, d.Version).FontSize(12).SingleLine().Shrink(0)
 		}
-		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Scrollbars(false).Children(func() {
-			dockerSectionRow(c, page)
-		})
+		if width, _ := c.Size(); width < 1050 {
+			names := dockerSectionNames()
+			ui.Button(c, names[page.section]).Grow(1).MinWidth(0).Menu(func(m *ui.Menu) {
+				for _, section := range dockerSectionOrder {
+					if m.Item(names[section]).Checked(section == page.section).Chosen() {
+						page.section = section
+					}
+				}
+			})
+		} else {
+			ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Scrollbars(false).Children(func() {
+				dockerSectionRow(c, page)
+			})
+		}
 		if ds.err != nil {
 			widgets.Muted(c, "!").TextColor(theme.Danger).Tooltip(locales.DockerFailed(describeSysInfoError(ds.err))).Shrink(0)
 		}

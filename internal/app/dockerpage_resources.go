@@ -303,6 +303,7 @@ func resourceListReason[T any](load *dockerResourceLoad[T]) string {
 type dockerResourceDialog struct {
 	title   string
 	fields  func(*ui.Context, *dockerResourceDialog, *bool)
+	footer  func(*ui.Context, *dockerResourceDialog, *bool)
 	work    *dockerWork
 	cancel  context.CancelFunc
 	stopped bool
@@ -343,9 +344,16 @@ func (page *dockerResourcesPage) drawDialog(c *ui.Context) {
 				drawResourceWork(c, dialog, height, &open)
 				return
 			}
-			ui.Scroll(c).MaxHeight(max(height-155, 130)).FillWidth().Children(func() {
+			scrollHeight := height - 155
+			if dialog.footer != nil {
+				scrollHeight -= 54
+			}
+			ui.Scroll(c).MaxHeight(max(scrollHeight, 130)).FillWidth().Children(func() {
 				ui.Column(c).FillWidth().Padding(0, 8, 0, 0).Gap(8).Children(func() { dialog.fields(c, dialog, &open) })
 			})
+			if dialog.footer != nil && page.dialog == dialog {
+				dialog.footer(c, dialog, &open)
+			}
 		})
 	})
 	if !open && page.dialog == dialog {

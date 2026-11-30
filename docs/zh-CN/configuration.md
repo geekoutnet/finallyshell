@@ -496,3 +496,9 @@ DNS 服务商的密钥存在系统凭据库，键是 `certs/dns/<服务商 ID>`�
 ## SSH 密钥存在哪里
 
 密钥管理器将生成或导入的 OpenSSH 密钥对写入当前用户的 `~/.ssh`，不存入应用配置目录，也不同步。`hosts.json` 只记录路径。私钥和备份在 Unix 上的权限为 `0600`；在 Windows 上通过 ACL 仅授予当前用户访问权限。备份以 `.bak-<年月日时分秒>` 结尾，可能仍是有效私钥，请妥善保护。选择记住的私钥口令只存进系统凭据库，不与密钥文件放在一起。
+
+## Docker 设置
+
+Docker 设置页把守护进程配置写入 SSH 服务器的 `/etc/docker/daemon.json`。现有文件备份为 `/etc/docker/daemon.json.bak-<yyyymmddHHMMSS>`（世界协调时）。常用设置可修改 `registry-mirrors`、`insecure-registries`、`log-driver`、`log-opts`、`data-root`、`ipv6`、`fixed-cidr-v6`、`live-restore`、`iptables`、`default-address-pools`、`exec-opts` 和 `proxies`，并保留其他配置键。
+
+通过官方发布版升级 Compose 时，应用将校验后的二进制文件安装到 `/usr/local/lib/docker/cli-plugins/docker-compose`。Trivy 把漏洞数据库保存在远端 Docker 存储卷 `finallyshell-trivy-cache`。镜像站检测和安全检查的结果保存在应用内存中。

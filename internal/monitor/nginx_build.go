@@ -36,8 +36,9 @@ var (
 	errNginxBuildArgs = errors.New("malformed nginx configure arguments")
 )
 
-// ParseNginxBuild reads previously captured version output. A malformed
-// configure line leaves only the version, never partial module evidence.
+// ParseNginxBuild reads previously captured version output. A malformed or
+// unterminated configure line returns the confirmed version and an error,
+// discarding all module evidence, including evidence from earlier lines.
 func ParseNginxBuild(text string) (NginxBuild, error) {
 	if len(text) >= procOutputLimit {
 		return NginxBuild{}, errNginxBuild
@@ -45,7 +46,8 @@ func ParseNginxBuild(text string) (NginxBuild, error) {
 	var banner, tengine NginxBuild
 	var support map[string]NginxBuildSupport
 	var malformed bool
-	for line := range strings.SplitSeq(text, "\n") {
+	for line := range strings.SplitAfterSeq(text, "\n") {
+		line, terminated := strings.CutSuffix(line, "\n")
 		line = strings.TrimSuffix(line, "\r")
 		label, value, ok := strings.Cut(line, ":")
 		if !ok {
@@ -53,6 +55,10 @@ func ParseNginxBuild(text string) (NginxBuild, error) {
 		}
 		switch label {
 		case "configure arguments":
+			if !terminated {
+				malformed = true
+				continue
+			}
 			next, ok := nginxBuildArguments(value)
 			malformed = malformed || !ok
 			if support == nil {
@@ -127,8 +133,12 @@ func nginxBuildArguments(args string) (map[string]NginxBuildSupport, bool) {
 	support := make(map[string]NginxBuildSupport)
 	var word strings.Builder
 	var quote byte
+	var withoutHTTP bool
 	record := func() {
-		if flag, ok := nginxBuildSwitches[word.String()]; ok {
+		arg := word.String()
+		if arg == "--without-http" {
+			withoutHTTP = true
+		} else if flag, ok := nginxBuildSwitches[arg]; ok {
 			state := flag.state
 			if previous, seen := support[flag.name]; seen && previous != state {
 				state = NginxBuildUnknown
@@ -181,5 +191,11 @@ func nginxBuildArguments(args string) (map[string]NginxBuildSupport, bool) {
 		return nil, false
 	}
 	record()
+	// Disabling the HTTP subsystem overrides module switches in either order.
+	if withoutHTTP {
+		for _, name := range []string{"tls", "http2", "http3", "stub_status", "proxy"} {
+			support[name] = NginxBuildDisabled
+		}
+	}
 	return support, true
 }

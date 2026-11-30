@@ -1435,6 +1435,44 @@ While the dashboard is visible, it samples container CPU and memory approximatel
 
 The NVIDIA card detects GPUs through `nvidia-smi`. GPU details update approximately every two seconds while visible, with driver and CUDA versions, VRAM, utilization, temperature, fan, power, clocks, and active compute processes. A dash means the device or driver did not provide that metric. Docker GPU support is detected from the `nvidia` runtime or the NVIDIA CDI file. When a card is detected and support is missing, the Toolkit setup guide provides APT and DNF commands. **Run in a terminal** opens a new SSH terminal with the commands pasted in for review. Press Enter to submit them. They add NVIDIA’s repository, configure the Docker runtime, and restart Docker, which can interrupt containers.
 
+### Docker tab › App Store
+
+Browse the built-in application catalog by category or search. The catalog
+ships with Finallyshell and updates with the client. You can also import a
+catalog in the same format from a local folder or ZIP archive. An external
+catalog supplies deployment definitions that can run code, access server
+files and expose ports. Review the deployment, open the rendered Compose
+files if needed, and confirm that you trust the source before installing.
+Compose uses `.env` on the server. The review leaves `.env` hidden and only
+shows the Compose files when requested because they can contain secrets.
+
+Choose an instance name, version and remote directory, fill in the template
+parameters and review the installation options. Ports bind to `127.0.0.1`
+unless you enable external access. Giving a web application a domain keeps
+its port on loopback and opens the website wizard once the engine reports a
+published TCP port for that project. The
+advanced settings let you set resource limits, a time zone or a custom
+Compose file. Custom Compose goes through deployment review. Compatible
+applications can use bundled services, share an installed built-in Redis,
+or create an isolated database and user on an installed built-in SQL instance.
+
+The Installed view shows status, versions, ports, sites with matching ports
+and actions. Uninstalling an application leaves those websites in place.
+Open details, logs, a terminal or the project directory, edit the Compose
+files, or start, stop, restart, rebuild, update or uninstall a project.
+Updates can back up data and pull images first. Database applications can
+open a saved connection in the Database tab. Ollama applications can list,
+inspect, download and remove models.
+
+Directory backups include the project files, `.env` and data stored inside
+the directory. Stop services while taking a backup for consistency. Some
+database templates in the built-in catalog also offer logical backups. You can upload, download,
+restore or delete archives. Restore only trusted backups. Restoring a directory
+archive stops the application, replaces its directory and runs the Compose
+configuration in the backup. The former directory is kept for recovery.
+The App Store uses Docker Compose or podman-compose. GPU reservations and
+Ollama model management use Docker.
+
 ### Docker tab › Containers
 
 Filter and sort containers, group by Compose project, and filter by all, running, paused, or stopped. Select rows using checkboxes, Ctrl/Command-click, or Shift-click, then use the selection menu for lifecycle actions or live stats. Double-click a row for details, or use its menu for logs, a shell, published ports, and more. **Open in desktop browser (from the server)** opens a running container in the desktop browser, whose connections leave from the server: each published port on the server's loopback (or the address it is bound to), then each port of the container at its address on each of its networks, so a port that is not published opens too. Removal and other destructive operations show what they affect before proceeding.

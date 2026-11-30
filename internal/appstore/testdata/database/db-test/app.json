@@ -1,0 +1,15 @@
+{
+  "id":"db-test", "name":"Test PostgreSQL", "category":"test",
+  "description":{"en":"Database fixture","zh-Hans":"数据库测试模板"},
+  "homepage":"https://www.postgresql.org", "license":"PostgreSQL",
+  "icon":{"lucide":"database","color":"#336791"},
+  "versions":[{"tag":"16-alpine"}], "multiInstance":true, "provides":"postgres",
+  "database":{"service":"postgres","port":"PG_PORT","internal":5432,"user":"POSTGRES_USER","password":"POSTGRES_PASSWORD","name":"POSTGRES_DB"},
+  "dump":{"service":"postgres","exec":["sh","-c","exec pg_dumpall -U postgres"],"restore":["psql","-U","postgres"],"ext":"sql"},
+  "params":[
+    {"key":"PG_PORT","type":"port","default":35432,"label":{"en":"Port","zh-Hans":"端口"}},
+    {"key":"POSTGRES_USER","type":"string","default":"postgres","label":{"en":"User","zh-Hans":"用户"}},
+    {"key":"POSTGRES_DB","type":"string","default":"postgres","label":{"en":"Database","zh-Hans":"数据库"}},
+    {"key":"POSTGRES_PASSWORD","type":"password","required":true,"label":{"en":"Password","zh-Hans":"密码"}}
+  ]
+}

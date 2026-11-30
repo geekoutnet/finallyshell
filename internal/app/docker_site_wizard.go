@@ -492,6 +492,9 @@ func (w *dockerSiteWizard) binding() (ct *monitor.Container, external bool, reas
 		} else if w.target.Project == "" || item.Project != w.target.Project {
 			continue
 		}
+		if w.target.Directory != "" && !w.target.matchesAppContainer(item) {
+			continue
+		}
 		if ct == nil {
 			ct = item
 		}

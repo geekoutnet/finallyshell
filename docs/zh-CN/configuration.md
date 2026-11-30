@@ -514,3 +514,11 @@ DNS 服务商的密钥存在系统凭据库，键是 `certs/dns/<服务商 ID>`�
 Docker 设置页把守护进程配置写入 SSH 服务器的 `/etc/docker/daemon.json`。现有文件备份为 `/etc/docker/daemon.json.bak-<yyyymmddHHMMSS>`（世界协调时）。常用设置可修改 `registry-mirrors`、`insecure-registries`、`log-driver`、`log-opts`、`data-root`、`ipv6`、`fixed-cidr-v6`、`live-restore`、`iptables`、`default-address-pools`、`exec-opts` 和 `proxies`，并保留其他配置键。
 
 通过官方发布版升级 Compose 时，应用将校验后的二进制文件安装到 `/usr/local/lib/docker/cli-plugins/docker-compose`。Trivy 把漏洞数据库保存在远端 Docker 存储卷 `finallyshell-trivy-cache`。镜像站检测和安全检查的结果保存在应用内存中。
+
+## Docker 应用商店
+
+远程项目的 `.finallyshell-app.json` 记录应用目录标识、版本、创建时间、非敏感参数及专用 SQL 数据库依赖。密码保存在项目的 `.env` 中。这两个文件的权限均为 `0600`。默认项目目录为 `/opt/compose/<name>/`。应用商店也会在本机登记项目，供编排分区发现。
+
+应用加入服务器的 `finallyshell-apps` 网络。备份写入 `/opt/compose-backups/<name>/`。目录归档包含远程 `.env`，请按敏感文件保管。恢复目录归档要求服务器提供 Python 3 和 `flock`，项目父目录由 root 或执行恢复的账户控制。项目旁需要足够空间保存压缩归档的私有副本及解包后的文件。恢复只接受普通文件和目录，丢弃归档中的属主和特殊权限位。恢复后，旧项目目录保留在当前目录旁，后缀为 `.restore-<id>`。
+
+从本地文件夹或 ZIP 压缩包导入的目录会复制到本机的 `<配置目录>/appstore/<来源>/`。

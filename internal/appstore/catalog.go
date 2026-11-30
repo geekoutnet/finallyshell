@@ -20,6 +20,9 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
+
+	"finallyshell/internal/monitor"
 )
 
 //go:embed catalog
@@ -143,6 +146,7 @@ type App struct {
 	Post          []Post            `json:"post,omitempty"`
 	Dump          *Dump             `json:"dump,omitempty"`
 	Provides      string            `json:"provides,omitempty"` // "mysql", "postgres", ... for Uses
+	Database      *Database         `json:"database,omitempty"`
 	Uses          []Uses            `json:"uses,omitempty"`
 	Chown         map[string]string `json:"chown,omitempty"` // dir relative to the project → "uid:gid"
 
@@ -199,9 +203,11 @@ const (
 )
 
 var (
-	idPattern  = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
-	keyPattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
-	refPattern = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)(?:[:?-][^}]*)?\}`)
+	idPattern    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+	keyPattern   = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
+	refPattern   = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)(?:[:?-][^}]*)?\}`)
+	tagPattern   = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$`)
+	ownerPattern = regexp.MustCompile(`^[0-9]+:[0-9]+$`)
 )
 
 // Builtin is the catalog built into the program.
@@ -285,7 +291,15 @@ func loadApp(fsys fs.FS, dir string) (*App, error) {
 func (c *Catalog) Validate() error {
 	categories := map[string]bool{}
 	for _, category := range c.Categories {
+		if !idPattern.MatchString(category.Key) || categories[category.Key] {
+			return fmt.Errorf("index.json: invalid or repeated category %q", category.Key)
+		}
 		categories[category.Key] = true
+	}
+	if c.Version != "" {
+		if _, err := time.Parse("2006.01.02", c.Version); err != nil {
+			return fmt.Errorf("index.json: version must be YYYY.MM.DD")
+		}
 	}
 	seen := map[string]bool{}
 	for _, app := range c.Apps {
@@ -318,6 +332,13 @@ func (app *App) validate(categories map[string]bool) error {
 		return fmt.Errorf("versions is empty")
 	}
 	defined := map[string]*Param{}
+	tags := map[string]bool{}
+	for _, version := range app.Versions {
+		if !tagPattern.MatchString(version.Tag) || tags[version.Tag] {
+			return fmt.Errorf("versions: invalid or repeated tag %q", version.Tag)
+		}
+		tags[version.Tag] = true
+	}
 	for _, key := range CommonParams {
 		defined[key] = nil
 	}
@@ -337,6 +358,11 @@ func (app *App) validate(categories map[string]bool) error {
 		}
 		if p.Label["en"] == "" || p.Label["zh-Hans"] == "" {
 			return fmt.Errorf("params[%d] %s: label needs en and zh-Hans", i, p.Key)
+		}
+		if p.Pattern != "" {
+			if _, err := regexp.Compile(p.Pattern); err != nil {
+				return fmt.Errorf("params[%d] %s: invalid pattern", i, p.Key)
+			}
 		}
 		defined[p.Key] = p
 	}
@@ -362,6 +388,29 @@ func (app *App) validate(categories map[string]bool) error {
 	for _, key := range app.Secrets {
 		if defined[key] == nil {
 			return fmt.Errorf("secrets: %s is not a parameter", key)
+		}
+	}
+	for dir, owner := range app.Chown {
+		if !ValidRelative(dir) || !ownerPattern.MatchString(owner) {
+			return fmt.Errorf("chown: invalid directory or owner for %q", dir)
+		}
+	}
+	for _, use := range app.Uses {
+		for _, key := range []string{use.Host, use.Port, use.User, use.Password, use.Database} {
+			if key != "" && defined[key] == nil {
+				return fmt.Errorf("uses: %q is not a parameter", key)
+			}
+		}
+		for _, service := range use.Drop {
+			if !monitor.ValidName(service) {
+				return fmt.Errorf("uses: invalid service %q", service)
+			}
+		}
+	}
+	if app.Database != nil {
+		db := app.Database
+		if !monitor.ValidName(db.Service) || db.Internal < 1 || db.Internal > 65535 || defined[db.Port] == nil || defined[db.Password] == nil {
+			return fmt.Errorf("database: invalid service, port or password parameter")
 		}
 	}
 	return nil

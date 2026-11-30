@@ -34550,6 +34550,1056 @@ func (msgs Messages) DockerPageApps() string {
 	return Catalog.Format(msgs.locale, "dockerPageApps", nil)
 }
 
+// DockerAppStore says "Store"
+// in the language the app shows.
+func DockerAppStore() string { return In(i18n.Locale()).DockerAppStore() }
+
+// DockerAppStore says "Store"
+// in the language of msgs.
+func (msgs Messages) DockerAppStore() string {
+	return Catalog.Format(msgs.locale, "dockerAppStore", nil)
+}
+
+// DockerAppInstalled says "Installed"
+// in the language the app shows.
+func DockerAppInstalled() string { return In(i18n.Locale()).DockerAppInstalled() }
+
+// DockerAppInstalled says "Installed"
+// in the language of msgs.
+func (msgs Messages) DockerAppInstalled() string {
+	return Catalog.Format(msgs.locale, "dockerAppInstalled", nil)
+}
+
+// DockerAppSearch says "Search applications"
+// in the language the app shows.
+func DockerAppSearch() string { return In(i18n.Locale()).DockerAppSearch() }
+
+// DockerAppSearch says "Search applications"
+// in the language of msgs.
+func (msgs Messages) DockerAppSearch() string {
+	return Catalog.Format(msgs.locale, "dockerAppSearch", nil)
+}
+
+// DockerAppImport says "Import catalog"
+// in the language the app shows.
+func DockerAppImport() string { return In(i18n.Locale()).DockerAppImport() }
+
+// DockerAppImport says "Import catalog"
+// in the language of msgs.
+func (msgs Messages) DockerAppImport() string {
+	return Catalog.Format(msgs.locale, "dockerAppImport", nil)
+}
+
+// DockerAppImportFolder says "Import a local folder"
+// in the language the app shows.
+func DockerAppImportFolder() string { return In(i18n.Locale()).DockerAppImportFolder() }
+
+// DockerAppImportFolder says "Import a local folder"
+// in the language of msgs.
+func (msgs Messages) DockerAppImportFolder() string {
+	return Catalog.Format(msgs.locale, "dockerAppImportFolder", nil)
+}
+
+// DockerAppImportZip says "Import a ZIP file"
+// in the language the app shows.
+func DockerAppImportZip() string { return In(i18n.Locale()).DockerAppImportZip() }
+
+// DockerAppImportZip says "Import a ZIP file"
+// in the language of msgs.
+func (msgs Messages) DockerAppImportZip() string {
+	return Catalog.Format(msgs.locale, "dockerAppImportZip", nil)
+}
+
+// DockerAppFailure says "Application operation failed. {detail}"
+// in the language the app shows.
+func DockerAppFailure(detail string) string { return In(i18n.Locale()).DockerAppFailure(detail) }
+
+// DockerAppFailure says "Application operation failed. {detail}"
+// in the language of msgs.
+func (msgs Messages) DockerAppFailure(detail string) string {
+	return Catalog.Format(msgs.locale, "dockerAppFailure", map[string]any{"detail": detail})
+}
+
+// DockerAppAll says "All"
+// in the language the app shows.
+func DockerAppAll() string { return In(i18n.Locale()).DockerAppAll() }
+
+// DockerAppAll says "All"
+// in the language of msgs.
+func (msgs Messages) DockerAppAll() string {
+	return Catalog.Format(msgs.locale, "dockerAppAll", nil)
+}
+
+// DockerAppExternal says "External apps"
+// in the language the app shows.
+func DockerAppExternal() string { return In(i18n.Locale()).DockerAppExternal() }
+
+// DockerAppExternal says "External apps"
+// in the language of msgs.
+func (msgs Messages) DockerAppExternal() string {
+	return Catalog.Format(msgs.locale, "dockerAppExternal", nil)
+}
+
+// DockerAppCatalog says "{count, plural, one {Built-in catalog {version} · # app} other {Built-in catalog {version} · # apps}}"
+// in the language the app shows.
+func DockerAppCatalog(count int, version string) string {
+	return In(i18n.Locale()).DockerAppCatalog(count, version)
+}
+
+// DockerAppCatalog says "{count, plural, one {Built-in catalog {version} · # app} other {Built-in catalog {version} · # apps}}"
+// in the language of msgs.
+func (msgs Messages) DockerAppCatalog(count int, version string) string {
+	return Catalog.Format(msgs.locale, "dockerAppCatalog", map[string]any{"count": count, "version": version})
+}
+
+// DockerAppNoResults says "No matching applications"
+// in the language the app shows.
+func DockerAppNoResults() string { return In(i18n.Locale()).DockerAppNoResults() }
+
+// DockerAppNoResults says "No matching applications"
+// in the language of msgs.
+func (msgs Messages) DockerAppNoResults() string {
+	return Catalog.Format(msgs.locale, "dockerAppNoResults", nil)
+}
+
+// DockerAppSingleInstance says "This application allows one installation per server."
+// in the language the app shows.
+func DockerAppSingleInstance() string { return In(i18n.Locale()).DockerAppSingleInstance() }
+
+// DockerAppSingleInstance says "This application allows one installation per server."
+// in the language of msgs.
+func (msgs Messages) DockerAppSingleInstance() string {
+	return Catalog.Format(msgs.locale, "dockerAppSingleInstance", nil)
+}
+
+// DockerAppInstall says "Install"
+// in the language the app shows.
+func DockerAppInstall() string { return In(i18n.Locale()).DockerAppInstall() }
+
+// DockerAppInstall says "Install"
+// in the language of msgs.
+func (msgs Messages) DockerAppInstall() string {
+	return Catalog.Format(msgs.locale, "dockerAppInstall", nil)
+}
+
+// DockerAppInstalledCount says "{count, plural, one {# installed instance} other {# installed instances}}"
+// in the language the app shows.
+func DockerAppInstalledCount(count int) string {
+	return In(i18n.Locale()).DockerAppInstalledCount(count)
+}
+
+// DockerAppInstalledCount says "{count, plural, one {# installed instance} other {# installed instances}}"
+// in the language of msgs.
+func (msgs Messages) DockerAppInstalledCount(count int) string {
+	return Catalog.Format(msgs.locale, "dockerAppInstalledCount", map[string]any{"count": count})
+}
+
+// DockerAppSource says "External catalog · {source}"
+// in the language the app shows.
+func DockerAppSource(source string) string { return In(i18n.Locale()).DockerAppSource(source) }
+
+// DockerAppSource says "External catalog · {source}"
+// in the language of msgs.
+func (msgs Messages) DockerAppSource(source string) string {
+	return Catalog.Format(msgs.locale, "dockerAppSource", map[string]any{"source": source})
+}
+
+// DockerAppExternalTrust says "This external catalog supplies deployment definitions. Its Compose files can run code, access server files and expose…"
+// in the language the app shows.
+func DockerAppExternalTrust() string { return In(i18n.Locale()).DockerAppExternalTrust() }
+
+// DockerAppExternalTrust says "This external catalog supplies deployment definitions. Its Compose files can run code, access server files and expose…"
+// in the language of msgs.
+func (msgs Messages) DockerAppExternalTrust() string {
+	return Catalog.Format(msgs.locale, "dockerAppExternalTrust", nil)
+}
+
+// DockerAppReviewDeployment says "Review deployment"
+// in the language the app shows.
+func DockerAppReviewDeployment() string { return In(i18n.Locale()).DockerAppReviewDeployment() }
+
+// DockerAppReviewDeployment says "Review deployment"
+// in the language of msgs.
+func (msgs Messages) DockerAppReviewDeployment() string {
+	return Catalog.Format(msgs.locale, "dockerAppReviewDeployment", nil)
+}
+
+// DockerAppComposeSecrets says "Compose files may contain secrets."
+// in the language the app shows.
+func DockerAppComposeSecrets() string { return In(i18n.Locale()).DockerAppComposeSecrets() }
+
+// DockerAppComposeSecrets says "Compose files may contain secrets."
+// in the language of msgs.
+func (msgs Messages) DockerAppComposeSecrets() string {
+	return Catalog.Format(msgs.locale, "dockerAppComposeSecrets", nil)
+}
+
+// DockerAppShowCompose says "Show Compose files (may contain secrets)"
+// in the language the app shows.
+func DockerAppShowCompose() string { return In(i18n.Locale()).DockerAppShowCompose() }
+
+// DockerAppShowCompose says "Show Compose files (may contain secrets)"
+// in the language of msgs.
+func (msgs Messages) DockerAppShowCompose() string {
+	return Catalog.Format(msgs.locale, "dockerAppShowCompose", nil)
+}
+
+// DockerAppTrustInstall says "Trust source and install"
+// in the language the app shows.
+func DockerAppTrustInstall() string { return In(i18n.Locale()).DockerAppTrustInstall() }
+
+// DockerAppTrustInstall says "Trust source and install"
+// in the language of msgs.
+func (msgs Messages) DockerAppTrustInstall() string {
+	return Catalog.Format(msgs.locale, "dockerAppTrustInstall", nil)
+}
+
+// DockerAppExternalReviewFailure says "Could not finish the deployment checks. Check the server connection and any selected database, then try again."
+// in the language the app shows.
+func DockerAppExternalReviewFailure() string {
+	return In(i18n.Locale()).DockerAppExternalReviewFailure()
+}
+
+// DockerAppExternalReviewFailure says "Could not finish the deployment checks. Check the server connection and any selected database, then try again."
+// in the language of msgs.
+func (msgs Messages) DockerAppExternalReviewFailure() string {
+	return Catalog.Format(msgs.locale, "dockerAppExternalReviewFailure", nil)
+}
+
+// DockerAppExternalInstallFailure says "The deployment failed. Command output is hidden because it may contain secrets."
+// in the language the app shows.
+func DockerAppExternalInstallFailure() string {
+	return In(i18n.Locale()).DockerAppExternalInstallFailure()
+}
+
+// DockerAppExternalInstallFailure says "The deployment failed. Command output is hidden because it may contain secrets."
+// in the language of msgs.
+func (msgs Messages) DockerAppExternalInstallFailure() string {
+	return Catalog.Format(msgs.locale, "dockerAppExternalInstallFailure", nil)
+}
+
+// DockerAppEditedComposeTrust says "Review the edited Compose configuration before installing. It can run code, access server files and expose network po…"
+// in the language the app shows.
+func DockerAppEditedComposeTrust() string { return In(i18n.Locale()).DockerAppEditedComposeTrust() }
+
+// DockerAppEditedComposeTrust says "Review the edited Compose configuration before installing. It can run code, access server files and expose network po…"
+// in the language of msgs.
+func (msgs Messages) DockerAppEditedComposeTrust() string {
+	return Catalog.Format(msgs.locale, "dockerAppEditedComposeTrust", nil)
+}
+
+// DockerAppDockerOnly says "This action is available only with Docker."
+// in the language the app shows.
+func DockerAppDockerOnly() string { return In(i18n.Locale()).DockerAppDockerOnly() }
+
+// DockerAppDockerOnly says "This action is available only with Docker."
+// in the language of msgs.
+func (msgs Messages) DockerAppDockerOnly() string {
+	return Catalog.Format(msgs.locale, "dockerAppDockerOnly", nil)
+}
+
+// DockerAppCPU says "CPU limit (cores)"
+// in the language the app shows.
+func DockerAppCPU() string { return In(i18n.Locale()).DockerAppCPU() }
+
+// DockerAppCPU says "CPU limit (cores)"
+// in the language of msgs.
+func (msgs Messages) DockerAppCPU() string {
+	return Catalog.Format(msgs.locale, "dockerAppCPU", nil)
+}
+
+// DockerAppMemory says "Memory limit (MiB)"
+// in the language the app shows.
+func DockerAppMemory() string { return In(i18n.Locale()).DockerAppMemory() }
+
+// DockerAppMemory says "Memory limit (MiB)"
+// in the language of msgs.
+func (msgs Messages) DockerAppMemory() string {
+	return Catalog.Format(msgs.locale, "dockerAppMemory", nil)
+}
+
+// DockerAppDatabase says "Database"
+// in the language the app shows.
+func DockerAppDatabase() string { return In(i18n.Locale()).DockerAppDatabase() }
+
+// DockerAppDatabase says "Database"
+// in the language of msgs.
+func (msgs Messages) DockerAppDatabase() string {
+	return Catalog.Format(msgs.locale, "dockerAppDatabase", nil)
+}
+
+// DockerAppDatabaseUnavailable says "The database service must be running on the shared network."
+// in the language the app shows.
+func DockerAppDatabaseUnavailable() string { return In(i18n.Locale()).DockerAppDatabaseUnavailable() }
+
+// DockerAppDatabaseUnavailable says "The database service must be running on the shared network."
+// in the language of msgs.
+func (msgs Messages) DockerAppDatabaseUnavailable() string {
+	return Catalog.Format(msgs.locale, "dockerAppDatabaseUnavailable", nil)
+}
+
+// DockerAppInvalid says "Check the value for {field}."
+// in the language the app shows.
+func DockerAppInvalid(field string) string { return In(i18n.Locale()).DockerAppInvalid(field) }
+
+// DockerAppInvalid says "Check the value for {field}."
+// in the language of msgs.
+func (msgs Messages) DockerAppInvalid(field string) string {
+	return Catalog.Format(msgs.locale, "dockerAppInvalid", map[string]any{"field": field})
+}
+
+// DockerAppInstallTitle says "Install {name}"
+// in the language the app shows.
+func DockerAppInstallTitle(name string) string { return In(i18n.Locale()).DockerAppInstallTitle(name) }
+
+// DockerAppInstallTitle says "Install {name}"
+// in the language of msgs.
+func (msgs Messages) DockerAppInstallTitle(name string) string {
+	return Catalog.Format(msgs.locale, "dockerAppInstallTitle", map[string]any{"name": name})
+}
+
+// DockerAppVersion says "Version"
+// in the language the app shows.
+func DockerAppVersion() string { return In(i18n.Locale()).DockerAppVersion() }
+
+// DockerAppVersion says "Version"
+// in the language of msgs.
+func (msgs Messages) DockerAppVersion() string {
+	return Catalog.Format(msgs.locale, "dockerAppVersion", nil)
+}
+
+// DockerAppDomain says "Website domain (optional)"
+// in the language the app shows.
+func DockerAppDomain() string { return In(i18n.Locale()).DockerAppDomain() }
+
+// DockerAppDomain says "Website domain (optional)"
+// in the language of msgs.
+func (msgs Messages) DockerAppDomain() string {
+	return Catalog.Format(msgs.locale, "dockerAppDomain", nil)
+}
+
+// DockerAppDomainHelp says "Point this domain to the server. The published port will bind to 127.0.0.1."
+// in the language the app shows.
+func DockerAppDomainHelp() string { return In(i18n.Locale()).DockerAppDomainHelp() }
+
+// DockerAppDomainHelp says "Point this domain to the server. The published port will bind to 127.0.0.1."
+// in the language of msgs.
+func (msgs Messages) DockerAppDomainHelp() string {
+	return Catalog.Format(msgs.locale, "dockerAppDomainHelp", nil)
+}
+
+// DockerAppExternalAccess says "Allow external access"
+// in the language the app shows.
+func DockerAppExternalAccess() string { return In(i18n.Locale()).DockerAppExternalAccess() }
+
+// DockerAppExternalAccess says "Allow external access"
+// in the language of msgs.
+func (msgs Messages) DockerAppExternalAccess() string {
+	return Catalog.Format(msgs.locale, "dockerAppExternalAccess", nil)
+}
+
+// DockerAppPublicWarning says "These ports will bind to 0.0.0.0. Check the firewall and security group before continuing."
+// in the language the app shows.
+func DockerAppPublicWarning() string { return In(i18n.Locale()).DockerAppPublicWarning() }
+
+// DockerAppPublicWarning says "These ports will bind to 0.0.0.0. Check the firewall and security group before continuing."
+// in the language of msgs.
+func (msgs Messages) DockerAppPublicWarning() string {
+	return Catalog.Format(msgs.locale, "dockerAppPublicWarning", nil)
+}
+
+// DockerAppLoopback says "Published ports bind to 127.0.0.1 by default."
+// in the language the app shows.
+func DockerAppLoopback() string { return In(i18n.Locale()).DockerAppLoopback() }
+
+// DockerAppLoopback says "Published ports bind to 127.0.0.1 by default."
+// in the language of msgs.
+func (msgs Messages) DockerAppLoopback() string {
+	return Catalog.Format(msgs.locale, "dockerAppLoopback", nil)
+}
+
+// DockerAppLowMemory says "This application recommends at least {count, plural, one {# MiB} other {# MiB}} of RAM."
+// in the language the app shows.
+func DockerAppLowMemory(count int) string { return In(i18n.Locale()).DockerAppLowMemory(count) }
+
+// DockerAppLowMemory says "This application recommends at least {count, plural, one {# MiB} other {# MiB}} of RAM."
+// in the language of msgs.
+func (msgs Messages) DockerAppLowMemory(count int) string {
+	return Catalog.Format(msgs.locale, "dockerAppLowMemory", map[string]any{"count": count})
+}
+
+// DockerAppGPU says "Use NVIDIA GPU"
+// in the language the app shows.
+func DockerAppGPU() string { return In(i18n.Locale()).DockerAppGPU() }
+
+// DockerAppGPU says "Use NVIDIA GPU"
+// in the language of msgs.
+func (msgs Messages) DockerAppGPU() string {
+	return Catalog.Format(msgs.locale, "dockerAppGPU", nil)
+}
+
+// DockerAppToolkit says "NVIDIA Container Toolkit is unavailable."
+// in the language the app shows.
+func DockerAppToolkit() string { return In(i18n.Locale()).DockerAppToolkit() }
+
+// DockerAppToolkit says "NVIDIA Container Toolkit is unavailable."
+// in the language of msgs.
+func (msgs Messages) DockerAppToolkit() string {
+	return Catalog.Format(msgs.locale, "dockerAppToolkit", nil)
+}
+
+// DockerAppAdvanced says "More settings"
+// in the language the app shows.
+func DockerAppAdvanced() string { return In(i18n.Locale()).DockerAppAdvanced() }
+
+// DockerAppAdvanced says "More settings"
+// in the language of msgs.
+func (msgs Messages) DockerAppAdvanced() string {
+	return Catalog.Format(msgs.locale, "dockerAppAdvanced", nil)
+}
+
+// DockerAppLimits says "Server capacity · {cores, plural, one {# core} other {# cores}} · {memory} MiB RAM. Enter 0 for no limit."
+// in the language the app shows.
+func DockerAppLimits(cores int, memory int) string {
+	return In(i18n.Locale()).DockerAppLimits(cores, memory)
+}
+
+// DockerAppLimits says "Server capacity · {cores, plural, one {# core} other {# cores}} · {memory} MiB RAM. Enter 0 for no limit."
+// in the language of msgs.
+func (msgs Messages) DockerAppLimits(cores int, memory int) string {
+	return Catalog.Format(msgs.locale, "dockerAppLimits", map[string]any{"cores": cores, "memory": memory})
+}
+
+// DockerAppTimezone says "Container time zone"
+// in the language the app shows.
+func DockerAppTimezone() string { return In(i18n.Locale()).DockerAppTimezone() }
+
+// DockerAppTimezone says "Container time zone"
+// in the language of msgs.
+func (msgs Messages) DockerAppTimezone() string {
+	return Catalog.Format(msgs.locale, "dockerAppTimezone", nil)
+}
+
+// DockerAppEditCompose says "Customize Compose file"
+// in the language the app shows.
+func DockerAppEditCompose() string { return In(i18n.Locale()).DockerAppEditCompose() }
+
+// DockerAppEditCompose says "Customize Compose file"
+// in the language of msgs.
+func (msgs Messages) DockerAppEditCompose() string {
+	return Catalog.Format(msgs.locale, "dockerAppEditCompose", nil)
+}
+
+// DockerAppDefaultCompose says "Use catalog Compose file"
+// in the language the app shows.
+func DockerAppDefaultCompose() string { return In(i18n.Locale()).DockerAppDefaultCompose() }
+
+// DockerAppDefaultCompose says "Use catalog Compose file"
+// in the language of msgs.
+func (msgs Messages) DockerAppDefaultCompose() string {
+	return Catalog.Format(msgs.locale, "dockerAppDefaultCompose", nil)
+}
+
+// DockerAppGenerate says "Generate password"
+// in the language the app shows.
+func DockerAppGenerate() string { return In(i18n.Locale()).DockerAppGenerate() }
+
+// DockerAppGenerate says "Generate password"
+// in the language of msgs.
+func (msgs Messages) DockerAppGenerate() string {
+	return Catalog.Format(msgs.locale, "dockerAppGenerate", nil)
+}
+
+// DockerAppOwnDatabase says "Deploy the bundled database ({kind})"
+// in the language the app shows.
+func DockerAppOwnDatabase(kind string) string { return In(i18n.Locale()).DockerAppOwnDatabase(kind) }
+
+// DockerAppOwnDatabase says "Deploy the bundled database ({kind})"
+// in the language of msgs.
+func (msgs Messages) DockerAppOwnDatabase(kind string) string {
+	return Catalog.Format(msgs.locale, "dockerAppOwnDatabase", map[string]any{"kind": kind})
+}
+
+// DockerAppPortBusy says "Port {port} is already in use on the server."
+// in the language the app shows.
+func DockerAppPortBusy(port int) string { return In(i18n.Locale()).DockerAppPortBusy(port) }
+
+// DockerAppPortBusy says "Port {port} is already in use on the server."
+// in the language of msgs.
+func (msgs Messages) DockerAppPortBusy(port int) string {
+	return Catalog.Format(msgs.locale, "dockerAppPortBusy", map[string]any{"port": port})
+}
+
+// DockerAppRunning says "Running"
+// in the language the app shows.
+func DockerAppRunning() string { return In(i18n.Locale()).DockerAppRunning() }
+
+// DockerAppRunning says "Running"
+// in the language of msgs.
+func (msgs Messages) DockerAppRunning() string {
+	return Catalog.Format(msgs.locale, "dockerAppRunning", nil)
+}
+
+// DockerAppStopped says "Stopped"
+// in the language the app shows.
+func DockerAppStopped() string { return In(i18n.Locale()).DockerAppStopped() }
+
+// DockerAppStopped says "Stopped"
+// in the language of msgs.
+func (msgs Messages) DockerAppStopped() string {
+	return Catalog.Format(msgs.locale, "dockerAppStopped", nil)
+}
+
+// DockerAppPartial says "Partly running"
+// in the language the app shows.
+func DockerAppPartial() string { return In(i18n.Locale()).DockerAppPartial() }
+
+// DockerAppPartial says "Partly running"
+// in the language of msgs.
+func (msgs Messages) DockerAppPartial() string {
+	return Catalog.Format(msgs.locale, "dockerAppPartial", nil)
+}
+
+// DockerAppUnhealthy says "Unhealthy"
+// in the language the app shows.
+func DockerAppUnhealthy() string { return In(i18n.Locale()).DockerAppUnhealthy() }
+
+// DockerAppUnhealthy says "Unhealthy"
+// in the language of msgs.
+func (msgs Messages) DockerAppUnhealthy() string {
+	return Catalog.Format(msgs.locale, "dockerAppUnhealthy", nil)
+}
+
+// DockerAppUndeployed says "Not deployed"
+// in the language the app shows.
+func DockerAppUndeployed() string { return In(i18n.Locale()).DockerAppUndeployed() }
+
+// DockerAppUndeployed says "Not deployed"
+// in the language of msgs.
+func (msgs Messages) DockerAppUndeployed() string {
+	return Catalog.Format(msgs.locale, "dockerAppUndeployed", nil)
+}
+
+// DockerAppStatus says "Application status"
+// in the language the app shows.
+func DockerAppStatus() string { return In(i18n.Locale()).DockerAppStatus() }
+
+// DockerAppStatus says "Application status"
+// in the language of msgs.
+func (msgs Messages) DockerAppStatus() string {
+	return Catalog.Format(msgs.locale, "dockerAppStatus", nil)
+}
+
+// DockerAppNoInstalled says "No installed applications match this view."
+// in the language the app shows.
+func DockerAppNoInstalled() string { return In(i18n.Locale()).DockerAppNoInstalled() }
+
+// DockerAppNoInstalled says "No installed applications match this view."
+// in the language of msgs.
+func (msgs Messages) DockerAppNoInstalled() string {
+	return Catalog.Format(msgs.locale, "dockerAppNoInstalled", nil)
+}
+
+// DockerAppDetails says "Details"
+// in the language the app shows.
+func DockerAppDetails() string { return In(i18n.Locale()).DockerAppDetails() }
+
+// DockerAppDetails says "Details"
+// in the language of msgs.
+func (msgs Messages) DockerAppDetails() string {
+	return Catalog.Format(msgs.locale, "dockerAppDetails", nil)
+}
+
+// DockerAppVisit says "Open website"
+// in the language the app shows.
+func DockerAppVisit() string { return In(i18n.Locale()).DockerAppVisit() }
+
+// DockerAppVisit says "Open website"
+// in the language of msgs.
+func (msgs Messages) DockerAppVisit() string {
+	return Catalog.Format(msgs.locale, "dockerAppVisit", nil)
+}
+
+// DockerAppNeedsRunning says "Start the application to use this action."
+// in the language the app shows.
+func DockerAppNeedsRunning() string { return In(i18n.Locale()).DockerAppNeedsRunning() }
+
+// DockerAppNeedsRunning says "Start the application to use this action."
+// in the language of msgs.
+func (msgs Messages) DockerAppNeedsRunning() string {
+	return Catalog.Format(msgs.locale, "dockerAppNeedsRunning", nil)
+}
+
+// DockerAppNoWeb says "No web port is available."
+// in the language the app shows.
+func DockerAppNoWeb() string { return In(i18n.Locale()).DockerAppNoWeb() }
+
+// DockerAppNoWeb says "No web port is available."
+// in the language of msgs.
+func (msgs Messages) DockerAppNoWeb() string {
+	return Catalog.Format(msgs.locale, "dockerAppNoWeb", nil)
+}
+
+// DockerAppWebsite says "Create website"
+// in the language the app shows.
+func DockerAppWebsite() string { return In(i18n.Locale()).DockerAppWebsite() }
+
+// DockerAppWebsite says "Create website"
+// in the language of msgs.
+func (msgs Messages) DockerAppWebsite() string {
+	return Catalog.Format(msgs.locale, "dockerAppWebsite", nil)
+}
+
+// DockerAppDirectory says "Open directory"
+// in the language the app shows.
+func DockerAppDirectory() string { return In(i18n.Locale()).DockerAppDirectory() }
+
+// DockerAppDirectory says "Open directory"
+// in the language of msgs.
+func (msgs Messages) DockerAppDirectory() string {
+	return Catalog.Format(msgs.locale, "dockerAppDirectory", nil)
+}
+
+// DockerAppAlreadyRunning says "The application is running."
+// in the language the app shows.
+func DockerAppAlreadyRunning() string { return In(i18n.Locale()).DockerAppAlreadyRunning() }
+
+// DockerAppAlreadyRunning says "The application is running."
+// in the language of msgs.
+func (msgs Messages) DockerAppAlreadyRunning() string {
+	return Catalog.Format(msgs.locale, "dockerAppAlreadyRunning", nil)
+}
+
+// DockerAppUpdate says "Update"
+// in the language the app shows.
+func DockerAppUpdate() string { return In(i18n.Locale()).DockerAppUpdate() }
+
+// DockerAppUpdate says "Update"
+// in the language of msgs.
+func (msgs Messages) DockerAppUpdate() string {
+	return Catalog.Format(msgs.locale, "dockerAppUpdate", nil)
+}
+
+// DockerAppUpdateUnavailable says "No automatic version change is available. Major database upgrades require export and import."
+// in the language the app shows.
+func DockerAppUpdateUnavailable() string { return In(i18n.Locale()).DockerAppUpdateUnavailable() }
+
+// DockerAppUpdateUnavailable says "No automatic version change is available. Major database upgrades require export and import."
+// in the language of msgs.
+func (msgs Messages) DockerAppUpdateUnavailable() string {
+	return Catalog.Format(msgs.locale, "dockerAppUpdateUnavailable", nil)
+}
+
+// DockerAppBackups says "Backups"
+// in the language the app shows.
+func DockerAppBackups() string { return In(i18n.Locale()).DockerAppBackups() }
+
+// DockerAppBackups says "Backups"
+// in the language of msgs.
+func (msgs Messages) DockerAppBackups() string {
+	return Catalog.Format(msgs.locale, "dockerAppBackups", nil)
+}
+
+// DockerAppChangePassword says "Change database password"
+// in the language the app shows.
+func DockerAppChangePassword() string { return In(i18n.Locale()).DockerAppChangePassword() }
+
+// DockerAppChangePassword says "Change database password"
+// in the language of msgs.
+func (msgs Messages) DockerAppChangePassword() string {
+	return Catalog.Format(msgs.locale, "dockerAppChangePassword", nil)
+}
+
+// DockerAppModels says "Manage models"
+// in the language the app shows.
+func DockerAppModels() string { return In(i18n.Locale()).DockerAppModels() }
+
+// DockerAppModels says "Manage models"
+// in the language of msgs.
+func (msgs Messages) DockerAppModels() string {
+	return Catalog.Format(msgs.locale, "dockerAppModels", nil)
+}
+
+// DockerAppUninstall says "Uninstall"
+// in the language the app shows.
+func DockerAppUninstall() string { return In(i18n.Locale()).DockerAppUninstall() }
+
+// DockerAppUninstall says "Uninstall"
+// in the language of msgs.
+func (msgs Messages) DockerAppUninstall() string {
+	return Catalog.Format(msgs.locale, "dockerAppUninstall", nil)
+}
+
+// DockerAppManualUpgrade says "This version requires export and import."
+// in the language the app shows.
+func DockerAppManualUpgrade() string { return In(i18n.Locale()).DockerAppManualUpgrade() }
+
+// DockerAppManualUpgrade says "This version requires export and import."
+// in the language of msgs.
+func (msgs Messages) DockerAppManualUpgrade() string {
+	return Catalog.Format(msgs.locale, "dockerAppManualUpgrade", nil)
+}
+
+// DockerAppBackupFirst says "Back up the application first"
+// in the language the app shows.
+func DockerAppBackupFirst() string { return In(i18n.Locale()).DockerAppBackupFirst() }
+
+// DockerAppBackupFirst says "Back up the application first"
+// in the language of msgs.
+func (msgs Messages) DockerAppBackupFirst() string {
+	return Catalog.Format(msgs.locale, "dockerAppBackupFirst", nil)
+}
+
+// DockerAppPull says "Pull images before starting"
+// in the language the app shows.
+func DockerAppPull() string { return In(i18n.Locale()).DockerAppPull() }
+
+// DockerAppPull says "Pull images before starting"
+// in the language of msgs.
+func (msgs Messages) DockerAppPull() string {
+	return Catalog.Format(msgs.locale, "dockerAppPull", nil)
+}
+
+// DockerAppUninstallText says "Remove the containers and project networks of {name}."
+// in the language the app shows.
+func DockerAppUninstallText(name string) string {
+	return In(i18n.Locale()).DockerAppUninstallText(name)
+}
+
+// DockerAppUninstallText says "Remove the containers and project networks of {name}."
+// in the language of msgs.
+func (msgs Messages) DockerAppUninstallText(name string) string {
+	return Catalog.Format(msgs.locale, "dockerAppUninstallText", map[string]any{"name": name})
+}
+
+// DockerAppRelatedSite says "Website using the same port · {domain}"
+// in the language the app shows.
+func DockerAppRelatedSite(domain string) string {
+	return In(i18n.Locale()).DockerAppRelatedSite(domain)
+}
+
+// DockerAppRelatedSite says "Website using the same port · {domain}"
+// in the language of msgs.
+func (msgs Messages) DockerAppRelatedSite(domain string) string {
+	return Catalog.Format(msgs.locale, "dockerAppRelatedSite", map[string]any{"domain": domain})
+}
+
+// DockerAppRemoveData says "Also delete the application directory and bind-mounted data stored in it"
+// in the language the app shows.
+func DockerAppRemoveData() string { return In(i18n.Locale()).DockerAppRemoveData() }
+
+// DockerAppRemoveData says "Also delete the application directory and bind-mounted data stored in it"
+// in the language of msgs.
+func (msgs Messages) DockerAppRemoveData() string {
+	return Catalog.Format(msgs.locale, "dockerAppRemoveData", nil)
+}
+
+// DockerAppDataNotManaged says "This application has no verified directory marker."
+// in the language the app shows.
+func DockerAppDataNotManaged() string { return In(i18n.Locale()).DockerAppDataNotManaged() }
+
+// DockerAppDataNotManaged says "This application has no verified directory marker."
+// in the language of msgs.
+func (msgs Messages) DockerAppDataNotManaged() string {
+	return Catalog.Format(msgs.locale, "dockerAppDataNotManaged", nil)
+}
+
+// DockerAppRemoveVolumes says "Also delete the project’s named volumes"
+// in the language the app shows.
+func DockerAppRemoveVolumes() string { return In(i18n.Locale()).DockerAppRemoveVolumes() }
+
+// DockerAppRemoveVolumes says "Also delete the project’s named volumes"
+// in the language of msgs.
+func (msgs Messages) DockerAppRemoveVolumes() string {
+	return Catalog.Format(msgs.locale, "dockerAppRemoveVolumes", nil)
+}
+
+// DockerAppRemoveDatabase says "Also delete these database connections or dedicated databases · {names}"
+// in the language the app shows.
+func DockerAppRemoveDatabase(names string) string {
+	return In(i18n.Locale()).DockerAppRemoveDatabase(names)
+}
+
+// DockerAppRemoveDatabase says "Also delete these database connections or dedicated databases · {names}"
+// in the language of msgs.
+func (msgs Messages) DockerAppRemoveDatabase(names string) string {
+	return Catalog.Format(msgs.locale, "dockerAppRemoveDatabase", map[string]any{"names": names})
+}
+
+// DockerAppConfirm says "Run “{action}” for {name}?"
+// in the language the app shows.
+func DockerAppConfirm(action string, name string) string {
+	return In(i18n.Locale()).DockerAppConfirm(action, name)
+}
+
+// DockerAppConfirm says "Run “{action}” for {name}?"
+// in the language of msgs.
+func (msgs Messages) DockerAppConfirm(action string, name string) string {
+	return Catalog.Format(msgs.locale, "dockerAppConfirm", map[string]any{"action": action, "name": name})
+}
+
+// DockerAppReveal says "Show saved application passwords"
+// in the language the app shows.
+func DockerAppReveal() string { return In(i18n.Locale()).DockerAppReveal() }
+
+// DockerAppReveal says "Show saved application passwords"
+// in the language of msgs.
+func (msgs Messages) DockerAppReveal() string {
+	return Catalog.Format(msgs.locale, "dockerAppReveal", nil)
+}
+
+// DockerAppNewPassword says "New database password"
+// in the language the app shows.
+func DockerAppNewPassword() string { return In(i18n.Locale()).DockerAppNewPassword() }
+
+// DockerAppNewPassword says "New database password"
+// in the language of msgs.
+func (msgs Messages) DockerAppNewPassword() string {
+	return Catalog.Format(msgs.locale, "dockerAppNewPassword", nil)
+}
+
+// DockerAppPasswordHelp says "Change the database password for {name} and update its .env and any saved connection credential."
+// in the language the app shows.
+func DockerAppPasswordHelp(name string) string { return In(i18n.Locale()).DockerAppPasswordHelp(name) }
+
+// DockerAppPasswordHelp says "Change the database password for {name} and update its .env and any saved connection credential."
+// in the language of msgs.
+func (msgs Messages) DockerAppPasswordHelp(name string) string {
+	return Catalog.Format(msgs.locale, "dockerAppPasswordHelp", map[string]any{"name": name})
+}
+
+// DockerAppDatabaseConnect says "Save and open a database connection for {name} on server port {port}."
+// in the language the app shows.
+func DockerAppDatabaseConnect(name string, port int) string {
+	return In(i18n.Locale()).DockerAppDatabaseConnect(name, port)
+}
+
+// DockerAppDatabaseConnect says "Save and open a database connection for {name} on server port {port}."
+// in the language of msgs.
+func (msgs Messages) DockerAppDatabaseConnect(name string, port int) string {
+	return Catalog.Format(msgs.locale, "dockerAppDatabaseConnect", map[string]any{"name": name, "port": port})
+}
+
+// DockerAppOpenDatabase says "Open in Databases"
+// in the language the app shows.
+func DockerAppOpenDatabase() string { return In(i18n.Locale()).DockerAppOpenDatabase() }
+
+// DockerAppOpenDatabase says "Open in Databases"
+// in the language of msgs.
+func (msgs Messages) DockerAppOpenDatabase() string {
+	return Catalog.Format(msgs.locale, "dockerAppOpenDatabase", nil)
+}
+
+// DockerAppBackup says "Create backup"
+// in the language the app shows.
+func DockerAppBackup() string { return In(i18n.Locale()).DockerAppBackup() }
+
+// DockerAppBackup says "Create backup"
+// in the language of msgs.
+func (msgs Messages) DockerAppBackup() string {
+	return Catalog.Format(msgs.locale, "dockerAppBackup", nil)
+}
+
+// DockerAppUpload says "Upload backup"
+// in the language the app shows.
+func DockerAppUpload() string { return In(i18n.Locale()).DockerAppUpload() }
+
+// DockerAppUpload says "Upload backup"
+// in the language of msgs.
+func (msgs Messages) DockerAppUpload() string {
+	return Catalog.Format(msgs.locale, "dockerAppUpload", nil)
+}
+
+// DockerAppNoBackups says "No backups found."
+// in the language the app shows.
+func DockerAppNoBackups() string { return In(i18n.Locale()).DockerAppNoBackups() }
+
+// DockerAppNoBackups says "No backups found."
+// in the language of msgs.
+func (msgs Messages) DockerAppNoBackups() string {
+	return Catalog.Format(msgs.locale, "dockerAppNoBackups", nil)
+}
+
+// DockerAppRestoreUnavailable says "This application has no restore command for this backup format."
+// in the language the app shows.
+func DockerAppRestoreUnavailable() string { return In(i18n.Locale()).DockerAppRestoreUnavailable() }
+
+// DockerAppRestoreUnavailable says "This application has no restore command for this backup format."
+// in the language of msgs.
+func (msgs Messages) DockerAppRestoreUnavailable() string {
+	return Catalog.Format(msgs.locale, "dockerAppRestoreUnavailable", nil)
+}
+
+// DockerAppRestore says "Restore"
+// in the language the app shows.
+func DockerAppRestore() string { return In(i18n.Locale()).DockerAppRestore() }
+
+// DockerAppRestore says "Restore"
+// in the language of msgs.
+func (msgs Messages) DockerAppRestore() string {
+	return Catalog.Format(msgs.locale, "dockerAppRestore", nil)
+}
+
+// DockerAppBackupText says "Back up {name} to {path}. The archive contains the app’s .env and data under its directory."
+// in the language the app shows.
+func DockerAppBackupText(name string, path string) string {
+	return In(i18n.Locale()).DockerAppBackupText(name, path)
+}
+
+// DockerAppBackupText says "Back up {name} to {path}. The archive contains the app’s .env and data under its directory."
+// in the language of msgs.
+func (msgs Messages) DockerAppBackupText(name string, path string) string {
+	return Catalog.Format(msgs.locale, "dockerAppBackupText", map[string]any{"name": name, "path": path})
+}
+
+// DockerAppLogical says "Logical database backup"
+// in the language the app shows.
+func DockerAppLogical() string { return In(i18n.Locale()).DockerAppLogical() }
+
+// DockerAppLogical says "Logical database backup"
+// in the language of msgs.
+func (msgs Messages) DockerAppLogical() string {
+	return Catalog.Format(msgs.locale, "dockerAppLogical", nil)
+}
+
+// DockerAppBackupStop says "Stop running services during the backup"
+// in the language the app shows.
+func DockerAppBackupStop() string { return In(i18n.Locale()).DockerAppBackupStop() }
+
+// DockerAppBackupStop says "Stop running services during the backup"
+// in the language of msgs.
+func (msgs Messages) DockerAppBackupStop() string {
+	return Catalog.Format(msgs.locale, "dockerAppBackupStop", nil)
+}
+
+// DockerAppBackupWarning says "A database backup made while its services are running may be inconsistent."
+// in the language the app shows.
+func DockerAppBackupWarning() string { return In(i18n.Locale()).DockerAppBackupWarning() }
+
+// DockerAppBackupWarning says "A database backup made while its services are running may be inconsistent."
+// in the language of msgs.
+func (msgs Messages) DockerAppBackupWarning() string {
+	return Catalog.Format(msgs.locale, "dockerAppBackupWarning", nil)
+}
+
+// DockerAppRestoreText says "Restore {file} into {name}."
+// in the language the app shows.
+func DockerAppRestoreText(file string, name string) string {
+	return In(i18n.Locale()).DockerAppRestoreText(file, name)
+}
+
+// DockerAppRestoreText says "Restore {file} into {name}."
+// in the language of msgs.
+func (msgs Messages) DockerAppRestoreText(file string, name string) string {
+	return Catalog.Format(msgs.locale, "dockerAppRestoreText", map[string]any{"file": file, "name": name})
+}
+
+// DockerAppArchiveRestoreWarning says "Restore stops the application, replaces its project directory and runs the backup’s Compose configuration. The conf…"
+// in the language the app shows.
+func DockerAppArchiveRestoreWarning() string {
+	return In(i18n.Locale()).DockerAppArchiveRestoreWarning()
+}
+
+// DockerAppArchiveRestoreWarning says "Restore stops the application, replaces its project directory and runs the backup’s Compose configuration. The conf…"
+// in the language of msgs.
+func (msgs Messages) DockerAppArchiveRestoreWarning() string {
+	return Catalog.Format(msgs.locale, "dockerAppArchiveRestoreWarning", nil)
+}
+
+// DockerAppLogicalRestoreWarning says "Restore sends the backup to the application’s database restore command and may overwrite its data."
+// in the language the app shows.
+func DockerAppLogicalRestoreWarning() string {
+	return In(i18n.Locale()).DockerAppLogicalRestoreWarning()
+}
+
+// DockerAppLogicalRestoreWarning says "Restore sends the backup to the application’s database restore command and may overwrite its data."
+// in the language of msgs.
+func (msgs Messages) DockerAppLogicalRestoreWarning() string {
+	return Catalog.Format(msgs.locale, "dockerAppLogicalRestoreWarning", nil)
+}
+
+// DockerAppTrustRestore says "I trust this backup and understand what restore will change."
+// in the language the app shows.
+func DockerAppTrustRestore() string { return In(i18n.Locale()).DockerAppTrustRestore() }
+
+// DockerAppTrustRestore says "I trust this backup and understand what restore will change."
+// in the language of msgs.
+func (msgs Messages) DockerAppTrustRestore() string {
+	return Catalog.Format(msgs.locale, "dockerAppTrustRestore", nil)
+}
+
+// DockerAppDeleteBackup says "Permanently delete {file}?"
+// in the language the app shows.
+func DockerAppDeleteBackup(file string) string { return In(i18n.Locale()).DockerAppDeleteBackup(file) }
+
+// DockerAppDeleteBackup says "Permanently delete {file}?"
+// in the language of msgs.
+func (msgs Messages) DockerAppDeleteBackup(file string) string {
+	return Catalog.Format(msgs.locale, "dockerAppDeleteBackup", map[string]any{"file": file})
+}
+
+// DockerAppUploadText says "Upload {file} to {path}? Restore only backups from sources you trust."
+// in the language the app shows.
+func DockerAppUploadText(file string, path string) string {
+	return In(i18n.Locale()).DockerAppUploadText(file, path)
+}
+
+// DockerAppUploadText says "Upload {file} to {path}? Restore only backups from sources you trust."
+// in the language of msgs.
+func (msgs Messages) DockerAppUploadText(file string, path string) string {
+	return Catalog.Format(msgs.locale, "dockerAppUploadText", map[string]any{"file": file, "path": path})
+}
+
+// DockerAppModelPull says "Download model"
+// in the language the app shows.
+func DockerAppModelPull() string { return In(i18n.Locale()).DockerAppModelPull() }
+
+// DockerAppModelPull says "Download model"
+// in the language of msgs.
+func (msgs Messages) DockerAppModelPull() string {
+	return Catalog.Format(msgs.locale, "dockerAppModelPull", nil)
+}
+
+// DockerAppModelName says "Model name or tag"
+// in the language the app shows.
+func DockerAppModelName() string { return In(i18n.Locale()).DockerAppModelName() }
+
+// DockerAppModelName says "Model name or tag"
+// in the language of msgs.
+func (msgs Messages) DockerAppModelName() string {
+	return Catalog.Format(msgs.locale, "dockerAppModelName", nil)
+}
+
+// DockerAppModelSuggestions says "Suggested models"
+// in the language the app shows.
+func DockerAppModelSuggestions() string { return In(i18n.Locale()).DockerAppModelSuggestions() }
+
+// DockerAppModelSuggestions says "Suggested models"
+// in the language of msgs.
+func (msgs Messages) DockerAppModelSuggestions() string {
+	return Catalog.Format(msgs.locale, "dockerAppModelSuggestions", nil)
+}
+
+// DockerAppModelLibrary says "Ollama library"
+// in the language the app shows.
+func DockerAppModelLibrary() string { return In(i18n.Locale()).DockerAppModelLibrary() }
+
+// DockerAppModelLibrary says "Ollama library"
+// in the language of msgs.
+func (msgs Messages) DockerAppModelLibrary() string {
+	return Catalog.Format(msgs.locale, "dockerAppModelLibrary", nil)
+}
+
+// DockerAppNoModels says "No models installed."
+// in the language the app shows.
+func DockerAppNoModels() string { return In(i18n.Locale()).DockerAppNoModels() }
+
+// DockerAppNoModels says "No models installed."
+// in the language of msgs.
+func (msgs Messages) DockerAppNoModels() string {
+	return Catalog.Format(msgs.locale, "dockerAppNoModels", nil)
+}
+
 // DockerPageRegistry says "Registries"
 // in the language the app shows.
 func DockerPageRegistry() string { return In(i18n.Locale()).DockerPageRegistry() }

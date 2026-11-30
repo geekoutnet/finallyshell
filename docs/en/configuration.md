@@ -814,3 +814,24 @@ The key manager writes generated and imported OpenSSH key pairs to the user's `~
 The Docker Settings page stores daemon settings on the SSH server in `/etc/docker/daemon.json`. Existing files are backed up as `/etc/docker/daemon.json.bak-<yyyymmddHHMMSS>` (UTC). The common editor updates `registry-mirrors`, `insecure-registries`, `log-driver`, `log-opts`, `data-root`, `ipv6`, `fixed-cidr-v6`, `live-restore`, `iptables`, `default-address-pools`, `exec-opts` and `proxies`. Other keys are preserved.
 
 The official Compose upgrade installs the verified binary at `/usr/local/lib/docker/cli-plugins/docker-compose`. Trivy keeps its database in the remote Docker volume `finallyshell-trivy-cache`. The app keeps mirror checks and scan results in memory.
+
+## Docker App Store
+
+The remote project's `.finallyshell-app.json` records its catalog ID and
+version, creation time, non-secret parameters, and any dedicated SQL
+database dependencies. Passwords stay in the project's `.env`. Both files
+have mode `0600`. The default project directory is `/opt/compose/<name>/`.
+The App Store also records the project locally for the Compose section.
+
+Applications join the server's `finallyshell-apps` network. Backups are
+written to `/opt/compose-backups/<name>/`; directory archives contain the
+remote `.env` and must be treated as sensitive. Directory restore requires
+Python 3 and `flock` on the server and a project parent directory controlled
+by root or the account running the restore. It needs space beside the project
+for a private copy of the compressed archive and the extracted files. It
+accepts regular files and directories and discards archived ownership and
+special permissions. A directory restore leaves the previous project
+alongside the current one with a `.restore-<id>` suffix.
+
+Catalogs imported from a local folder or ZIP archive are copied into
+`<config directory>/appstore/<source>/` on this device.

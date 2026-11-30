@@ -49579,3 +49579,1309 @@ func RdpOpenH264Failed() string { return In(i18n.Locale()).RdpOpenH264Failed() }
 func (msgs Messages) RdpOpenH264Failed() string {
 	return Catalog.Format(msgs.locale, "rdpOpenH264Failed", nil)
 }
+
+// MihomoTitle says "Mihomo subscriptions"
+// in the language the app shows.
+func MihomoTitle() string { return In(i18n.Locale()).MihomoTitle() }
+
+// MihomoTitle says "Mihomo subscriptions"
+// in the language of msgs.
+func (msgs Messages) MihomoTitle() string {
+	return Catalog.Format(msgs.locale, "mihomoTitle", nil)
+}
+
+// MihomoToolbar says "Mihomo"
+// in the language the app shows.
+func MihomoToolbar() string { return In(i18n.Locale()).MihomoToolbar() }
+
+// MihomoToolbar says "Mihomo"
+// in the language of msgs.
+func (msgs Messages) MihomoToolbar() string {
+	return Catalog.Format(msgs.locale, "mihomoToolbar", nil)
+}
+
+// MihomoAddSubscription says "Add subscription"
+// in the language the app shows.
+func MihomoAddSubscription() string { return In(i18n.Locale()).MihomoAddSubscription() }
+
+// MihomoAddSubscription says "Add subscription"
+// in the language of msgs.
+func (msgs Messages) MihomoAddSubscription() string {
+	return Catalog.Format(msgs.locale, "mihomoAddSubscription", nil)
+}
+
+// MihomoAllNodes says "All nodes"
+// in the language the app shows.
+func MihomoAllNodes() string { return In(i18n.Locale()).MihomoAllNodes() }
+
+// MihomoAllNodes says "All nodes"
+// in the language of msgs.
+func (msgs Messages) MihomoAllNodes() string {
+	return Catalog.Format(msgs.locale, "mihomoAllNodes", nil)
+}
+
+// MihomoAutoRefresh says "Refresh automatically"
+// in the language the app shows.
+func MihomoAutoRefresh() string { return In(i18n.Locale()).MihomoAutoRefresh() }
+
+// MihomoAutoRefresh says "Refresh automatically"
+// in the language of msgs.
+func (msgs Messages) MihomoAutoRefresh() string {
+	return Catalog.Format(msgs.locale, "mihomoAutoRefresh", nil)
+}
+
+// MihomoCancelDownload says "Cancel download"
+// in the language the app shows.
+func MihomoCancelDownload() string { return In(i18n.Locale()).MihomoCancelDownload() }
+
+// MihomoCancelDownload says "Cancel download"
+// in the language of msgs.
+func (msgs Messages) MihomoCancelDownload() string {
+	return Catalog.Format(msgs.locale, "mihomoCancelDownload", nil)
+}
+
+// MihomoChanged says "Changed"
+// in the language the app shows.
+func MihomoChanged() string { return In(i18n.Locale()).MihomoChanged() }
+
+// MihomoChanged says "Changed"
+// in the language of msgs.
+func (msgs Messages) MihomoChanged() string {
+	return Catalog.Format(msgs.locale, "mihomoChanged", nil)
+}
+
+// MihomoCheckEntries says "Retry validation"
+// in the language the app shows.
+func MihomoCheckEntries() string { return In(i18n.Locale()).MihomoCheckEntries() }
+
+// MihomoCheckEntries says "Retry validation"
+// in the language of msgs.
+func (msgs Messages) MihomoCheckEntries() string {
+	return Catalog.Format(msgs.locale, "mihomoCheckEntries", nil)
+}
+
+// MihomoCheckingEntries says "Validating nodes with mihomo…"
+// in the language the app shows.
+func MihomoCheckingEntries() string { return In(i18n.Locale()).MihomoCheckingEntries() }
+
+// MihomoCheckingEntries says "Validating nodes with mihomo…"
+// in the language of msgs.
+func (msgs Messages) MihomoCheckingEntries() string {
+	return Catalog.Format(msgs.locale, "mihomoCheckingEntries", nil)
+}
+
+// MihomoCheckingKernel says "Checking executable…"
+// in the language the app shows.
+func MihomoCheckingKernel() string { return In(i18n.Locale()).MihomoCheckingKernel() }
+
+// MihomoCheckingKernel says "Checking executable…"
+// in the language of msgs.
+func (msgs Messages) MihomoCheckingKernel() string {
+	return Catalog.Format(msgs.locale, "mihomoCheckingKernel", nil)
+}
+
+// MihomoChecksumFailed says "Checksum mismatch. The download was refused."
+// in the language the app shows.
+func MihomoChecksumFailed() string { return In(i18n.Locale()).MihomoChecksumFailed() }
+
+// MihomoChecksumFailed says "Checksum mismatch. The download was refused."
+// in the language of msgs.
+func (msgs Messages) MihomoChecksumFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoChecksumFailed", nil)
+}
+
+// MihomoConfirmDelete says "Confirm deletion"
+// in the language the app shows.
+func MihomoConfirmDelete() string { return In(i18n.Locale()).MihomoConfirmDelete() }
+
+// MihomoConfirmDelete says "Confirm deletion"
+// in the language of msgs.
+func (msgs Messages) MihomoConfirmDelete() string {
+	return Catalog.Format(msgs.locale, "mihomoConfirmDelete", nil)
+}
+
+// MihomoChooseFile says "Choose file…"
+// in the language the app shows.
+func MihomoChooseFile() string { return In(i18n.Locale()).MihomoChooseFile() }
+
+// MihomoChooseFile says "Choose file…"
+// in the language of msgs.
+func (msgs Messages) MihomoChooseFile() string {
+	return Catalog.Format(msgs.locale, "mihomoChooseFile", nil)
+}
+
+// MihomoChooseKernel says "Use local executable…"
+// in the language the app shows.
+func MihomoChooseKernel() string { return In(i18n.Locale()).MihomoChooseKernel() }
+
+// MihomoChooseKernel says "Use local executable…"
+// in the language of msgs.
+func (msgs Messages) MihomoChooseKernel() string {
+	return Catalog.Format(msgs.locale, "mihomoChooseKernel", nil)
+}
+
+// MihomoChooseNode says "Choose a node"
+// in the language the app shows.
+func MihomoChooseNode() string { return In(i18n.Locale()).MihomoChooseNode() }
+
+// MihomoChooseNode says "Choose a node"
+// in the language of msgs.
+func (msgs Messages) MihomoChooseNode() string {
+	return Catalog.Format(msgs.locale, "mihomoChooseNode", nil)
+}
+
+// MihomoClearSelection says "Clear selection"
+// in the language the app shows.
+func MihomoClearSelection() string { return In(i18n.Locale()).MihomoClearSelection() }
+
+// MihomoClearSelection says "Clear selection"
+// in the language of msgs.
+func (msgs Messages) MihomoClearSelection() string {
+	return Catalog.Format(msgs.locale, "mihomoClearSelection", nil)
+}
+
+// MihomoCredentialDeleteFailed says "Could not remove the saved subscription credentials."
+// in the language the app shows.
+func MihomoCredentialDeleteFailed() string { return In(i18n.Locale()).MihomoCredentialDeleteFailed() }
+
+// MihomoCredentialDeleteFailed says "Could not remove the saved subscription credentials."
+// in the language of msgs.
+func (msgs Messages) MihomoCredentialDeleteFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoCredentialDeleteFailed", nil)
+}
+
+// MihomoCredentialFailed says "Could not access the subscription in the system credential store."
+// in the language the app shows.
+func MihomoCredentialFailed() string { return In(i18n.Locale()).MihomoCredentialFailed() }
+
+// MihomoCredentialFailed says "Could not access the subscription in the system credential store."
+// in the language of msgs.
+func (msgs Messages) MihomoCredentialFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoCredentialFailed", nil)
+}
+
+// MihomoDelay says "Delay"
+// in the language the app shows.
+func MihomoDelay() string { return In(i18n.Locale()).MihomoDelay() }
+
+// MihomoDelay says "Delay"
+// in the language of msgs.
+func (msgs Messages) MihomoDelay() string {
+	return Catalog.Format(msgs.locale, "mihomoDelay", nil)
+}
+
+// MihomoDelayFailed says "Test failed"
+// in the language the app shows.
+func MihomoDelayFailed() string { return In(i18n.Locale()).MihomoDelayFailed() }
+
+// MihomoDelayFailed says "Test failed"
+// in the language of msgs.
+func (msgs Messages) MihomoDelayFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoDelayFailed", nil)
+}
+
+// MihomoDelayTimeout says "Timed out"
+// in the language the app shows.
+func MihomoDelayTimeout() string { return In(i18n.Locale()).MihomoDelayTimeout() }
+
+// MihomoDelayTimeout says "Timed out"
+// in the language of msgs.
+func (msgs Messages) MihomoDelayTimeout() string {
+	return Catalog.Format(msgs.locale, "mihomoDelayTimeout", nil)
+}
+
+// MihomoDeleteAction says "Delete…"
+// in the language the app shows.
+func MihomoDeleteAction() string { return In(i18n.Locale()).MihomoDeleteAction() }
+
+// MihomoDeleteAction says "Delete…"
+// in the language of msgs.
+func (msgs Messages) MihomoDeleteAction() string {
+	return Catalog.Format(msgs.locale, "mihomoDeleteAction", nil)
+}
+
+// MihomoDeleteImpact says "This will disconnect {sessions, plural, one {# online session} other {# online sessions}} and set {hosts, plural, one…"
+// in the language the app shows.
+func MihomoDeleteImpact(sessions int, hosts int) string {
+	return In(i18n.Locale()).MihomoDeleteImpact(sessions, hosts)
+}
+
+// MihomoDeleteImpact says "This will disconnect {sessions, plural, one {# online session} other {# online sessions}} and set {hosts, plural, one…"
+// in the language of msgs.
+func (msgs Messages) MihomoDeleteImpact(sessions int, hosts int) string {
+	return Catalog.Format(msgs.locale, "mihomoDeleteImpact", map[string]any{"sessions": sessions, "hosts": hosts})
+}
+
+// MihomoDeleteNodes says "Delete {count, plural, one {# selected node} other {# selected nodes}}?"
+// in the language the app shows.
+func MihomoDeleteNodes(count int) string { return In(i18n.Locale()).MihomoDeleteNodes(count) }
+
+// MihomoDeleteNodes says "Delete {count, plural, one {# selected node} other {# selected nodes}}?"
+// in the language of msgs.
+func (msgs Messages) MihomoDeleteNodes(count int) string {
+	return Catalog.Format(msgs.locale, "mihomoDeleteNodes", map[string]any{"count": count})
+}
+
+// MihomoDeletePending says "Affected connection attempts will also be canceled."
+// in the language the app shows.
+func MihomoDeletePending() string { return In(i18n.Locale()).MihomoDeletePending() }
+
+// MihomoDeletePending says "Affected connection attempts will also be canceled."
+// in the language of msgs.
+func (msgs Messages) MihomoDeletePending() string {
+	return Catalog.Format(msgs.locale, "mihomoDeletePending", nil)
+}
+
+// MihomoDeleteSource says "Delete source…"
+// in the language the app shows.
+func MihomoDeleteSource() string { return In(i18n.Locale()).MihomoDeleteSource() }
+
+// MihomoDeleteSource says "Delete source…"
+// in the language of msgs.
+func (msgs Messages) MihomoDeleteSource() string {
+	return Catalog.Format(msgs.locale, "mihomoDeleteSource", nil)
+}
+
+// MihomoDeleteSourceName says "Delete “{name}” and all its nodes?"
+// in the language the app shows.
+func MihomoDeleteSourceName(name string) string {
+	return In(i18n.Locale()).MihomoDeleteSourceName(name)
+}
+
+// MihomoDeleteSourceName says "Delete “{name}” and all its nodes?"
+// in the language of msgs.
+func (msgs Messages) MihomoDeleteSourceName(name string) string {
+	return Catalog.Format(msgs.locale, "mihomoDeleteSourceName", map[string]any{"name": name})
+}
+
+// MihomoDeleteTunnels says "Affected background tunnels will also stop, including pending retries."
+// in the language the app shows.
+func MihomoDeleteTunnels() string { return In(i18n.Locale()).MihomoDeleteTunnels() }
+
+// MihomoDeleteTunnels says "Affected background tunnels will also stop, including pending retries."
+// in the language of msgs.
+func (msgs Messages) MihomoDeleteTunnels() string {
+	return Catalog.Format(msgs.locale, "mihomoDeleteTunnels", nil)
+}
+
+// MihomoDeleting says "Deleting…"
+// in the language the app shows.
+func MihomoDeleting() string { return In(i18n.Locale()).MihomoDeleting() }
+
+// MihomoDeleting says "Deleting…"
+// in the language of msgs.
+func (msgs Messages) MihomoDeleting() string {
+	return Catalog.Format(msgs.locale, "mihomoDeleting", nil)
+}
+
+// MihomoDirect says "Direct"
+// in the language the app shows.
+func MihomoDirect() string { return In(i18n.Locale()).MihomoDirect() }
+
+// MihomoDirect says "Direct"
+// in the language of msgs.
+func (msgs Messages) MihomoDirect() string {
+	return Catalog.Format(msgs.locale, "mihomoDirect", nil)
+}
+
+// MihomoDismiss says "Dismiss"
+// in the language the app shows.
+func MihomoDismiss() string { return In(i18n.Locale()).MihomoDismiss() }
+
+// MihomoDismiss says "Dismiss"
+// in the language of msgs.
+func (msgs Messages) MihomoDismiss() string {
+	return Catalog.Format(msgs.locale, "mihomoDismiss", nil)
+}
+
+// MihomoDownloadFailed says "Could not download or read the subscription."
+// in the language the app shows.
+func MihomoDownloadFailed() string { return In(i18n.Locale()).MihomoDownloadFailed() }
+
+// MihomoDownloadFailed says "Could not download or read the subscription."
+// in the language of msgs.
+func (msgs Messages) MihomoDownloadFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoDownloadFailed", nil)
+}
+
+// MihomoDownloading says "Downloading mihomo {version}…"
+// in the language the app shows.
+func MihomoDownloading(version string) string { return In(i18n.Locale()).MihomoDownloading(version) }
+
+// MihomoDownloading says "Downloading mihomo {version}…"
+// in the language of msgs.
+func (msgs Messages) MihomoDownloading(version string) string {
+	return Catalog.Format(msgs.locale, "mihomoDownloading", map[string]any{"version": version})
+}
+
+// MihomoDownloadKernel says "Download mihomo {version} (about 20 MB)"
+// in the language the app shows.
+func MihomoDownloadKernel(version string) string {
+	return In(i18n.Locale()).MihomoDownloadKernel(version)
+}
+
+// MihomoDownloadKernel says "Download mihomo {version} (about 20 MB)"
+// in the language of msgs.
+func (msgs Messages) MihomoDownloadKernel(version string) string {
+	return Catalog.Format(msgs.locale, "mihomoDownloadKernel", map[string]any{"version": version})
+}
+
+// MihomoDownloadVia says "Download via"
+// in the language the app shows.
+func MihomoDownloadVia() string { return In(i18n.Locale()).MihomoDownloadVia() }
+
+// MihomoDownloadVia says "Download via"
+// in the language of msgs.
+func (msgs Messages) MihomoDownloadVia() string {
+	return Catalog.Format(msgs.locale, "mihomoDownloadVia", nil)
+}
+
+// MihomoEmpty says "Add a subscription or import a file or share links."
+// in the language the app shows.
+func MihomoEmpty() string { return In(i18n.Locale()).MihomoEmpty() }
+
+// MihomoEmpty says "Add a subscription or import a file or share links."
+// in the language of msgs.
+func (msgs Messages) MihomoEmpty() string {
+	return Catalog.Format(msgs.locale, "mihomoEmpty", nil)
+}
+
+// MihomoEntryUnsupported says "Unsupported node"
+// in the language the app shows.
+func MihomoEntryUnsupported() string { return In(i18n.Locale()).MihomoEntryUnsupported() }
+
+// MihomoEntryUnsupported says "Unsupported node"
+// in the language of msgs.
+func (msgs Messages) MihomoEntryUnsupported() string {
+	return Catalog.Format(msgs.locale, "mihomoEntryUnsupported", nil)
+}
+
+// MihomoExcluded says "Previously excluded"
+// in the language the app shows.
+func MihomoExcluded() string { return In(i18n.Locale()).MihomoExcluded() }
+
+// MihomoExcluded says "Previously excluded"
+// in the language of msgs.
+func (msgs Messages) MihomoExcluded() string {
+	return Catalog.Format(msgs.locale, "mihomoExcluded", nil)
+}
+
+// MihomoExited says "The Mihomo kernel unexpectedly exited."
+// in the language the app shows.
+func MihomoExited() string { return In(i18n.Locale()).MihomoExited() }
+
+// MihomoExited says "The Mihomo kernel unexpectedly exited."
+// in the language of msgs.
+func (msgs Messages) MihomoExited() string {
+	return Catalog.Format(msgs.locale, "mihomoExited", nil)
+}
+
+// MihomoExpiry says "Expires {time}"
+// in the language the app shows.
+func MihomoExpiry(time_ string) string { return In(i18n.Locale()).MihomoExpiry(time_) }
+
+// MihomoExpiry says "Expires {time}"
+// in the language of msgs.
+func (msgs Messages) MihomoExpiry(time_ string) string {
+	return Catalog.Format(msgs.locale, "mihomoExpiry", map[string]any{"time": time_})
+}
+
+// MihomoFetchProviders says "Fetch providers"
+// in the language the app shows.
+func MihomoFetchProviders() string { return In(i18n.Locale()).MihomoFetchProviders() }
+
+// MihomoFetchProviders says "Fetch providers"
+// in the language of msgs.
+func (msgs Messages) MihomoFetchProviders() string {
+	return Catalog.Format(msgs.locale, "mihomoFetchProviders", nil)
+}
+
+// MihomoFile says "File"
+// in the language the app shows.
+func MihomoFile() string { return In(i18n.Locale()).MihomoFile() }
+
+// MihomoFile says "File"
+// in the language of msgs.
+func (msgs Messages) MihomoFile() string {
+	return Catalog.Format(msgs.locale, "mihomoFile", nil)
+}
+
+// MihomoFollowAll says "All importable nodes are selected. Refreshes will also add new nodes."
+// in the language the app shows.
+func MihomoFollowAll() string { return In(i18n.Locale()).MihomoFollowAll() }
+
+// MihomoFollowAll says "All importable nodes are selected. Refreshes will also add new nodes."
+// in the language of msgs.
+func (msgs Messages) MihomoFollowAll() string {
+	return Catalog.Format(msgs.locale, "mihomoFollowAll", nil)
+}
+
+// MihomoFollowPicked says "Only selected nodes will be followed on refresh."
+// in the language the app shows.
+func MihomoFollowPicked() string { return In(i18n.Locale()).MihomoFollowPicked() }
+
+// MihomoFollowPicked says "Only selected nodes will be followed on refresh."
+// in the language of msgs.
+func (msgs Messages) MihomoFollowPicked() string {
+	return Catalog.Format(msgs.locale, "mihomoFollowPicked", nil)
+}
+
+// MihomoGone says "Removed"
+// in the language the app shows.
+func MihomoGone() string { return In(i18n.Locale()).MihomoGone() }
+
+// MihomoGone says "Removed"
+// in the language of msgs.
+func (msgs Messages) MihomoGone() string {
+	return Catalog.Format(msgs.locale, "mihomoGone", nil)
+}
+
+// MihomoHosts says "Hosts"
+// in the language the app shows.
+func MihomoHosts() string { return In(i18n.Locale()).MihomoHosts() }
+
+// MihomoHosts says "Hosts"
+// in the language of msgs.
+func (msgs Messages) MihomoHosts() string {
+	return Catalog.Format(msgs.locale, "mihomoHosts", nil)
+}
+
+// MihomoImport says "Import…"
+// in the language the app shows.
+func MihomoImport() string { return In(i18n.Locale()).MihomoImport() }
+
+// MihomoImport says "Import…"
+// in the language of msgs.
+func (msgs Messages) MihomoImport() string {
+	return Catalog.Format(msgs.locale, "mihomoImport", nil)
+}
+
+// MihomoImportSelected says "Import selected"
+// in the language the app shows.
+func MihomoImportSelected() string { return In(i18n.Locale()).MihomoImportSelected() }
+
+// MihomoImportSelected says "Import selected"
+// in the language of msgs.
+func (msgs Messages) MihomoImportSelected() string {
+	return Catalog.Format(msgs.locale, "mihomoImportSelected", nil)
+}
+
+// MihomoImportSelectedCount says "{selected} of {available} available selected"
+// in the language the app shows.
+func MihomoImportSelectedCount(selected int, available int) string {
+	return In(i18n.Locale()).MihomoImportSelectedCount(selected, available)
+}
+
+// MihomoImportSelectedCount says "{selected} of {available} available selected"
+// in the language of msgs.
+func (msgs Messages) MihomoImportSelectedCount(selected int, available int) string {
+	return Catalog.Format(msgs.locale, "mihomoImportSelectedCount", map[string]any{"selected": selected, "available": available})
+}
+
+// MihomoImportTooLarge says "The import exceeds 16 MB."
+// in the language the app shows.
+func MihomoImportTooLarge() string { return In(i18n.Locale()).MihomoImportTooLarge() }
+
+// MihomoImportTooLarge says "The import exceeds 16 MB."
+// in the language of msgs.
+func (msgs Messages) MihomoImportTooLarge() string {
+	return Catalog.Format(msgs.locale, "mihomoImportTooLarge", nil)
+}
+
+// MihomoInterval says "Interval (hours)"
+// in the language the app shows.
+func MihomoInterval() string { return In(i18n.Locale()).MihomoInterval() }
+
+// MihomoInterval says "Interval (hours)"
+// in the language of msgs.
+func (msgs Messages) MihomoInterval() string {
+	return Catalog.Format(msgs.locale, "mihomoInterval", nil)
+}
+
+// MihomoIntervalDefault says "Leave blank to use 24 hours."
+// in the language the app shows.
+func MihomoIntervalDefault() string { return In(i18n.Locale()).MihomoIntervalDefault() }
+
+// MihomoIntervalDefault says "Leave blank to use 24 hours."
+// in the language of msgs.
+func (msgs Messages) MihomoIntervalDefault() string {
+	return Catalog.Format(msgs.locale, "mihomoIntervalDefault", nil)
+}
+
+// MihomoIntervalEffective says "Refresh interval is {hours} hours."
+// in the language the app shows.
+func MihomoIntervalEffective(hours int) string {
+	return In(i18n.Locale()).MihomoIntervalEffective(hours)
+}
+
+// MihomoIntervalEffective says "Refresh interval is {hours} hours."
+// in the language of msgs.
+func (msgs Messages) MihomoIntervalEffective(hours int) string {
+	return Catalog.Format(msgs.locale, "mihomoIntervalEffective", map[string]any{"hours": hours})
+}
+
+// MihomoIntervalHint says "Leave blank to use the subscription’s interval, or 24 hours if none is provided."
+// in the language the app shows.
+func MihomoIntervalHint() string { return In(i18n.Locale()).MihomoIntervalHint() }
+
+// MihomoIntervalHint says "Leave blank to use the subscription’s interval, or 24 hours if none is provided."
+// in the language of msgs.
+func (msgs Messages) MihomoIntervalHint() string {
+	return Catalog.Format(msgs.locale, "mihomoIntervalHint", nil)
+}
+
+// MihomoIntervalInvalid says "Enter an interval of at least one hour."
+// in the language the app shows.
+func MihomoIntervalInvalid() string { return In(i18n.Locale()).MihomoIntervalInvalid() }
+
+// MihomoIntervalInvalid says "Enter an interval of at least one hour."
+// in the language of msgs.
+func (msgs Messages) MihomoIntervalInvalid() string {
+	return Catalog.Format(msgs.locale, "mihomoIntervalInvalid", nil)
+}
+
+// MihomoInvalidEntry says "Invalid · {reason}"
+// in the language the app shows.
+func MihomoInvalidEntry(reason string) string { return In(i18n.Locale()).MihomoInvalidEntry(reason) }
+
+// MihomoInvalidEntry says "Invalid · {reason}"
+// in the language of msgs.
+func (msgs Messages) MihomoInvalidEntry(reason string) string {
+	return Catalog.Format(msgs.locale, "mihomoInvalidEntry", map[string]any{"reason": reason})
+}
+
+// MihomoKernelBusy says "The Mihomo kernel is in use. Stop active connections and tests before changing it."
+// in the language the app shows.
+func MihomoKernelBusy() string { return In(i18n.Locale()).MihomoKernelBusy() }
+
+// MihomoKernelBusy says "The Mihomo kernel is in use. Stop active connections and tests before changing it."
+// in the language of msgs.
+func (msgs Messages) MihomoKernelBusy() string {
+	return Catalog.Format(msgs.locale, "mihomoKernelBusy", nil)
+}
+
+// MihomoKernelFailed says "Could not prepare the Mihomo kernel."
+// in the language the app shows.
+func MihomoKernelFailed() string { return In(i18n.Locale()).MihomoKernelFailed() }
+
+// MihomoKernelFailed says "Could not prepare the Mihomo kernel."
+// in the language of msgs.
+func (msgs Messages) MihomoKernelFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoKernelFailed", nil)
+}
+
+// MihomoKernelLog says "Mihomo kernel log"
+// in the language the app shows.
+func MihomoKernelLog() string { return In(i18n.Locale()).MihomoKernelLog() }
+
+// MihomoKernelLog says "Mihomo kernel log"
+// in the language of msgs.
+func (msgs Messages) MihomoKernelLog() string {
+	return Catalog.Format(msgs.locale, "mihomoKernelLog", nil)
+}
+
+// MihomoKernelNeeded says "The pinned Mihomo kernel is required."
+// in the language the app shows.
+func MihomoKernelNeeded() string { return In(i18n.Locale()).MihomoKernelNeeded() }
+
+// MihomoKernelNeeded says "The pinned Mihomo kernel is required."
+// in the language of msgs.
+func (msgs Messages) MihomoKernelNeeded() string {
+	return Catalog.Format(msgs.locale, "mihomoKernelNeeded", nil)
+}
+
+// MihomoKernelUnsupported says "There is no Mihomo download for this platform."
+// in the language the app shows.
+func MihomoKernelUnsupported() string { return In(i18n.Locale()).MihomoKernelUnsupported() }
+
+// MihomoKernelUnsupported says "There is no Mihomo download for this platform."
+// in the language of msgs.
+func (msgs Messages) MihomoKernelUnsupported() string {
+	return Catalog.Format(msgs.locale, "mihomoKernelUnsupported", nil)
+}
+
+// MihomoLoadFailed says "Could not load the saved Mihomo library."
+// in the language the app shows.
+func MihomoLoadFailed() string { return In(i18n.Locale()).MihomoLoadFailed() }
+
+// MihomoLoadFailed says "Could not load the saved Mihomo library."
+// in the language of msgs.
+func (msgs Messages) MihomoLoadFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoLoadFailed", nil)
+}
+
+// MihomoLocalKernel says "Local kernel: {file}"
+// in the language the app shows.
+func MihomoLocalKernel(file string) string { return In(i18n.Locale()).MihomoLocalKernel(file) }
+
+// MihomoLocalKernel says "Local kernel: {file}"
+// in the language of msgs.
+func (msgs Messages) MihomoLocalKernel(file string) string {
+	return Catalog.Format(msgs.locale, "mihomoLocalKernel", map[string]any{"file": file})
+}
+
+// MihomoManagedKernel says "Managed kernel · mihomo {version}"
+// in the language the app shows.
+func MihomoManagedKernel(version string) string {
+	return In(i18n.Locale()).MihomoManagedKernel(version)
+}
+
+// MihomoManagedKernel says "Managed kernel · mihomo {version}"
+// in the language of msgs.
+func (msgs Messages) MihomoManagedKernel(version string) string {
+	return Catalog.Format(msgs.locale, "mihomoManagedKernel", map[string]any{"version": version})
+}
+
+// MihomoModeHint says "Select all nodes in the preview to follow the whole subscription. Select a subset to follow only those nodes."
+// in the language the app shows.
+func MihomoModeHint() string { return In(i18n.Locale()).MihomoModeHint() }
+
+// MihomoModeHint says "Select all nodes in the preview to follow the whole subscription. Select a subset to follow only those nodes."
+// in the language of msgs.
+func (msgs Messages) MihomoModeHint() string {
+	return Catalog.Format(msgs.locale, "mihomoModeHint", nil)
+}
+
+// MihomoName says "Name"
+// in the language the app shows.
+func MihomoName() string { return In(i18n.Locale()).MihomoName() }
+
+// MihomoName says "Name"
+// in the language of msgs.
+func (msgs Messages) MihomoName() string {
+	return Catalog.Format(msgs.locale, "mihomoName", nil)
+}
+
+// MihomoNameRequired says "Enter a name for this source."
+// in the language the app shows.
+func MihomoNameRequired() string { return In(i18n.Locale()).MihomoNameRequired() }
+
+// MihomoNameRequired says "Enter a name for this source."
+// in the language of msgs.
+func (msgs Messages) MihomoNameRequired() string {
+	return Catalog.Format(msgs.locale, "mihomoNameRequired", nil)
+}
+
+// MihomoNew says "New"
+// in the language the app shows.
+func MihomoNew() string { return In(i18n.Locale()).MihomoNew() }
+
+// MihomoNew says "New"
+// in the language of msgs.
+func (msgs Messages) MihomoNew() string {
+	return Catalog.Format(msgs.locale, "mihomoNew", nil)
+}
+
+// MihomoNextRefresh says "Next {time}"
+// in the language the app shows.
+func MihomoNextRefresh(time_ string) string { return In(i18n.Locale()).MihomoNextRefresh(time_) }
+
+// MihomoNextRefresh says "Next {time}"
+// in the language of msgs.
+func (msgs Messages) MihomoNextRefresh(time_ string) string {
+	return Catalog.Format(msgs.locale, "mihomoNextRefresh", map[string]any{"time": time_})
+}
+
+// MihomoNodeCount says "{count, plural, one {# node} other {# nodes}}"
+// in the language the app shows.
+func MihomoNodeCount(count int) string { return In(i18n.Locale()).MihomoNodeCount(count) }
+
+// MihomoNodeCount says "{count, plural, one {# node} other {# nodes}}"
+// in the language of msgs.
+func (msgs Messages) MihomoNodeCount(count int) string {
+	return Catalog.Format(msgs.locale, "mihomoNodeCount", map[string]any{"count": count})
+}
+
+// MihomoNoEntries says "No usable nodes were found."
+// in the language the app shows.
+func MihomoNoEntries() string { return In(i18n.Locale()).MihomoNoEntries() }
+
+// MihomoNoEntries says "No usable nodes were found."
+// in the language of msgs.
+func (msgs Messages) MihomoNoEntries() string {
+	return Catalog.Format(msgs.locale, "mihomoNoEntries", nil)
+}
+
+// MihomoNoMatch says "No nodes match this view."
+// in the language the app shows.
+func MihomoNoMatch() string { return In(i18n.Locale()).MihomoNoMatch() }
+
+// MihomoNoMatch says "No nodes match this view."
+// in the language of msgs.
+func (msgs Messages) MihomoNoMatch() string {
+	return Catalog.Format(msgs.locale, "mihomoNoMatch", nil)
+}
+
+// MihomoNotTested says "Not tested"
+// in the language the app shows.
+func MihomoNotTested() string { return In(i18n.Locale()).MihomoNotTested() }
+
+// MihomoNotTested says "Not tested"
+// in the language of msgs.
+func (msgs Messages) MihomoNotTested() string {
+	return Catalog.Format(msgs.locale, "mihomoNotTested", nil)
+}
+
+// MihomoPaste says "Pasted text"
+// in the language the app shows.
+func MihomoPaste() string { return In(i18n.Locale()).MihomoPaste() }
+
+// MihomoPaste says "Pasted text"
+// in the language of msgs.
+func (msgs Messages) MihomoPaste() string {
+	return Catalog.Format(msgs.locale, "mihomoPaste", nil)
+}
+
+// MihomoPasteHint says "Paste share links, YAML, or JSON."
+// in the language the app shows.
+func MihomoPasteHint() string { return In(i18n.Locale()).MihomoPasteHint() }
+
+// MihomoPasteHint says "Paste share links, YAML, or JSON."
+// in the language of msgs.
+func (msgs Messages) MihomoPasteHint() string {
+	return Catalog.Format(msgs.locale, "mihomoPasteHint", nil)
+}
+
+// MihomoPickEntry says "Select {name}"
+// in the language the app shows.
+func MihomoPickEntry(name string) string { return In(i18n.Locale()).MihomoPickEntry(name) }
+
+// MihomoPickEntry says "Select {name}"
+// in the language of msgs.
+func (msgs Messages) MihomoPickEntry(name string) string {
+	return Catalog.Format(msgs.locale, "mihomoPickEntry", map[string]any{"name": name})
+}
+
+// MihomoPreview says "Preview"
+// in the language the app shows.
+func MihomoPreview() string { return In(i18n.Locale()).MihomoPreview() }
+
+// MihomoPreview says "Preview"
+// in the language of msgs.
+func (msgs Messages) MihomoPreview() string {
+	return Catalog.Format(msgs.locale, "mihomoPreview", nil)
+}
+
+// MihomoPreviewCounts says "{new} new · {same} unchanged · {changed} changed · {excluded} excluded · {invalid} invalid"
+// in the language the app shows.
+func MihomoPreviewCounts(new int, same int, changed int, excluded int, invalid int) string {
+	return In(i18n.Locale()).MihomoPreviewCounts(new, same, changed, excluded, invalid)
+}
+
+// MihomoPreviewCounts says "{new} new · {same} unchanged · {changed} changed · {excluded} excluded · {invalid} invalid"
+// in the language of msgs.
+func (msgs Messages) MihomoPreviewCounts(new int, same int, changed int, excluded int, invalid int) string {
+	return Catalog.Format(msgs.locale, "mihomoPreviewCounts", map[string]any{"new": new, "same": same, "changed": changed, "excluded": excluded, "invalid": invalid})
+}
+
+// MihomoPreviewNeedsKernel says "The pinned kernel validates nodes before import."
+// in the language the app shows.
+func MihomoPreviewNeedsKernel() string { return In(i18n.Locale()).MihomoPreviewNeedsKernel() }
+
+// MihomoPreviewNeedsKernel says "The pinned kernel validates nodes before import."
+// in the language of msgs.
+func (msgs Messages) MihomoPreviewNeedsKernel() string {
+	return Catalog.Format(msgs.locale, "mihomoPreviewNeedsKernel", nil)
+}
+
+// MihomoPreviewTitle says "Import preview · {name}"
+// in the language the app shows.
+func MihomoPreviewTitle(name string) string { return In(i18n.Locale()).MihomoPreviewTitle(name) }
+
+// MihomoPreviewTitle says "Import preview · {name}"
+// in the language of msgs.
+func (msgs Messages) MihomoPreviewTitle(name string) string {
+	return Catalog.Format(msgs.locale, "mihomoPreviewTitle", map[string]any{"name": name})
+}
+
+// MihomoProviderBody says "This source lists extra node collections. Allow downloads from these hosts?"
+// in the language the app shows.
+func MihomoProviderBody() string { return In(i18n.Locale()).MihomoProviderBody() }
+
+// MihomoProviderBody says "This source lists extra node collections. Allow downloads from these hosts?"
+// in the language of msgs.
+func (msgs Messages) MihomoProviderBody() string {
+	return Catalog.Format(msgs.locale, "mihomoProviderBody", nil)
+}
+
+// MihomoProviderFailed says "Could not fetch the external node collections."
+// in the language the app shows.
+func MihomoProviderFailed() string { return In(i18n.Locale()).MihomoProviderFailed() }
+
+// MihomoProviderFailed says "Could not fetch the external node collections."
+// in the language of msgs.
+func (msgs Messages) MihomoProviderFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoProviderFailed", nil)
+}
+
+// MihomoProvidersPending says "External node collections require confirmation. Refresh manually to review them."
+// in the language the app shows.
+func MihomoProvidersPending() string { return In(i18n.Locale()).MihomoProvidersPending() }
+
+// MihomoProvidersPending says "External node collections require confirmation. Refresh manually to review them."
+// in the language of msgs.
+func (msgs Messages) MihomoProvidersPending() string {
+	return Catalog.Format(msgs.locale, "mihomoProvidersPending", nil)
+}
+
+// MihomoProviderTitle says "External node collections"
+// in the language the app shows.
+func MihomoProviderTitle() string { return In(i18n.Locale()).MihomoProviderTitle() }
+
+// MihomoProviderTitle says "External node collections"
+// in the language of msgs.
+func (msgs Messages) MihomoProviderTitle() string {
+	return Catalog.Format(msgs.locale, "mihomoProviderTitle", nil)
+}
+
+// MihomoReasonField says "Check the {field} setting"
+// in the language the app shows.
+func MihomoReasonField(field string) string { return In(i18n.Locale()).MihomoReasonField(field) }
+
+// MihomoReasonField says "Check the {field} setting"
+// in the language of msgs.
+func (msgs Messages) MihomoReasonField(field string) string {
+	return Catalog.Format(msgs.locale, "mihomoReasonField", map[string]any{"field": field})
+}
+
+// MihomoReasonMalformed says "Invalid or incomplete node data"
+// in the language the app shows.
+func MihomoReasonMalformed() string { return In(i18n.Locale()).MihomoReasonMalformed() }
+
+// MihomoReasonMalformed says "Invalid or incomplete node data"
+// in the language of msgs.
+func (msgs Messages) MihomoReasonMalformed() string {
+	return Catalog.Format(msgs.locale, "mihomoReasonMalformed", nil)
+}
+
+// MihomoReasonProtocol says "Unsupported node protocol"
+// in the language the app shows.
+func MihomoReasonProtocol() string { return In(i18n.Locale()).MihomoReasonProtocol() }
+
+// MihomoReasonProtocol says "Unsupported node protocol"
+// in the language of msgs.
+func (msgs Messages) MihomoReasonProtocol() string {
+	return Catalog.Format(msgs.locale, "mihomoReasonProtocol", nil)
+}
+
+// MihomoReasonProvider says "Unsupported provider configuration"
+// in the language the app shows.
+func MihomoReasonProvider() string { return In(i18n.Locale()).MihomoReasonProvider() }
+
+// MihomoReasonProvider says "Unsupported provider configuration"
+// in the language of msgs.
+func (msgs Messages) MihomoReasonProvider() string {
+	return Catalog.Format(msgs.locale, "mihomoReasonProvider", nil)
+}
+
+// MihomoReasonTransport says "Unsupported transport"
+// in the language the app shows.
+func MihomoReasonTransport() string { return In(i18n.Locale()).MihomoReasonTransport() }
+
+// MihomoReasonTransport says "Unsupported transport"
+// in the language of msgs.
+func (msgs Messages) MihomoReasonTransport() string {
+	return Catalog.Format(msgs.locale, "mihomoReasonTransport", nil)
+}
+
+// MihomoReadFailed says "Could not read this import."
+// in the language the app shows.
+func MihomoReadFailed() string { return In(i18n.Locale()).MihomoReadFailed() }
+
+// MihomoReadFailed says "Could not read this import."
+// in the language of msgs.
+func (msgs Messages) MihomoReadFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoReadFailed", nil)
+}
+
+// MihomoReading says "Reading nodes…"
+// in the language the app shows.
+func MihomoReading() string { return In(i18n.Locale()).MihomoReading() }
+
+// MihomoReading says "Reading nodes…"
+// in the language of msgs.
+func (msgs Messages) MihomoReading() string {
+	return Catalog.Format(msgs.locale, "mihomoReading", nil)
+}
+
+// MihomoRefresh says "Refresh"
+// in the language the app shows.
+func MihomoRefresh() string { return In(i18n.Locale()).MihomoRefresh() }
+
+// MihomoRefresh says "Refresh"
+// in the language of msgs.
+func (msgs Messages) MihomoRefresh() string {
+	return Catalog.Format(msgs.locale, "mihomoRefresh", nil)
+}
+
+// MihomoRefreshing says "Refreshing…"
+// in the language the app shows.
+func MihomoRefreshing() string { return In(i18n.Locale()).MihomoRefreshing() }
+
+// MihomoRefreshing says "Refreshing…"
+// in the language of msgs.
+func (msgs Messages) MihomoRefreshing() string {
+	return Catalog.Format(msgs.locale, "mihomoRefreshing", nil)
+}
+
+// MihomoRejectedEntry says "Rejected by the pinned kernel"
+// in the language the app shows.
+func MihomoRejectedEntry() string { return In(i18n.Locale()).MihomoRejectedEntry() }
+
+// MihomoRejectedEntry says "Rejected by the pinned kernel"
+// in the language of msgs.
+func (msgs Messages) MihomoRejectedEntry() string {
+	return Catalog.Format(msgs.locale, "mihomoRejectedEntry", nil)
+}
+
+// MihomoRouteFailed says "The download node is unavailable."
+// in the language the app shows.
+func MihomoRouteFailed() string { return In(i18n.Locale()).MihomoRouteFailed() }
+
+// MihomoRouteFailed says "The download node is unavailable."
+// in the language of msgs.
+func (msgs Messages) MihomoRouteFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoRouteFailed", nil)
+}
+
+// MihomoSame says "Unchanged"
+// in the language the app shows.
+func MihomoSame() string { return In(i18n.Locale()).MihomoSame() }
+
+// MihomoSame says "Unchanged"
+// in the language of msgs.
+func (msgs Messages) MihomoSame() string {
+	return Catalog.Format(msgs.locale, "mihomoSame", nil)
+}
+
+// MihomoSaveFailed says "Could not save the Mihomo changes."
+// in the language the app shows.
+func MihomoSaveFailed() string { return In(i18n.Locale()).MihomoSaveFailed() }
+
+// MihomoSaveFailed says "Could not save the Mihomo changes."
+// in the language of msgs.
+func (msgs Messages) MihomoSaveFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoSaveFailed", nil)
+}
+
+// MihomoSearch says "Search name or server"
+// in the language the app shows.
+func MihomoSearch() string { return In(i18n.Locale()).MihomoSearch() }
+
+// MihomoSearch says "Search name or server"
+// in the language of msgs.
+func (msgs Messages) MihomoSearch() string {
+	return Catalog.Format(msgs.locale, "mihomoSearch", nil)
+}
+
+// MihomoSelectAll says "Select all"
+// in the language the app shows.
+func MihomoSelectAll() string { return In(i18n.Locale()).MihomoSelectAll() }
+
+// MihomoSelectAll says "Select all"
+// in the language of msgs.
+func (msgs Messages) MihomoSelectAll() string {
+	return Catalog.Format(msgs.locale, "mihomoSelectAll", nil)
+}
+
+// MihomoSelectedCount says "{count} selected"
+// in the language the app shows.
+func MihomoSelectedCount(count int) string { return In(i18n.Locale()).MihomoSelectedCount(count) }
+
+// MihomoSelectedCount says "{count} selected"
+// in the language of msgs.
+func (msgs Messages) MihomoSelectedCount(count int) string {
+	return Catalog.Format(msgs.locale, "mihomoSelectedCount", map[string]any{"count": count})
+}
+
+// MihomoServer says "Server"
+// in the language the app shows.
+func MihomoServer() string { return In(i18n.Locale()).MihomoServer() }
+
+// MihomoServer says "Server"
+// in the language of msgs.
+func (msgs Messages) MihomoServer() string {
+	return Catalog.Format(msgs.locale, "mihomoServer", nil)
+}
+
+// MihomoSettings says "Mihomo settings"
+// in the language the app shows.
+func MihomoSettings() string { return In(i18n.Locale()).MihomoSettings() }
+
+// MihomoSettings says "Mihomo settings"
+// in the language of msgs.
+func (msgs Messages) MihomoSettings() string {
+	return Catalog.Format(msgs.locale, "mihomoSettings", nil)
+}
+
+// MihomoShowLog says "Show log"
+// in the language the app shows.
+func MihomoShowLog() string { return In(i18n.Locale()).MihomoShowLog() }
+
+// MihomoShowLog says "Show log"
+// in the language of msgs.
+func (msgs Messages) MihomoShowLog() string {
+	return Catalog.Format(msgs.locale, "mihomoShowLog", nil)
+}
+
+// MihomoSkipProviders says "Skip providers"
+// in the language the app shows.
+func MihomoSkipProviders() string { return In(i18n.Locale()).MihomoSkipProviders() }
+
+// MihomoSkipProviders says "Skip providers"
+// in the language of msgs.
+func (msgs Messages) MihomoSkipProviders() string {
+	return Catalog.Format(msgs.locale, "mihomoSkipProviders", nil)
+}
+
+// MihomoSource says "Source"
+// in the language the app shows.
+func MihomoSource() string { return In(i18n.Locale()).MihomoSource() }
+
+// MihomoSource says "Source"
+// in the language of msgs.
+func (msgs Messages) MihomoSource() string {
+	return Catalog.Format(msgs.locale, "mihomoSource", nil)
+}
+
+// MihomoSourceSettings says "Subscription settings"
+// in the language the app shows.
+func MihomoSourceSettings() string { return In(i18n.Locale()).MihomoSourceSettings() }
+
+// MihomoSourceSettings says "Subscription settings"
+// in the language of msgs.
+func (msgs Messages) MihomoSourceSettings() string {
+	return Catalog.Format(msgs.locale, "mihomoSourceSettings", nil)
+}
+
+// MihomoStatus says "Status"
+// in the language the app shows.
+func MihomoStatus() string { return In(i18n.Locale()).MihomoStatus() }
+
+// MihomoStatus says "Status"
+// in the language of msgs.
+func (msgs Messages) MihomoStatus() string {
+	return Catalog.Format(msgs.locale, "mihomoStatus", nil)
+}
+
+// MihomoSubscription says "Subscription"
+// in the language the app shows.
+func MihomoSubscription() string { return In(i18n.Locale()).MihomoSubscription() }
+
+// MihomoSubscription says "Subscription"
+// in the language of msgs.
+func (msgs Messages) MihomoSubscription() string {
+	return Catalog.Format(msgs.locale, "mihomoSubscription", nil)
+}
+
+// MihomoSystemProxy says "System proxy"
+// in the language the app shows.
+func MihomoSystemProxy() string { return In(i18n.Locale()).MihomoSystemProxy() }
+
+// MihomoSystemProxy says "System proxy"
+// in the language of msgs.
+func (msgs Messages) MihomoSystemProxy() string {
+	return Catalog.Format(msgs.locale, "mihomoSystemProxy", nil)
+}
+
+// MihomoSystemProxyFailed says "Could not use the system proxy. Check its settings or choose a download route."
+// in the language the app shows.
+func MihomoSystemProxyFailed() string { return In(i18n.Locale()).MihomoSystemProxyFailed() }
+
+// MihomoSystemProxyFailed says "Could not use the system proxy. Check its settings or choose a download route."
+// in the language of msgs.
+func (msgs Messages) MihomoSystemProxyFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoSystemProxyFailed", nil)
+}
+
+// MihomoTestDelay says "Test delay"
+// in the language the app shows.
+func MihomoTestDelay() string { return In(i18n.Locale()).MihomoTestDelay() }
+
+// MihomoTestDelay says "Test delay"
+// in the language of msgs.
+func (msgs Messages) MihomoTestDelay() string {
+	return Catalog.Format(msgs.locale, "mihomoTestDelay", nil)
+}
+
+// MihomoTesting says "Testing…"
+// in the language the app shows.
+func MihomoTesting() string { return In(i18n.Locale()).MihomoTesting() }
+
+// MihomoTesting says "Testing…"
+// in the language of msgs.
+func (msgs Messages) MihomoTesting() string {
+	return Catalog.Format(msgs.locale, "mihomoTesting", nil)
+}
+
+// MihomoTestSelected says "Test selected nodes"
+// in the language the app shows.
+func MihomoTestSelected() string { return In(i18n.Locale()).MihomoTestSelected() }
+
+// MihomoTestSelected says "Test selected nodes"
+// in the language of msgs.
+func (msgs Messages) MihomoTestSelected() string {
+	return Catalog.Format(msgs.locale, "mihomoTestSelected", nil)
+}
+
+// MihomoTestShown says "Test all shown nodes"
+// in the language the app shows.
+func MihomoTestShown() string { return In(i18n.Locale()).MihomoTestShown() }
+
+// MihomoTestShown says "Test all shown nodes"
+// in the language of msgs.
+func (msgs Messages) MihomoTestShown() string {
+	return Catalog.Format(msgs.locale, "mihomoTestShown", nil)
+}
+
+// MihomoTestTimeout says "Test timeout (ms)"
+// in the language the app shows.
+func MihomoTestTimeout() string { return In(i18n.Locale()).MihomoTestTimeout() }
+
+// MihomoTestTimeout says "Test timeout (ms)"
+// in the language of msgs.
+func (msgs Messages) MihomoTestTimeout() string {
+	return Catalog.Format(msgs.locale, "mihomoTestTimeout", nil)
+}
+
+// MihomoTestURL says "Delay test URL"
+// in the language the app shows.
+func MihomoTestURL() string { return In(i18n.Locale()).MihomoTestURL() }
+
+// MihomoTestURL says "Delay test URL"
+// in the language of msgs.
+func (msgs Messages) MihomoTestURL() string {
+	return Catalog.Format(msgs.locale, "mihomoTestURL", nil)
+}
+
+// MihomoTimeoutInvalid says "Enter a positive timeout in milliseconds."
+// in the language the app shows.
+func MihomoTimeoutInvalid() string { return In(i18n.Locale()).MihomoTimeoutInvalid() }
+
+// MihomoTimeoutInvalid says "Enter a positive timeout in milliseconds."
+// in the language of msgs.
+func (msgs Messages) MihomoTimeoutInvalid() string {
+	return Catalog.Format(msgs.locale, "mihomoTimeoutInvalid", nil)
+}
+
+// MihomoType says "Type"
+// in the language the app shows.
+func MihomoType() string { return In(i18n.Locale()).MihomoType() }
+
+// MihomoType says "Type"
+// in the language of msgs.
+func (msgs Messages) MihomoType() string {
+	return Catalog.Format(msgs.locale, "mihomoType", nil)
+}
+
+// MihomoUnavailable says "Unavailable"
+// in the language the app shows.
+func MihomoUnavailable() string { return In(i18n.Locale()).MihomoUnavailable() }
+
+// MihomoUnavailable says "Unavailable"
+// in the language of msgs.
+func (msgs Messages) MihomoUnavailable() string {
+	return Catalog.Format(msgs.locale, "mihomoUnavailable", nil)
+}
+
+// MihomoUpdated says "Updated {time}"
+// in the language the app shows.
+func MihomoUpdated(time_ string) string { return In(i18n.Locale()).MihomoUpdated(time_) }
+
+// MihomoUpdated says "Updated {time}"
+// in the language of msgs.
+func (msgs Messages) MihomoUpdated(time_ string) string {
+	return Catalog.Format(msgs.locale, "mihomoUpdated", map[string]any{"time": time_})
+}
+
+// MihomoURL says "Subscription URL"
+// in the language the app shows.
+func MihomoURL() string { return In(i18n.Locale()).MihomoURL() }
+
+// MihomoURL says "Subscription URL"
+// in the language of msgs.
+func (msgs Messages) MihomoURL() string {
+	return Catalog.Format(msgs.locale, "mihomoURL", nil)
+}
+
+// MihomoURLInvalid says "Enter a valid HTTP or HTTPS URL."
+// in the language the app shows.
+func MihomoURLInvalid() string { return In(i18n.Locale()).MihomoURLInvalid() }
+
+// MihomoURLInvalid says "Enter a valid HTTP or HTTPS URL."
+// in the language of msgs.
+func (msgs Messages) MihomoURLInvalid() string {
+	return Catalog.Format(msgs.locale, "mihomoURLInvalid", nil)
+}
+
+// MihomoUsage says "Used {used}"
+// in the language the app shows.
+func MihomoUsage(used string) string { return In(i18n.Locale()).MihomoUsage(used) }
+
+// MihomoUsage says "Used {used}"
+// in the language of msgs.
+func (msgs Messages) MihomoUsage(used string) string {
+	return Catalog.Format(msgs.locale, "mihomoUsage", map[string]any{"used": used})
+}
+
+// MihomoUsageOf says "Used {used} / {total}"
+// in the language the app shows.
+func MihomoUsageOf(used string, total string) string {
+	return In(i18n.Locale()).MihomoUsageOf(used, total)
+}
+
+// MihomoUsageOf says "Used {used} / {total}"
+// in the language of msgs.
+func (msgs Messages) MihomoUsageOf(used string, total string) string {
+	return Catalog.Format(msgs.locale, "mihomoUsageOf", map[string]any{"used": used, "total": total})
+}
+
+// MihomoUsedBy says "In use by {count, plural, one {# host} other {# hosts}}"
+// in the language the app shows.
+func MihomoUsedBy(count int) string { return In(i18n.Locale()).MihomoUsedBy(count) }
+
+// MihomoUsedBy says "In use by {count, plural, one {# host} other {# hosts}}"
+// in the language of msgs.
+func (msgs Messages) MihomoUsedBy(count int) string {
+	return Catalog.Format(msgs.locale, "mihomoUsedBy", map[string]any{"count": count})
+}
+
+// MihomoUseDownloaded says "Use managed kernel"
+// in the language the app shows.
+func MihomoUseDownloaded() string { return In(i18n.Locale()).MihomoUseDownloaded() }
+
+// MihomoUseDownloaded says "Use managed kernel"
+// in the language of msgs.
+func (msgs Messages) MihomoUseDownloaded() string {
+	return Catalog.Format(msgs.locale, "mihomoUseDownloaded", nil)
+}
+
+// MihomoValidationFailed says "Could not validate these nodes with the Mihomo kernel."
+// in the language the app shows.
+func MihomoValidationFailed() string { return In(i18n.Locale()).MihomoValidationFailed() }
+
+// MihomoValidationFailed says "Could not validate these nodes with the Mihomo kernel."
+// in the language of msgs.
+func (msgs Messages) MihomoValidationFailed() string {
+	return Catalog.Format(msgs.locale, "mihomoValidationFailed", nil)
+}
+
+// MihomoViaNode says "Mihomo node"
+// in the language the app shows.
+func MihomoViaNode() string { return In(i18n.Locale()).MihomoViaNode() }
+
+// MihomoViaNode says "Mihomo node"
+// in the language of msgs.
+func (msgs Messages) MihomoViaNode() string {
+	return Catalog.Format(msgs.locale, "mihomoViaNode", nil)
+}
+
+// MihomoWrongVersion says "This executable must be mihomo {version}."
+// in the language the app shows.
+func MihomoWrongVersion(version string) string { return In(i18n.Locale()).MihomoWrongVersion(version) }
+
+// MihomoWrongVersion says "This executable must be mihomo {version}."
+// in the language of msgs.
+func (msgs Messages) MihomoWrongVersion(version string) string {
+	return Catalog.Format(msgs.locale, "mihomoWrongVersion", map[string]any{"version": version})
+}

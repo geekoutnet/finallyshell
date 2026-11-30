@@ -12,6 +12,7 @@ import (
 	"context"
 	"net"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"finallyshell/internal/config"
@@ -32,6 +33,11 @@ type mihomoState struct {
 	dial func(ctx context.Context, nodeID, addr string, timeout time.Duration) (net.Conn, error)
 	// saveStore writes the library: config.SaveMihomo, replaced in tests.
 	saveStore func(*config.MihomoStore) error
+	// Dialers may outlive a frame or the runtime they first saw. The
+	// kernel selection and the current route guard are shared with them.
+	mu         sync.Mutex
+	checkLocal func() error
+	kernelUse  sync.RWMutex // dials share it; changing the executable takes it exclusively
 
 	// mgr is the Mihomo window's state (mihomo_mgr.go).
 	mgr mihomoMgrState
@@ -49,6 +55,9 @@ func (a *App) initMihomo() {
 	}
 	m.kernel = mihomo.NewKernel(filepath.Join(config.MihomoDir(), "kernel"))
 	m.kernel.Local = m.store.Settings.LocalKernel
+	m.mgr.life, m.mgr.stop = context.WithCancel(context.Background())
+	m.checkLocal = mihomoLocalKernelCheck(m.mgr.life, m.kernel.Local)
+	a.scheduleMihomoRefresh()
 }
 
 // mihomoNodes is a copy of the library's nodes for the runtime, which
@@ -66,7 +75,7 @@ func (a *App) mihomoRuntime() *mihomo.Runtime {
 	m := &a.mihomo
 	if m.runtime == nil {
 		s := m.store.Settings
-		m.runtime = mihomo.New(mihomo.Options{
+		runtime := mihomo.New(mihomo.Options{
 			Kernel:      m.kernel,
 			WorkDir:     filepath.Join(config.MihomoDir(), "run"),
 			Nodes:       a.mihomoNodes(),
@@ -74,6 +83,9 @@ func (a *App) mihomoRuntime() *mihomo.Runtime {
 			TestTimeout: s.TestTimeoutOrDefault(),
 			OnExit:      func(err error) { a.post(func() { a.mihomoExited(err) }) },
 		})
+		m.mu.Lock()
+		m.runtime = runtime
+		m.mu.Unlock()
 	}
 	return m.runtime
 }
@@ -82,22 +94,56 @@ func (a *App) mihomoRuntime() *mihomo.Runtime {
 // goroutine: the runtime is made here, on the UI thread, so the
 // goroutine only calls it.
 func (a *App) mihomoDialer() func(ctx context.Context, nodeID, addr string, timeout time.Duration) (net.Conn, error) {
-	if a.mihomo.dial != nil {
-		return a.mihomo.dial
+	m := &a.mihomo
+	dial := m.dial
+	if dial == nil {
+		a.mihomoRuntime()
 	}
-	return a.mihomoRuntime().Dial
+	return func(ctx context.Context, nodeID, addr string, timeout time.Duration) (net.Conn, error) {
+		if !m.kernelUse.TryRLock() {
+			return nil, mihomo.ErrBusy
+		}
+		defer m.kernelUse.RUnlock()
+		m.mu.Lock()
+		_, deleting := m.mgr.blocked[nodeID]
+		check, runtime := m.checkLocal, m.runtime
+		m.mu.Unlock()
+		if deleting {
+			return nil, mihomo.ErrNodeMissing
+		}
+		if dial != nil {
+			return dial(ctx, nodeID, addr, timeout)
+		}
+		if err := mihomoCheckSelectedKernel(check); err != nil {
+			return nil, err
+		}
+		return runtime.Dial(ctx, nodeID, addr, timeout)
+	}
 }
 
 // saveMihomo writes the library and gives the runtime the nodes as they
 // are now. UI thread.
 func (a *App) saveMihomo() error {
 	m := &a.mihomo
-	m.kernel.Local = m.store.Settings.LocalKernel
+	if err := m.saveStore(m.store); err != nil {
+		return err
+	}
+	if path := m.store.Settings.LocalKernel; path != m.kernel.Local {
+		m.mu.Lock()
+		// A runtime keeps its Kernel pointer, including during startup.
+		// Changing the selected executable creates a fresh immutable kernel.
+		m.kernel = mihomo.NewKernel(m.kernel.Dir)
+		m.kernel.Local = path
+		m.checkLocal = mihomoLocalKernelCheck(m.mgr.life, path)
+		m.runtime = nil
+		m.mu.Unlock()
+		a.mihomoRuntime()
+	}
 	if m.runtime != nil {
 		s := m.store.Settings
-		m.runtime.Update(a.mihomoNodes(), s.TestURLOrDefault(), s.TestTimeoutOrDefault())
+		mihomoRuntimeUpdate(m.runtime, a.mihomoNodes(), s.TestURLOrDefault(), s.TestTimeoutOrDefault())
 	}
-	return m.saveStore(m.store)
+	return nil
 }
 
 // mihomoExited is the kernel ending on its own: the sessions through it
@@ -118,7 +164,19 @@ func (a *App) mihomoNodeLabel(n *config.MihomoNode) string {
 
 // closeMihomo stops the kernel as the app quits.
 func (a *App) closeMihomo() {
-	if a.mihomo.runtime != nil {
-		a.mihomo.runtime.Close()
+	m := &a.mihomo
+	if m.mgr.life.Err() != nil {
+		return
+	}
+	m.mgr.stop()
+	if m.mgr.refreshTicker != nil {
+		m.mgr.refreshTicker.Stop()
+		m.mgr.refreshTicker = nil
+	}
+	for id := range m.mgr.refresh {
+		a.cancelMihomoRefresh(id)
+	}
+	if m.runtime != nil {
+		mihomoRuntimeClose(m.runtime)
 	}
 }

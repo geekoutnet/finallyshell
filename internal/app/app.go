@@ -212,6 +212,8 @@ type App struct {
 	// library's proxies by ID (proxymgr.go).
 	proxyMgr   proxyMgrState
 	proxyTests map[string]*proxyTest
+	// mihomo is the Mihomo node library and kernel (mihomo.go).
+	mihomo mihomoState
 	// updateLater is the newer version whose card the user put off, for
 	// this run (updatenotice.go).
 	updateLater string
@@ -401,6 +403,7 @@ func New(plat Platform) *App {
 	a.restoreLeftPanel()
 	a.transfers.init()
 	a.initSystemProxy()
+	a.initMihomo()
 	return a
 }
 
@@ -712,6 +715,7 @@ func (a *App) CloseAll() {
 	a.aiCLIQuit()
 	a.closeTunnelManager()
 	a.closeSystemProxy()
+	a.closeMihomo()
 	a.stopAlerts()
 	if a.relay != nil {
 		a.closeRelay(a.relay)

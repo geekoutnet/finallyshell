@@ -51,6 +51,9 @@ func (a *App) hopOptions(h *config.Host, secret string, ask func(*sshx.HostKeyQu
 	if usesProxyPassword(h) {
 		opts.ProxyPassword = a.proxySecrets()[proxySecretKey(h.ID)]
 	}
+	if p := config.ProxyOf(h); p != nil && p.Kind == config.ProxyMihomo {
+		opts.DialNode = a.mihomoDialer()
+	}
 	return opts
 }
 

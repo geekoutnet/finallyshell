@@ -81,7 +81,7 @@
 
 ## 进行中
 
-暂无。
+- **Mihomo 订阅与节点代理**（`feature/mihomo`）：在代理库旁新增「Mihomo 订阅」，导入多个订阅、分享链接、Clash YAML 和 Xray JSON，预览勾选导入、刷新与自动刷新；每台主机独立选择节点，由应用托管的 mihomo v1.19.34 进程为在用节点按需开本机 SOCKS5 端口，不改系统代理、不开 TUN。设计见 `docs/superpowers/specs/2026-11-30-mihomo-design.md`。
 
 ## 下一批
 

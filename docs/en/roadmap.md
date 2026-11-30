@@ -81,7 +81,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+- **Mihomo subscriptions and node proxies** (`feature/mihomo`): a "Mihomo" window beside the proxy library imports several subscriptions, share links, Clash YAML and Xray JSON, with a preview to pick nodes, refresh and auto refresh; each host picks its own node, and an app-managed mihomo v1.19.34 process opens a loopback SOCKS5 port for each node in use, without the system proxy or TUN. Design: `docs/superpowers/specs/2026-11-30-mihomo-design.md`.
 
 ## Next
 

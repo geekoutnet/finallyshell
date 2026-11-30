@@ -115,6 +115,8 @@ func dialRoute(h *config.Host, opts Options, cfg *ssh.ClientConfig) (*ssh.Client
 	switch p.Kind {
 	case config.ProxySOCKS5, config.ProxySOCKS4, config.ProxyHTTP, config.ProxyHTTPS:
 		conn, err = DialProxy(p, opts.ProxyPassword, addr, cfg.Timeout)
+	case config.ProxyMihomo:
+		conn, err = dialNode(context.Background(), opts, p.NodeID, addr, cfg.Timeout)
 	case config.ProxyJump:
 		conn, err = dialJump(opts.Jump, opts.KeepAlive, addr, cfg.Timeout)
 		if err == nil {
@@ -171,6 +173,30 @@ func DialProxy(p *config.ProxyConfig, password, addr string, timeout time.Durati
 // ProxyAddr is the proxy's host:port.
 func ProxyAddr(p *config.ProxyConfig) string {
 	return net.JoinHostPort(p.Addr, strconv.Itoa(p.PortOrDefault()))
+}
+
+// MihomoProxy is what HopError.Proxy says for a Mihomo node that failed.
+const MihomoProxy = "mihomo"
+
+// ErrNoNodeDialer is a host whose proxy is a Mihomo node, dialed without
+// Options.DialNode.
+var ErrNoNodeDialer = errors.New("no Mihomo node dialer given")
+
+// dialNode connects to addr through the Mihomo node with the ID, by
+// opts.DialNode; a failure is a *HopError of MihomoProxy.
+func dialNode(ctx context.Context, opts Options, nodeID, addr string, timeout time.Duration) (net.Conn, error) {
+	if opts.DialNode == nil {
+		return nil, &HopError{Proxy: MihomoProxy, Err: ErrNoNodeDialer}
+	}
+	conn, err := opts.DialNode(ctx, nodeID, addr, timeout)
+	if err != nil {
+		var hop *HopError
+		if errors.As(err, &hop) {
+			return nil, err
+		}
+		return nil, &HopError{Proxy: MihomoProxy, Err: err}
+	}
+	return conn, nil
 }
 
 // dialSOCKS5 asks the SOCKS5 proxy p to connect to addr, with the user

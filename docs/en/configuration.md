@@ -233,6 +233,7 @@ Fields with empty values are not written. Missing fields mean:
 | `monitorIfaces` | The network graph shows the busiest interface. | A list of interface names, such as `["eth0", "wg0"]`: the graph shows their sum. Names the server does not have are skipped, and with none left the graph shows the busiest. |
 | `dockerNotes` | No container notes. | Container names mapped to notes for this host. Syncs with the host. |
 | `dockerPinned` | No pinned containers. | Container names in pin order for this host. Syncs with the host. |
+| `dockerGroups` | No container start groups. | A synced list of groups with `name`, `interval` (seconds), and `order` (container names), for example `[{"name":"web","interval":30,"order":["db","proxy"]}]`. |
 | `termType` | `xterm-256color` | The `TERM` sent to the server. |
 | `backspace` | The global setting (`termBackspace`). | `del`: Backspace sends `^?`; `ctrl-h`: it sends `^H`. |
 | `delete` | The global setting (`termDelete`). | `vt220`: Delete sends `ESC [3~`; `del`: `^?`; `ctrl-h`: `^H`. |

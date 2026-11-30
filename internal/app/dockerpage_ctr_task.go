@@ -14,11 +14,16 @@ import (
 )
 
 type ctrModal struct {
-	target dockerTarget
-	task   *ctrTask
-	form   *ctrForm
-	stats  *ctrStats
-	files  *ctrFiles
+	target  dockerTarget
+	task    *ctrTask
+	form    *ctrForm
+	stats   *ctrStats
+	files   *ctrFiles
+	backup  *ctrBackupView
+	group   *ctrGroupView
+	shell   *ctrShellChoice
+	network *ctrNetworkChoice
+	upgrade *ctrUpgradeView
 }
 
 func (a *App) setCtrModal(modal *ctrModal) {
@@ -35,7 +40,7 @@ func (a *App) ctrModalView(c *ui.Context, dialog *containerDialog) {
 	ui.Modal(c, &open, func() {
 		width, height := c.Size()
 		maxWidth := float32(520)
-		if modal.form != nil || modal.stats != nil || modal.files != nil {
+		if modal.form != nil || modal.stats != nil || modal.files != nil || modal.backup != nil || modal.group != nil {
 			maxWidth = 800
 		}
 		ui.Column(c).Width(min(max(width-64, 275), maxWidth)).Gap(10).Children(func() {
@@ -48,6 +53,16 @@ func (a *App) ctrModalView(c *ui.Context, dialog *containerDialog) {
 				a.ctrStatsView(c, modal, height, &open)
 			case modal.files != nil:
 				a.ctrFilesView(c, modal, height, &open)
+			case modal.backup != nil:
+				a.ctrBackupDialog(c, modal, height, &open)
+			case modal.group != nil:
+				a.ctrGroupDialog(c, modal, height, &open)
+			case modal.shell != nil:
+				a.ctrShellDialog(c, modal, &open)
+			case modal.network != nil:
+				a.ctrNetworkDialog(c, modal, &open)
+			case modal.upgrade != nil:
+				a.ctrUpgradeDialog(c, modal, &open)
 			}
 		})
 	})
@@ -65,6 +80,9 @@ func (a *App) closeCtrModal(dialog *containerDialog) {
 	}
 	if files := dialog.ctr.files; files != nil && files.cancel != nil {
 		files.cancel()
+	}
+	if backup := dialog.ctr.backup; backup != nil && backup.cancel != nil {
+		backup.cancel()
 	}
 	if a.ctrDlg == dialog {
 		a.ctrDlg = nil
@@ -124,11 +142,27 @@ func (a *App) ctrMoreMenu(menu *ui.Menu, target dockerTarget, ct *monitor.Contai
 		reason = locales.DockerUnavailable()
 	}
 	if menu.Item(locales.DockerCtrEdit()).Disabled(reason != "").Subtitle(reason).Chosen() {
-		a.openCtrForm(target, ct, false)
+		a.openCtrForm(target, ct, false, "")
 	}
+	if reason == "" {
+		config, err := monitor.CtrConfigOf(ct)
+		if err != nil {
+			reason = locales.DockerCtrInspectMissing()
+		} else if repository, _ := ctrImageTag(config.Image); repository == "" {
+			reason = locales.DockerCtrInvalidField(locales.DockerCtrFCurrentImage())
+		}
+	}
+	if menu.Item(locales.DockerCtrFUpgrade()).Disabled(reason != "").Subtitle(reason).Chosen() {
+		a.openCtrUpgrade(target, ct)
+	}
+	reason = when(monitor.ValidName(ct.Name) && ct.Status != "removing" && ct.Status != "dead", locales.DockerCtrStateReason())
+	if menu.Item(locales.DockerCtrFBackup()).Disabled(reason != "").Subtitle(reason).Chosen() {
+		a.openCtrBackup(target, ct)
+	}
+	a.ctrNetworkMenu(menu, target, ct, when)
 	reason = when(len(ct.Inspect) > 0, locales.DockerCtrInspectMissing())
 	if menu.Item(locales.DockerCtrDuplicate()).Disabled(reason != "").Subtitle(reason).Chosen() {
-		a.openCtrForm(target, ct, true)
+		a.openCtrForm(target, ct, true, "")
 	}
 	reason = ctrStatsReason(target, []string{ct.ID})
 	if menu.Item(locales.DockerCtrStats()).Disabled(reason != "").Subtitle(reason).Chosen() {
@@ -157,6 +191,14 @@ type ctrTask struct {
 	kind, title            string
 	value, message, author string
 	volumes, pause         bool
+	saveArchive, gzip      bool
+	archive                string
+	portWarning            string
+	checkingPorts          bool
+	forceRoot              bool
+	customScript           string
+	refreshBackup          bool
+	backupDownload         bool
 	form                   *ctrForm
 	file                   *ctrFileTask
 	work                   *dockerWork
@@ -228,11 +270,17 @@ func (task *ctrTask) script() (string, error) {
 	case "edit":
 		return cmd.CtrEditScript(dockerContainer(s, task.target.id), task.form.config, time.Now())
 	case "commit":
-		return cmd.CtrCommitScript(task.target.id, strings.TrimSpace(task.value), task.message, task.author, task.pause)
+		image := strings.TrimSpace(task.value)
+		if task.saveArchive {
+			return cmd.CtrCommitArchiveScript(task.target.id, image, task.message, task.author, task.pause, task.archive, task.gzip)
+		}
+		return cmd.CtrCommitScript(task.target.id, image, task.message, task.author, task.pause)
 	case "export":
 		return cmd.CtrExportScript(task.target.id, task.value)
 	case "files":
 		return task.file.script(cmd, task.target.id)
+	case "group", "network", "backup":
+		return task.customScript, nil
 	default:
 		if task.action == dockerRemove {
 			return cmd.RemoveScript(false, task.volumes, task.ids...)
@@ -247,7 +295,13 @@ func (a *App) ctrTaskView(c *ui.Context, modal *ctrModal, height float32, open *
 	if task.work != nil {
 		finished := true
 		dockerWorkView(c, task.work, height, &finished)
-		if !finished && modal.files != nil {
+		if !finished && modal.backup != nil {
+			modal.task = nil
+			modal.backup.section = 1
+			if task.refreshBackup {
+				a.ctrReadBackups(modal)
+			}
+		} else if !finished && modal.files != nil {
 			modal.task = nil
 			modal.files.loaded = false
 			if modal.files.cancel != nil {
@@ -277,11 +331,18 @@ func (a *App) ctrTaskView(c *ui.Context, modal *ctrModal, height float32, open *
 		ctrField(c, locales.DockerCtrCommitMessage(), &task.message, "", nil)
 		ctrField(c, locales.DockerCtrAuthor(), &task.author, "", nil)
 		ui.Checkbox(c, &task.pause, locales.DockerCtrCommitPause())
+		ui.Checkbox(c, &task.saveArchive, locales.DockerCtrFSaveArchive())
+		if task.saveArchive {
+			ctrField(c, locales.DockerCtrServerPath(), &task.archive, "/tmp/image.tar.gz", nil)
+			ui.Checkbox(c, &task.gzip, locales.DockerCtrFGzip())
+		}
 	case "export":
 		warning = locales.DockerCtrExportWarning()
 		ctrField(c, locales.DockerCtrServerPath(), &task.value, "/tmp/container.tar", nil)
 	case "files":
 		warning = task.file.fields(c)
+	case "group", "network", "backup":
+		warning = task.message
 	case "":
 		warning = locales.DockerCtrBatchWarning()
 		switch task.action {
@@ -293,6 +354,14 @@ func (a *App) ctrTaskView(c *ui.Context, modal *ctrModal, height float32, open *
 		}
 	}
 	widgets.Muted(c, warning)
+	if task.portWarning != "" {
+		ui.Text(c, locales.DockerCtrFConflict()+" · "+task.portWarning).FontSize(12).TextColor(theme.Danger)
+	}
+	if task.kind == "create" && modal.form != nil && modal.form.showPreview {
+		if preview, err := monitor.CmdOf(&modal.target.session.overview.docker.d).CtrRunPreview(task.form.config); err == nil {
+			dockerOutput(c, preview, true, 90, &modal.form.previewScroll)
+		}
+	}
 	if task.form != nil && (task.form.config.Privileged || len(task.form.config.Devices) > 0 || len(task.form.config.CapAdd) > 0) {
 		ui.Text(c, locales.DockerCtrPrivilegeWarning()).TextColor(theme.Danger).FontSize(12)
 	}
@@ -310,14 +379,18 @@ func (a *App) ctrTaskView(c *ui.Context, modal *ctrModal, height float32, open *
 	}
 	ui.Row(c).Gap(8).Wrap().Justify(ui.End).Children(func() {
 		if ui.Button(c, locales.Cancel()).Clicked() {
-			if modal.form != nil || modal.files != nil {
+			if modal.form != nil || modal.files != nil || modal.backup != nil {
 				modal.task = nil
 			} else {
 				*open = false
 			}
 		}
-		if ui.PrimaryButton(c, task.title).Disabled(script == "").Clicked() {
-			a.runCtrTask(task, script)
+		if ui.PrimaryButton(c, task.title).Disabled(reason != "" || script == "" && !task.backupDownload || task.checkingPorts).Clicked() {
+			if task.backupDownload {
+				a.ctrBackupDownload(modal, task)
+			} else {
+				a.runCtrTask(task, script)
+			}
 		}
 	})
 }
@@ -347,7 +420,10 @@ func (a *App) runCtrTask(task *ctrTask, script string) {
 		timeout = 30 * time.Minute
 	}
 	run, ctx, cancel := a.ctrRunner(target, timeout)
-	if task.kind == "create" || task.kind == "export" || task.kind == "files" && task.file.copying() {
+	if task.forceRoot && state.run == nil {
+		run = a.dockerExec(s, monitor.RunDockerProgress, nil, true).command
+	}
+	if task.kind == "create" || task.kind == "export" || task.kind == "edit" || task.kind == "group" || task.kind == "backup" || task.kind == "commit" || task.kind == "files" && task.file.copying() {
 		work.cancel = cancel
 	}
 	report := a.dockerProgress(work)
@@ -383,6 +459,7 @@ func (a *App) runCtrTask(task *ctrTask, script string) {
 			if err == nil {
 				if task.kind == "edit" {
 					a.updateCtrAnnotationNames(s, []string{target.name}, formName)
+					a.ctrUpdateGroupMember(s, target.name, formName)
 				}
 				if formNoteEditable && (task.kind == "edit" || formNote != "") {
 					if err := a.setCtrNote(s, formName, formNote); err != nil {
@@ -391,6 +468,9 @@ func (a *App) runCtrTask(task *ctrTask, script string) {
 				}
 				if task.kind == "" && (task.action == dockerRemove || task.action == dockerForceRemove) {
 					a.updateCtrAnnotationNames(s, task.names, "")
+					for _, name := range task.names {
+						a.ctrUpdateGroupMember(s, name, "")
+					}
 				}
 			}
 			a.readDockerOf(s)
@@ -450,6 +530,9 @@ func ctrErrorText(err error) string {
 	if !errors.As(err, &field) {
 		return locales.DockerCtrInvalid()
 	}
+	if field == "import" {
+		return locales.DockerCtrFImportInvalid()
+	}
 	labels := map[monitor.CtrConfigError]string{
 		"image": locales.DockerCtrImageTag(), "name": locales.FieldName(), "workdir": locales.DockerWorkDir(),
 		"identity": locales.DockerUser() + " / " + locales.DockerHostname(), "command": locales.DockerCommand(),
@@ -457,6 +540,7 @@ func ctrErrorText(err error) string {
 		"labels": locales.DockerSecLabels(), "logs": locales.DockerSecLogging(), "network": locales.DockerSecNetwork(),
 		"restart": locales.DockerRestartPolicy(), "resources": locales.DockerResources(), "capabilities": locales.DockerCtrCapabilities(),
 		"devices": locales.DockerCtrDevices(), "path": locales.DockerCtrPath(), "autoremove": locales.DockerCtrAutoRemove(),
+		"reservation": locales.DockerCtrFReservation(), "gpus": locales.DockerCtrFGPU(), "group": locales.DockerCtrFGroups(),
 	}
 	return locales.DockerCtrInvalidField(labels[field])
 }

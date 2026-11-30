@@ -210,6 +210,9 @@ func (a *App) dockerContainerMenu(c *ui.Context, m *ui.Menu, s *Session, ct *mon
 	if m.Item(locales.DockerTerminal()).Disabled(terminalReason != "").Subtitle(terminalReason).Chosen() {
 		a.openDockerTerminal(target, tool)
 	}
+	if m.Item(locales.DockerCtrFShell()).Disabled(terminalReason != "").Subtitle(terminalReason).Chosen() {
+		a.setCtrModal(&ctrModal{target: target, shell: &ctrShellChoice{}})
+	}
 	if m.Item(locales.DockerDetails()).Chosen() {
 		a.openContainer(s, ct.ID)
 	}
@@ -241,10 +244,26 @@ func (a *App) dockerContainerMenu(c *ui.Context, m *ui.Menu, s *Session, ct *mon
 			}
 		}
 	}).Disabled(len(internal) == 0 || !ct.Running)
+	var sitePorts []int
+	for _, binding := range ct.Ports {
+		if binding.Proto == "tcp" && binding.HostPort > 0 && binding.HostPort <= 65535 && !slices.Contains(sitePorts, binding.HostPort) {
+			sitePorts = append(sitePorts, binding.HostPort)
+		}
+	}
+	siteReason := ""
+	if !readable {
+		siteReason = locales.DockerUnavailable()
+	} else if len(sitePorts) == 0 {
+		siteReason = locales.DockerCtrFNoTCP()
+	}
+	if m.Item(locales.DockerSiteCreate()).Disabled(siteReason != "").Subtitle(siteReason).Chosen() {
+		a.openDockerSiteWizard(s, dockerSiteTarget{Name: ct.Name, Container: ct.Name, Project: ct.Project, Ports: sitePorts})
+	}
 	m.Separator()
 	for _, action := range []dockerAction{dockerRename, dockerPolicy, dockerRecreate, dockerRemove, dockerForceRemove} {
 		a.dockerActionItem(m, target, action)
 	}
+	// Container-list actions (notes, pinning and logs) are inserted here.
 	a.ctrMoreMenu(m, target, ct)
 	a.ctrListMenuItems(m, s, ct)
 }
@@ -310,9 +329,11 @@ func dockerPortURLs(host, resolved string, ports []monitor.PortBinding) []string
 		if !any && !same && !port.AlsoIPv6 {
 			continue
 		}
-		address := (&url.URL{Scheme: "http", Host: net.JoinHostPort(host, strconv.Itoa(port.HostPort))}).String()
-		if !slices.Contains(urls, address) {
-			urls = append(urls, address)
+		for _, scheme := range []string{"http", "https"} {
+			address := (&url.URL{Scheme: scheme, Host: net.JoinHostPort(host, strconv.Itoa(port.HostPort))}).String()
+			if !slices.Contains(urls, address) {
+				urls = append(urls, address)
+			}
 		}
 	}
 	return urls
@@ -372,13 +393,17 @@ func dockerInternalURLs(ct *monitor.Container) []string {
 }
 
 func (a *App) openDockerTerminal(target dockerTarget, tool monitor.DockerCmd) {
+	a.openDockerSelectedTerminal(target, tool, "", false)
+}
+
+func (a *App) openDockerSelectedTerminal(target dockerTarget, tool monitor.DockerCmd, shell string, root bool) {
 	s := target.session
 	ct := dockerContainer(s, target.id)
 	if !target.available() || ct == nil || ct.Status != "running" || ct.Paused || !canSplit(s) || s.client == nil {
 		a.notify(locales.DockerUnavailable())
 		return
 	}
-	line, err := tool.ExecShell(target.id)
+	line, err := tool.ExecSelectedShell(target.id, shell, root)
 	if err != nil {
 		a.notify(err.Error())
 		return
@@ -473,6 +498,17 @@ func (a *App) runDockerAction(dialog *dockerActionDialog) {
 				return
 			}
 			work.done, work.output, work.err, work.cancel = true, output, err, nil
+			if err == nil {
+				switch dialog.action {
+				case dockerRename:
+					name := strings.TrimSpace(dialog.value)
+					a.updateCtrAnnotationNames(s, []string{target.name}, name)
+					a.ctrUpdateGroupMember(s, target.name, name)
+				case dockerRemove, dockerForceRemove:
+					a.updateCtrAnnotationNames(s, []string{target.name}, "")
+					a.ctrUpdateGroupMember(s, target.name, "")
+				}
+			}
 			if err != nil && (a.ctrDlg == nil || a.ctrDlg.action != dialog) {
 				state.actionError = dialog
 			}

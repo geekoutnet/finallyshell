@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"net/url"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -75,7 +76,8 @@ func ctrConfigOf(ct *Container, raw ctrInspect) CtrConfig {
 		Init: ctrGet[bool](host, "Init"), TTY: ctrGet[bool](config, "Tty"), Stdin: ctrGet[bool](config, "OpenStdin"),
 		CapAdd: ctrGet[[]string](host, "CapAdd"), CapDrop: ctrGet[[]string](host, "CapDrop"),
 		Memory: ctrPositive(ctrGet[int64](host, "Memory")), MemorySwap: ctrPositive(ctrGet[int64](host, "MemorySwap")),
-		Shares: ctrPositive(ctrGet[int64](host, "CpuShares")),
+		MemoryReservation: ctrPositive(ctrGet[int64](host, "MemoryReservation")),
+		Shares:            ctrPositive(ctrGet[int64](host, "CpuShares")),
 	}
 	if form.Image == "" {
 		form.Image = ct.Image
@@ -103,11 +105,32 @@ func ctrConfigOf(ct *Container, raw ctrInspect) CtrConfig {
 	}](host, "LogConfig")
 	form.LogDriver, form.LogOptions = logging.Type, ctrPairsOf(logging.Config)
 	networks := raw.NetworkSettings.Networks
-	if primary := networks[ctrPrimary(form.Network, networks)]; primary != nil {
-		form.IPv4 = ctrGet[string](ctrGet[ctrFields](primary, "IPAMConfig"), "IPv4Address")
-		form.Aliases = slices.DeleteFunc(ctrGet[[]string](primary, "Aliases"), func(alias string) bool {
+	primary := ctrPrimary(form.Network, networks)
+	if primary != "" && form.Network != primary && form.Network != "default" {
+		form.Network = primary
+	}
+	for _, name := range slices.Sorted(maps.Keys(networks)) {
+		settings := networks[name]
+		addresses := ctrGet[ctrFields](settings, "IPAMConfig")
+		ipv4, ipv6 := ctrGet[string](addresses, "IPv4Address"), ctrGet[string](addresses, "IPv6Address")
+		aliases := slices.DeleteFunc(ctrGet[[]string](settings, "Aliases"), func(alias string) bool {
 			return alias == ct.Name || len(alias) >= 12 && strings.HasPrefix(raw.ID, alias)
 		})
+		if name == primary {
+			form.IPv4, form.IPv6, form.Aliases = ipv4, ipv6, aliases
+		} else {
+			form.ExtraNetworks = append(form.ExtraNetworks, CtrNet{name, ipv4, ipv6, strings.Join(aliases, " ")})
+		}
+	}
+	for _, request := range ctrGet[[]ctrFields](host, "DeviceRequests") {
+		if ctrSimpleGPU(request) {
+			count := ctrGet[int](request, "Count")
+			form.GPUs = strconv.Itoa(count)
+			if count == -1 {
+				form.GPUs = "all"
+			}
+			break
+		}
 	}
 	bindings := ctrGet[map[string][]struct{ HostIP, HostPort string }](host, "PortBindings")
 	for _, key := range slices.Sorted(maps.Keys(bindings)) {
@@ -151,6 +174,7 @@ type ctrEdit struct {
 	name       string
 	inspect    json.RawMessage
 	pull       bool
+	pullAlways bool
 	oldNetwork []netJoin
 	verify     string
 }
@@ -173,11 +197,7 @@ func (cmd DockerCmd) CtrEditScript(ct *Container, form CtrConfig, at time.Time) 
 	if ctrGet[bool](raw.HostConfig, "AutoRemove") || ctrGet[map[string]string](raw.Config, "Labels")["com.docker.compose.project"] != "" {
 		return "", errors.New("cannot replace this container safely")
 	}
-	if original.Network != form.Network && len(raw.NetworkSettings.Networks) > 1 &&
-		(form.Network == "host" || form.Network == "none" || strings.HasPrefix(form.Network, "container:")) {
-		return "", CtrConfigError("network")
-	}
-	edit := ctrEdit{name: form.Name, pull: form.Pull, verify: ctrEditVerify(cmd, ct)}
+	edit := ctrEdit{name: form.Name, pull: form.Pull, pullAlways: form.PullAlways, verify: ctrEditVerify(cmd, ct)}
 	edit.oldNetwork = ctrFixedNetworks(raw)
 	ctrEditConfig(&raw, original, form)
 	ctrEditHost(&raw, original, form)
@@ -231,7 +251,7 @@ func ctrChangedList(fields ctrFields, key string, old, next []string) {
 func ctrEditConfig(raw *ctrInspect, old, next CtrConfig) {
 	config := raw.Config
 	image := next.Image
-	if old.Image == next.Image && validCtrImage(raw.Image) {
+	if old.Image == next.Image && !next.PullAlways && validCtrImage(raw.Image) {
 		image = raw.Image
 	}
 	config.put("Image", image)
@@ -265,11 +285,21 @@ func ctrEditHost(raw *ctrInspect, old, next CtrConfig) {
 		value, _ := ctrCPUValue(next.CPUs)
 		host.put("NanoCpus", value)
 	}
-	for _, item := range []struct{ name, old, next string }{{"Memory", old.Memory, next.Memory}, {"MemorySwap", old.MemorySwap, next.MemorySwap}} {
+	for _, item := range []struct{ name, old, next string }{{"Memory", old.Memory, next.Memory}, {"MemorySwap", old.MemorySwap, next.MemorySwap}, {"MemoryReservation", old.MemoryReservation, next.MemoryReservation}} {
 		if item.old != item.next {
 			value, _ := ctrByteValue(item.next, item.name == "MemorySwap")
 			host.put(item.name, value)
 		}
+	}
+	if old.GPUs != next.GPUs {
+		requests := slices.DeleteFunc(ctrGet[[]ctrFields](host, "DeviceRequests"), ctrSimpleGPU)
+		if count, _ := ctrGPUCount(next.GPUs); count != 0 {
+			request := ctrFields{}
+			request.put("Count", count)
+			request.put("Capabilities", [][]string{{"gpu"}})
+			requests = append(requests, request)
+		}
+		host.put("DeviceRequests", requests)
 	}
 	if old.Shares != next.Shares {
 		value, _ := strconv.ParseInt(next.Shares, 10, 64)
@@ -297,8 +327,11 @@ func ctrEditHost(raw *ctrInspect, old, next CtrConfig) {
 			exposed = ctrFields{}
 		}
 		for _, port := range next.Ports {
-			ports[port.key()] = append(ports[port.key()], map[string]string{"HostIp": port.IP, "HostPort": port.Host})
-			exposed.put(port.key(), map[string]any{})
+			for _, protocol := range port.protocols() {
+				port.Protocol = protocol
+				ports[port.key()] = append(ports[port.key()], map[string]string{"HostIp": port.IP, "HostPort": port.Host})
+				exposed.put(port.key(), map[string]any{})
+			}
 		}
 		host.put("PortBindings", ports)
 		raw.Config.put("ExposedPorts", exposed)
@@ -306,6 +339,14 @@ func ctrEditHost(raw *ctrInspect, old, next CtrConfig) {
 	if !slices.Equal(old.Mounts, next.Mounts) {
 		ctrEditMounts(raw, old.Mounts, next.Mounts)
 	}
+}
+
+func ctrSimpleGPU(request ctrFields) bool {
+	driver := ctrGet[string](request, "Driver")
+	count := ctrGet[int](request, "Count")
+	return (driver == "" || driver == "nvidia") && (count == -1 || count > 0) &&
+		len(ctrGet[[]string](request, "DeviceIDs")) == 0 && len(ctrGet[map[string]string](request, "Options")) == 0 &&
+		reflect.DeepEqual(ctrGet[[][]string](request, "Capabilities"), [][]string{{"gpu"}})
 }
 
 func ctrEditMounts(raw *ctrInspect, old, next []CtrMount) {
@@ -340,52 +381,41 @@ func ctrEditMounts(raw *ctrInspect, old, next []CtrMount) {
 }
 
 func ctrEditNetwork(raw *ctrInspect, old, next CtrConfig) {
-	if old.Network == next.Network && old.IPv4 == next.IPv4 && slices.Equal(old.Aliases, next.Aliases) {
+	oldNets, newNets := ctrDesiredNetworks(old), ctrDesiredNetworks(next)
+	if old.Network == next.Network && maps.Equal(oldNets, newNets) {
 		return
 	}
-	networks := raw.NetworkSettings.Networks
-	if networks == nil {
-		networks = map[string]ctrFields{}
-		raw.NetworkSettings.Networks = networks
-	}
-	oldPrimary := ctrPrimary(old.Network, networks)
 	mode := next.Network
 	if mode == "" {
 		mode = "default"
 	}
-	if mode == "host" || mode == "none" || strings.HasPrefix(mode, "container:") {
-		if len(networks) <= 1 {
-			clear(networks)
-		}
-		raw.HostConfig.put("NetworkMode", mode)
-		return
-	}
-	name := mode
-	if name == "default" {
-		name = "bridge"
-	}
 	if old.Network != next.Network {
-		if name != oldPrimary {
-			delete(networks, oldPrimary)
-		}
 		raw.HostConfig.put("NetworkMode", mode)
-	} else if oldPrimary != "" {
-		name = oldPrimary
 	}
-	settings := networks[name]
-	if settings == nil {
-		settings = ctrFields{}
+	networks := make(map[string]ctrFields, len(newNets))
+	for name, nextNet := range newNets {
+		settings := raw.NetworkSettings.Networks[name]
+		if settings == nil {
+			settings = ctrFields{}
+		}
 		networks[name] = settings
-	}
-	if old.IPv4 != next.IPv4 || old.Network != next.Network {
+		oldNet := oldNets[name]
+		if oldNet.Aliases != nextNet.Aliases {
+			settings.put("Aliases", strings.Fields(nextNet.Aliases))
+		}
+		if oldNet.IPv4 == nextNet.IPv4 && oldNet.IPv6 == nextNet.IPv6 {
+			continue
+		}
 		addresses := ctrGet[ctrFields](settings, "IPAMConfig")
 		if addresses == nil {
 			addresses = ctrFields{}
 		}
-		if next.IPv4 == "" {
-			delete(addresses, "IPv4Address")
-		} else {
-			addresses.put("IPv4Address", next.IPv4)
+		for family, ip := range map[string]string{"IPv4Address": nextNet.IPv4, "IPv6Address": nextNet.IPv6} {
+			if ip == "" {
+				delete(addresses, family)
+			} else {
+				addresses.put(family, ip)
+			}
 		}
 		if len(addresses) == 0 {
 			delete(settings, "IPAMConfig")
@@ -393,9 +423,22 @@ func ctrEditNetwork(raw *ctrInspect, old, next CtrConfig) {
 			settings.put("IPAMConfig", addresses)
 		}
 	}
-	if old.Network != next.Network || !slices.Equal(old.Aliases, next.Aliases) {
-		settings.put("Aliases", next.Aliases)
+	raw.NetworkSettings.Networks = networks
+}
+
+func ctrDesiredNetworks(config CtrConfig) map[string]CtrNet {
+	networks := make(map[string]CtrNet)
+	name := config.Network
+	if name == "" || name == "default" {
+		name = "bridge"
 	}
+	if name != "host" && name != "none" && !strings.HasPrefix(name, "container:") {
+		networks[name] = CtrNet{name, config.IPv4, config.IPv6, strings.Join(config.Aliases, " ")}
+	}
+	for _, network := range config.ExtraNetworks {
+		networks[network.Name] = network
+	}
+	return networks
 }
 
 func ctrFixedNetworks(raw ctrInspect) []netJoin {
@@ -415,7 +458,10 @@ func ctrFixedNetworks(raw ctrInspect) []netJoin {
 
 func (edit ctrEdit) preflight(cmd DockerCmd, image string) string {
 	var script strings.Builder
-	if edit.pull && !strings.HasPrefix(image, "sha256:") {
+	if edit.pullAlways && !strings.HasPrefix(image, "sha256:") {
+		fmt.Fprintf(&script, "step %s\n%s || fail \"Could not pull the image. Nothing was changed.\"\n",
+			dockerQuote("Pulling "+image), cmd.Line("pull", "--", image))
+	} else if edit.pull && !strings.HasPrefix(image, "sha256:") {
 		fmt.Fprintf(&script, "if ! %s >/dev/null; then\n  step %s\n  %s || fail \"Could not pull the image. Nothing was changed.\"\nfi\n",
 			cmd.Line("image", "inspect", "--", image), dockerQuote("Pulling "+image), cmd.Line("pull", "--", image))
 	} else {

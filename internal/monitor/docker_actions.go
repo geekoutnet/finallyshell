@@ -163,10 +163,27 @@ func (c DockerCmd) LogsScript(id string, tail int) (string, error) {
 // ExecShell is the command line that opens a shell in the container id,
 // bash where it has one, for a terminal to run.
 func (c DockerCmd) ExecShell(id string) (string, error) {
+	return c.ExecSelectedShell(id, "", false)
+}
+
+func (c DockerCmd) ExecSelectedShell(id, shell string, root bool) (string, error) {
 	if err := checkRefs([]string{id}); err != nil {
 		return "", err
 	}
-	return c.Line("exec", "-it", id, "sh", "-c", "command -v bash >/dev/null && exec bash || exec sh"), nil
+	args := []string{"exec", "-it"}
+	if root {
+		args = append(args, "-u", "0")
+	}
+	args = append(args, id)
+	switch shell {
+	case "":
+		args = append(args, "sh", "-c", "command -v bash >/dev/null && exec bash || exec sh")
+	case "sh", "bash":
+		args = append(args, shell)
+	default:
+		return "", CtrConfigError("command")
+	}
+	return c.Line(args...), nil
 }
 
 // Compose is a Compose project as its containers' labels tell: its name,

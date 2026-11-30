@@ -32,7 +32,7 @@ func openDockerLiveBox(t *testing.T) dockerLiveBox {
 		name = "fs-testbox"
 	}
 	if os.Getenv("FINALLYSHELL_TEST_MUTATE") != "1" || host != "127.0.0.1" ||
-		name == "fs-testbox" && port != "2222" || name != "fs-testbox" && !regexp.MustCompile(`^fs-testbox-[0-9]+$`).MatchString(name) {
+		name == "fs-testbox" && port != "2222" || !regexp.MustCompile(`^fs-testbox(?:-[0-9]+)?$`).MatchString(name) {
 		t.Skip("requires mutation opt-in and the local testbox")
 	}
 	client := dialTestServer(t)

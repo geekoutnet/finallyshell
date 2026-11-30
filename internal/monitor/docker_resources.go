@@ -323,17 +323,22 @@ func resourceCreate(cmd DockerCmd, args []string, name, options, labels string) 
 	return resourceAction(cmd, append(args, name)...)
 }
 
-func (cmd DockerCmd) NetworkConnect(network, container, ipv4, aliases string) (string, error) {
+func (cmd DockerCmd) NetworkConnect(network, container, ipv4, aliases string, ipv6 ...string) (string, error) {
 	if err := checkRefs([]string{network, container}); err != nil {
 		return "", err
 	}
 	args := []string{"network", "connect"}
 	if ipv4 != "" {
-		addr, err := netip.ParseAddr(ipv4)
-		if err != nil || !addr.Is4() {
+		if !validCtrEndpoint(ipv4, "", nil) {
 			return "", ErrDockerResourceInput
 		}
 		args = append(args, "--ip", ipv4)
+	}
+	if len(ipv6) > 1 || len(ipv6) == 1 && !validCtrEndpoint("", ipv6[0], nil) {
+		return "", ErrDockerResourceInput
+	}
+	if len(ipv6) == 1 && ipv6[0] != "" {
+		args = append(args, "--ip6", ipv6[0])
 	}
 	for alias := range strings.FieldsFuncSeq(aliases, func(char rune) bool { return char == ',' || char == ' ' }) {
 		if !ValidName(alias) {

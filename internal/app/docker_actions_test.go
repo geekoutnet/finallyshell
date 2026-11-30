@@ -302,7 +302,7 @@ func TestDockerPublishedPortAndCopy(t *testing.T) {
 		{Proto: "tcp", HostIP: "::", HostPort: 82},
 		{Proto: "tcp", HostIP: "2001:db8::1", HostPort: 83},
 	}
-	want := []string{"http://[2001:db8::1]:82", "http://[2001:db8::1]:83"}
+	want := []string{"http://[2001:db8::1]:82", "https://[2001:db8::1]:82", "http://[2001:db8::1]:83", "https://[2001:db8::1]:83"}
 	if got := dockerPortURLs("2001:db8::1", "", ports); !slices.Equal(got, want) {
 		t.Errorf("ports: %v, want %v", got, want)
 	}

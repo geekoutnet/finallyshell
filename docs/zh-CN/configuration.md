@@ -162,6 +162,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `monitorIfaces` | 网速曲线显示流量最大的网卡。 | 网卡名列表，比如 `["eth0", "wg0"]`：曲线显示它们的合计。服务器上没有的名字跳过，一个都不剩时显示流量最大的网卡。 |
 | `dockerNotes` | 无容器备注。 | 此主机上容器名称与备注的对应关系，随主机同步。 |
 | `dockerPinned` | 无置顶容器。 | 此主机上按置顶顺序排列的容器名称列表，随主机同步。 |
+| `dockerGroups` | 没有容器启动分组。 | 随主机同步的分组列表，包含 `name`、`interval`（秒）与 `order`（容器名），例如 `[{"name":"web","interval":30,"order":["db","proxy"]}]`。 |
 | `termType` | `xterm-256color` | 发给服务器的 `TERM`。 |
 | `backspace` | 跟随全局设置（`termBackspace`）。 | `del`：退格键发送 `^?`；`ctrl-h`：发送 `^H`。 |
 | `delete` | 跟随全局设置（`termDelete`）。 | `vt220`：删除键发送 `ESC [3~`；`del`：`^?`；`ctrl-h`：`^H`。 |

@@ -164,7 +164,7 @@ func TestDockerCtrFormAndActions(t *testing.T) {
 	ctrNothingRan(t, calls)
 	clickButton(t, tester, locales.DockerCtrCreate())
 	clickButton(t, tester, locales.DockerCtrCreate())
-	call := waitDockerAction(t, calls, "docker 'run' '-d' '--name' 'demo-new' '--pull' 'missing' '--env' 'TOKEN="+form.env[0].value+"' '--restart' 'no' '--' '"+form.config.Image+"'\n")
+	call := waitDockerAction(t, calls, "docker 'run' '-d' '--name' 'demo-new' '--pull' 'missing' '--env' 'TOKEN="+form.env[0].value+"' '--restart' 'unless-stopped' '--' '"+form.config.Image+"'\n")
 	call.progress("pull 50%\n")
 	call.progress("TOKEN=sample-")
 	call.progress("secret\n")

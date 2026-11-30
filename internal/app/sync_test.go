@@ -187,6 +187,7 @@ func TestSyncTwoDevices(t *testing.T) {
 	web.DockerNotes = map[string]string{"nginx": "edge proxy"}
 	web.DockerPinned = []string{"nginx"}
 	one.a.settings.DockerCtrHidden = config.NewNames("ip")
+	web.DockerGroups = []config.DockerStartGroup{{Name: "web", Interval: 30, Order: []string{"db", "web"}}}
 	one.a.settings.TermTheme, one.a.settings.SidebarWidth = "Nord", 333
 	one.a.hosts.MarkConnected("h1", web.CreatedAt.AddDate(1, 0, 0))
 	one.sync(t)
@@ -207,6 +208,9 @@ func TestSyncTwoDevices(t *testing.T) {
 	h := two.a.hosts.Host("h1")
 	if h.Folder != f.ID || two.a.hosts.Folder(f.ID) == nil || !h.LastConnectedAt.IsZero() || !slices.Equal(h.MonitorIfaces, web.MonitorIfaces) {
 		t.Fatalf("host %+v", h)
+	}
+	if len(h.DockerGroups) != 1 || h.DockerGroups[0].Name != "web" || h.DockerGroups[0].Interval != 30 || !slices.Equal(h.DockerGroups[0].Order, []string{"db", "web"}) {
+		t.Fatalf("container groups did not sync: %+v", h.DockerGroups)
 	}
 	if two.a.settings.TermTheme != "Nord" || two.a.settings.SidebarWidth != 0 {
 		t.Fatalf("settings %+v", two.a.settings)

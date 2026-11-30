@@ -80,12 +80,13 @@ func (a *App) ctrToolbar(c *ui.Context, s *Session, page *dockerContainersPage, 
 			page.flat = !page.flat
 		}
 		if ui.PrimaryButton(c, locales.DockerCtrNew()).Disabled(!target.available() || state.work != nil).Shrink(0).Clicked() {
-			a.openCtrForm(target, nil, false)
+			a.openCtrForm(target, nil, false, "")
 		}
 		if ui.Button(c, locales.DockerCtrLLogManager()).Disabled(!target.available() || len(state.d.Containers) == 0).Shrink(0).Clicked() {
 			a.openCtrLogManager(target)
 		}
 		ui.MenuButton(c, locales.DockerCtrLColumns(), a.ctrColumnsMenu).Shrink(0)
+		a.ctrGroupsMenu(c, s)
 		if ids := page.selectedIDs(); len(ids) > 0 {
 			ui.MenuButton(c, locales.DockerCtrSelection(len(ids)), func(menu *ui.Menu) {
 				a.ctrSelectionMenu(menu, s, ids)

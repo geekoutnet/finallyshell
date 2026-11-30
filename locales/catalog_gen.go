@@ -17006,6 +17006,364 @@ func (msgs Messages) SiteYes() string {
 	return Catalog.Format(msgs.locale, "siteYes", nil)
 }
 
+// SiteReadonlyTitle says "Instances and configuration"
+// in the language the app shows.
+func SiteReadonlyTitle() string { return In(i18n.Locale()).SiteReadonlyTitle() }
+
+// SiteReadonlyTitle says "Instances and configuration"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyTitle() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyTitle", nil)
+}
+
+// SiteReadonlyBadge says "Read-only"
+// in the language the app shows.
+func SiteReadonlyBadge() string { return In(i18n.Locale()).SiteReadonlyBadge() }
+
+// SiteReadonlyBadge says "Read-only"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyBadge() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyBadge", nil)
+}
+
+// SiteReadonlyBack says "Back"
+// in the language the app shows.
+func SiteReadonlyBack() string { return In(i18n.Locale()).SiteReadonlyBack() }
+
+// SiteReadonlyBack says "Back"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyBack() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyBack", nil)
+}
+
+// SiteReadonlyRefresh says "Refresh instances"
+// in the language the app shows.
+func SiteReadonlyRefresh() string { return In(i18n.Locale()).SiteReadonlyRefresh() }
+
+// SiteReadonlyRefresh says "Refresh instances"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyRefresh() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyRefresh", nil)
+}
+
+// SiteReadonlyCandidates says "Master process candidates"
+// in the language the app shows.
+func SiteReadonlyCandidates() string { return In(i18n.Locale()).SiteReadonlyCandidates() }
+
+// SiteReadonlyCandidates says "Master process candidates"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyCandidates() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyCandidates", nil)
+}
+
+// SiteReadonlyVisibility says "Only processes visible to this SSH session are shown."
+// in the language the app shows.
+func SiteReadonlyVisibility() string { return In(i18n.Locale()).SiteReadonlyVisibility() }
+
+// SiteReadonlyVisibility says "Only processes visible to this SSH session are shown."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyVisibility() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyVisibility", nil)
+}
+
+// SiteReadonlyUnscanned says "Instances haven't been scanned yet."
+// in the language the app shows.
+func SiteReadonlyUnscanned() string { return In(i18n.Locale()).SiteReadonlyUnscanned() }
+
+// SiteReadonlyUnscanned says "Instances haven't been scanned yet."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyUnscanned() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyUnscanned", nil)
+}
+
+// SiteReadonlyScanning says "Scanning for master processes…"
+// in the language the app shows.
+func SiteReadonlyScanning() string { return In(i18n.Locale()).SiteReadonlyScanning() }
+
+// SiteReadonlyScanning says "Scanning for master processes…"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyScanning() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyScanning", nil)
+}
+
+// SiteReadonlyEmpty says "No Nginx master processes visible to this SSH session."
+// in the language the app shows.
+func SiteReadonlyEmpty() string { return In(i18n.Locale()).SiteReadonlyEmpty() }
+
+// SiteReadonlyEmpty says "No Nginx master processes visible to this SSH session."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyEmpty() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyEmpty", nil)
+}
+
+// SiteReadonlyIncomplete says "Scan incomplete. Some processes may be missing."
+// in the language the app shows.
+func SiteReadonlyIncomplete() string { return In(i18n.Locale()).SiteReadonlyIncomplete() }
+
+// SiteReadonlyIncomplete says "Scan incomplete. Some processes may be missing."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyIncomplete() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyIncomplete", nil)
+}
+
+// SiteReadonlySelectionNote says "No instance is selected automatically. A replaced process clears the selection."
+// in the language the app shows.
+func SiteReadonlySelectionNote() string { return In(i18n.Locale()).SiteReadonlySelectionNote() }
+
+// SiteReadonlySelectionNote says "No instance is selected automatically. A replaced process clears the selection."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlySelectionNote() string {
+	return Catalog.Format(msgs.locale, "siteReadonlySelectionNote", nil)
+}
+
+// SiteReadonlyPID says "PID {pid, number, ::group-off}"
+// in the language the app shows.
+func SiteReadonlyPID(pid int) string { return In(i18n.Locale()).SiteReadonlyPID(pid) }
+
+// SiteReadonlyPID says "PID {pid, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyPID(pid int) string {
+	return Catalog.Format(msgs.locale, "siteReadonlyPID", map[string]any{"pid": pid})
+}
+
+// SiteReadonlySelected says "Selected"
+// in the language the app shows.
+func SiteReadonlySelected() string { return In(i18n.Locale()).SiteReadonlySelected() }
+
+// SiteReadonlySelected says "Selected"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlySelected() string {
+	return Catalog.Format(msgs.locale, "siteReadonlySelected", nil)
+}
+
+// SiteReadonlySelectedInstance says "Selected instance · PID {pid, number, ::group-off}"
+// in the language the app shows.
+func SiteReadonlySelectedInstance(pid int) string {
+	return In(i18n.Locale()).SiteReadonlySelectedInstance(pid)
+}
+
+// SiteReadonlySelectedInstance says "Selected instance · PID {pid, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlySelectedInstance(pid int) string {
+	return Catalog.Format(msgs.locale, "siteReadonlySelectedInstance", map[string]any{"pid": pid})
+}
+
+// SiteReadonlyNoSelection says "No instance selected"
+// in the language the app shows.
+func SiteReadonlyNoSelection() string { return In(i18n.Locale()).SiteReadonlyNoSelection() }
+
+// SiteReadonlyNoSelection says "No instance selected"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyNoSelection() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyNoSelection", nil)
+}
+
+// SiteReadonlyUnbound says "Configuration not bound · Management unknown"
+// in the language the app shows.
+func SiteReadonlyUnbound() string { return In(i18n.Locale()).SiteReadonlyUnbound() }
+
+// SiteReadonlyUnbound says "Configuration not bound · Management unknown"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyUnbound() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyUnbound", nil)
+}
+
+// SiteReadonlyHistoryTitle says "Historical startup evidence"
+// in the language the app shows.
+func SiteReadonlyHistoryTitle() string { return In(i18n.Locale()).SiteReadonlyHistoryTitle() }
+
+// SiteReadonlyHistoryTitle says "Historical startup evidence"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyHistoryTitle() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyHistoryTitle", nil)
+}
+
+// SiteReadonlyHistoryImport says "Import startup evidence"
+// in the language the app shows.
+func SiteReadonlyHistoryImport() string { return In(i18n.Locale()).SiteReadonlyHistoryImport() }
+
+// SiteReadonlyHistoryImport says "Import startup evidence"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyHistoryImport() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyHistoryImport", nil)
+}
+
+// SiteReadonlyHistoryNote says "Does not prove the current execution generation or loaded configuration. This does not enable changes."
+// in the language the app shows.
+func SiteReadonlyHistoryNote() string { return In(i18n.Locale()).SiteReadonlyHistoryNote() }
+
+// SiteReadonlyHistoryNote says "Does not prove the current execution generation or loaded configuration. This does not enable changes."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyHistoryNote() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyHistoryNote", nil)
+}
+
+// SiteReadonlyHistoryPending says "Checking the signature and selected process…"
+// in the language the app shows.
+func SiteReadonlyHistoryPending() string { return In(i18n.Locale()).SiteReadonlyHistoryPending() }
+
+// SiteReadonlyHistoryPending says "Checking the signature and selected process…"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyHistoryPending() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyHistoryPending", nil)
+}
+
+// SiteReadonlyHistoryFailed says "Could not verify the evidence. Check the local trust binding, date and selected process."
+// in the language the app shows.
+func SiteReadonlyHistoryFailed() string { return In(i18n.Locale()).SiteReadonlyHistoryFailed() }
+
+// SiteReadonlyHistoryFailed says "Could not verify the evidence. Check the local trust binding, date and selected process."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyHistoryFailed() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyHistoryFailed", nil)
+}
+
+// SiteReadonlyHistoryEmpty says "No signed evidence verified for this selection."
+// in the language the app shows.
+func SiteReadonlyHistoryEmpty() string { return In(i18n.Locale()).SiteReadonlyHistoryEmpty() }
+
+// SiteReadonlyHistoryEmpty says "No signed evidence verified for this selection."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyHistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyHistoryEmpty", nil)
+}
+
+// SiteReadonlyHistorySigner says "Signer: {fingerprint}"
+// in the language the app shows.
+func SiteReadonlyHistorySigner(fingerprint string) string {
+	return In(i18n.Locale()).SiteReadonlyHistorySigner(fingerprint)
+}
+
+// SiteReadonlyHistorySigner says "Signer: {fingerprint}"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyHistorySigner(fingerprint string) string {
+	return Catalog.Format(msgs.locale, "siteReadonlyHistorySigner", map[string]any{"fingerprint": fingerprint})
+}
+
+// SiteReadonlyCandidatePath says "Candidate disk path"
+// in the language the app shows.
+func SiteReadonlyCandidatePath() string { return In(i18n.Locale()).SiteReadonlyCandidatePath() }
+
+// SiteReadonlyCandidatePath says "Candidate disk path"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyCandidatePath() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyCandidatePath", nil)
+}
+
+// SiteReadonlyCandidateNote says "From the current systemd service declaration. Not verified for this startup. Not read automatically."
+// in the language the app shows.
+func SiteReadonlyCandidateNote() string { return In(i18n.Locale()).SiteReadonlyCandidateNote() }
+
+// SiteReadonlyCandidateNote says "From the current systemd service declaration. Not verified for this startup. Not read automatically."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyCandidateNote() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyCandidateNote", nil)
+}
+
+// SiteReadonlyCandidateUnchecked says "The current service declaration has not been checked."
+// in the language the app shows.
+func SiteReadonlyCandidateUnchecked() string {
+	return In(i18n.Locale()).SiteReadonlyCandidateUnchecked()
+}
+
+// SiteReadonlyCandidateUnchecked says "The current service declaration has not been checked."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyCandidateUnchecked() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyCandidateUnchecked", nil)
+}
+
+// SiteReadonlyCandidatePending says "Checking the current service declaration…"
+// in the language the app shows.
+func SiteReadonlyCandidatePending() string { return In(i18n.Locale()).SiteReadonlyCandidatePending() }
+
+// SiteReadonlyCandidatePending says "Checking the current service declaration…"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyCandidatePending() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyCandidatePending", nil)
+}
+
+// SiteReadonlyCandidateUnavailable says "No absolute config path was verified in the current service declaration."
+// in the language the app shows.
+func SiteReadonlyCandidateUnavailable() string {
+	return In(i18n.Locale()).SiteReadonlyCandidateUnavailable()
+}
+
+// SiteReadonlyCandidateUnavailable says "No absolute config path was verified in the current service declaration."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyCandidateUnavailable() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyCandidateUnavailable", nil)
+}
+
+// SiteReadonlyManual says "Browse SSH files manually"
+// in the language the app shows.
+func SiteReadonlyManual() string { return In(i18n.Locale()).SiteReadonlyManual() }
+
+// SiteReadonlyManual says "Browse SSH files manually"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyManual() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyManual", nil)
+}
+
+// SiteReadonlyManualNote says "Independent of the selected instance. Uses this SSH session's permissions without elevation."
+// in the language the app shows.
+func SiteReadonlyManualNote() string { return In(i18n.Locale()).SiteReadonlyManualNote() }
+
+// SiteReadonlyManualNote says "Independent of the selected instance. Uses this SSH session's permissions without elevation."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyManualNote() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyManualNote", nil)
+}
+
+// SiteReadonlyManualPath says "Absolute file path"
+// in the language the app shows.
+func SiteReadonlyManualPath() string { return In(i18n.Locale()).SiteReadonlyManualPath() }
+
+// SiteReadonlyManualPath says "Absolute file path"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyManualPath() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyManualPath", nil)
+}
+
+// SiteReadonlyPreview says "Read-only preview"
+// in the language the app shows.
+func SiteReadonlyPreview() string { return In(i18n.Locale()).SiteReadonlyPreview() }
+
+// SiteReadonlyPreview says "Read-only preview"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyPreview() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyPreview", nil)
+}
+
+// SiteReadonlyPreviewScope says "Disk file preview · Single file · Includes not expanded"
+// in the language the app shows.
+func SiteReadonlyPreviewScope() string { return In(i18n.Locale()).SiteReadonlyPreviewScope() }
+
+// SiteReadonlyPreviewScope says "Disk file preview · Single file · Includes not expanded"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyPreviewScope() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyPreviewScope", nil)
+}
+
+// SiteReadonlyPreviewPending says "Reading the requested file…"
+// in the language the app shows.
+func SiteReadonlyPreviewPending() string { return In(i18n.Locale()).SiteReadonlyPreviewPending() }
+
+// SiteReadonlyPreviewPending says "Reading the requested file…"
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyPreviewPending() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyPreviewPending", nil)
+}
+
+// SiteReadonlyPreviewFailed says "Could not preview the requested file."
+// in the language the app shows.
+func SiteReadonlyPreviewFailed() string { return In(i18n.Locale()).SiteReadonlyPreviewFailed() }
+
+// SiteReadonlyPreviewFailed says "Could not preview the requested file."
+// in the language of msgs.
+func (msgs Messages) SiteReadonlyPreviewFailed() string {
+	return Catalog.Format(msgs.locale, "siteReadonlyPreviewFailed", nil)
+}
+
 // CertBackups says "Nginx configuration backups"
 // in the language the app shows.
 func CertBackups() string { return In(i18n.Locale()).CertBackups() }

@@ -95,6 +95,10 @@ func (a *App) sitesHeader(c *ui.Context, s *Session) {
 	page := &s.server.sites
 	ui.Row(c).FillWidth().Padding(4, 8).Gap(8).AlignItems(ui.Center).Children(func() {
 		ui.Segmented(c, &page.tabs, locales.ServerSites(), locales.CertTitle(), locales.SiteSettingsTab()).Shrink(0).Label(locales.ServerSites())
+		reason := siteReadOnlyBlockReason(page)
+		if ui.Button(c.Key("instances"), locales.SiteReadonlyTitle()).Shrink(0).Disabled(reason != "").Tooltip(reason).Clicked() {
+			a.setSiteReadOnly(s, true)
+		}
 		if page.reading {
 			ui.Spinner(c).Label(locales.SiteReading())
 		}

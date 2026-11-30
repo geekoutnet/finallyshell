@@ -48,6 +48,7 @@ type Session struct {
 	forwardWarnings map[string]error
 
 	client             *ssh.Client
+	sshPeer            sshx.PeerIdentity
 	shellOpen          sync.Mutex
 	desktopToolsStops  map[*desktopWindow]*desktopToolsLifetime
 	desktopToolsRecent []desktopAppID
@@ -137,13 +138,21 @@ func (a *App) connect(s *Session, secret string) {
 	if s.cancel != nil {
 		s.cancel()
 	}
+	s.sshPeer = sshx.PeerIdentity{}
 	s.status, s.err, s.hostKeyQ = statusConnecting, nil, nil
 	s.forwardWarnings = nil
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel, s.ctx = cancel, ctx
 	// Through the host's proxy or jump hosts, if any (see proxy.go):
 	// closing the client closes theirs.
-	opts, err := a.dialOptionsFor(ctx, s.Host, secret, func(q *sshx.HostKeyQuestion) { a.post(func() { s.hostKeyQ = q }) }, true)
+	current := func() bool { return ctx.Err() == nil && s.ctx == ctx }
+	opts, err := a.dialOptionsFor(ctx, s.Host, secret, func(q *sshx.HostKeyQuestion) {
+		a.post(func() {
+			if current() {
+				s.hostKeyQ = q
+			}
+		})
+	}, true)
 	if err != nil {
 		s.status, s.err = statusFailed, err
 		return
@@ -164,25 +173,28 @@ func (a *App) connect(s *Session, secret string) {
 	panes := s.panes.panes()
 	fail := func(err error) {
 		a.post(func() {
-			if ctx.Err() == nil && s.ctx == ctx {
-				a.alertDialFailed(s, err)
+			if !current() {
+				return
 			}
-			s.status, s.err = statusFailed, err
-			if ctx.Err() == nil {
-				a.loginFailed(s, err)
-			}
+			a.alertDialFailed(s, err)
+			s.status, s.err, s.hostKeyQ = statusFailed, err, nil
+			a.loginFailed(s, err)
 		})
 	}
 	go func() {
 		if passphrase != nil {
 			opts.Passphrase = passphrase(ctx)
 		}
-		client, err := sshx.Dial(&h, opts)
+		client, peer, err := sshx.DialWithPeer(ctx, &h, opts)
 		if err != nil {
 			fail(err)
 			return
 		}
-		a.post(func() { a.loggedIn(s.Host) })
+		a.post(func() {
+			if current() {
+				a.loggedIn(s.Host)
+			}
+		})
 		if ctx.Err() != nil { // closed while connecting
 			client.Close()
 			return
@@ -211,7 +223,7 @@ func (a *App) connect(s *Session, secret string) {
 			ip = addr.IP.String()
 		}
 		a.post(func() {
-			if ctx.Err() != nil {
+			if !current() {
 				for _, term := range terms {
 					if term != nil {
 						term.Close()
@@ -220,7 +232,7 @@ func (a *App) connect(s *Session, secret string) {
 				client.Close()
 				return
 			}
-			s.client, s.ip = client, ip
+			s.client, s.sshPeer, s.ip = client, peer, ip
 			for i, p := range panes {
 				switch {
 				case terms[i] == nil:
@@ -437,6 +449,7 @@ func (s *Session) disconnect() {
 		p.end()
 	}
 	s.panes.order = nil
+	s.sshPeer = sshx.PeerIdentity{}
 	if s.client != nil {
 		s.client.Close()
 		s.client = nil

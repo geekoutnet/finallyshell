@@ -297,6 +297,7 @@ func (a *App) saveEditorFields(ed *connEditor, newID string) bool {
 	previousTunnels := h.Tunnels
 	wasRDP := h.IsRDP()
 	wasTelnet := h.Kind == config.KindTelnet
+	wasExecAllowed := execAllowed(h)
 	if !wasTelnet && ed.kind == config.KindTelnet {
 		a.keepLogin(h, "", false, false)
 	}
@@ -311,6 +312,9 @@ func (a *App) saveEditorFields(ed *connEditor, newID string) bool {
 		a.saveSerial(h, ed)
 	default:
 		a.saveSSH(h, ed)
+	}
+	if wasExecAllowed && !execAllowed(h) {
+		a.revokeSiteReadOnly(h)
 	}
 	if wasRDP && !h.IsRDP() {
 		a.keepGatewaySecret(h, "", false, false)

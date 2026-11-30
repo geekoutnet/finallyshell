@@ -39,12 +39,17 @@ func TestParseNginxBuildInvalidVersion(t *testing.T) {
 		{"conflicting Tengine base versions", "Tengine version: Tengine/2.3.3\nnginx version: nginx/1.18.0\nnginx version: nginx/1.17.3"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			build, err := ParseNginxBuild(tc.text + "\nconfigure arguments: --with-stream\n")
+			build, err := ParseNginxBuild(tc.text + "\nconfigure arguments: --with-stream --with-stream_ssl_module --with-http_gzip_static_module\n")
 			if err == nil || strings.Contains(err.Error(), private) {
 				t.Fatalf("got error %v; want a sanitized rejection", err)
 			}
-			if build.Product != "" || build.Version != "" || build.Support("stream") != NginxBuildUnknown {
+			if build.Product != "" || build.Version != "" {
 				t.Fatalf("invalid version yielded a build: %v", build)
+			}
+			for _, name := range []string{"stream", "stream_tls", "gzip_static"} {
+				if got := build.Support(name); got != NginxBuildUnknown {
+					t.Errorf("Support(%q) = %q after an invalid version", name, got)
+				}
 			}
 		})
 	}
@@ -84,7 +89,12 @@ func TestParseNginxBuildSupport(t *testing.T) {
 		},
 		{
 			name: "partial matches and non-whitelisted switches are ignored",
-			text: "configure arguments: prefix--with-http_ssl_module --with-http_v2_module_extra --with-http_v3_module=dynamic --with-streaming --with-mail=static --with-http_stub_status_module=no --with-http_proxy_module --with-http_gzip_static_module\n",
+			text: "configure arguments: prefix--with-http_ssl_module --with-http_v2_module_extra --with-http_v3_module=dynamic --with-streaming --with-mail=static --with-http_stub_status_module=no --with-http_proxy_module --with-http_gzip_static_module=dynamic\n",
+		},
+		{
+			name: "gzip filter and precompressed files have separate switches",
+			text: "configure arguments: --without-http_gzip_module --with-http_gzip_static_module\n",
+			want: map[string]NginxBuildSupport{"gzip": NginxBuildDisabled, "gzip_static": NginxBuildStatic},
 		},
 		{
 			name: "contradictory static and dynamic switches stay unknown in either order",
@@ -104,7 +114,7 @@ func TestParseNginxBuildSupport(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, name := range []string{"tls", "http2", "http3", "stream", "mail", "stub_status", "proxy", "gzip_static", "--with-stream"} {
+			for _, name := range []string{"tls", "http2", "http3", "stream", "mail", "stub_status", "proxy", "gzip", "gzip_static", "--with-stream"} {
 				want, ok := tc.want[name]
 				if !ok {
 					want = NginxBuildUnknown
@@ -154,6 +164,116 @@ func TestParseNginxBuildWithoutHTTP(t *testing.T) {
 				t.Errorf("Support(mail) = %q, want dynamic", got)
 			}
 		})
+	}
+}
+
+func TestParseNginxBuildCoreSwitches(t *testing.T) {
+	const version = "nginx version: nginx/1.28.0\n"
+	for _, tc := range []struct {
+		name, flag string
+		want       NginxBuildSupport
+	}{
+		{"fastcgi", "--without-http_fastcgi_module", NginxBuildDisabled},
+		{"uwsgi", "--without-http_uwsgi_module", NginxBuildDisabled},
+		{"scgi", "--without-http_scgi_module", NginxBuildDisabled},
+		{"grpc", "--without-http_grpc_module", NginxBuildDisabled},
+		{"gzip", "--without-http_gzip_module", NginxBuildDisabled},
+		{"gzip_static", "--with-http_gzip_static_module", NginxBuildStatic},
+		{"gunzip", "--with-http_gunzip_module", NginxBuildStatic},
+		{"cache", "--without-http-cache", NginxBuildDisabled},
+		{"access", "--without-http_access_module", NginxBuildDisabled},
+		{"auth_basic", "--without-http_auth_basic_module", NginxBuildDisabled},
+		{"auth_request", "--with-http_auth_request_module", NginxBuildStatic},
+		{"realip", "--with-http_realip_module", NginxBuildStatic},
+		{"limit_conn", "--without-http_limit_conn_module", NginxBuildDisabled},
+		{"limit_req", "--without-http_limit_req_module", NginxBuildDisabled},
+		{"flv", "--with-http_flv_module", NginxBuildStatic},
+		{"mp4", "--with-http_mp4_module", NginxBuildStatic},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, args := range []struct {
+				flags string
+				want  NginxBuildSupport
+			}{
+				{tc.flag, tc.want},
+				{"", NginxBuildUnknown},
+				{"--without-http", NginxBuildDisabled},
+				{"--without-http " + tc.flag, NginxBuildDisabled},
+				{tc.flag + " --without-http", NginxBuildDisabled},
+			} {
+				build, err := ParseNginxBuild(version + "configure arguments: " + args.flags + "\n")
+				if err != nil || build.Support(tc.name) != args.want {
+					t.Errorf("with %q: Support(%q) = %q, err = %v; want %q", args.flags, tc.name, build.Support(tc.name), err, args.want)
+				}
+			}
+		})
+	}
+}
+
+func TestParseNginxBuildStreamAndMailSwitches(t *testing.T) {
+	const version = "nginx version: nginx/1.28.0\n"
+	const configure = "configure arguments: "
+	const streamModules = "--with-stream_ssl_module --with-stream_ssl_preread_module --with-stream_realip_module"
+	const mailTLS = "--with-mail_ssl_module"
+	for _, tc := range []struct {
+		name, args                  string
+		streamTLS, mailTLS, httpTLS NginxBuildSupport
+	}{
+		{"static stream and dynamic mail", streamModules + " --with-stream --with-mail=dynamic " + mailTLS, NginxBuildStatic, NginxBuildDynamic, NginxBuildUnknown},
+		{"dynamic stream and static mail with HTTP disabled", "--without-http --with-stream=dynamic --with-mail " + mailTLS + " " + streamModules, NginxBuildDynamic, NginxBuildStatic, NginxBuildDisabled},
+		{"children without parents", streamModules + " " + mailTLS, NginxBuildUnknown, NginxBuildUnknown, NginxBuildUnknown},
+		{"parents without children", "--with-stream --with-mail=dynamic", NginxBuildUnknown, NginxBuildUnknown, NginxBuildUnknown},
+		{"conflicting stream parent", "--with-stream --with-stream=dynamic " + streamModules + " --with-stream --with-mail " + mailTLS, NginxBuildUnknown, NginxBuildStatic, NginxBuildUnknown},
+		{"conflicting mail rows", "--with-mail " + mailTLS + "\n" + configure + "--with-mail=dynamic " + mailTLS, NginxBuildUnknown, NginxBuildUnknown, NginxBuildUnknown},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			build, err := ParseNginxBuild(version + configure + tc.args + "\n")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for name, want := range map[string]NginxBuildSupport{"stream_tls": tc.streamTLS, "stream_ssl_preread": tc.streamTLS, "stream_realip": tc.streamTLS, "mail_tls": tc.mailTLS, "tls": tc.httpTLS} {
+				if got := build.Support(name); got != want {
+					t.Errorf("Support(%q) = %q, want %q", name, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestParseNginxBuildKeepsStreamAndHTTPAccessSeparate(t *testing.T) {
+	const version = "nginx version: nginx/1.28.0\n"
+	const configure = "configure arguments: "
+	for _, tc := range []struct {
+		args         string
+		http, stream NginxBuildSupport
+	}{
+		{"--with-stream=dynamic --without-http_access_module --without-http_limit_conn_module", NginxBuildDisabled, NginxBuildUnknown},
+		{"--with-stream --without-stream_access_module --without-stream_limit_conn_module", NginxBuildUnknown, NginxBuildDisabled},
+		{"--without-http --with-stream --without-stream_access_module --without-stream_limit_conn_module", NginxBuildDisabled, NginxBuildDisabled},
+	} {
+		build, err := ParseNginxBuild(version + configure + tc.args + "\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, want := range map[string]NginxBuildSupport{"access": tc.http, "limit_conn": tc.http, "stream_access": tc.stream, "stream_limit_conn": tc.stream} {
+			if got := build.Support(name); got != want {
+				t.Errorf("with %q: Support(%q) = %q, want %q", tc.args, name, got, want)
+			}
+		}
+	}
+}
+
+func TestParseNginxBuildIgnoresUnofficialSwitchesAndValues(t *testing.T) {
+	const text = "nginx version: nginx/1.28.0\n" +
+		`configure arguments: --with-stream --with-mail --with-stream_ssl_module=dynamic --without-stream_access_module_extra --with-mail_ssl_module=yes --with-http_fastcgi_module --without-http_grpc_module=off --without-http_cache_module --without-http_static_module --with-http_limit_conn_module --with-cc-opt='-O2 --without-http_access_module --without-http-cache' --add-dynamic-module='/vendor/--with-http_gzip_static_module'` + "\n"
+	build, err := ParseNginxBuild(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"stream_tls", "stream_access", "mail_tls", "fastcgi", "grpc", "cache", "static", "limit_conn", "access", "gzip_static"} {
+		if got := build.Support(name); got != NginxBuildUnknown {
+			t.Errorf("Support(%q) = %q, want unknown", name, got)
+		}
 	}
 }
 

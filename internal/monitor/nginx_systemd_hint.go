@@ -13,6 +13,9 @@ import (
 // ErrNginxSystemdConfigHintUnavailable does not expose probe diagnostics or arguments.
 var ErrNginxSystemdConfigHintUnavailable = errors.New("systemd configuration hint unavailable")
 
+// The frame distinguishes probe output from incidental diagnostics; it does not authenticate the SSH server.
+const nginxSystemdHintFrame = "NGINX_SYSTEMD_HINT_V1 "
+
 // ReadNginxSystemdConfigHint returns an explicit -c candidate from the selected
 // process's current systemd service declaration. The declaration does not prove
 // what this process started with or authorize reading, executing or writing
@@ -36,8 +39,12 @@ func ReadNginxSystemdConfigHint(ctx context.Context, run func(context.Context, s
 	command := opsCommand("/usr/bin/env", "-i", "LC_ALL=C", "/usr/bin/python3", "-I", "-S", "-c", nginxSystemdHintScript,
 		strconv.Itoa(process.PID), strconv.FormatUint(process.StartTicks, 10), process.Executable, process.MountNamespace) + " 2>/dev/null"
 	stdout, stderr, err := run(ctx, command)
-	candidate, line := strings.CutSuffix(stdout, "\n")
-	if err != nil || stderr != "" || ctx.Err() != nil || !line || !nginxSystemdHintPath(candidate) {
+	if err != nil || stderr != "" || ctx.Err() != nil {
+		return "", unavailable
+	}
+	frame, ok := strings.CutPrefix(stdout, nginxSystemdHintFrame)
+	length, candidate, complete := strings.Cut(frame, "\n")
+	if !ok || !complete || length != strconv.Itoa(len(candidate)) || !nginxSystemdHintPath(candidate) {
 		return "", unavailable
 	}
 	return candidate, nil
@@ -207,7 +214,8 @@ try:
             os.close(bus)
     finally:
         os.close(fd)
-    sys.stdout.buffer.write(candidate.encode("utf-8") + b"\n")
+    data = candidate.encode("utf-8")
+    sys.stdout.buffer.write(b"` + nginxSystemdHintFrame + `%d\n" % len(data) + data)
 except Exception:
     sys.exit(1)
 `

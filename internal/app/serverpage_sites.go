@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"finallyshell/internal/config"
 	"finallyshell/internal/monitor"
 	"finallyshell/locales"
 	"github.com/egoist/mygo/ui"
@@ -21,6 +22,13 @@ type serverSitesPage struct {
 	inventory           monitor.NginxInventory
 	processScan         monitor.NginxProcessScan
 	selectedProcess     monitor.NginxProcess
+	readOnly            bool
+	readOnlyView        siteReadOnlyViewState
+	processKnown        bool
+	generation          uint64
+	selectionGeneration uint64
+	legacyInFlight      int
+	legacyCancel        context.CancelFunc
 	processStarted      bool // first scan was started for this client
 	processRead         *siteProcessRead
 	processSeenFrame    uint64
@@ -40,6 +48,145 @@ type serverSitesPage struct {
 	localTLS            func(context.Context, string) (monitor.Certificate, error)
 	// tuning is the Nginx settings tab's form (serverpage_site_settings.go).
 	tuning nginxTuning
+}
+
+// siteScope identifies the UI context of a request, not a capability to read
+// configuration or make changes. Capture it before starting async work.
+type siteScope struct {
+	owner               *Session
+	client              *ssh.Client
+	life                context.Context
+	process             monitor.NginxProcess
+	generation          uint64
+	selectionGeneration uint64
+}
+
+func siteScopeFor(s *Session) siteScope {
+	page := &s.server.sites
+	scope := siteScope{owner: s, client: page.client, life: systemContext(s), generation: page.generation}
+	if page.readOnly {
+		scope.process, scope.selectionGeneration = page.selectedProcess, page.selectionGeneration
+	}
+	return scope
+}
+
+func siteScopeCurrent(s *Session, scope siteScope) bool {
+	page := &s.server.sites
+	return siteSessionScopeCurrent(s, scope) && (!page.readOnly ||
+		page.selectedProcess == scope.process && page.selectionGeneration == scope.selectionGeneration)
+}
+
+// A manual file read belongs to the connection and mode, not an instance.
+func siteSessionScopeCurrent(s *Session, scope siteScope) bool {
+	page := &s.server.sites
+	return scope.owner == s && page.client == scope.client && systemReady(s, scope.client) && scope.life.Err() == nil &&
+		page.generation == scope.generation
+}
+
+// setSiteReadOnly is an explicit mode change, not a consequence of discovery
+// or navigation. Do not abandon pending recovery, or switch while an old
+// operation or settings read can still reach the legacy runner.
+func (a *App) setSiteReadOnly(s *Session, readOnly bool) bool {
+	a.syncSiteSession(s)
+	page := &s.server.sites
+	if page.readOnly == readOnly {
+		return true
+	}
+	if readOnly && siteReadOnlyBlockReason(page) != "" {
+		return false
+	}
+	s.server.siteQueries.invalidate()
+	a.stopSiteLegacyReads(page)
+	*page = serverSitesPage{
+		client: page.client, readOnly: readOnly, generation: page.generation + 1,
+		processScan: page.processScan, processRead: page.processRead, processKnown: page.processKnown,
+		processStarted: page.processStarted, processSeenFrame: page.processSeenFrame,
+		tabs: page.tabs, read: page.read, localTLS: page.localTLS,
+	}
+	return true
+}
+
+func siteReadOnlyBlockReason(page *serverSitesPage) string {
+	switch {
+	case page.recovery != nil:
+		return locales.SiteRestoreFirst()
+	case page.legacyInFlight > 0 || page.reading:
+		return locales.SiteBusy()
+	}
+	return ""
+}
+
+// beginSiteLegacyOperation runs on the UI thread before dispatch. The returned
+// function also runs there and cannot release a newer connection's operation.
+func beginSiteLegacyOperation(s *Session, scope siteScope) func() {
+	page := &s.server.sites
+	page.legacyInFlight++
+	return func() {
+		if page.client == scope.client && page.generation == scope.generation {
+			page.legacyInFlight--
+		}
+	}
+}
+
+func (a *App) selectSiteProcess(s *Session, scope siteScope, process monitor.NginxProcess) bool {
+	page := &s.server.sites
+	if !page.readOnly || !siteScopeCurrent(s, scope) || process.PID <= 0 || !slices.Contains(page.processScan.Processes, process) {
+		return false
+	}
+	if page.selectedProcess != process {
+		page.changeSiteProcess(process)
+	}
+	return true
+}
+
+func (page *serverSitesPage) changeSiteProcess(process monitor.NginxProcess) {
+	if page.readOnly {
+		page.selectionGeneration++
+		page.dialog, page.recovery = nil, nil
+	}
+	page.selectedProcess = process
+}
+
+func (page *serverSitesPage) applySiteProcessScan(scan monitor.NginxProcessScan) {
+	page.processScan, page.processKnown = scan, true
+	if page.selectedProcess != (monitor.NginxProcess{}) && !slices.Contains(scan.Processes, page.selectedProcess) {
+		page.changeSiteProcess(monitor.NginxProcess{})
+	}
+}
+
+// Revocation is an event, not just a check of the current setting: restoring
+// monitoring must not revive the old view's requests.
+func (a *App) revokeSiteReadOnly(host *config.Host) {
+	for _, s := range a.sessions {
+		if s.Host == host && s.server.sites.readOnly {
+			clearSiteReadOnlyView(s)
+			page := &s.server.sites
+			page.generation++
+			page.processStarted, page.processKnown = false, false
+			page.processScan, page.selectedProcess = monitor.NginxProcessScan{}, monitor.NginxProcess{}
+		}
+	}
+}
+
+func (a *App) stopSiteLegacyReads(page *serverSitesPage) {
+	a.stopPoll(&page.statusPoll)
+	if page.legacyCancel != nil {
+		page.legacyCancel()
+	}
+}
+
+func (a *App) syncSiteSession(s *Session) {
+	page := &s.server.sites
+	if page.client == s.client {
+		return
+	}
+	if page.dialog != nil && page.dialog.cancel != nil {
+		page.dialog.cancel()
+	}
+	s.server.siteQueries.invalidate()
+	a.stopSiteLegacyReads(page)
+	*page = serverSitesPage{client: s.client, readOnly: page.readOnly, generation: page.generation + 1,
+		tabs: page.tabs, read: page.read, localTLS: page.localTLS}
 }
 
 func (a *App) sitesRoot(s *Session) systemRunner {
@@ -76,18 +223,19 @@ func (a *App) refreshServerSites(s *Session) {
 func (a *App) refreshLegacySiteData(s *Session) {
 	page := &s.server.sites
 	client := s.client
-	if page.reading || !sitesCanRead(s, client) {
+	if page.readOnly || page.client != client || page.reading || !sitesCanRead(s, client) || systemContext(s).Err() != nil {
 		return
 	}
-	page.reading = true
+	scope := siteScopeFor(s)
+	ctx, cancel := context.WithTimeout(scope.life, 90*time.Second)
+	page.reading, page.legacyCancel = true, cancel
 	read, root := sitesReader(s), a.sitesRoot(s)
 	go func() {
-		ctx, cancel := context.WithTimeout(systemContext(s), 90*time.Second)
 		defer cancel()
 		status, statusErr := readSiteStatus(ctx, read)
 		var inventory monitor.NginxInventory
 		var readErr error
-		if status.Installed && !status.Custom {
+		if ctx.Err() == nil && status.Installed && !status.Custom {
 			inventory, readErr = monitor.ReadNginxInventoryFrom(ctx, func(ctx context.Context, script string) (string, string, error) {
 				return root(ctx, script, nil, nil)
 			}, status.Conf)
@@ -96,14 +244,14 @@ func (a *App) refreshLegacySiteData(s *Session) {
 			readErr = statusErr
 		}
 		var result sitesCertificateData
-		if !errors.Is(readErr, monitor.ErrPrivilegeCancelled) && !errors.Is(readErr, monitor.ErrPrivilegeDenied) && !errors.Is(readErr, monitor.ErrPrivilegeWrongPassword) {
+		if ctx.Err() == nil && !errors.Is(readErr, monitor.ErrPrivilegeCancelled) && !errors.Is(readErr, monitor.ErrPrivilegeDenied) && !errors.Is(readErr, monitor.ErrPrivilegeWrongPassword) {
 			result = readSitesCertificates(ctx, root, status, inventory)
 		}
 		a.post(func() {
-			if !systemReady(s, client) || page.client != client {
+			if !siteScopeCurrent(s, scope) {
 				return
 			}
-			page.loaded, page.reading = true, false
+			page.loaded, page.reading, page.legacyCancel = true, false, nil
 			page.status = status
 			if readErr == nil || page.inventory.Main == "" {
 				page.inventory = inventory
@@ -133,14 +281,20 @@ func (a *App) sitesPageVisible(s *Session) bool {
 
 type siteProcessRead struct {
 	client   *ssh.Client
+	cancel   context.CancelFunc
 	obsolete bool
 	pending  systemRunner // newest refresh to run after this one
+}
+
+func (run *siteProcessRead) discard() {
+	run.obsolete, run.pending = true, nil
+	run.cancel()
 }
 
 func (a *App) noteSiteProcessesVisible(page *serverSitesPage) {
 	// A frame spent away invalidates both results and queued requests.
 	if run := page.processRead; run != nil && page.processSeenFrame+1 < a.frame {
-		run.obsolete, run.pending = true, nil
+		run.discard()
 	}
 	page.processSeenFrame = a.frame
 }
@@ -157,12 +311,16 @@ func (a *App) refreshSiteProcesses(s *Session, read systemRunner) {
 		run.obsolete, run.pending = true, read
 		return
 	}
-	run := &siteProcessRead{client: client}
+	ctx, cancel := context.WithTimeout(session, 8*time.Second)
+	run := &siteProcessRead{client: client, cancel: cancel}
 	page.processStarted, page.processRead = true, run
 	go func() {
-		ctx, cancel := context.WithTimeout(session, 8*time.Second)
 		defer cancel()
-		stdout, stderr, err := read(ctx, monitor.NginxProcessesCommand, nil, nil)
+		var stdout, stderr string
+		err := ctx.Err()
+		if err == nil {
+			stdout, stderr, err = read(ctx, monitor.NginxProcessesCommand, nil, nil)
+		}
 		scan := monitor.ParseNginxProcessScan(stdout, stderr)
 		scan.Incomplete = scan.Incomplete || err != nil
 		a.post(func() {
@@ -172,6 +330,7 @@ func (a *App) refreshSiteProcesses(s *Session, read systemRunner) {
 			page.processRead = nil
 			if !sitesCanRead(s, client) || page.client != client || session.Err() != nil ||
 				page.processSeenFrame != a.frame || !a.sitesPageVisible(s) {
+				page.processStarted = page.processKnown
 				return
 			}
 			if run.pending != nil {
@@ -179,19 +338,23 @@ func (a *App) refreshSiteProcesses(s *Session, read systemRunner) {
 				return
 			}
 			if run.obsolete {
+				page.processStarted = page.processKnown
 				return
 			}
-			page.processScan = scan
-			if !slices.Contains(scan.Processes, page.selectedProcess) {
-				page.selectedProcess = monitor.NginxProcess{}
-			}
+			page.applySiteProcessScan(scan)
 		})
 	}()
 }
 
 func readSiteStatus(ctx context.Context, read systemRunner) (monitor.NginxStatus, error) {
+	if err := ctx.Err(); err != nil {
+		return monitor.NginxStatus{}, err
+	}
 	out, _, err := read(ctx, monitor.NginxStatusCommand, nil, nil)
 	status := monitor.ParseNginxStatus(out)
+	if err := ctx.Err(); err != nil {
+		return status, err
+	}
 	// Looked for even when systemd knows no PID: an init script systemd
 	// only wraps (the BaoTa panel's) leaves MainPID at 0.
 	if err == nil && status.Installed {
@@ -253,19 +416,17 @@ func readSitesCertificates(ctx context.Context, root systemRunner, status monito
 }
 
 func (a *App) serverSitesSection(c *ui.Context, s *Session) {
+	a.syncSiteSession(s)
 	page := &s.server.sites
-	if page.client != s.client {
-		if page.dialog != nil && page.dialog.cancel != nil {
-			page.dialog.cancel()
-		}
-		a.stopPoll(&page.statusPoll)
-		*page = serverSitesPage{client: s.client, tabs: page.tabs, read: page.read, localTLS: page.localTLS}
-	}
 	if a.sitesPageVisible(s) {
 		a.noteSiteProcessesVisible(page)
 		if !page.processStarted && sitesCanRead(s, page.client) {
 			a.refreshSiteProcesses(s, sitesReader(s))
 		}
+	}
+	if page.readOnly {
+		a.siteReadOnlySection(c, s)
+		return
 	}
 	if !page.loaded && !page.reading {
 		a.refreshLegacySiteData(s)
@@ -293,6 +454,9 @@ func (a *App) serverSitesSection(c *ui.Context, s *Session) {
 	width := box.LayoutBounds().W
 	box.Children(func() {
 		a.sitesHeader(c, s)
+		if page.readOnly {
+			return
+		}
 		switch page.tabs {
 		case 0:
 			a.siteList(c.Key("site-list"), s, width > 0 && width < 825)

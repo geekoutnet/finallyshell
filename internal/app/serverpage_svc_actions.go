@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,8 +30,25 @@ var serviceActions = []serviceAction{
 	{"reset-failed", locales.SvcReset, locales.SvcResetNote},
 }
 
-func serviceReason(systemd bool, rows []monitor.ServiceUnit, action string) string {
-	if !systemd {
+// Once any target is known to be Nginx, the entire batch is read-only.
+// Only the conventional ID and associations reported by systemd count; a
+// unit's display name or a substring of its description is not evidence.
+func serviceNginxReason(page *serverServicesPage, names []string) string {
+	if slices.Contains(names, "nginx.service") {
+		return locales.SiteReadonlyBadge()
+	}
+	for _, row := range page.rows {
+		if row.Nginx && slices.ContainsFunc(names, func(name string) bool {
+			return row.Name == name || slices.Contains(row.Aliases, name)
+		}) {
+			return locales.SiteReadonlyBadge()
+		}
+	}
+	return ""
+}
+
+func serviceReason(page *serverServicesPage, rows []monitor.ServiceUnit, action string) string {
+	if !page.systemd {
 		return locales.SvcLegacy()
 	}
 	if len(rows) == 0 {
@@ -39,6 +57,12 @@ func serviceReason(systemd bool, rows []monitor.ServiceUnit, action string) stri
 	for _, row := range rows {
 		if !monitor.ValidService(row.Name) {
 			return locales.SvcWrongState()
+		}
+		if row.Nginx {
+			return locales.SiteReadonlyBadge()
+		}
+		if reason := serviceNginxReason(page, []string{row.Name}); reason != "" {
+			return reason
 		}
 		masked := strings.HasPrefix(row.Enabled, "masked") || row.Load == "masked"
 		active := row.Active == "active" || row.Active == "activating" || row.Active == "reloading"
@@ -87,15 +111,15 @@ func (a *App) serviceMenu(menu *ui.Menu, s *Session, rows []monitor.ServiceUnit)
 		a.openServiceJournal(s, rows[0].Name)
 	}
 	editReason := reason
-	if editReason == "" && (strings.HasSuffix(rows[0].Name, "@.service") || rows[0].Load == "not-found") {
-		editReason = locales.SvcWrongState()
+	if editReason == "" {
+		editReason = serviceOverrideReason(page, rows[0].Name)
 	}
 	if menu.Item(locales.SvcEdit()).Disabled(editReason != "").Subtitle(editReason).Chosen() && editReason == "" {
 		a.serviceOverride(s, rows[0].Name)
 	}
 	menu.Separator()
 	for _, action := range serviceActions {
-		reason := serviceReason(page.systemd, rows, action.id)
+		reason := serviceReason(page, rows, action.id)
 		item := menu.Item(action.label()).Disabled(reason != "").Subtitle(reason)
 		if action.id == "mask" || action.id == "stop" {
 			item.Danger()
@@ -108,7 +132,7 @@ func (a *App) serviceMenu(menu *ui.Menu, s *Session, rows []monitor.ServiceUnit)
 
 func (a *App) confirmService(s *Session, rows []monitor.ServiceUnit, action serviceAction) {
 	page := &s.server.services
-	if serviceReason(page.systemd, rows, action.id) != "" {
+	if serviceReason(page, rows, action.id) != "" {
 		return
 	}
 	names := make([]string, 0, len(rows))
@@ -120,14 +144,43 @@ func (a *App) confirmService(s *Session, rows []monitor.ServiceUnit, action serv
 		return
 	}
 	dialog := &systemDialog{client: s.client, title: action.label(), target: strings.Join(names, "\n"), consequence: action.consequence()}
-	dialog.confirm = func() { a.systemWork(s, dialog, a.systemRoot(s), script, nil, a.refreshServerServices) }
+	dialog.confirm = func() {
+		if page.dialog != dialog || !systemReady(s, dialog.client) {
+			return
+		}
+		if reason := serviceNginxReason(page, names); reason != "" {
+			dialog.failure = reason
+			return
+		}
+		a.systemWork(s, dialog, a.systemRoot(s), script, nil, a.refreshServerServices)
+	}
 	page.dialog = dialog
 }
 
+func serviceOverrideReason(page *serverServicesPage, name string) string {
+	if !monitor.ValidService(name) || strings.HasSuffix(name, "@.service") {
+		return locales.SvcWrongState()
+	}
+	if reason := serviceNginxReason(page, []string{name}); reason != "" {
+		return reason
+	}
+	for _, row := range page.rows {
+		if row.Name == name && row.Load == "not-found" {
+			return locales.SvcWrongState()
+		}
+	}
+	return ""
+}
+
 func (a *App) serviceOverride(s *Session, name string) {
+	page := &s.server.services
+	reason := func() string { return serviceOverrideReason(page, name) }
+	if reason() != "" {
+		return
+	}
 	file, err := monitor.ServiceOverridePath(name)
 	if err == nil {
-		a.systemFileEditor(s, &s.server.services.dialog, file, locales.SvcEdit(), locales.SvcOverrideNote(), a.refreshServerServices)
+		a.guardedSystemFileEditor(s, &page.dialog, file, locales.SvcEdit(), locales.SvcOverrideNote(), a.refreshServerServices, reason)
 	}
 }
 
@@ -169,7 +222,8 @@ func (a *App) serviceDetails(s *Session, name string) {
 						s.server.services.dialog = nil
 						a.openServiceJournal(s, name)
 					}
-					if ui.Button(c, locales.SvcEdit()).Disabled(strings.HasSuffix(name, "@.service")).Clicked() {
+					edit := serviceOverrideReason(&s.server.services, name)
+					if ui.Button(c, locales.SvcEdit()).Disabled(edit != "").Tooltip(edit).Clicked() {
 						a.serviceOverride(s, name)
 					}
 				})

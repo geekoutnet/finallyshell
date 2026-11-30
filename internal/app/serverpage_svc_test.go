@@ -179,6 +179,84 @@ func TestSystemServicesUI(t *testing.T) {
 	wantTexts(t, tt, "details", locales.SvcDetails(), locales.SvcUnitFile(), locales.SvcProperties())
 }
 
+func TestSystemNginxServiceAliasRejectsMixedBatchAndOldConfirm(t *testing.T) {
+	a, p, tt, s, fake := systemTestApp(t)
+	page := &s.server.services
+	ordinary := monitor.ServiceUnit{Name: "report.service", Active: "active", CanReload: true}
+	alias := monitor.ServiceUnit{Name: "edge.service", Active: "active", CanReload: true}
+	a.confirmService(s, []monitor.ServiceUnit{alias}, serviceActions[2])
+	if page.dialog == nil || page.dialog.confirm == nil {
+		t.Fatal("unidentified service was not allowed to open confirmation")
+	}
+	old := page.dialog
+	// A subsequent metadata refresh shows that edge.service is an alias
+	// of the canonical Nginx service. The stale callback still has old rows.
+	a.stopPoll(&page.poll)
+	read := func(_ context.Context, script string) (string, string, error) {
+		switch {
+		case strings.Contains(script, "'list-units'"):
+			return `[{"unit":"report.service","load":"loaded","active":"active","sub":"running"},{"unit":"nginx.service","load":"loaded","active":"active","sub":"running"}]`, "", nil
+		case strings.Contains(script, "'list-unit-files'"):
+			return "nginx.service enabled\nedge.service alias\nreport.service enabled\n", "", nil
+		default:
+			return "Id=report.service\nCanReload=yes\n\nId=nginx.service\nNames=nginx.service edge.service\nCanReload=yes\n", "", nil
+		}
+	}
+	page.run = func(ctx context.Context, script string, _ io.Reader, _ func(string)) (string, string, error) {
+		return read(ctx, script)
+	}
+	rows, _, err := monitor.ReadServices(t.Context(), read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page.rows = rows
+	old.confirm()
+	if old.busy || len(fake.root) != 0 {
+		t.Error("old confirmation dispatched after its target was identified as Nginx")
+	}
+	page.dialog = nil
+	a.confirmService(s, []monitor.ServiceUnit{ordinary, alias}, serviceActions[2])
+	if page.dialog != nil {
+		t.Error("mixed batch containing a known Nginx alias opened confirmation")
+	}
+	page.dialog = nil
+	a.serviceOverride(s, alias.Name)
+	if page.dialog != nil {
+		t.Error("direct alias drop-in edit opened a dialog")
+		p.until(t, "unexpected read finishes", func() bool { return !page.dialog.busy })
+	}
+	page.dialog = nil
+	page.selected.Add("nginx.service")
+	tt.Frame()
+	systemClick(t, tt, locales.SvcActions())
+	systemWantMenuDisabled(t, tt, locales.SvcEdit())
+	systemWantMenuDisabled(t, tt, locales.SvcRestart())
+}
+
+func TestSystemNginxServiceOverrideRechecksBeforeWrite(t *testing.T) {
+	a, p, tt, s, fake := systemTestApp(t)
+	page := &s.server.services
+	a.stopPoll(&page.poll)
+	const unit = "web-alias.service"
+	a.serviceOverride(s, unit)
+	read := systemNext(t, p, fake.root)
+	if !strings.Contains(read.command, unit+".d/override.conf") {
+		t.Fatalf("unexpected override read: %q", read.command)
+	}
+	p.until(t, "override editor", func() bool { return page.dialog.body != nil })
+	systemType(t, tt, locales.SvcEdit(), "[Service]\nRestartSec=5s\n")
+	systemClick(t, tt, locales.Save())
+	d := page.dialog
+	if d.confirm == nil {
+		t.Fatal("missing override write confirmation")
+	}
+	page.rows = append(page.rows, monitor.ServiceUnit{Name: "web.service", Nginx: true, Aliases: []string{unit}})
+	d.confirm()
+	if d.busy || d.failure != locales.SiteReadonlyBadge() || len(fake.root) != 0 {
+		t.Fatal("stale override confirmation dispatched after alias identification")
+	}
+}
+
 func TestSystemServiceActionsConfirm(t *testing.T) {
 	a, platform, tester, session, fake := systemTestApp(t)
 	page := &session.server.services

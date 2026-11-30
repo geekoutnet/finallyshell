@@ -7,7 +7,6 @@ import (
 	"io"
 	"slices"
 	"strings"
-	"time"
 
 	"finallyshell/internal/monitor"
 	"finallyshell/locales"
@@ -44,93 +43,81 @@ func siteGeneralReason(page *serverSitesPage) string {
 	return ""
 }
 
-func siteReadyReason(page *serverSitesPage) string {
-	if reason := siteMutationReason(page); reason != "" {
-		return reason
+type siteOperationIntent uint8
+
+const (
+	siteReadLogIntent siteOperationIntent = iota + 1
+	siteWriteIntent
+	siteCreateIntent
+	siteToggleIntent
+	siteRestoreIntent
+	siteTuneIntent
+	siteLifecycleIntent
+	siteValidateIntent
+	siteCertIssueIntent
+	siteCertRenewIntent
+	siteCertDryRunIntent
+)
+
+// Legacy inventory and a selected process are not write bindings. nginx -t
+// can open or create files, and Certbot dry runs can invoke hooks and reload.
+// Only the known read intent is admitted here; zero and unknown values fail closed.
+func siteLegacyIntentReason(intent siteOperationIntent) string {
+	if intent == siteReadLogIntent {
+		return ""
 	}
-	if page.readErr != "" || page.inventory.Main == "" {
-		return locales.SiteNeedConfig()
-	}
-	if len(page.inventory.Unparsed) != 0 {
-		return locales.SiteUnparsedReason()
-	}
-	if page.recovery != nil {
-		return locales.SiteRestoreFirst()
-	}
-	return ""
+	return locales.SiteReadonlyBadge()
 }
 
-func siteMutationReason(page *serverSitesPage) string {
-	if reason := siteGeneralReason(page); reason != "" {
-		return reason
-	}
-	if (page.status.State == "active" || page.status.PID > 0) && !page.status.MasterVerified {
-		return locales.SiteMasterUnknown()
-	}
-	return ""
-}
-
-func siteNewReason(page *serverSitesPage) string {
-	if reason := siteReadyReason(page); reason != "" {
-		return reason
-	}
-	if !page.inventory.Debian && !page.inventory.ConfD {
-		return locales.SiteLayout()
-	}
-	return ""
-}
+func siteNewReason(_ *serverSitesPage) string { return siteLegacyIntentReason(siteCreateIntent) }
 
 func (a *App) siteServiceMenu(menu *ui.Menu, s *Session, narrow bool) {
 	page := &s.server.sites
-	reason := siteGeneralReason(page)
-	if resourceMenuItem(menu, locales.SiteTest(), reason, false) {
-		a.siteServiceAction(s, "test", locales.SiteTest(), "")
-	}
-	reload, restart := siteMutationReason(page), siteMutationReason(page)
-	if page.status.State != "active" {
-		reload = cmp.Or(reload, locales.SiteNotRunning())
-	}
-	start, stop := siteMutationReason(page), siteMutationReason(page)
-	if nginxRunning(page.status) {
-		start = cmp.Or(start, locales.SiteRunning())
-	} else {
-		stop = cmp.Or(stop, locales.SiteNotRunning())
-	}
-	if resourceMenuItem(menu, locales.SiteStart(), start, false) {
-		a.siteServiceAction(s, "start", locales.SiteStart(), "")
-	}
-	if resourceMenuItem(menu, locales.SiteStop(), stop, true) {
-		a.siteServiceAction(s, "stop", locales.SiteStop(), locales.SiteStopWarning())
-	}
-	if !page.status.Unit {
-		restart = cmp.Or(restart, locales.SiteNeedSystemd())
-	}
-	if resourceMenuItem(menu, locales.SiteReload(), reload, false) {
-		a.siteServiceAction(s, "reload", locales.SiteReload(), locales.SiteReloadWarning())
-	}
-	if resourceMenuItem(menu, locales.SiteRestart(), restart, true) {
-		a.siteServiceAction(s, "restart", locales.SiteRestart(), locales.SiteRestartWarning())
+	for _, item := range []struct {
+		action, title, warning string
+		danger                 bool
+	}{
+		{"test", locales.SiteTest(), "", false},
+		{"start", locales.SiteStart(), "", false},
+		{"stop", locales.SiteStop(), locales.SiteStopWarning(), true},
+		{"reload", locales.SiteReload(), locales.SiteReloadWarning(), false},
+		{"restart", locales.SiteRestart(), locales.SiteRestartWarning(), true},
+	} {
+		if resourceMenuItem(menu, item.title, siteLegacyIntentReason(siteServiceIntent(item.action)), item.danger) {
+			a.siteServiceAction(s, item.action, item.title, item.warning)
+		}
 	}
 	if narrow && resourceMenuItem(menu, locales.SiteNew(), siteNewReason(page), false) {
 		a.siteNew(s)
 	}
-	if recovery := page.recovery; recovery != nil && resourceMenuItem(menu, locales.SiteRestore(), reason, false) {
+	if recovery := page.recovery; recovery != nil && resourceMenuItem(menu, locales.SiteRestore(), siteLegacyIntentReason(siteRestoreIntent), false) {
 		dialog := &systemDialog{client: s.client, target: recovery.File, output: locales.SiteBackup(recovery.Backup)}
 		page.dialog = dialog
 		a.siteOfferRestore(s, dialog, *recovery)
 	}
 }
 
+func siteServiceIntent(action string) siteOperationIntent {
+	if action == "test" {
+		return siteValidateIntent
+	}
+	return siteLifecycleIntent
+}
+
 func (a *App) siteServiceAction(s *Session, action, title, consequence string) {
+	intent := siteServiceIntent(action)
+	if siteLegacyIntentReason(intent) != "" {
+		return
+	}
 	page := &s.server.sites
 	script, err := monitor.NginxActionCommand(action, page.status.Unit, cmp.Or(page.inventory.Main, monitor.NginxMain))
 	if err == nil {
-		a.siteCommand(s, title, "nginx", consequence, script, nil, action != "test")
+		a.siteCommand(s, intent, title, "nginx", consequence, script, nil, action != "test")
 	}
 }
 
 func siteToggleReason(page *serverSitesPage, rows []siteRow, before string) ([]string, string) {
-	if reason := siteReadyReason(page); reason != "" {
+	if reason := siteLegacyIntentReason(siteToggleIntent); reason != "" {
 		return nil, reason
 	}
 	if len(rows) == 0 {
@@ -183,14 +170,12 @@ func (a *App) siteRowMenu(menu *ui.Menu, s *Session, rows []siteRow) {
 			}
 		}
 	}).Disabled(len(visits) == 0)
-	edit := cmp.Or(single, siteReadyReason(page))
+	preview := single
 	if !page.inventory.Editable(row.file) {
-		edit = cmp.Or(edit, locales.SiteUnsupportedFile())
-	} else if !page.inventory.AllowsBackup(row.file + ".bak-" + time.Now().Format("20060102150405")) {
-		edit = cmp.Or(edit, locales.SiteBackupIncluded())
+		preview = cmp.Or(preview, locales.SiteUnsupportedFile())
 	}
-	if resourceMenuItem(menu, locales.SiteEdit(), edit, false) {
-		a.siteEditor(s, row.file, row.state != "disabled")
+	if resourceMenuItem(menu, locales.SiteReadonlyPreview(), preview, false) {
+		a.siteEditor(s, row.file)
 	}
 	for _, toggle := range []struct{ state, label string }{{"disabled", locales.SiteEnable()}, {"enabled", locales.SiteDisable()}} {
 		names, reason := siteToggleReason(page, rows, toggle.state)
@@ -220,6 +205,9 @@ func siteVisits(page *serverSitesPage, row siteRow) []monitor.NginxVisit {
 }
 
 func (a *App) siteToggle(s *Session, names []string, enable bool) {
+	if siteLegacyIntentReason(siteToggleIntent) != "" {
+		return
+	}
 	page := &s.server.sites
 	reload := page.status.State == "active"
 	script, err := page.inventory.ToggleCommand(names, enable, reload, page.status.Unit)
@@ -234,7 +222,7 @@ func (a *App) siteToggle(s *Session, names []string, enable bool) {
 	for _, name := range names {
 		links = append(links, monitor.NginxEnabled+name+" → "+monitor.NginxAvailable+name)
 	}
-	a.siteCommand(s, title, strings.Join(links, "\n"), consequence+" "+siteApplyHint(reload), script, nil, true)
+	a.siteCommand(s, siteToggleIntent, title, strings.Join(links, "\n"), consequence+" "+siteApplyHint(reload), script, nil, true)
 }
 
 func siteApplyHint(reload bool) string {
@@ -258,21 +246,47 @@ func (a *App) siteDetails(s *Session, row siteRow) {
 	page.dialog = &systemDialog{client: s.client, title: locales.SiteDetails(), target: siteClean(row.displayName()), output: siteClean(strings.Join(details, "\n"))}
 }
 
-func (a *App) siteCommand(s *Session, title, target, warning, script string, input io.Reader, refresh bool) {
+func siteLegacyCurrent(s *Session, scope siteScope) bool {
+	return !s.server.sites.readOnly && siteScopeCurrent(s, scope)
+}
+
+func siteLegacyDialogCurrent(s *Session, scope siteScope, dialog *systemDialog) bool {
+	return dialog != nil && dialog == s.server.sites.dialog && dialog.client == scope.client && siteLegacyCurrent(s, scope)
+}
+
+func siteLegacyConfirm(s *Session, dialog *systemDialog, intent siteOperationIntent, run func()) func() {
+	scope := siteScopeFor(s)
+	return func() {
+		if siteLegacyIntentReason(intent) == "" && siteLegacyDialogCurrent(s, scope, dialog) {
+			run()
+		}
+	}
+}
+
+func (a *App) siteCommand(s *Session, intent siteOperationIntent, title, target, warning, script string, input io.Reader, refresh bool) {
+	if siteLegacyIntentReason(intent) != "" || !siteLegacyCurrent(s, siteScopeFor(s)) {
+		return
+	}
 	page := &s.server.sites
 	dialog := &systemDialog{client: s.client, title: title, target: siteClean(target), consequence: warning}
 	page.dialog = dialog
-	run := func() { a.siteWork(s, dialog, script, input, refresh) }
+	run := func() { a.siteWork(s, dialog, intent, script, input, refresh) }
 	if warning != "" {
-		dialog.confirm = run
+		dialog.confirm = siteLegacyConfirm(s, dialog, intent, run)
 	} else {
 		run()
 	}
 }
 
-func (a *App) siteWork(s *Session, dialog *systemDialog, script string, input io.Reader, refresh bool) {
+func (a *App) siteWork(s *Session, dialog *systemDialog, intent siteOperationIntent, script string, input io.Reader, refresh bool) {
+	scope := siteScopeFor(s)
+	if siteLegacyIntentReason(intent) != "" || !siteLegacyDialogCurrent(s, scope, dialog) {
+		return
+	}
 	root := a.sitesRoot(s)
+	finish := beginSiteLegacyOperation(s, scope)
 	run := func(ctx context.Context, script string, input io.Reader, progress func(string)) (string, string, error) {
+		defer a.post(finish)
 		pending := newSystemChunks(256)
 		forward := func(chunk string) {
 			pending.add(chunk)
@@ -288,7 +302,11 @@ func (a *App) siteWork(s *Session, dialog *systemDialog, script string, input io
 	}
 	var reread func(*Session)
 	if refresh {
-		reread = a.refreshServerSites
+		reread = func(s *Session) {
+			if siteLegacyCurrent(s, scope) {
+				a.refreshServerSites(s)
+			}
+		}
 	}
 	a.systemWork(s, dialog, run, script, input, reread)
 }

@@ -77,7 +77,8 @@ var ErrNoProcess = errors.New("no such process")
 const procOutputLimit = 32 << 20
 
 // RunScript runs a POSIX sh script on a new exec channel of client and
-// returns what it wrote on stdout and stderr, stopping it when ctx ends.
+// returns what it wrote on stdout and stderr. Cancellation closes an open
+// channel but cannot interrupt a pending channel open.
 // The script goes on stdin, so the login shell, which may be fish or
 // csh, only has to start sh. err is the channel's error or the script's
 // exit status (*ssh.ExitError); the output read is returned with it.
@@ -89,6 +90,10 @@ func runScript(ctx context.Context, client *ssh.Client, script string, progress 
 	if client == nil {
 		return "", "", errors.New("not connected")
 	}
+	if err := ctx.Err(); err != nil {
+		return "", "", err
+	}
+	// NewSession itself does not observe ctx; check again before starting.
 	s, err := client.NewSession()
 	if err != nil {
 		return "", "", err
@@ -101,6 +106,9 @@ func runScript(ctx context.Context, client *ssh.Client, script string, progress 
 	s.Stderr = &limitWriter{w: &errBuf, n: 64 << 10}
 	out, err := s.StdoutPipe()
 	if err != nil {
+		return "", "", err
+	}
+	if err := ctx.Err(); err != nil {
 		return "", "", err
 	}
 	if err := s.Start("sh -s"); err != nil {

@@ -117,19 +117,42 @@ func ParseNginxBuild(text string) (NginxBuild, error) {
 	return banner, nil
 }
 
+// Use exact configure spellings from nginx's auto/options (verified against 1.28.0).
 var nginxBuildSwitches = map[string]struct {
-	name  string
-	state NginxBuildSupport
+	name, subsystem string
+	state           NginxBuildSupport
 }{
-	"--with-http_ssl_module":         {"tls", NginxBuildStatic},
-	"--with-http_v2_module":          {"http2", NginxBuildStatic},
-	"--with-http_v3_module":          {"http3", NginxBuildStatic},
-	"--with-stream":                  {"stream", NginxBuildStatic},
-	"--with-stream=dynamic":          {"stream", NginxBuildDynamic},
-	"--with-mail":                    {"mail", NginxBuildStatic},
-	"--with-mail=dynamic":            {"mail", NginxBuildDynamic},
-	"--with-http_stub_status_module": {"stub_status", NginxBuildStatic},
-	"--without-http_proxy_module":    {"proxy", NginxBuildDisabled},
+	"--with-http_ssl_module":             {"tls", "http", NginxBuildStatic},
+	"--with-http_v2_module":              {"http2", "http", NginxBuildStatic},
+	"--with-http_v3_module":              {"http3", "http", NginxBuildStatic},
+	"--with-http_stub_status_module":     {"stub_status", "http", NginxBuildStatic},
+	"--without-http_proxy_module":        {"proxy", "http", NginxBuildDisabled},
+	"--without-http_fastcgi_module":      {"fastcgi", "http", NginxBuildDisabled},
+	"--without-http_uwsgi_module":        {"uwsgi", "http", NginxBuildDisabled},
+	"--without-http_scgi_module":         {"scgi", "http", NginxBuildDisabled},
+	"--without-http_grpc_module":         {"grpc", "http", NginxBuildDisabled},
+	"--without-http_gzip_module":         {"gzip", "http", NginxBuildDisabled},
+	"--with-http_gzip_static_module":     {"gzip_static", "http", NginxBuildStatic},
+	"--with-http_gunzip_module":          {"gunzip", "http", NginxBuildStatic},
+	"--without-http-cache":               {"cache", "http", NginxBuildDisabled},
+	"--without-http_access_module":       {"access", "http", NginxBuildDisabled},
+	"--without-http_auth_basic_module":   {"auth_basic", "http", NginxBuildDisabled},
+	"--with-http_auth_request_module":    {"auth_request", "http", NginxBuildStatic},
+	"--with-http_realip_module":          {"realip", "http", NginxBuildStatic},
+	"--without-http_limit_conn_module":   {"limit_conn", "http", NginxBuildDisabled},
+	"--without-http_limit_req_module":    {"limit_req", "http", NginxBuildDisabled},
+	"--with-http_flv_module":             {"flv", "http", NginxBuildStatic},
+	"--with-http_mp4_module":             {"mp4", "http", NginxBuildStatic},
+	"--with-stream":                      {"stream", "", NginxBuildStatic},
+	"--with-stream=dynamic":              {"stream", "", NginxBuildDynamic},
+	"--with-stream_ssl_module":           {"stream_tls", "stream", NginxBuildStatic},
+	"--with-stream_ssl_preread_module":   {"stream_ssl_preread", "stream", NginxBuildStatic},
+	"--with-stream_realip_module":        {"stream_realip", "stream", NginxBuildStatic},
+	"--without-stream_access_module":     {"stream_access", "stream", NginxBuildDisabled},
+	"--without-stream_limit_conn_module": {"stream_limit_conn", "stream", NginxBuildDisabled},
+	"--with-mail":                        {"mail", "", NginxBuildStatic},
+	"--with-mail=dynamic":                {"mail", "", NginxBuildDynamic},
+	"--with-mail_ssl_module":             {"mail_tls", "mail", NginxBuildStatic},
 }
 
 // nginxBuildArguments splits words using quotes and escapes only. It does
@@ -196,10 +219,25 @@ func nginxBuildArguments(args string) (map[string]NginxBuildSupport, bool) {
 		return nil, false
 	}
 	record()
-	// Disabling the HTTP subsystem overrides module switches in either order.
-	if withoutHTTP {
-		for _, name := range []string{"tls", "http2", "http3", "stub_status", "proxy"} {
-			support[name] = NginxBuildDisabled
+	for _, flag := range nginxBuildSwitches {
+		switch flag.subsystem {
+		case "http":
+			// The subsystem veto overrides all HTTP switches in either order.
+			if withoutHTTP {
+				support[flag.name] = NginxBuildDisabled
+			}
+		case "stream", "mail":
+			// auto/modules bundles these submodules with their parent, even
+			// in a dynamic build. A switch alone does not build the parent.
+			if support[flag.name] != NginxBuildStatic {
+				continue
+			}
+			switch parent := support[flag.subsystem]; parent {
+			case NginxBuildStatic, NginxBuildDynamic:
+				support[flag.name] = parent
+			default:
+				delete(support, flag.name)
+			}
 		}
 	}
 	return support, true

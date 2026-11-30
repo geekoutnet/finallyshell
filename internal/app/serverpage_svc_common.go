@@ -226,6 +226,10 @@ func systemTail(text string, size int) string {
 }
 
 func (a *App) systemFileEditor(s *Session, slot **systemDialog, file, title, consequence string, refresh func(*Session)) {
+	a.guardedSystemFileEditor(s, slot, file, title, consequence, refresh, nil)
+}
+
+func (a *App) guardedSystemFileEditor(s *Session, slot **systemDialog, file, title, consequence string, refresh func(*Session), writeReason func() string) {
 	script, err := monitor.SystemFileReadCommand(file)
 	if err != nil {
 		return
@@ -261,11 +265,26 @@ func (a *App) systemFileEditor(s *Session, slot **systemDialog, file, title, con
 				if !valid {
 					ui.Text(c, locales.SvcCannotEdit()).TextColor(theme.Warning)
 				}
-				if ui.PrimaryButton(c, locales.Save()).Disabled(text == original || !valid).AlignSelf(ui.End).Clicked() {
+				var blocked string
+				if writeReason != nil {
+					blocked = writeReason()
+				}
+				if ui.PrimaryButton(c, locales.Save()).Disabled(text == original || !valid || blocked != "").Tooltip(blocked).AlignSelf(ui.End).Clicked() {
 					write, _ := monitor.SystemFileWriteCommand(file, original, state == "present")
 					dialog.body, dialog.consequence = nil, consequence
 					dialog.back = func() { dialog.body, dialog.consequence, dialog.confirm = editor, "", nil }
-					dialog.confirm = func() { a.systemWork(s, dialog, run, write, strings.NewReader(text), refresh) }
+					dialog.confirm = func() {
+						if *slot != dialog || !systemReady(s, dialog.client) {
+							return
+						}
+						if writeReason != nil {
+							if reason := writeReason(); reason != "" {
+								dialog.failure = reason
+								return
+							}
+						}
+						a.systemWork(s, dialog, run, write, strings.NewReader(text), refresh)
+					}
 				}
 			}
 			dialog.body = editor

@@ -310,7 +310,8 @@ type App struct {
 	ctrDlg     *containerDialog
 	// frame counts the main window's frames, which tells a tab shown
 	// again from one shown in every frame.
-	frame uint64
+	frame               uint64
+	visibleSiteReadOnly *Session
 
 	// keepAliveUnit is how long a second of the keepalive setting is: a
 	// second when 0, shorter in tests (session.go).
@@ -416,6 +417,7 @@ func (a *App) current() *Session {
 // View builds the window.
 func (a *App) View(c *ui.Context) {
 	defer a.stopUnseenPolls()
+	defer a.finishSiteReadOnlyFrame()
 	defer a.aiStopUnseenCommand()
 	defer a.aiStopUnseenChats()
 	a.frame++

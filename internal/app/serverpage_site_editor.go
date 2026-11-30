@@ -13,22 +13,28 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *App) siteEditor(s *Session, file string, applied bool) {
+func (a *App) siteEditor(s *Session, file string) {
+	scope := siteScopeFor(s)
+	if !siteLegacyCurrent(s, scope) {
+		return
+	}
 	script, err := monitor.NginxReadCommand(file, s.server.sites.inventory.NginxTree)
 	if err != nil {
 		return
 	}
 	page := &s.server.sites
-	dialog := &systemDialog{client: s.client, title: locales.SiteEdit(), target: file, busy: true}
+	dialog := &systemDialog{client: s.client, title: locales.SiteReadonlyPreview(), target: file, busy: true}
 	page.dialog = dialog
 	ctx, cancel := context.WithTimeout(systemContext(s), 30*time.Second)
 	dialog.cancel = cancel
 	run := a.sitesRoot(s)
+	finish := beginSiteLegacyOperation(s, scope)
 	go func() {
 		defer cancel()
 		text, stderr, err := run(ctx, script, nil, nil)
 		a.post(func() {
-			if page.dialog != dialog || !systemReady(s, dialog.client) {
+			finish()
+			if !siteLegacyDialogCurrent(s, scope, dialog) {
 				return
 			}
 			dialog.busy = false
@@ -37,67 +43,24 @@ func (a *App) siteEditor(s *Session, file string, applied bool) {
 			} else if !utf8.ValidString(text) || !monitor.NginxConfigSafe(text) || systemRedact(text) != text {
 				dialog.failure = locales.SiteUnsafeText()
 			} else {
-				a.siteEditBody(s, dialog, file, text, applied)
+				dialog.body = func(c *ui.Context, height float32) {
+					ui.TextArea(c, &text).Label(locales.SiteConfig()).ReadOnly(true).Font("monospace").FillWidth().Height(min(350, height/2))
+				}
 			}
 		})
 	}()
 }
 
-// sitePanelNote warns that the BaoTa panel writes the files it keeps
-// under /www/server again when the site is changed there.
-func sitePanelNote(file string) string {
-	if strings.HasPrefix(file, "/www/server/") {
-		return " " + locales.SitePanelOverwrite()
-	}
-	return ""
-}
-
-func (a *App) siteEditBody(s *Session, dialog *systemDialog, file, original string, applied bool) {
-	a.siteEditBodyText(s, dialog, file, original, original, applied)
-}
-
-// siteEditBodyText is the editor of file, whose content on the server is
-// original, showing text: the user's edits again after a save that nginx
-// refused and that was undone.
-func (a *App) siteEditBodyText(s *Session, dialog *systemDialog, file, original, text string, applied bool) {
-	page := &s.server.sites
-	var editor func(*ui.Context, float32)
-	editor = func(c *ui.Context, height float32) {
-		ui.TextArea(c, &text).Label(locales.SiteConfig()).Font("monospace").FillWidth().Height(min(350, height/2)).AutoFocus()
-		secret := siteClean(text) != text || !monitor.NginxOutputSafe(text)
-		if secret {
-			text = original
-			dialog.failure = locales.SiteUnsafeText()
-		}
-		change, err := monitor.NewNginxChange(file, original, text, time.Now(), page.inventory.NginxTree)
-		valid := err == nil && !secret && utf8.ValidString(text)
-		if !valid {
-			ui.Text(c, locales.SiteUnsafeText()).TextColor(theme.Warning)
-		}
-		if ui.PrimaryButton(c, locales.Save()).Disabled(!valid || text == original).AlignSelf(ui.End).Clicked() {
-			script, err := change.SaveCommand(original, page.inventory.NginxTree)
-			if err != nil {
-				return
-			}
-			reload := applied && page.status.State == "active"
-			dialog.body, dialog.consequence = nil, locales.SiteSaveWarning(change.Backup)+" "+siteApplyHint(reload)+sitePanelNote(file)
-			dialog.back = func() { dialog.body, dialog.consequence, dialog.confirm = editor, "", nil }
-			attempted := text
-			dialog.confirm = func() {
-				a.siteWriteConfig(s, dialog, change, script, attempted, reload, false, func() {
-					a.siteEditBodyText(s, dialog, file, original, attempted, applied)
-				})
-			}
-		}
-	}
-	dialog.body = editor
-}
-
-// siteWriteConfig writes change (or restores its backup, for restore) and
-// tests the configuration, reloading nginx when reload. A change nginx
-// refuses is undone at once, so that the file on disk never stays broken
-// for the next start of nginx; edit then shows the user's text again.
+// siteWriteConfig is the legacy write path, which has no instance binding.
 func (a *App) siteWriteConfig(s *Session, dialog *systemDialog, change monitor.NginxChange, script, text string, reload, restore bool, edit func()) {
+	intent := siteWriteIntent
+	if restore {
+		intent = siteRestoreIntent
+	}
+	scope := siteScopeFor(s)
+	if siteLegacyIntentReason(intent) != "" || !siteLegacyDialogCurrent(s, scope, dialog) {
+		return
+	}
 	page := &s.server.sites
 	var undo string
 	if !restore {
@@ -117,6 +80,7 @@ func (a *App) siteWriteConfig(s *Session, dialog *systemDialog, change monitor.N
 	ctx, cancel := context.WithTimeout(systemContext(s), time.Minute)
 	dialog.cancel = cancel
 	run := a.sitesRoot(s)
+	finish := beginSiteLegacyOperation(s, scope)
 	go func() {
 		defer cancel()
 		var input *strings.Reader
@@ -142,7 +106,8 @@ func (a *App) siteWriteConfig(s *Session, dialog *systemDialog, change monitor.N
 			undone = undoErr == nil && strings.TrimSpace(back) == "finallyshell-written"
 		}
 		a.post(func() {
-			if !systemReady(s, dialog.client) {
+			finish()
+			if !siteLegacyCurrent(s, scope) {
 				return
 			}
 			dialog.busy = false
@@ -189,6 +154,9 @@ func (a *App) siteWriteConfig(s *Session, dialog *systemDialog, change monitor.N
 }
 
 func (a *App) siteOfferRestore(s *Session, dialog *systemDialog, change monitor.NginxChange) {
+	if siteLegacyIntentReason(siteRestoreIntent) != "" {
+		return
+	}
 	page := &s.server.sites
 	dialog.title = locales.SiteApplyFailed()
 	dialog.body = func(c *ui.Context, _ float32) {
@@ -206,13 +174,18 @@ func (a *App) siteOfferRestore(s *Session, dialog *systemDialog, change monitor.
 			dialog.back = func() {
 				dialog.target, dialog.body, dialog.confirm, dialog.consequence = previousTarget, previous, nil, ""
 			}
-			dialog.confirm = func() { a.siteWriteConfig(s, dialog, change, script, "", false, true, nil) }
+			dialog.confirm = siteLegacyConfirm(s, dialog, siteRestoreIntent, func() {
+				a.siteWriteConfig(s, dialog, change, script, "", false, true, nil)
+			})
 			dialog.body = nil
 		}
 	}
 }
 
 func (a *App) siteNew(s *Session) {
+	if siteLegacyIntentReason(siteCreateIntent) != "" {
+		return
+	}
 	page := &s.server.sites
 	dialog := &systemDialog{client: s.client, title: locales.SiteNew()}
 	page.dialog = dialog
@@ -259,7 +232,9 @@ func (a *App) siteNew(s *Session) {
 			}
 			dialog.body, dialog.consequence = nil, locales.SiteCreateWarning()+" "+siteApplyHint(reload)
 			dialog.back = func() { dialog.body, dialog.target, dialog.consequence, dialog.confirm = form, "", "", nil }
-			dialog.confirm = func() { a.siteWork(s, dialog, script, strings.NewReader(text), true) }
+			dialog.confirm = siteLegacyConfirm(s, dialog, siteCreateIntent, func() {
+				a.siteWork(s, dialog, siteCreateIntent, script, strings.NewReader(text), true)
+			})
 		}
 	}
 	dialog.body = form

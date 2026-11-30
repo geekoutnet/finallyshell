@@ -17,22 +17,40 @@ var nginxSystemdHintProcess = NginxProcess{PID: 501, StartTicks: 123, Executable
 
 const nginxSystemdHintTestPath = "/opt/nginx/conf/site's nginx.conf"
 
+func systemdHintFrame(candidate string) string {
+	return "NGINX_SYSTEMD_HINT_V1 " + strconv.Itoa(len(candidate)) + "\n" + candidate
+}
+
 func TestReadNginxSystemdConfigHintResponse(t *testing.T) {
 	secret := errors.New("private transport details")
+	const unicodePath = "/opt/站点.conf"
+	longestPath := "/" + strings.Repeat("a", 4094)
+	valid := systemdHintFrame(nginxSystemdHintTestPath)
 	for _, tc := range []struct {
 		name, stdout, stderr string
 		err                  error
 		want                 string
 	}{
-		{name: "explicit path", stdout: nginxSystemdHintTestPath + "\n", want: nginxSystemdHintTestPath},
-		{name: "partial on error", stdout: nginxSystemdHintTestPath + "\n", err: secret},
-		{name: "partial with diagnostic", stdout: nginxSystemdHintTestPath + "\n", stderr: "private diagnostics"},
+		{name: "explicit path", stdout: valid, want: nginxSystemdHintTestPath},
+		{name: "UTF-8 byte length", stdout: systemdHintFrame(unicodePath), want: unicodePath},
+		{name: "maximum length", stdout: systemdHintFrame(longestPath), want: longestPath},
+		{name: "valid frame on error", stdout: valid, err: secret},
+		{name: "valid frame with diagnostic", stdout: valid, stderr: "private diagnostics"},
 		{name: "empty"},
-		{name: "relative", stdout: "nginx.conf\n"},
-		{name: "multiple lines", stdout: "/opt/nginx.conf\n/private\n"},
-		{name: "unclean", stdout: "/opt/../nginx.conf\n"},
-		{name: "invalid UTF-8", stdout: "/opt/\xff\n"},
-		{name: "too long", stdout: "/" + strings.Repeat("a", 4095) + "\n"},
+		{name: "bare diagnostic path", stdout: "/restricted/command-not-allowed\n"},
+		{name: "wrong protocol", stdout: "NGINX_MANUAL_PREVIEW_V1 5\n/test"},
+		{name: "wrong version", stdout: "NGINX_SYSTEMD_HINT_V2 5\n/test"},
+		{name: "missing separator", stdout: "NGINX_SYSTEMD_HINT_V1 5"},
+		{name: "noncanonical length", stdout: "NGINX_SYSTEMD_HINT_V1 05\n/test"},
+		{name: "truncated path", stdout: valid[:len(valid)-1]},
+		{name: "leading diagnostic", stdout: "private diagnostics\n" + valid},
+		{name: "trailing diagnostic", stdout: valid + "\nprivate diagnostics\n"},
+		{name: "trailing path byte", stdout: valid + "x"},
+		{name: "relative", stdout: systemdHintFrame("nginx.conf")},
+		{name: "multiple lines", stdout: systemdHintFrame("/opt/nginx.conf\n/private")},
+		{name: "unclean", stdout: systemdHintFrame("/opt/../nginx.conf")},
+		{name: "invalid UTF-8", stdout: systemdHintFrame("/opt/\xff")},
+		{name: "too long", stdout: systemdHintFrame(longestPath + "a")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := ReadNginxSystemdConfigHint(t.Context(), func(_ context.Context, script string) (string, string, error) {

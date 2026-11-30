@@ -222,6 +222,7 @@ class Backend(BaseHTTPRequestHandler):
             if (self.request_version != 'HTTP/1.1' or self.headers.get('Upgrade', '').lower() != 'websocket'
                     or 'upgrade' not in [token.strip() for token in tokens]
                     or self.headers.get('Sec-WebSocket-Version') != '13' or not key):
+                print('fixture: invalid upstream WebSocket request', file=sys.stderr, flush=True)
                 self.send_error(400, 'missing WebSocket upgrade')
                 return
             digest = hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode('ascii')).digest()
@@ -230,6 +231,11 @@ class Backend(BaseHTTPRequestHandler):
             self.send_header('Connection', 'Upgrade')
             self.send_header('Sec-WebSocket-Accept', base64.b64encode(digest).decode('ascii'))
             self.end_headers()
+            # Keep the upgraded connection open until the client proves it can send data.
+            self.connection.settimeout(3)
+            if self.rfile.read(6)[:2] == b'\x89\x80':  # masked ping, no payload
+                self.wfile.write(b'\x8a\x00')          # unmasked pong, no payload
+                self.rfile.read(1)                    # wait for the client to close
             self.close_connection = True
             return
         echo = {'path': self.path}
@@ -275,6 +281,28 @@ def request(path, *headers, tls=False):
                             stdout=subprocess.PIPE, check=True, timeout=5)
     return result.stdout.decode('ascii')
 
+def websocket():
+    with socket.create_connection(('127.0.0.1', int(http_port)), timeout=2) as conn, conn.makefile('rb') as wire:
+        payload = (f'GET /ws HTTP/1.1\r\nHost: {domain}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                   'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n')
+        conn.sendall(payload.encode('ascii'))
+        headers = bytearray()
+        for _ in range(32):
+            line = wire.readline(4096)
+            if not line:
+                raise RuntimeError('nginx closed before completing the WebSocket upgrade')
+            headers.extend(line)
+            if line == b'\r\n':
+                break
+        else:
+            raise RuntimeError('incomplete WebSocket response headers')
+        if not headers.startswith(b'HTTP/1.1 101 '):
+            raise RuntimeError('nginx did not accept the WebSocket upgrade')
+        conn.sendall(b'\x89\x80' + os.urandom(4))
+        if wire.read(2) != b'\x8a\x00':
+            raise RuntimeError('WebSocket pong did not traverse nginx')
+        return headers.decode('ascii')
+
 with ThreadingHTTPServer(('127.0.0.1', int(backend_port)), Backend) as server:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -287,8 +315,7 @@ with ThreadingHTTPServer(('127.0.0.1', int(backend_port)), Backend) as server:
                 'redirect': request('/assets/'),
                 'proxy': request('/api/items?q=one%2Ftwo&n=2', 'X-Forwarded-For: 192.0.2.20', 'X-Fixture: client header'),
                 'tls': request('/assets/fixture.txt', tls=True),
-                'websocket': request('/ws', 'Upgrade: websocket', 'Connection: Upgrade',
-                                     'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=='),
+                'websocket': websocket(),
             }))
         finally:
             process.terminate()

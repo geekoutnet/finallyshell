@@ -63,7 +63,7 @@ func TestNginxOwnershipDoesNotInferFromInstall(t *testing.T) {
 ```go
 func TestNginxLogDirectivesPreserveTargets(t *testing.T) {
     tree, err := ParseNginx("# configuration file /etc/nginx/nginx.conf:\nhttp {\n access_log /tmp/one;\n access_log /tmp/two;\n}\n")
-    if err != nil || len(tree.LogDirectives) != 2 || tree.LogDirectives[1].Line != 4 || tree.LogDirectives[1].Target != "/tmp/two" {
+    if err != nil || len(tree.LogDirectives) != 2 || tree.LogDirectives[1].Line != 3 || tree.LogDirectives[1].Target != "/tmp/two" {
         t.Fatalf("unexpected log declarations: %+v, %v", tree.LogDirectives, err)
     }
 }

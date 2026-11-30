@@ -453,3 +453,56 @@ func TestMihomoProxyOnlyAppliesToSSHConnections(t *testing.T) {
 		t.Fatal("the device connection bypassed its saved proxy")
 	}
 }
+
+// TestMihomoEditorShowsDelays labels each node choice with its last delay
+// test, and tests the listed nodes from the editor.
+func TestMihomoEditorShowsDelays(t *testing.T) {
+	for _, lang := range []string{"en", "zh-Hans"} {
+		t.Run(lang, func(t *testing.T) {
+			fakeMihomoValidation(t)
+			replaceMihomoTestFunc(t, &mihomoRuntimeDelay, func(_ *mihomo.Runtime, _ context.Context, id string) (time.Duration, error) {
+				if id == "n-osaka" {
+					return 0, context.DeadlineExceeded
+				}
+				return 62 * time.Millisecond, nil
+			})
+			a, p := testApp(t)
+			t.Cleanup(a.closeMihomo)
+			p.SetLocale(lang)
+			nodeProxyFixtures(a)
+			h := nodeProxyHost(a, "n-travel")
+			a.editConnection(h)
+			tt := editorWindow(t, a, p)
+			p.tt = tt
+			if err := tt.Click(locales.EditorPageProxy()); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			if !tt.HasText(locales.MihomoNotTested()) {
+				t.Fatalf("an untested node does not say so: %q", tt.Texts())
+			}
+			if err := tt.Click(locales.MihomoTestDelay()); err != nil {
+				t.Fatal(err)
+			}
+			p.until(t, "delay tests", func() bool {
+				d := a.mihomo.mgr.delays
+				return d["n-osaka"] != nil && !d["n-osaka"].running && d["n-travel"] != nil && !d["n-travel"].running
+			})
+			node := "Node"
+			if lang == "zh-Hans" {
+				node = "节点"
+			}
+			combo, ok := tt.AccessByRole(ui.RoleComboBox, node)
+			if !ok {
+				t.Fatal("no node chooser")
+			}
+			b := combo.Bounds
+			tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+			tt.Frame()
+			if !tt.HasText("Tokyo · Travel · 62 ms") || !tt.HasText("Osaka · Travel · "+locales.MihomoDelayTimeout()) {
+				t.Fatalf("the choices do not show their delays: %q", tt.Texts())
+			}
+			saveShot(t, tt, "mihomo-editor-delays-"+lang+".png")
+		})
+	}
+}

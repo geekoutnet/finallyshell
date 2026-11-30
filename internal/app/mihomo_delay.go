@@ -123,6 +123,21 @@ func mihomoDelayCell(c *ui.Context, test *mihomoDelayTest) {
 	})
 }
 
+// mihomoDelaySummary is the node's last delay test in words, for lists
+// that show no colors: "62 ms", "Timed out", "Testing…", "Not tested".
+func (a *App) mihomoDelaySummary(id string) string {
+	test := a.mihomo.mgr.delays[id]
+	switch {
+	case test == nil:
+		return locales.MihomoNotTested()
+	case test.running:
+		return locales.MihomoTesting()
+	case test.err != nil:
+		return mihomoDelayErrorText(test.err)
+	}
+	return proxyLatencyText(test.delay)
+}
+
 func mihomoDelayErrorText(err error) string {
 	var timeout net.Error
 	switch {

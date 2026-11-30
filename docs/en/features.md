@@ -1230,7 +1230,8 @@ nothing of it.
 
 #### Mihomo nodes
 
-Mihomo, beside Proxies in the connection manager's toolbar, keeps proxy
+Mihomo, beside Proxies in the connection manager's toolbar, or the Mihomo
+page of Options, which shows the same library, keeps proxy
 nodes imported from subscriptions, files and pasted text, and runs them
 with the app's own mihomo kernel (v1.19.34, downloaded on first use and
 checked against its SHA256, or a local mihomo of that version). On a
@@ -1240,8 +1241,10 @@ picks its own, and they run side by side.
 - **Import**: a subscription URL, a file or pasted text: Clash / mihomo
   YAML, Base64 or plain share links (ss, vmess, vless, trojan, hysteria2,
   tuic) or Xray JSON outbounds. A preview lists every node, new, changed,
-  removed before or not importable (with the reason); pick some or all,
-  then Import selected. A Clash file's proxy providers are fetched only
+  removed before or not importable (with the reason); Test reachability
+  tests the nodes before importing them, with a kernel of their own, and
+  Select reachable picks those that answered; pick some or all, then
+  Import selected. A Clash file's proxy providers are fetched only
   after you agree. Importing a URL again merges into the same
   subscription.
 - **Refresh**: Refresh updates a subscription now; auto refresh (off by
@@ -1252,8 +1255,9 @@ picks its own, and they run side by side.
   longer has shows as removed and cannot be chosen, and its open sessions
   go on.
 - **Test** measures each node's delay through the kernel (8 at a time);
-  Test SSH reachability on a host's Proxy page reads its SSH banner
-  through the node.
+  on a host's Proxy page, each node choice shows its last result (a delay,
+  timed out, or not tested), Test there tests the nodes listed, and Test
+  SSH reachability reads the host's SSH banner through the chosen node.
 - **Delete** a node or a whole subscription: the question says how many
   open sessions end and how many saved hosts go back to no proxy. Those
   sessions are disconnected and not reconnected; a node deleted by hand

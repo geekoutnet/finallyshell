@@ -32,6 +32,9 @@ type mihomoMgrState struct {
 	blocked        map[string]struct{} // holds IDs during deletion, under mihomo.mu
 	settings       *mihomoSettingsForm
 	exitErr        error
+	// owner is the window its dialogs show in: the Mihomo window, or
+	// Options' Mihomo page.
+	owner          WindowKind
 	showLog        bool
 	refresh        map[string]*mihomoRefreshState
 	refreshConsent *mihomoRefreshJob
@@ -59,6 +62,9 @@ func (a *App) openMihomoManager() {
 		Width: 1040, Height: 640, MinWidth: 720, MinHeight: 420,
 		Closed: func() {
 			m := &a.mihomo.mgr
+			if m.owner != windowMihomo {
+				return // the dialogs are Options' page's
+			}
 			a.dismissMihomoImport()
 			a.answerMihomoRefreshConsent(false)
 			if m.deleting != nil && !m.deleting.busy {
@@ -66,12 +72,55 @@ func (a *App) openMihomoManager() {
 			}
 			m.showLog, m.settings = false, nil
 		},
-	}, a.mihomoManagerView)
+	}, func(c *ui.Context) { a.mihomoManagerView(c, windowMihomo) })
 	a.redraw()
 }
 
-func (a *App) mihomoManagerView(c *ui.Context) {
+// mihomoOptionsPage is the Mihomo page of Options: the same subscriptions
+// and nodes as the Mihomo window.
+func (a *App) mihomoOptionsPage(c *ui.Context) {
+	ui.Column(c).FillWidth().Height(600).Border(1, theme.Border).Radius(8).Clip().Children(func() {
+		a.mihomoPanel(c, WindowOptions)
+	})
+	a.mihomoDialogs(c, WindowOptions)
+}
+
+// mihomoManagerView is the Mihomo window's content.
+func (a *App) mihomoManagerView(c *ui.Context, owner WindowKind) {
+	a.mihomoPanel(c, owner)
+	a.mihomoDialogs(c, owner)
+}
+
+// mihomoDialogOpen reports whether a form, question or log of the
+// subscriptions and nodes is open.
+func (m *mihomoMgrState) mihomoDialogOpen() bool {
+	return m.importing != nil || m.deleting != nil || m.settings != nil || m.showLog || m.refreshConsent != nil
+}
+
+// mihomoDialogs are the forms, questions and log, in the window that opened
+// them: the Mihomo window or Options' page show the same panel.
+func (a *App) mihomoDialogs(c *ui.Context, owner WindowKind) {
 	m := &a.mihomo.mgr
+	if m.owner != "" && m.owner != owner && a.windowOpen(m.owner) {
+		return
+	}
+	a.mihomoImportView(c)
+	a.mihomoRefreshConsentView(c)
+	a.mihomoDeleteView(c)
+	a.mihomoSettingsView(c)
+	a.mihomoLogView(c)
+}
+
+// mihomoPanel is the toolbar, sources, nodes and footer, in the window
+// owner; a dialog opened from it shows in owner.
+func (a *App) mihomoPanel(c *ui.Context, owner WindowKind) {
+	m := &a.mihomo.mgr
+	opened := m.mihomoDialogOpen()
+	defer func() {
+		if !opened && m.mihomoDialogOpen() {
+			m.owner = owner
+		}
+	}()
 	store := a.mihomo.store
 	if m.source != "" && store.Source(m.source) == nil {
 		m.source = ""
@@ -114,11 +163,6 @@ func (a *App) mihomoManagerView(c *ui.Context) {
 			}
 		})
 	})
-	a.mihomoImportView(c)
-	a.mihomoRefreshConsentView(c)
-	a.mihomoDeleteView(c)
-	a.mihomoSettingsView(c)
-	a.mihomoLogView(c)
 }
 
 func (a *App) mihomoToolbar(c *ui.Context, source *config.MihomoSource, shown, selected []*config.MihomoNode) {
@@ -193,19 +237,20 @@ func (a *App) mihomoSourceList(c *ui.Context) {
 			return
 		}
 		src := sources[i-1]
+		chosen := i == row
 		ui.Column(c).Gap(2).Padding(7, 6).MinWidth(0).Children(func() {
 			ui.Text(c, src.Name).SingleLine().Tooltip(src.Name).Bold()
-			mihomoSourceDetail(c, mihomoSourceKind(src.Kind)+" · "+locales.MihomoNodeCount(nodeCounts[src.ID]), false)
+			mihomoSourceDetail(c, chosen, mihomoSourceKind(src.Kind)+" · "+locales.MihomoNodeCount(nodeCounts[src.ID]), false)
 			if !src.UpdatedAt.IsZero() {
-				mihomoSourceDetail(c, locales.MihomoUpdated(mihomoDateTime(src.UpdatedAt)), false)
+				mihomoSourceDetail(c, chosen, locales.MihomoUpdated(mihomoDateTime(src.UpdatedAt)), false)
 			}
 			if src.Error != "" {
-				mihomoSourceDetail(c, mihomoRefreshErrorText(src.Error), true)
+				mihomoSourceDetail(c, chosen, mihomoRefreshErrorText(src.Error), true)
 			}
 			if state := m.refresh[src.ID]; state != nil && state.job != nil {
-				mihomoSourceDetail(c, locales.MihomoRefreshing(), false)
+				mihomoSourceDetail(c, chosen, locales.MihomoRefreshing(), false)
 			} else if src.Kind == config.MihomoURL && src.AutoRefresh {
-				mihomoSourceDetail(c, locales.MihomoNextRefresh(mihomoDateTime(a.mihomoNextRefresh(src))), false)
+				mihomoSourceDetail(c, chosen, locales.MihomoNextRefresh(mihomoDateTime(a.mihomoNextRefresh(src))), false)
 			}
 			if usage := src.Usage; usage != nil {
 				used := formatBytes(float64(usage.Upload) + float64(usage.Download))
@@ -213,9 +258,9 @@ func (a *App) mihomoSourceList(c *ui.Context) {
 				if usage.Total > 0 {
 					text = locales.MihomoUsageOf(used, formatBytes(float64(usage.Total)))
 				}
-				mihomoSourceDetail(c, text, false)
+				mihomoSourceDetail(c, chosen, text, false)
 				if !usage.Expire.IsZero() {
-					mihomoSourceDetail(c, locales.MihomoExpiry(mihomoDateTime(usage.Expire)), false)
+					mihomoSourceDetail(c, chosen, locales.MihomoExpiry(mihomoDateTime(usage.Expire)), false)
 				}
 			}
 		}).ContextMenu(func(menu *ui.Menu) { a.mihomoSourceMenu(menu, src) })
@@ -243,9 +288,14 @@ func (a *App) mihomoSourceMenu(menu *ui.Menu, src *config.MihomoSource) {
 	}
 }
 
-func mihomoSourceDetail(c *ui.Context, text string, failed bool) {
+// mihomoSourceDetail is a line under a source's name: muted, red when
+// it is an error, and readable on the accent of the chosen row.
+func mihomoSourceDetail(c *ui.Context, chosen bool, text string, failed bool) {
 	color := theme.TextMuted
-	if failed {
+	switch {
+	case chosen:
+		color = theme.AccentText.Alpha(0.8)
+	case failed:
 		color = theme.Danger
 	}
 	ui.Text(c, text).FontSize(11).TextColor(color).SingleLine().MinWidth(0).Tooltip(text)

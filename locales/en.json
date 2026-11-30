@@ -7172,6 +7172,8 @@
   "mihomoSame": "Unchanged",
   "mihomoSaveFailed": "Could not save the Mihomo changes.",
   "mihomoSearch": "Search name or server",
+  "mihomoTestPreview": "Test reachability",
+  "mihomoSelectReachable": "Select reachable",
   "mihomoSelectAll": "Select all",
   "mihomoSelectedCount": "{count} selected",
   "@mihomoSelectedCount": {"placeholders": {"count": {"type": "int"}}},

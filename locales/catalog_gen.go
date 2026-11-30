@@ -56842,6 +56842,26 @@ func (msgs Messages) MihomoSearch() string {
 	return Catalog.Format(msgs.locale, "mihomoSearch", nil)
 }
 
+// MihomoTestPreview says "Test reachability"
+// in the language the app shows.
+func MihomoTestPreview() string { return In(i18n.Locale()).MihomoTestPreview() }
+
+// MihomoTestPreview says "Test reachability"
+// in the language of msgs.
+func (msgs Messages) MihomoTestPreview() string {
+	return Catalog.Format(msgs.locale, "mihomoTestPreview", nil)
+}
+
+// MihomoSelectReachable says "Select reachable"
+// in the language the app shows.
+func MihomoSelectReachable() string { return In(i18n.Locale()).MihomoSelectReachable() }
+
+// MihomoSelectReachable says "Select reachable"
+// in the language of msgs.
+func (msgs Messages) MihomoSelectReachable() string {
+	return Catalog.Format(msgs.locale, "mihomoSelectReachable", nil)
+}
+
 // MihomoSelectAll says "Select all"
 // in the language the app shows.
 func MihomoSelectAll() string { return In(i18n.Locale()).MihomoSelectAll() }

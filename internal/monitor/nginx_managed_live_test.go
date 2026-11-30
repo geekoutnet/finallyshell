@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -112,6 +113,20 @@ with socket.socket() as http, socket.socket() as tls, socket.socket() as backend
 		return res.Header, string(body)
 	}
 
+	t.Run("log_sources", func(t *testing.T) {
+		tree, err := ParseNginx(responses["dump"])
+		if err != nil || tree.LogDirectivesIncomplete {
+			t.Fatalf("could not read complete log declarations from nginx -T: %v", err)
+		}
+		main := dir + "/nginx.conf"
+		want := []NginxLogDirective{
+			{Directive: "error_log", Target: "stderr", File: main, Context: "main", Line: 6},
+			{Directive: "access_log", Target: "off", File: main, Context: "http", Line: 9},
+		}
+		if !slices.Equal(tree.LogDirectives, want) {
+			t.Errorf("log declarations = %+v, want %+v", tree.LogDirectives, want)
+		}
+	})
 	t.Run("static", func(t *testing.T) {
 		_, body := response(t, "static", http.StatusOK)
 		if body != "managed static fixture" {
@@ -249,7 +264,7 @@ class Backend(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 nginx = ['/usr/sbin/nginx', '-p', root + '/', '-c', str(prefix / 'nginx.conf'), '-e', 'stderr']
-subprocess.run(nginx + ['-t'], check=True, timeout=10)
+dump = subprocess.run(nginx + ['-T'], stdout=subprocess.PIPE, check=True, timeout=10).stdout.decode('ascii')
 
 def ready(process):
     deadline = time.monotonic() + 5
@@ -310,6 +325,7 @@ with ThreadingHTTPServer(('127.0.0.1', int(backend_port)), Backend) as server:
         try:
             ready(process)
             print(json.dumps({
+                'dump': dump,
                 'static': request('/assets/fixture.txt'),
                 'missing': request('/assets/missing.txt'),
                 'redirect': request('/assets/'),

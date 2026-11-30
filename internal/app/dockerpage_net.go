@@ -29,6 +29,7 @@ func networkCols() []ui.TableColumn {
 		resourceColumn("scope", locales.DockerResScope(), 75), resourceColumn("subnet", locales.DockerResSubnet(), 170),
 		resourceColumn("gateway", locales.DockerResGateway(), 145), resourceColumn("endpoints", locales.DockerContainers(), 95),
 		resourceColumn("flags", locales.DockerResFlags(), 145), resourceColumn("created", locales.DockerCreated(), 155),
+		resourceColumn("labels", locales.DockerSecLabels(), 185),
 	}
 }
 
@@ -62,7 +63,7 @@ func networkRows(networks []monitor.DockerNetworkDetails, docker *monitor.Docker
 		members := len(networkMembers(network, docker))
 		rows = append(rows, dockerResourceRow{network.ID, network.Name, []string{
 			network.Name, network.Driver, network.Scope, networkSubnetValues(network, false), networkSubnetValues(network, true),
-			strconv.Itoa(members), strings.Join(flags, ", "), localTime(network.Created),
+			strconv.Itoa(members), strings.Join(flags, ", "), localTime(network.Created), strings.ReplaceAll(resourcePairText(network.Labels), "\n", ", "),
 		}, map[string]int64{"endpoints": int64(members), "created": network.Created.Unix()}})
 	}
 	return rows

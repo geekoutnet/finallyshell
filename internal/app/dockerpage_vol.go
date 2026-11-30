@@ -319,6 +319,9 @@ func (a *App) createDockerVolume(s *Session, page *dockerResourcesPage) {
 		reason := page.blocked(s)
 		if err != nil {
 			reason = cmp.Or(reason, locales.DockerResInvalidVolume())
+			if trimmed := strings.TrimSpace(name); len(trimmed) == 1 {
+				reason = cmp.Or(page.blocked(s), locales.DockerImgXVolumeName())
+			}
 			if name != "" {
 				ui.Text(c, reason).TextColor(theme.Danger)
 			}

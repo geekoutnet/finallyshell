@@ -370,87 +370,79 @@ type DockerRegistries struct {
 	Registries []string
 	Store      string
 	Helpers    map[string]string
+	Users      map[string]string
 }
 
 func ParseDockerRegistries(output string) (DockerRegistries, error) {
 	var result DockerRegistries
-	err := json.Unmarshal([]byte(output), &result)
+	if err := json.Unmarshal([]byte(output), &result); err != nil {
+		return DockerRegistries{}, err
+	}
+	const hub = "https://index.docker.io/v1/"
 	for index, registry := range result.Registries {
-		if registry == "https://index.docker.io/v1/" {
+		if registry == hub {
 			result.Registries[index] = "docker.io"
 		}
 	}
-	if helper, ok := result.Helpers["https://index.docker.io/v1/"]; ok {
-		result.Helpers["docker.io"] = helper
-		delete(result.Helpers, "https://index.docker.io/v1/")
+	for _, values := range []map[string]string{result.Helpers, result.Users} {
+		if value, ok := values[hub]; ok {
+			values["docker.io"] = value
+			delete(values, hub)
+		}
 	}
 	slices.Sort(result.Registries)
 	result.Registries = slices.Compact(result.Registries)
-	return result, err
+	return result, nil
 }
 
 func (cmd DockerCmd) RegistryList() string {
-	return resourceReadHead + `file="$HOME/.docker/config.json"
-if [ ! -e "$file" ] && [ -x "$HOME" ] && { [ ! -e "$HOME/.docker" ] || [ -x "$HOME/.docker" ]; }; then printf '%s\n' '{}'; exit 0; fi
+	script := resourceReadHead + `file="${DOCKER_CONFIG:-$HOME/.docker}/config.json"
+if [ ! -e "$file" ] && { [ ! -e "${file%/*}" ] || [ -x "${file%/*}" ]; }; then printf '%s\n' '{}'; exit 0; fi
 if command -v python3 >/dev/null 2>&1; then
-  exec python3 -c 'import json,re,subprocess,sys
+  python3 -c 'import base64,binascii,json,re,subprocess,sys
 with open(sys.argv[1], encoding="utf-8") as f: c = json.load(f)
-registries = set((c.get("auths") or {}).keys())
+auths = c.get("auths") or {}
+users = {}
 store = c.get("credsStore") or ""
 helpers = c.get("credHelpers") or {}
+for key, value in auths.items():
+    if not isinstance(value,dict): continue
+    try:
+        auth = base64.b64decode(value.get("auth") or "").decode("utf-8")
+        user, sep, _ = auth.partition(":")
+        if sep and user: users[key] = user
+    except (ValueError,binascii.Error): pass
 for helper in set(helpers.values()) | {store}:
     if not isinstance(helper,str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+",helper): continue
     try:
         result = subprocess.run(["docker-credential-"+helper,"list"],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=3)
         listed = json.loads(result.stdout)
-        if isinstance(listed,dict): registries.update(key for key in listed if helpers.get(key,store) == helper)
+        if isinstance(listed,dict): users.update((key,user) for key,user in listed.items() if isinstance(user,str) and helpers.get(key,store) == helper)
     except (OSError,ValueError,subprocess.SubprocessError): pass
-print(json.dumps(dict(registries=sorted(registries),store=store,helpers=helpers)))' "$file" 2>/dev/null && exit 0
+print(json.dumps(dict(registries=sorted(set(auths)|users.keys()),store=store,helpers=helpers,users=users)))' "$file" 2>/dev/null && exit 0
   printf '%s\n' 'Unable to read registry metadata.' >&2
   exit 1
 fi
 if command -v jq >/dev/null 2>&1; then
-  metadata=$(jq -ec '{registries: ((.auths // {}) | keys), store: (.credsStore // ""), helpers: (.credHelpers // {})}' "$file" 2>/dev/null) || exit 1
+  metadata=$(jq -ec '{registries: ((.auths // {}) | keys), store: (.credsStore // ""), helpers: (.credHelpers // {}), users: ((.auths // {}) | with_entries(.value = (try (.value.auth | @base64d | capture("^(?<user>[^:]+):").user) catch null) | select(.value != null)))}' "$file" 2>/dev/null) || exit 1
   candidates=$(printf '%s\n' "$metadata" | jq -r '[.store, .helpers[]] | unique[] | strings | select(test("^[a-zA-Z0-9_.-]+$"))')
-  registries=$(
+  users=$(
     for helper in $candidates; do
       timeout 3 "docker-credential-$helper" list </dev/null 2>/dev/null |
-        jq -c --argjson metadata "$metadata" --arg helper "$helper" 'keys[] as $key | select((if ($metadata.helpers | has($key)) then $metadata.helpers[$key] else $metadata.store end) == $helper) | $key' 2>/dev/null
+        jq -c --argjson metadata "$metadata" --arg helper "$helper" 'with_entries(.key as $key | select((if ($metadata.helpers | has($key)) then $metadata.helpers[$key] else $metadata.store end) == $helper and (.value | type) == "string"))' 2>/dev/null
     done
   )
-  printf '%s\n' "$registries" | jq -cs --argjson metadata "$metadata" '. as $listed | $metadata | .registries |= (. + $listed | unique)'
+  printf '%s\n' "$users" | jq -cs --argjson metadata "$metadata" '(add // {}) as $users | $metadata | .users += $users | .registries |= (. + ($users | keys) | unique)'
   exit $?
 fi
 printf '%s\n' 'Registry metadata requires jq or Python 3.' >&2
 exit 127
 `
+	if cmd.Sudo {
+		return "sudo -n sh -c " + dockerQuote(script) + "\n"
+	}
+	return script
 }
-
-const registryLoginGuard = `file="$HOME/.docker/config.json"
-registry=`
-
-const registryHelperLookup = `
-key=$registry
-[ "$key" != docker.io ] || key='https://index.docker.io/v1/'
-if command -v jq >/dev/null 2>&1; then
-  helper=$(jq -ers --arg key "$key" 'select(length == 1) | .[0] | select(type == "object") | select(all(keys[]; . == "credsStore" or . == "credHelpers" or (ascii_downcase != "credsstore" and ascii_downcase != "credhelpers"))) | (if ((.credHelpers // {}) | has($key)) then .credHelpers[$key] else .credsStore end) | select(type == "string" and test("^[a-zA-Z0-9_.-]+$"))' "$file" 2>/dev/null) || exit 1
-elif command -v python3 >/dev/null 2>&1; then
-  helper=$(python3 -c 'import json,re,sys
-with open(sys.argv[1], encoding="utf-8") as f: c = json.load(f)
-if not isinstance(c, dict) or any(k.lower() in ("credsstore", "credhelpers") and k not in ("credsStore", "credHelpers") for k in c): sys.exit(1)
-helper = (c.get("credHelpers") or {}).get(sys.argv[2], c.get("credsStore", ""))
-if isinstance(helper, str) and re.fullmatch(r"[a-zA-Z0-9_.-]+", helper): print(helper)
-else: sys.exit(1)' "$file" "$key" 2>/dev/null) || exit 1
-else exit 1; fi
-case "$helper" in ''|*[!a-zA-Z0-9_.-]*) exit 1 ;; esac
-command -v "docker-credential-$helper" >/dev/null 2>&1 || exit 1
-umask 077
-config=$(mktemp -d) || exit 1
-trap 'rm -f -- "$config/config.json"; rmdir -- "$config"' EXIT
-printf '{"credsStore":"%s"}\n' "$helper" > "$config/config.json" || exit 1
-unset DOCKER_AUTH_CONFIG DOCKER_CONTEXT DOCKER_HOST DOCKER_TLS DOCKER_TLS_VERIFY DOCKER_CERT_PATH
-export DOCKER_CONFIG="$config"
-`
 
 func ValidDockerRegistry(registry string) bool {
 	if registry == "" || strings.ContainsAny(registry, "/?#@% \\\r\n\t\x00") {
@@ -484,14 +476,34 @@ type DockerInput struct {
 func (input DockerInput) Script() string { return input.script }
 
 func (cmd DockerCmd) RegistryLogin(registry, username, password string) (DockerInput, error) {
+	return cmd.registryLogin(registry, username, password, false)
+}
+
+// RegistryTest validates credentials using a disposable Docker CLI config.
+func (cmd DockerCmd) RegistryTest(registry, username, password string) (DockerInput, error) {
+	return cmd.registryLogin(registry, username, password, true)
+}
+
+func (cmd DockerCmd) registryLogin(registry, username, password string, test bool) (DockerInput, error) {
 	if cmd.Tool != "docker" {
 		return DockerInput{}, ErrDockerResourceUnsupported
 	}
 	if !ValidDockerRegistry(registry) || username == "" || password == "" || strings.ContainsAny(username+password, "\x00\r\n") || strings.HasPrefix(username, "-") {
 		return DockerInput{}, ErrDockerResourceInput
 	}
-	return DockerInput{script: "exec 2>&1\n" + registryLoginGuard + dockerQuote(registry) + registryHelperLookup +
-		DockerCmd{Tool: "docker"}.Line("login", "--username", username, "--password-stdin", registry) + "\n", input: password + "\n", private: true}, nil
+	args := []string{"login", "--username", username, "--password-stdin", registry}
+	script := scriptHead + "unset DOCKER_AUTH_CONFIG\n"
+	if test {
+		script += `umask 077
+config=$(mktemp -d) || exit 1
+trap 'rm -f -- "$config/config.json"; rmdir -- "$config"' EXIT
+trap 'exit 130' HUP INT TERM
+printf '%s\n' '{"auths":{"unused.invalid":{}}}' > "$config/config.json" || exit 1
+` + cmd.Line("--config") + ` "$config" ` + strings.TrimPrefix(cmd.Line(args...), cmd.prefix()+" ") + "\n"
+	} else {
+		script += "exec " + cmd.Line(args...) + "\n"
+	}
+	return DockerInput{script: script, input: password + "\n", private: true}, nil
 }
 
 func (cmd DockerCmd) RegistryLogout(registry string) (string, error) {
@@ -505,7 +517,7 @@ func (cmd DockerCmd) RegistryLogout(registry string) (string, error) {
 	if registry != "docker.io" {
 		args = append(args, registry)
 	}
-	return scriptHead + "unset DOCKER_AUTH_CONFIG\n" + `DOCKER_CONFIG="$HOME/.docker" ` + DockerCmd{Tool: "docker"}.Line(args...) + "\n", nil
+	return scriptHead + "unset DOCKER_AUTH_CONFIG\nexec " + cmd.Line(args...) + "\n", nil
 }
 
 func (input DockerInput) Run(ctx context.Context, client *ssh.Client, report func(string)) (string, error) {
@@ -541,7 +553,12 @@ func runResourceExec(ctx context.Context, client *ssh.Client, script string, inp
 		return "", err
 	}
 	defer session.Close()
-	stop := context.AfterFunc(ctx, func() { _ = session.Close() })
+	stop := context.AfterFunc(ctx, func() {
+		timer := time.AfterFunc(time.Second, func() { _ = session.Close() })
+		defer timer.Stop()
+		_ = session.Signal(ssh.SIGTERM)
+		_ = session.Close()
+	})
 	defer stop()
 	session.Stdin = input
 	var output, stderr bytes.Buffer

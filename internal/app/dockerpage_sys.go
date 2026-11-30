@@ -18,16 +18,14 @@ import (
 const (
 	dockerSystemOverview = iota
 	dockerSystemEvents
-	dockerSystemRegistries
 )
 
 type dockerSystemPage struct {
-	mode                     int
-	info                     dockerResourceLoad[monitor.DockerEngineInfo]
-	disk                     dockerResourceLoad[[]monitor.DockerResourceDisk]
-	registries               dockerResourceLoad[monitor.DockerRegistries]
-	diskTable, registryTable dockerResourceTable
-	events                   dockerSystemEventsPage
+	mode      int
+	info      dockerResourceLoad[monitor.DockerEngineInfo]
+	disk      dockerResourceLoad[[]monitor.DockerResourceDisk]
+	diskTable dockerResourceTable
+	events    dockerSystemEventsPage
 }
 
 func (a *App) loadDockerSystem(s *Session, page *dockerResourcesPage, force bool) {
@@ -47,9 +45,6 @@ func (a *App) loadDockerSystem(s *Session, page *dockerResourcesPage, force bool
 			return monitor.ParseDockerEngineInfo(info, version)
 		})
 	}
-	if force && page.system.mode == dockerSystemRegistries {
-		a.loadDockerRegistries(s, page, true)
-	}
 }
 
 func (a *App) dockerSystemSection(c *ui.Context, s *Session) {
@@ -61,7 +56,7 @@ func (a *App) dockerSystemSection(c *ui.Context, s *Session) {
 			ui.Text(c, locales.DockerPageSystem()).Bold().SingleLine().Shrink(0)
 		}
 		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Scrollbars(false).Children(func() {
-			ui.Segmented(c, &system.mode, locales.DockerSysDisk(), locales.DockerSysEvents(), locales.DockerSysRegistries()).Label(locales.DockerPageSystem())
+			ui.Segmented(c, &system.mode, locales.DockerSysDisk(), locales.DockerSysEvents()).Label(locales.DockerPageSystem())
 		})
 		ui.Button(c, locales.DockerResManage()).Shrink(0).Menu(func(m *ui.Menu) {
 			page.outputMenu(m)
@@ -77,8 +72,6 @@ func (a *App) dockerSystemSection(c *ui.Context, s *Session) {
 		switch system.mode {
 		case dockerSystemEvents:
 			a.dockerEventsView(c, s, page)
-		case dockerSystemRegistries:
-			a.dockerRegistryView(c, s, page)
 		default:
 			a.dockerDiskView(c, s, page)
 		}

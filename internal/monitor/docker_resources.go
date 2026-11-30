@@ -373,7 +373,7 @@ func (cmd DockerCmd) NetworkRemove(networks ...DockerNetworkDetails) (string, er
 }
 
 func (cmd DockerCmd) VolumeCreate(name, driver, options, labels string) (string, error) {
-	if !ValidName(name) || !ValidName(driver) {
+	if len(name) < 2 || !ValidName(name) || !ValidName(driver) {
 		return "", ErrDockerResourceInput
 	}
 	return resourceCreate(cmd, []string{"volume", "create", "--driver", driver}, name, options, labels)

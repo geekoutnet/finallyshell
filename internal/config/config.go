@@ -252,6 +252,8 @@ type Settings struct {
 	// session's shell, which its tab shows by default, and leaves out the
 	// reads of the server that tell it (Options › Terminal).
 	NoAgentIcons bool `json:"noAgentIcons,omitempty"`
+	// DockerHubSearch records consent for public queries from this device.
+	DockerHubSearch bool `json:"dockerHubSearch,omitempty"`
 
 	// Sync is the Sync page of the options: where connections and
 	// settings are synced, if anywhere (sync.go).

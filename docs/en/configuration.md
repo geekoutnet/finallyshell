@@ -139,6 +139,8 @@ sync with the host.
   (`none`, `rtscts`, `xonxoff`), `localEcho` and `lineEnding` (`cr`, `lf`,
   `crlf`). `encoding`, `backspace` and `delete` are shared terminal fields.
 
+`dockerRegistries` stores each saved host’s registry `address`, optional `name`, `namespace` and `note`. `dockerDefaultRegistry` stores the address preselected for pull and push. These keys sync with the host. Docker itself stores login credentials in the server’s Docker CLI `config.json` (normally `~/.docker/config.json`, or the configured `DOCKER_CONFIG` directory) or configured credential helper.
+
 ### Tunnels
 
 `hosts.json` stores each host's `tunnels`. Each entry has a stable `id`
@@ -298,6 +300,7 @@ default.
 | `geoLocations` | `on` shows where IP addresses are, from the downloaded ip2region data; `off` hides it (also "Don't Ask Again"). | Not asked yet: the Network tab asks. |
 | `geoLocationsV6` | The same for the IPv6 data. | Asked the first time an IPv6 peer shows. |
 | `geoOnline` | `true` looks up online (ip-api.com) the addresses the data has no city or ISP for. | Off. |
+| `dockerHubSearch` | Allows this computer to send public repository searches and tag filters to Docker Hub. | Off. |
 | `rdpUseOpenH264` | Allows the built-in Remote Desktop client to use the verified Cisco OpenH264 decoder cached locally on macOS and Linux. This preference stays on the device and does not trigger background downloads. | Off. |
 | `sidebarWidth`, `treeWidth` | Widths of the sidebar and the file panel's folder tree, as last dragged. | The app's defaults. |
 | `monitorPercent`, `terminalPercent` | The server monitor's share of the sidebar and the terminal's share of the main area, in percent. | The app's defaults. |
@@ -456,7 +459,7 @@ local: `sidebarWidth`, `monitorPercent`, `terminalPercent`, `treeWidth`,
 `commandEditorWidth`, `commandEditorPercent`, `commandEditorNoEnter`,
 `commandEditorClear`, `codeEditorFontSize`, `termBackground`, `localShell`, `sshAgent`, `x11Display`, `downloadDir`,
 `askDownloadDir`, `terminalRecording`, `tunnelManager`, `lockEnabled`, `lockIdleMinutes`, `lockOnMinimize`, `sync`, `account`,
-`geoLocations`, `geoLocationsV6`, `geoOnline`, `leftPanelPage`,
+`geoLocations`, `geoLocationsV6`, `geoOnline`, `dockerHubSearch`, `leftPanelPage`,
 `connectionTreeExpanded` and `managerTreeExpanded` (the left panel's page and the folders open are
 where this computer's window was left, as the pane sizes are), and a
 `fileIconTheme` installed from a VSIX or found in an editor's extensions.

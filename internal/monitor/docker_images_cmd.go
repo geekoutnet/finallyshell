@@ -5,6 +5,7 @@ import (
 	"net"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -282,16 +283,31 @@ type ImageBuild struct {
 }
 
 func (c DockerCmd) ImageBuild(build ImageBuild) (string, error) {
+	return c.imageBuild(build, false)
+}
+
+func (c DockerCmd) ImageBuildContent(build ImageBuild, content string) (DockerInput, error) {
+	if strings.TrimSpace(content) == "" || strings.ContainsRune(content, 0) || len(content) > 1<<20 {
+		return DockerInput{}, ErrImagePath
+	}
+	script, err := c.imageBuild(build, true)
+	if err != nil {
+		return DockerInput{}, err
+	}
+	return DockerInput{script: script, input: strings.ReplaceAll(content, "\r\n", "\n")}, nil
+}
+
+func (c DockerCmd) imageBuild(build ImageBuild, inline bool) (string, error) {
 	if build.Dockerfile == "" {
 		build.Dockerfile = path.Join(build.Context, "Dockerfile")
 	} else if !strings.HasPrefix(build.Dockerfile, "/") {
 		return "", ErrImagePath
 	}
-	if !validImagePath(build.Context) || !validImagePath(build.Dockerfile) || strings.HasSuffix(build.Dockerfile, "/") {
+	if (!inline || build.Context != "") && !validImagePath(build.Context) ||
+		!inline && (!validImagePath(build.Dockerfile) || strings.HasSuffix(build.Dockerfile, "/")) {
 		return "", ErrImagePath
 	}
-	args := []string{"build"}
-	args = append(args, "-f", build.Dockerfile)
+	var args []string
 	for _, tag := range build.Tags {
 		if !ValidImageTag(tag) {
 			return "", ErrImageReference
@@ -327,12 +343,31 @@ func (c DockerCmd) ImageBuild(build ImageBuild) (string, error) {
 		}
 		args = append(args, pull)
 	}
-	args = append(args, "--", build.Context)
-	if c.Tool == "podman" {
-		return c.imageExec(args...), nil
+	args = append(args, "--")
+	line := func(progress ...string) string {
+		prefix := append([]string{"build"}, progress...)
+		if !inline {
+			return "exec " + c.Line(append(append(prefix, "-f", build.Dockerfile), append(slices.Clone(args), build.Context)...)...)
+		}
+		context := dockerQuote(build.Context)
+		if build.Context == "" {
+			context = `"$temp"`
+		}
+		return imageChild(c.Line(append(prefix, "-f")...) + ` "$temp/Dockerfile" ` + strings.TrimPrefix(c.Line(args...), c.prefix()+" ") + " " + context)
 	}
-	plain := append([]string{"build", "--progress=plain"}, args[1:]...)
-	return scriptHead + "export BUILDKIT_PROGRESS=plain\nif " + c.Line("build", "--help") + " 2>/dev/null | grep -q -- '--progress'; then\nexec " + c.Line(plain...) + "\nfi\nexec " + c.Line(args...) + "\n", nil
+	head := scriptHead
+	if inline {
+		head += `umask 077
+temp=$(mktemp -d) || exit 1
+trap 'rm -f -- "$temp/Dockerfile"; rmdir -- "$temp"' EXIT
+trap 'exit 130' HUP INT TERM
+cat > "$temp/Dockerfile" || exit 1
+`
+	}
+	if c.Tool == "podman" {
+		return head + line() + "\n", nil
+	}
+	return head + "export BUILDKIT_PROGRESS=plain\nif " + c.Line("build", "--help") + " 2>/dev/null | grep -q -- '--progress'; then\n" + line("--progress=plain") + "\nelse\n" + line() + "\nfi\n", nil
 }
 
 func (c DockerCmd) ImagePrune(all bool) string {

@@ -33,6 +33,9 @@ func imagesTestApp(t *testing.T) (*App, *fakePlatform, *ui.Tester, *fakeDocker, 
 	session.ip = "192.0.2.10"
 	calls := make(chan dockerActionCall, 8)
 	session.overview.docker.run = func(ctx context.Context, _ *ssh.Client, script string, progress func(string)) (string, error) {
+		if strings.Contains(script, "Unable to read registry metadata.") {
+			return `{"registries":["registry.example"],"users":{"registry.example":"reader"}}`, nil
+		}
 		if strings.Contains(script, "'dangling=true'") {
 			return fmt.Sprintf(`{"ID":%q,"Repository":"<none>","Tag":"<none>","Size":"4MB"}`, imgTestLooseID), nil
 		}

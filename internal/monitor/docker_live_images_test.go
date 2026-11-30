@@ -180,11 +180,64 @@ esac
 	if data := listed(); data.Store != "fslive" || !slices.Contains(data.Registries, registry) {
 		t.Fatal("registry login not visible through credential helper")
 	}
-	ref := registry + "/" + name + ":pushed"
-	box.raw(t, dockerLiveScript(cmd.ImageTag("alpine:3.20", ref)))
-	box.imageProgress(t, env+dockerLiveScript(cmd.ImagePush(ref)))
-	box.raw(t, dockerLiveScript(cmd.ImageRemove(false, ref)))
+	if data := listed(); data.Users[registry] != "fslive" {
+		t.Fatal("registry helper did not report the username")
+	}
+	fallback := strings.Replace(cmd.RegistryList(), "if command -v python3 >/dev/null 2>&1; then", "if false; then", 1)
+	if data, err := ParseDockerRegistries(box.raw(t, env+fallback)); err != nil || data.Users[registry] != "fslive" {
+		t.Fatalf("jq registry helper username: %v", err)
+	}
+	box.raw(t, env+dockerLiveScript(cmd.RegistryLogout(registry)))
+	box.raw(t, "rm -f -- "+box.dir+"/.docker/config.json")
+	check, err := cmd.RegistryTest(registry, "fslive", secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check.script = env + check.Script()
+	if out, err := check.Run(box.ctx, box.client, nil); err != nil || out != "" || len(listed().Registries) != 0 {
+		t.Fatalf("credential test should succeed without saving credentials: %v", err)
+	}
+	if out, err := input.Run(box.ctx, box.client, nil); err != nil || out != "" {
+		t.Fatalf("registry login without helper: %v", err)
+	}
+	if data := listed(); data.Users[registry] != "fslive" || data.Store != "" {
+		t.Fatal("registry config did not report the username")
+	}
+	if data, err := ParseDockerRegistries(box.raw(t, env+fallback)); err != nil || data.Users[registry] != "fslive" {
+		t.Fatalf("jq registry config username: %v", err)
+	}
+	inline, err := cmd.ImageBuildContent(ImageBuild{Tags: []string{name + ":inline"}}, "FROM scratch\nLABEL fslive="+name+"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var progress strings.Builder
+	if out, err := inline.Run(box.ctx, box.client, func(chunk string) { progress.WriteString(chunk) }); err != nil || progress.Len() == 0 {
+		t.Fatalf("inline build: %v: %s", err, out)
+	}
+	id := box.imageInspect(t, name+":inline").ID
+	box.raw(t, "printf %s fixture > "+dockerQuote(box.dir+"/context-file"))
+	withContext, err := cmd.ImageBuildContent(ImageBuild{Context: box.dir, Tags: []string{name + ":context"}}, "FROM scratch\nCOPY context-file /fixture\nLABEL fslive="+name+"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := withContext.Run(box.ctx, box.client, nil); err != nil {
+		t.Fatalf("inline build with context: %v: %s", err, out)
+	}
+	ref := registry + "/library/" + name + ":pushed"
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_, _ = RunDocker(ctx, box.client, dockerLiveScript(cmd.ImageRemove(false, ref)))
+	})
+	box.imageProgress(t, env+dockerLiveScript(cmd.ImagePublish(id, ref, true)))
+	box.raw(t, "! docker image inspect "+dockerQuote(ref)+" >/dev/null 2>&1")
+	box.imageProgress(t, env+dockerLiveScript(cmd.ImagePullMirror(name+":pushed", registry, "")))
+	if got := box.imageInspect(t, name+":pushed"); got.ID != id {
+		t.Fatal("mirror retag did not identify the pushed image")
+	}
+	box.raw(t, "! docker image inspect "+dockerQuote(ref)+" >/dev/null 2>&1")
 	box.imageProgress(t, env+dockerLiveScript(cmd.ImagePull(ref, "", false)))
+	box.imageProgress(t, env+dockerLiveScript(cmd.ImagePublish(id, ref, true)))
 	box.imageInspect(t, ref)
 	box.raw(t, env+dockerLiveScript(cmd.RegistryLogout(registry)))
 	if slices.Contains(listed().Registries, registry) {

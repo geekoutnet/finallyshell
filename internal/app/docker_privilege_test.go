@@ -181,14 +181,14 @@ func TestDockerPrivilegePasswordAndActions(t *testing.T) {
 	p.until(t, "privileged live events and concurrent system reads", func() bool {
 		return len(page.system.events.rows) == 1 && page.system.disk.read && page.system.info.read
 	})
-	page.system.mode = dockerSystemRegistries
+	s.docker.section = dockerSecRegistry
 	tt.Frame()
 	select {
 	case <-eventCanceled:
 	case <-time.After(time.Second):
 		t.Fatal("leaving events did not cancel the privileged stream")
 	}
-	p.until(t, "privileged registry metadata", func() bool { return page.system.registries.read })
+	p.until(t, "privileged registry metadata", func() bool { return s.docker.registry.load.read })
 	a.openDockerLogin(s, page)
 	tt.Frame()
 	resourceType(t, tt, locales.FieldUser(), "fixture-user")

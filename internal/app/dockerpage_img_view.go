@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -52,7 +53,7 @@ func (a *App) dockerImgDialogView(c *ui.Context, s *Session) {
 				})
 				reason := dialog.blocked()
 				_, err := dialog.script()
-				if reason == "" && err != nil && (dialog.value != "" || dialog.local != "") {
+				if reason == "" && err != nil && (dialog.value != "" || dialog.local != "" || dialog.registrySelected || dialog.buildMode == 1) {
 					reason = dockerImgError(err)
 				}
 				if dialog.validation != "" {
@@ -65,7 +66,7 @@ func (a *App) dockerImgDialogView(c *ui.Context, s *Session) {
 					if ui.Button(c, locales.Cancel()).Clicked() {
 						open = false
 					}
-					if ui.PrimaryButton(c, dialog.title()).Disabled(err != nil || dialog.blocked() != "" || dialog.picking).Clicked() {
+					if ui.PrimaryButton(c, dialog.title()).Disabled(err != nil || dialog.blocked() != "" || dialog.picking).Tooltip(reason).Clicked() {
 						a.runDockerImgDialog(dialog)
 					}
 				})
@@ -124,9 +125,36 @@ func (a *App) dockerImgFields(c *ui.Context, dialog *dockerImgDialog) {
 	s := dialog.target.session
 	switch dialog.op {
 	case imgPull:
+		a.dockerImgRegistryFields(c, dialog)
 		dockerImgField(c, locales.DockerImgReference(), "registry.example/team/image:tag", &dialog.value)
-		dockerImgField(c, locales.DockerImgPlatform(), "linux/arm64", &dialog.platform)
+		if len(dialog.hubPlatformChoices) != 0 {
+			choices := append([]string{locales.DockerImgXAutoPlatform()}, dialog.hubPlatformChoices...)
+			ui.Column(c.Key("hub-platform")).FillWidth().Gap(3).Children(func() {
+				picked := cmp.Or(dialog.platform, choices[0])
+				ui.Text(c, locales.DockerImgPlatform()).FontSize(13).Bold()
+				if ui.Select(c, &picked, choices).Label(locales.DockerImgPlatform()).FillWidth().Changed() {
+					dialog.platform = ""
+					if picked != choices[0] {
+						dialog.platform = picked
+					}
+				}
+			})
+		} else {
+			dockerImgField(c, locales.DockerImgPlatform(), "linux/arm64", &dialog.platform)
+		}
 		ui.Checkbox(c, &dialog.all, locales.DockerImgAllTags())
+		if dialog.pullAdvanced || dialog.mirror != "" {
+			dockerImgField(c, locales.DockerImgXMirror(), "mirror.example", &dialog.mirror)
+		} else if ui.Button(c, locales.DockerImgXMirrorOptions()).AlignSelf(ui.Start).Clicked() {
+			dialog.pullAdvanced = true
+		}
+		if ref, err := dialog.pullReference(); err == nil {
+			if mirror := strings.TrimSpace(dialog.mirror); mirror == "" {
+				dockerImgPreview(c, ref)
+			} else if source, target, err := monitor.ImageMirrorReference(ref, mirror); err == nil && !dialog.all {
+				widgets.Muted(c, locales.DockerImgXMirrorPlan(source, target)).FontSize(12).FillWidth()
+			}
+		}
 		if dialog.tool.Tool == "podman" {
 			widgets.Muted(c, locales.DockerImgPodmanPull()+" "+locales.DockerImgPodmanSearch()).FontSize(12)
 		} else {
@@ -188,6 +216,16 @@ func (a *App) dockerImgFields(c *ui.Context, dialog *dockerImgDialog) {
 		widgets.Muted(c, locales.DockerImgTagWarning()).FontSize(12)
 	case imgPush:
 		dockerImgRefList(c, dialog.rows)
+		a.dockerImgRegistryFields(c, dialog)
+		if dialog.registrySelected {
+			dockerImgField(c, locales.DockerRegNamespace(), "team", &dialog.pushNamespace)
+			dockerImgField(c, locales.DockerImgXRepository(), "image", &dialog.pushRepository)
+			dockerImgField(c, locales.DockerImgXTag(), "latest", &dialog.pushTag)
+			if ref, err := dialog.pushReference(); err == nil {
+				dockerImgPreview(c, ref)
+			}
+			ui.Checkbox(c, &dialog.cleanTag, locales.DockerImgXCleanTag())
+		}
 		widgets.Muted(c, locales.DockerImgPushWarning())
 	case imgRemove:
 		ui.Text(c, locales.DockerImgRemoveWarning())
@@ -208,8 +246,14 @@ func (a *App) dockerImgFields(c *ui.Context, dialog *dockerImgDialog) {
 }
 
 func dockerImgBuildFields(c *ui.Context, dialog *dockerImgDialog) {
+	ui.Segmented(c, &dialog.buildMode, locales.DockerImgXBuildFile(), locales.DockerImgXBuildContent()).Label(locales.DockerImgDockerfile())
 	dockerImgField(c, locales.DockerImgContext(), "/srv/project", &dialog.value)
-	dockerImgField(c, locales.DockerImgDockerfile(), locales.DockerImgDockerfileDefault(), &dialog.build.Dockerfile)
+	if dialog.buildMode == 1 {
+		widgets.Muted(c, locales.DockerImgXBuildContext()).FontSize(12)
+		resourceArea(c, locales.DockerImgXDockerfileContent(), &dialog.dockerfile, 105)
+	} else {
+		dockerImgField(c, locales.DockerImgDockerfile(), locales.DockerImgDockerfileDefault(), &dialog.build.Dockerfile)
+	}
 	dockerImgInputRows(c, locales.DockerImgBuildTags(), locales.DockerImgAddTag(), "team/image:tag", &dialog.build.Tags)
 	dockerImgInputRows(c, locales.DockerImgBuildArgs(), locales.DockerImgAddArg(), "NAME=value", &dialog.build.Args)
 	widgets.Muted(c, locales.DockerImgBuildSecrets()).FontSize(12)
@@ -225,6 +269,11 @@ func dockerImgBuildFields(c *ui.Context, dialog *dockerImgDialog) {
 		ui.Checkbox(c, &dialog.build.NoCache, locales.DockerImgNoCache())
 		ui.Checkbox(c, &dialog.build.Pull, locales.DockerImgBuildPull())
 	})
+}
+
+func dockerImgPreview(c *ui.Context, ref string) {
+	text := locales.DockerImgXTarget(ref)
+	ui.Text(c, text).SingleLine().FillWidth().Tooltip(text).Selectable().Bold()
 }
 
 func dockerImgInputRows(c *ui.Context, label, add, hint string, values *[]string) {
@@ -276,9 +325,9 @@ func (a *App) dockerImgWorkView(c *ui.Context, dialog *dockerImgDialog, height f
 		dockerOutput(c, work.output, true, min(330, max(height-240, 100)), &work.scroll)
 	}
 	ui.Row(c).FillWidth().Gap(8).Justify(ui.End).Wrap().Children(func() {
-		if pushAuth && ui.Button(c, locales.DockerPageSystem()).Clicked() {
+		if pushAuth && ui.Button(c, locales.DockerPageRegistry()).Clicked() {
 			*open = false
-			a.openDockerPage(dialog.target.session, dockerSecSystem)
+			a.openDockerPage(dialog.target.session, dockerSecRegistry)
 		}
 		if work.output != "" && ui.Button(c, locales.CopyAll()).Clicked() {
 			c.WriteClipboard(work.output)

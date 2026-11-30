@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"finallyshell/internal/config"
 	"finallyshell/internal/monitor"
 	"finallyshell/locales"
 	"github.com/egoist/mygo/ui"
@@ -80,6 +81,17 @@ type dockerImgDialog struct {
 	suggestions            []string
 	stopSearch             context.CancelFunc
 	build                  monitor.ImageBuild
+	buildMode              int
+	dockerfile             string
+	registry               config.DockerRegistry
+	registrySelected       bool
+	pushNamespace          string
+	pushRepository         string
+	pushTag                string
+	cleanTag               bool
+	mirror                 string
+	pullAdvanced           bool
+	hubPlatformChoices     []string
 	loading                bool
 	inspect                monitor.ImageInspect
 	layers                 []monitor.ImageLayer
@@ -145,6 +157,26 @@ func (a *App) dockerImgMenu(c *ui.Context, menu *ui.Menu, s *Session, row monito
 	if dockerImgItem(menu, locales.DockerImgRun(), readReason) {
 		a.dockerRunImage(s, cmp.Or(row.Ref, row.ID))
 	}
+	var users []monitor.Container
+	if dockerImgUsageKnown(s) {
+		for _, container := range s.overview.docker.d.Containers {
+			if monitor.ImageIDKey(container.ImageID) == monitor.ImageIDKey(row.ID) {
+				users = append(users, container)
+			}
+		}
+	}
+	if len(users) > 0 {
+		menu.Submenu(locales.DockerImgXContainers(), func(sub *ui.Menu) {
+			for _, container := range users {
+				if sub.Item(container.Name).Chosen() {
+					a.openDockerPage(s, dockerSecContainers)
+					a.openContainer(s, container.ID)
+				}
+			}
+		})
+	} else {
+		dockerImgItem(menu, locales.DockerImgXContainers(), cmp.Or(imgWhen(!dockerImgUsageKnown(s), locales.DockerImgUsageUnknown()), locales.DockerImgXNoContainers()))
+	}
 	for _, op := range []dockerImgOp{imgTag, imgPush, imgSave} {
 		reason := dockerImgReadyReason(s, true)
 		if reason == "" && op == imgPush && row.Untagged {
@@ -197,6 +229,12 @@ func (a *App) openDockerImgDialog(s *Session, op dockerImgOp, rows []monitor.Ima
 	}
 	dialog := &dockerImgDialog{target: dockerImgTarget(s), tool: monitor.CmdOf(&s.overview.docker.d), op: op, rows: slices.Clone(rows)}
 	page.dialog = dialog
+	if op == imgPull || op == imgPush {
+		a.initDockerImgRegistry(s, dialog)
+	}
+	if op == imgBuild {
+		dialog.dockerfile = "FROM alpine:3\n"
+	}
 	if (op == imgDetails || op == imgHistory) && len(rows) == 1 {
 		a.readDockerImgDialog(dialog, rows[0].ID)
 	}
@@ -389,24 +427,23 @@ func (dialog *dockerImgDialog) script() (string, error) {
 	}
 	switch dialog.op {
 	case imgPull:
-		return dialog.tool.ImagePull(value, platform, dialog.all)
+		ref, err := dialog.pullReference()
+		if err != nil {
+			return "", err
+		}
+		if mirror := strings.TrimSpace(dialog.mirror); mirror != "" {
+			if dialog.all {
+				return "", monitor.ErrImageReference
+			}
+			return dialog.tool.ImagePullMirror(ref, mirror, platform)
+		}
+		return dialog.tool.ImagePull(ref, platform, dialog.all)
 	case imgBuild:
-		build := dialog.build
-		build.Context, build.Platform = value, platform
-		build.Dockerfile, build.Target = strings.TrimSpace(build.Dockerfile), strings.TrimSpace(build.Target)
-		var tags, args []string
-		for _, tag := range build.Tags {
-			if tag = strings.TrimSpace(tag); tag != "" {
-				tags = append(tags, tag)
-			}
+		if dialog.buildMode == 1 {
+			input, err := dialog.input()
+			return input.Script(), err
 		}
-		for _, arg := range build.Args {
-			if arg != "" {
-				args = append(args, arg)
-			}
-		}
-		build.Tags, build.Args = tags, args
-		return dialog.tool.ImageBuild(build)
+		return dialog.tool.ImageBuild(dialog.buildSpec())
 	case imgLoad:
 		if dialog.local != "" {
 			value = "/tmp/image-archive.tar"
@@ -417,6 +454,13 @@ func (dialog *dockerImgDialog) script() (string, error) {
 	case imgTag:
 		return dialog.tool.ImageTag(id, value)
 	case imgPush:
+		if dialog.registrySelected {
+			target, err := dialog.pushReference()
+			if err != nil {
+				return "", err
+			}
+			return dialog.tool.ImagePublish(id, target, dialog.cleanTag)
+		}
 		return dialog.tool.ImagePush(ref)
 	case imgRemove:
 		refs := make([]string, 0, len(dialog.rows))
@@ -429,6 +473,34 @@ func (dialog *dockerImgDialog) script() (string, error) {
 	default:
 		return "", monitor.ErrImageReference
 	}
+}
+
+func (dialog *dockerImgDialog) input() (*monitor.DockerInput, error) {
+	if dialog.op != imgBuild || dialog.buildMode != 1 {
+		return nil, nil
+	}
+	build := dialog.buildSpec()
+	build.Dockerfile = ""
+	input, err := dialog.tool.ImageBuildContent(build, dialog.dockerfile)
+	return &input, err
+}
+
+func (dialog *dockerImgDialog) buildSpec() monitor.ImageBuild {
+	build := dialog.build
+	build.Context, build.Platform = strings.TrimSpace(dialog.value), strings.TrimSpace(dialog.platform)
+	build.Dockerfile, build.Target = strings.TrimSpace(build.Dockerfile), strings.TrimSpace(build.Target)
+	build.Tags, build.Args = nil, nil
+	for _, tag := range dialog.build.Tags {
+		if tag = strings.TrimSpace(tag); tag != "" {
+			build.Tags = append(build.Tags, tag)
+		}
+	}
+	for _, arg := range dialog.build.Args {
+		if arg != "" {
+			build.Args = append(build.Args, arg)
+		}
+	}
+	return build
 }
 
 func (dialog *dockerImgDialog) loadScript(archive string) (string, error) {
@@ -491,7 +563,15 @@ func (a *App) runDockerImgDialog(dialog *dockerImgDialog) {
 		dialog.validation = reason
 		return
 	}
-	script, err := dialog.script()
+	input, err := dialog.input()
+	if err != nil {
+		dialog.validation = dockerImgError(err)
+		return
+	}
+	var script string
+	if input == nil {
+		script, err = dialog.script()
+	}
 	if err != nil {
 		dialog.validation = dockerImgError(err)
 		return
@@ -509,9 +589,11 @@ func (a *App) runDockerImgDialog(dialog *dockerImgDialog) {
 	}
 	s := dialog.target.session
 	ctx, cancel := dockerImgContext(s, 60*time.Minute)
-	work := &dockerWork{}
+	work := &dockerWork{target: dialog.target, label: dialog.title(), cancel: cancel}
 	dialog.work, dialog.stopWork, dialog.validation = work, cancel, ""
-	run, report := a.dockerExec(s, monitor.RunImageProgress, nil, false).command, a.dockerProgress(work)
+	s.overview.docker.work = work
+	exec, report := a.dockerExec(s, monitor.RunImageProgress, a.dockerResources(s).input, false), a.dockerProgress(work)
+	run := exec.command
 	var prepare func(context.Context) (string, func() error, error)
 	if dialog.op == imgPrune {
 		prepare = dockerImgPruneCheck(s, dialog, run)
@@ -541,10 +623,15 @@ func (a *App) runDockerImgDialog(dialog *dockerImgDialog) {
 					err = errors.Join(err, cleanupErr)
 				}
 			}
+		} else if input != nil {
+			output, err = exec.input(ctx, dialog.target.client, *input, report)
 		} else {
 			output, err = run(ctx, dialog.target.client, script, report)
 		}
 		a.post(func() {
+			if s.overview.docker.work == work {
+				s.overview.docker.work = nil
+			}
 			work.done, work.err = true, err
 			if output != "" {
 				work.output = dockerImgTail(output)

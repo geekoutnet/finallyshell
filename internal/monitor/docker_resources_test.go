@@ -108,7 +108,7 @@ func TestDockerEventsStopOnEOF(t *testing.T) {
 func TestDockerSystemCommandSafety(t *testing.T) {
 	cmd := DockerCmd{Tool: "docker", Sudo: true}
 	login, err := cmd.RegistryLogin("docker.io", "reader", "synthetic-secret")
-	if err != nil || login.script != "exec 2>&1\n"+registryLoginGuard+"'docker.io'"+registryHelperLookup+"docker 'login' '--username' 'reader' '--password-stdin' 'docker.io'\n" || login.input != "synthetic-secret\n" || strings.Contains(login.script, "synthetic-secret") {
+	if err != nil || login.script != scriptHead+"unset DOCKER_AUTH_CONFIG\nexec sudo -n docker 'login' '--username' 'reader' '--password-stdin' 'docker.io'\n" || login.input != "synthetic-secret\n" || strings.Contains(login.script, "synthetic-secret") {
 		t.Fatal("password must only be sent on stdin")
 	}
 	config, err := cmd.DaemonSave("", `{"registry-mirrors":["https://mirror.example"]}`, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
@@ -118,7 +118,7 @@ func TestDockerSystemCommandSafety(t *testing.T) {
 	if _, err := cmd.DaemonSave("", `{"registry-mirrors":["http://mirror.example"]}`, time.Now()); err == nil {
 		t.Fatal("accepted insecure mirror")
 	}
-	if logout, err := cmd.RegistryLogout("docker.io"); err != nil || logout != scriptHead+"unset DOCKER_AUTH_CONFIG\nDOCKER_CONFIG=\"$HOME/.docker\" docker 'logout'\n" {
+	if logout, err := cmd.RegistryLogout("docker.io"); err != nil || logout != scriptHead+"unset DOCKER_AUTH_CONFIG\nexec sudo -n docker 'logout'\n" {
 		t.Fatalf("Hub logout: %q %v", logout, err)
 	}
 	if cmd.VolumePruneSupported("27.0", "1.41") || !cmd.VolumePruneSupported("23.0", "1.42") {

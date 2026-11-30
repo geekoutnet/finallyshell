@@ -240,3 +240,59 @@ func TestManagerSelectionPermanent(t *testing.T) {
 		t.Fatalf("permanent deletion did not remove hosts and secrets in one save; saves = %d", saves)
 	}
 }
+
+func TestManagerSelectionFolderCascade(t *testing.T) {
+	a, _, tt := openTestManager(t)
+	ids := map[string]managerItem{
+		"Production": {folder: "prod"}, "Databases": {folder: "db"}, "Lab": {folder: "lab"},
+		"pg-main": {host: "pg"}, "web-1": {host: "web-1"}, "web-2": {host: "web-2"},
+		"raspberry": {host: "pi"}, "vps": {host: "vps"},
+	}
+	box := func(name string, checked, mixed bool) {
+		t.Helper()
+		want := ui.CheckOff
+		if checked {
+			want = ui.CheckOn
+		} else if mixed {
+			want = ui.CheckMixed
+		}
+		m := &a.manager
+		if got := m.checkState(a.newManagerTree(m), ids[name]); got != want {
+			t.Fatalf("%s: check state %v, want %v", name, got, want)
+		}
+	}
+	managerClick(t, tt, "Select Production")
+	managerShows(t, tt, "5 items selected")
+	box("Databases", true, false)
+	box("pg-main", true, false)
+	box("web-2", true, false)
+	box("vps", false, false)
+
+	managerClick(t, tt, "Select web-1")
+	managerShows(t, tt, "3 items selected")
+	box("Production", false, true)
+	managerClick(t, tt, "Select web-1")
+	managerShows(t, tt, "5 items selected")
+	box("Production", true, false)
+
+	managerClick(t, tt, "Select pg-main")
+	box("Databases", false, false)
+	box("Production", false, true)
+	managerClick(t, tt, "Select Production")
+	managerShows(t, tt, "5 items selected")
+	managerClick(t, tt, "Select Production")
+	if a.manager.selection.Len() != 0 {
+		t.Fatalf("unchecking the folder left %d selected", a.manager.selection.Len())
+	}
+
+	managerClick(t, tt, locales.CollapseAll())
+	managerClick(t, tt, "Select Lab")
+	a.manager.tree.Open.Add(managerItem{folder: "lab"})
+	tt.Frame()
+	box("raspberry", true, false)
+	managerShows(t, tt, "2 items selected")
+	managerClickWith(t, tt, 0, "vps")
+	a.manager.tree.Open.Add(managerItem{folder: "prod"})
+	tt.Frame()
+	box("web-1", false, false)
+}

@@ -17,7 +17,10 @@ func (m *managerState) selectOnly(it managerItem) {
 	m.selection.Add(it)
 }
 
-func (m *managerState) keepVisibleSelection(visible []managerItem) {
+// keepVisibleSelection drops the selected items the tree no longer
+// shows, but for those inside a folder the tree shows checked and
+// closed: checking it checked them, and opening it shows them checked.
+func (a *App) keepVisibleSelection(m *managerState, visible []managerItem) {
 	if m.selection.Len() == 0 {
 		return
 	}
@@ -28,10 +31,95 @@ func (m *managerState) keepVisibleSelection(visible []managerItem) {
 	if it, ok := m.chosen(); ok && !shown[it] {
 		m.row = -1
 	}
+	var drop []managerItem
 	for it := range m.selection.All() {
-		if !shown[it] {
-			m.selection.Remove(it)
+		if !shown[it] && !m.selection.Has(a.shownAncestor(m, it, shown)) {
+			drop = append(drop, it)
 		}
+	}
+	for _, it := range drop {
+		m.selection.Remove(it)
+	}
+}
+
+// managerParent is the folder holding it, "" at the top level.
+func (a *App) managerParent(it managerItem) string {
+	if it.isHost() {
+		if h := a.hosts.Host(it.host); h != nil {
+			return h.Folder
+		}
+	} else if f := a.hosts.Folder(it.folder); f != nil {
+		return f.Parent
+	}
+	return ""
+}
+
+// shownAncestor is the nearest folder holding it that the tree shows;
+// the zero item for none.
+func (a *App) shownAncestor(m *managerState, it managerItem, shown map[managerItem]bool) managerItem {
+	for parent := a.managerParent(it); parent != "" && parent != m.filter; {
+		up := managerItem{folder: parent}
+		if shown[up] {
+			return up
+		}
+		if f := a.hosts.Folder(parent); f != nil {
+			parent = f.Parent
+		} else {
+			break
+		}
+	}
+	return managerItem{}
+}
+
+// setSubtree checks or unchecks it and everything the tree has in it.
+func (m *managerState) setSubtree(t *managerTree, it managerItem, on bool) {
+	if on {
+		m.selection.Add(it)
+	} else {
+		m.selection.Remove(it)
+	}
+	for _, child := range t.children(it) {
+		m.setSubtree(t, child, on)
+	}
+}
+
+// checkState is how the check box of it shows.
+func (m *managerState) checkState(t *managerTree, it managerItem) ui.CheckState {
+	switch {
+	case m.selection.Has(it):
+		return ui.CheckOn
+	case !it.isHost() && m.subtreeChecked(t, it):
+		return ui.CheckMixed
+	}
+	return ui.CheckOff
+}
+
+// subtreeChecked reports whether something in folder it is checked.
+func (m *managerState) subtreeChecked(t *managerTree, it managerItem) bool {
+	for _, child := range t.children(it) {
+		if m.selection.Has(child) || m.subtreeChecked(t, child) {
+			return true
+		}
+	}
+	return false
+}
+
+// syncAncestors checks each folder holding it whose contents are all
+// checked, and unchecks the others.
+func (a *App) syncAncestors(m *managerState, t *managerTree, it managerItem) {
+	for parent := a.managerParent(it); parent != "" && parent != m.filter; {
+		up := managerItem{folder: parent}
+		children := t.children(up)
+		if len(children) > 0 && !slices.ContainsFunc(children, func(x managerItem) bool { return !m.selection.Has(x) }) {
+			m.selection.Add(up)
+		} else {
+			m.selection.Remove(up)
+		}
+		f := a.hosts.Folder(parent)
+		if f == nil {
+			break
+		}
+		parent = f.Parent
 	}
 }
 
@@ -48,9 +136,15 @@ func (m *managerState) selectedRows() []managerItem {
 	return items
 }
 
-func (m *managerState) managerSelectionHeader(c *ui.Context, visible []managerItem) {
+func (m *managerState) managerSelectionHeader(c *ui.Context, t *managerTree, visible []managerItem) {
 	state := ui.CheckOff
-	switch count := m.selection.Len(); {
+	count := 0
+	for _, it := range visible {
+		if m.selection.Has(it) {
+			count++
+		}
+	}
+	switch {
 	case count == 0:
 	case count == len(visible):
 		state = ui.CheckOn
@@ -61,8 +155,8 @@ func (m *managerState) managerSelectionHeader(c *ui.Context, visible []managerIt
 	if ui.CheckboxState(c, &state, "").Label(label).Tooltip(label).Disabled(len(visible) == 0).Changed() {
 		m.selection.Clear()
 		if state == ui.CheckOn {
-			for _, it := range visible {
-				m.selection.Add(it)
+			for _, it := range t.roots() {
+				m.setSubtree(t, it, true)
 			}
 		} else {
 			m.row = -1
@@ -71,21 +165,21 @@ func (m *managerState) managerSelectionHeader(c *ui.Context, visible []managerIt
 	}
 }
 
-func (a *App) managerRowCheckbox(c *ui.Context, m *managerState, it managerItem) {
-	checked := m.selection.Has(it)
-	box := ui.Checkbox(c, &checked, "").Label(locales.ManagerSelectRow(a.managerTitle(it)))
-	if checked {
+// managerRowCheckbox is the check box of a row. A folder's checks or
+// unchecks all it holds, and shows mixed when only some of it is
+// checked; a folder is checked when all it holds is.
+func (a *App) managerRowCheckbox(c *ui.Context, m *managerState, t *managerTree, it managerItem) {
+	state := m.checkState(t, it)
+	box := ui.CheckboxState(c, &state, "").Label(locales.ManagerSelectRow(a.managerTitle(it)))
+	if state == ui.CheckOn {
 		color := theme.AccentText.Alpha(0.75)
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			p.Stroke(r, color, 3, 1)
 		})
 	}
 	if box.Changed() {
-		if checked {
-			m.selection.Add(it)
-		} else {
-			m.selection.Remove(it)
-		}
+		m.setSubtree(t, it, state == ui.CheckOn)
+		a.syncAncestors(m, t, it)
 		m.row = m.rowOfItem(it)
 		c.Invalidate()
 	}

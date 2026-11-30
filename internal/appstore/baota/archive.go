@@ -1,6 +1,7 @@
 package baota
 
 import (
+	"slices"
 	"archive/zip"
 	"bytes"
 	"errors"
@@ -137,6 +138,16 @@ func validZIPPath(name string) bool {
 		}
 	}
 	return true
+}
+
+// Names lists the regular members relative to the selected root, sorted.
+func (a *Archive) Names() []string {
+	names := make([]string, 0, len(a.files))
+	for name := range a.files {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
 }
 
 // ReadFile reads a regular member relative to the selected root into a fresh

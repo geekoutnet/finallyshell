@@ -62,9 +62,16 @@ func (r dockerAppRemote) backupOwner() string {
 }
 
 func (r dockerAppRemote) network(ctx context.Context) error {
+	return r.ensureNetwork(ctx, appstore.AppNetwork)
+}
+
+func (r dockerAppRemote) ensureNetwork(ctx context.Context, name string) error {
+	if !monitor.ValidName(name) {
+		return errComposeDirectoryChanged
+	}
 	cmd := r.cli.Engine
-	inspect := cmd.Line("network", "inspect", appstore.AppNetwork) + " >/dev/null 2>&1"
-	create := cmd.Line("network", "create", appstore.AppNetwork)
+	inspect := cmd.Line("network", "inspect", name) + " >/dev/null 2>&1"
+	create := cmd.Line("network", "create", name)
 	_, err := r.command(ctx, inspect+" || "+create+" || "+inspect, nil)
 	return err
 }
@@ -183,6 +190,40 @@ chmod 644 -- "$asset"`
 			if err != nil {
 				return privileged, err
 			}
+		}
+	}
+	// BaoTa templates get the modes the BaoTa panel gives them: readable
+	// assets, and data directories written by container users of any UID.
+	if rendered.Baota != nil {
+		var script strings.Builder
+		script.WriteString("set -e\n")
+		for _, file := range slices.Sorted(maps.Keys(rendered.Files)) {
+			if file == appstore.ComposeFile {
+				continue
+			}
+			script.WriteString("f=" + composeShellArg(path.Join(project.Dir, file)) + `
+[ "$(cd "${f%/*}" && pwd -P)" = "${f%/*}" ] && [ -f "$f" ] && [ ! -L "$f" ] || exit 40
+chmod 755 -- "$f"
+`)
+		}
+		for _, dir := range rendered.Dirs {
+			if !appstore.ValidRelative(dir) {
+				return privileged, errComposeDirectoryChanged
+			}
+			script.WriteString("d=" + composeShellArg(path.Join(project.Dir, dir)) + `
+mkdir -p -- "$d"
+[ "$(cd "$d" && pwd -P)" = "$d" ] || exit 40
+chmod 777 -- "$d"
+`)
+		}
+		var err error
+		if privileged {
+			_, err = r.root(ctx, r.client, script.String(), nil)
+		} else {
+			_, err = r.command(ctx, script.String(), nil)
+		}
+		if err != nil {
+			return privileged, err
 		}
 	}
 	for _, dir := range slices.Sorted(maps.Keys(app.Chown)) {

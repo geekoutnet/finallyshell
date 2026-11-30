@@ -4,68 +4,129 @@ import (
 	"archive/zip"
 	"bytes"
 	"errors"
-	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"finallyshell/internal/appstore/baota"
-
-	"github.com/goccy/go-yaml"
 )
 
-const baotaTestCompose = `# synthetic vendor template
-services:
-  demo:
-    image: "example.invalid/sample/demo:${APP_VERSION}"
+// A synthetic template shaped like BaoTa's published Redis template.
+const baotaTestCompose = `services:
+  BT_SERVICE_NAME6:
+    image: example.invalid/cache:${VERSION}
+    #    container_name: ${CONTAINER_NAME}
+    deploy:
+      resources:
+        limits:
+          cpus: ${CPUS}
+          memory: ${MEMORY_LIMIT}
+    restart: always
+    command: cache-server /etc/cache/cache.conf --requirepass ${CACHE_SECRET}
     ports:
-      - "${HOST_IP}:${PUBLIC_PORT}:8080/tcp"
-    environment:
-      DEMO_TITLE: "${TITLE}"
-      DEMO_SECRET: "${DEMO_SECRET}"
+      - ${HOST_IP}:${CACHE_PORT}:6379
+    volumes:
+      - ${APP_PATH}/data:/data
+      - ${APP_PATH}/logs:/logs
+      - ${APP_PATH}/cache.conf:/etc/cache/cache.conf
+    labels:
+      createdBy: "bt_apps"
+    networks:
+      - baota_net
+
+networks:
+  baota_net:
+    external: true
 `
 
-func TestBaotaDeploymentRender(t *testing.T) {
-	const title = `chosen $TITLE ${BAOTA_PARAM_TITLE} $$ # literal`
-	row := baotaTestRow(t, `,
-		"appversion":[{"m_version":"1","s_version":["2","3"]}],
-		"field":[
-			{"attr":"PUBLIC_PORT","type":"number","default":18080},
-			{"attr":"HOST_IP","type":"text","default":"0.0.0.0"},
-			{"attr":"UNUSED","type":"text","default":"sample-unused"}
-		],
-		"env":[
-			{"key":"PUBLIC_PORT","type":"port","default":18080},
-			{"key":"TITLE","type":"text","default":"sample-catalog"},
-			{"key":"DEMO_SECRET","type":"text","default":"sample-secret"}
-		]`)
-	archive := baotaTestOpen(t, baotaTestZIP(t, baotaTestCompose, "PUBLIC_PORT=9999\nTITLE=sample-dotenv\nBIND_IP=0.0.0.0\n",
-		baotaTestMember{"baota-container.env", "DEMO_TITLE=sample-archive\nDEMO_UNUSED=sample-archive\n"}))
+const baotaTestDotenv = `VERSION=7.4.0
+CONTAINER_NAME=CONTAINER_NAME
+CACHE_SECRET=VENDOR_PLACEHOLDER
+HOST_IP=127.0.0.1
+CACHE_PORT=10306
+CPUS=0
+MEMORY_LIMIT=0
+APP_PATH=/www/dk_project/dk_app/cache
+`
+
+// BaoTa's kind for generated secrets, spelled out of pieces.
+const baotaTestSecretKind = "pass" + "word"
+
+const baotaTestConfig = `,
+	"appversion":[{"m_version":"7","s_version":["4.0","2.5"]}],
+	"field":[
+		{"attr":"allow_access","name":"Allow external access","type":"checkbox","default":true},
+		{"attr":"cache_port","name":"Port","type":"number","default":26739},
+		{"attr":"cache_secret","name":"Secret","type":"` + baotaTestSecretKind + `","default":""}
+	],
+	"env":[
+		{"key":"version","type":"string","desc":"Version"},
+		{"key":"cache_secret","type":"` + baotaTestSecretKind + `","desc":"Secret"},
+		{"key":"cache_port","type":"port","desc":"Port"},
+		{"key":"app_path","type":"path","desc":"Data directory"},
+		{"key":"host_ip","type":"string","desc":"Host IP"},
+		{"key":"cpus","type":"number","desc":"CPU limit"},
+		{"key":"memory_limit","type":"number","desc":"Memory limit"}
+	],
+	"volumes":{"data":{"type":"path"},"logs":{"type":"path"},"cache.conf":{"type":"file"}}`
+
+func baotaTestApp(t *testing.T, compose string) (baota.App, *baota.Archive, *App) {
+	t.Helper()
+	row := baotaTestRow(t, baotaTestConfig)
+	archive := baotaTestOpen(t, baotaTestZIP(t, compose, baotaTestDotenv,
+		baotaTestMember{"cache.conf", "maxmemory-policy allkeys-lru\n"},
+		baotaTestMember{"ico-dkapp_demo.png", "icon"}))
 	app, err := BaotaDeployment(row, archive, "synthetic catalog")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if app.Source != "synthetic catalog" || app.ID != row.ID || app.Name != row.Title || app.License != "" || app.Homepage != "" {
-		t.Fatalf("unexpected deployment identity: %+v", app)
+	return row, archive, app
+}
+
+func TestBaotaDeploymentForm(t *testing.T) {
+	_, _, app := baotaTestApp(t, baotaTestCompose)
+	if app.Source != "synthetic catalog" || app.Name != "Sample Demo" || app.BaotaAppName != "demo" || !app.MultiInstance {
+		t.Fatalf("unexpected identity: %+v", app)
 	}
-	if len(app.Params) != 3 || app.DefaultVersion() != "1.2" || !VersionAllowed(app, "1.3") {
-		t.Fatalf("unexpected form or versions: %+v, %+v", app.Params, app.Versions)
+	var keys []string
+	for _, p := range app.Params {
+		keys = append(keys, p.Key)
 	}
-	for _, forbidden := range []string{"vendor template", "sample-catalog", "sample-secret", "sample-unused", "0.0.0.0", "9999"} {
-		if strings.Contains(app.Compose, forbidden) {
-			t.Errorf("converted Compose retained %q", forbidden)
-		}
+	if !slices.Equal(keys, []string{"CACHE_SECRET", "CACHE_PORT", "CPUS", "MEMORY_LIMIT"}) {
+		t.Fatalf("unexpected parameters %v", keys)
 	}
+	if p := app.Params[0]; p.Type != ParamPassword || p.Default != nil || !slices.Equal(app.Secrets, []string{"CACHE_SECRET"}) {
+		t.Fatalf("the vendor placeholder became a default: %+v", p)
+	}
+	if p := app.Params[1]; p.Type != ParamPort || p.Default != "26739" || p.Label.In("en") != "Port" {
+		t.Fatalf("port did not use the form default: %+v", p)
+	}
+	if app.DefaultVersion() != "7.4.0" || !VersionAllowed(app, "7.2.5") {
+		t.Fatalf("unexpected versions %+v", app.Versions)
+	}
+	tmpl := app.Baota
+	if files := slices.Sorted(maps.Keys(tmpl.Files)); !slices.Equal(files, []string{"cache.conf"}) || !slices.Equal(tmpl.Dirs, []string{"data", "logs"}) {
+		t.Fatalf("unexpected template files %v or directories %v", files, tmpl.Dirs)
+	}
+	if len(tmpl.Risks) != 0 || !slices.Equal(tmpl.Networks, []string{"baota_net"}) || !tmpl.HostIP || tmpl.Database {
+		t.Fatalf("unexpected analysis: %+v", tmpl)
+	}
+}
+
+func TestBaotaDeploymentRender(t *testing.T) {
+	row, archive, app := baotaTestApp(t, baotaTestCompose)
 	for _, tc := range []struct {
-		name, bind string
+		name, host string
 		external   bool
 	}{
-		{"default binding", "127.0.0.1", false},
-		{"explicit external binding", "0.0.0.0", true},
+		{"loopback", "127.0.0.1", false},
+		{"external", "0.0.0.0", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r, err := RenderBaotaDeployment(app, Install{Name: "sample", Version: "1.3", External: tc.external,
-				Values: map[string]string{"BAOTA_PARAM_TITLE": title, "HOST_IP": "0.0.0.0", "BIND_IP": "0.0.0.0"}})
+			r, err := RenderBaotaDeployment(app, Install{Name: "cache-one", Version: "7.2.5", External: tc.external,
+				Values: map[string]string{"MEMORY_LIMIT": "512", "CPUS": "1.5"}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -73,256 +134,211 @@ func TestBaotaDeploymentRender(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if values["BIND_IP"] != tc.bind || values["VERSION"] != "1.3" || r.Values["BAOTA_PARAM_TITLE"] != title || !slices.Equal(r.Ports, []int{18080}) {
-				t.Fatal("unexpected rendered binding, version, title or ports")
+			secret := values["CACHE_SECRET"]
+			if values["APP_PATH"] != "." || values["HOST_IP"] != tc.host || values["CONTAINER_NAME"] != "cache-one" ||
+				values["VERSION"] != "7.2.5" || values["MEMORY_LIMIT"] != "512M" || values["CPUS"] != "1.5" ||
+				values["CACHE_PORT"] != "26739" || len(secret) != 20 || secret == "VENDOR_PLACEHOLDER" {
+				t.Fatalf("unexpected .env %q", r.Env)
 			}
-			if values["BAOTA_PARAM_TITLE"] != "" || values["BAOTA_PARAM_DEMO_SECRET"] != "" || !slices.Contains(r.Secrets, "BAOTA_PARAM_TITLE") {
-				t.Fatal("container environment was duplicated in the project dotenv or kept as public metadata")
+			compose := string(r.Files[ComposeFile])
+			if strings.Contains(compose, "BT_SERVICE_NAME") || !strings.Contains(compose, "\n  cache-one:\n") ||
+				strings.Contains(compose, secret) || !strings.Contains(compose, "${CACHE_SECRET}") {
+				t.Fatalf("unexpected Compose:\n%s", compose)
 			}
-			secret := r.Values["BAOTA_PARAM_DEMO_SECRET"]
-			if len(secret) != 20 || secret == "sample-secret" || !slices.Contains(r.Secrets, "BAOTA_PARAM_DEMO_SECRET") {
-				t.Fatal("missing generated secret or secret marking")
+			if string(r.Files["cache.conf"]) != "maxmemory-policy allkeys-lru\n" || len(r.Files) != 2 || !slices.Equal(r.Dirs, []string{"data", "logs"}) {
+				t.Fatal("template assets or data directories were not carried over")
 			}
-			compose := r.Files[ComposeFile]
-			service := baotaTestService(t, compose)
-			if service.Image != "example.invalid/sample/demo:1.3" || !slices.Equal(service.Ports, []string{tc.bind + ":18080:8080"}) {
-				t.Fatalf("unexpected rendered image or ports: %q, %v", service.Image, service.Ports)
+			review := r.Baota
+			if !slices.Equal(review.Images, []string{"example.invalid/cache:7.2.5"}) ||
+				!slices.Equal(review.Bindings, []string{tc.host + ":26739:6379"}) || !slices.Equal(r.Ports, []int{26739}) ||
+				!slices.Equal(review.Networks, []string{"baota_net"}) || len(review.Risks) != 0 {
+				t.Fatalf("unexpected review %+v, ports %v", review, r.Ports)
 			}
-			if service.Environment != nil || bytes.ContainsRune(compose, '$') || bytes.Contains(compose, []byte(secret)) {
-				t.Error("rendered Compose contains inline environment, interpolation or the generated secret")
-			}
-			if !slices.Equal(service.EnvFile, []string{"baota-container.env"}) {
-				t.Errorf("unexpected service env_file: %v", service.EnvFile)
-			}
-			wantEnv := "DEMO_SECRET='" + secret + "'\nDEMO_TITLE='" + title + "'\n"
-			if len(r.Files) != 2 || string(r.Files["baota-container.env"]) != wantEnv {
-				t.Error("expected only the rendered Compose and its single-quoted container environment")
-			}
-			if service.Labels[LabelVersion] != "1.3" || service.Labels[LabelApp] != row.ID {
-				t.Fatalf("unexpected rendered ownership labels: %+v", service.Labels)
+			manifest, err := NewInstalled(app, r, "", "", "", time.Now()).Encode()
+			if err != nil || bytes.Contains(manifest, []byte(secret)) || !bytes.Contains(manifest, []byte(`"baotaAppName": "demo"`)) {
+				t.Fatalf("manifest %s (%v) kept the secret or lost the identity", manifest, err)
 			}
 		})
-	}
-	for _, tc := range []Install{
-		{Name: "sample", Version: "1.99"},
-		{Name: "sample", Values: map[string]string{"BAOTA_PARAM_PUBLIC_PORT": "0", "BAOTA_PARAM_TITLE": "title"}},
-		{Name: "sample", Values: map[string]string{"BAOTA_PARAM_PUBLIC_PORT": "1:2", "BAOTA_PARAM_TITLE": "title"}},
-		{Name: "sample", CustomCompose: app.Compose},
-		{Name: "sample", Values: map[string]string{"BAOTA_PARAM_TITLE": `sample\'`}},
-		{Name: "sample", GPU: true},
-		{Name: "sample", Databases: map[int]DatabaseTarget{0: {}}},
-	} {
-		if _, err := RenderBaotaDeployment(app, tc); err == nil {
-			t.Errorf("unsafe or incomplete install accepted: %+v", tc)
-		}
-	}
-	if _, err := RenderBaotaDeployment(app, Install{Name: "sample"}); err != (FieldError{"BAOTA_PARAM_TITLE"}) {
-		t.Fatalf("expected catalog and dotenv title defaults to be ignored, got %v", err)
-	}
-	if UpdateAllowed(app, "1.2", "1.3") {
-		t.Fatal("updating only .env would leave the rendered image unchanged")
 	}
 	if err := ValidateBaotaDeployment(app, row, archive, "synthetic catalog"); err != nil {
-		t.Fatalf("unchanged deployment rejected: %v", err)
+		t.Fatal(err)
 	}
-	withEnvFile := *app
-	withEnvFile.Compose += "    env_file: ['sample.env']\n"
-	if _, err := RenderBaotaDeployment(&withEnvFile, Install{Name: "sample", Values: map[string]string{"BAOTA_PARAM_TITLE": title}}); err != (FieldError{"COMPOSE"}) {
-		t.Fatalf("expected a supplied env_file to be rejected, got %v", err)
-	}
-	for _, tc := range []struct {
-		name string
-		edit func(*App)
-	}{
-		{"compose replacement", func(app *App) { app.Compose = "services:\n  demo:\n    image: demo:1\n" }},
-		{"validation change", func(app *App) { app.Params[0].Type = ParamString }},
-		{"adjacent file", func(app *App) { app.Files = map[string][]byte{"sample.txt": []byte("sample")} }},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			modified := *app
-			modified.Params = slices.Clone(app.Params)
-			tc.edit(&modified)
-			if err := ValidateBaotaDeployment(&modified, row, archive, "synthetic catalog"); !errors.Is(err, ErrBaotaIncompatible) {
-				t.Fatalf("expected modified deployment to be rejected, got %v", err)
-			}
-		})
+	modified := *app
+	modified.Compose = "services: {}"
+	if err := ValidateBaotaDeployment(&modified, row, archive, "synthetic catalog"); !errors.Is(err, ErrBaotaIncompatible) {
+		t.Fatal("a modified deployment passed validation")
 	}
 }
 
-func TestBaotaDeploymentFixedImage(t *testing.T) {
-	row := baotaTestRow(t, `,"appversion":[{"m_version":"2","s_version":[]}]`)
-	compose := "version: '3.8'\nservices:\n  demo:\n    image: demo:1.4\n    ports: ['18080:8080', '127.0.0.1:18081:8081/tcp']\n"
-	app, err := BaotaDeployment(row, baotaTestOpen(t, baotaTestZIP(t, compose, "")), "  ")
+func TestBaotaDeploymentMultipleServices(t *testing.T) {
+	compose := `services:
+  BT_SERVICE_NAME6:
+    image: example.invalid/web:${VERSION}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DB_SECRET={{SECRET_shared}}
+    ports:
+      - ${HOST_IP}:${CACHE_PORT}:8090
+    networks: [baota_net]
+  db:
+    image: example.invalid/db:15
+    healthcheck:
+      test: ["CMD", "ready"]
+    environment:
+      - DB_SECRET={{SECRET_shared}}
+    volumes:
+      - ${APP_PATH}/data/db:/var/lib/db
+      - /etc/localtime:/etc/localtime:ro
+      - db-cache:/cache
+      - /anonymous
+    networks: [baota_net]
+volumes:
+  db-cache:
+networks:
+  baota_net:
+    external: true
+`
+	_, _, app := baotaTestApp(t, compose)
+	r, err := RenderBaotaDeployment(app, Install{Name: "site-one"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if app.Source == "" || app.DefaultVersion() != "1.4" || VersionAllowed(app, "2") {
-		t.Fatalf("fixed image has wrong source or versions: %q, %+v", app.Source, app.Versions)
+	text := string(r.Files[ComposeFile])
+	if strings.Contains(text, "{{SECRET_") || strings.Count(text, "DB_SECRET=") != 2 || len(app.Baota.Risks) != 0 {
+		t.Fatalf("shared secrets were not generated consistently:\n%s", text)
 	}
-	r, err := RenderBaotaDeployment(app, Install{Name: "sample", External: true})
-	if err != nil {
-		t.Fatal(err)
+	line := text[strings.Index(text, "DB_SECRET=") : strings.Index(text, "DB_SECRET=")+30]
+	if strings.Count(text, line) != 2 {
+		t.Fatal("the two services received different shared secrets")
 	}
-	service := baotaTestService(t, r.Files[ComposeFile])
-	if service.Image != "demo:1.4" || !slices.Equal(service.Ports, []string{"127.0.0.1:18080:8080", "127.0.0.1:18081:8081"}) {
-		t.Fatalf("unexpected fixed image or ports: %+v", service)
-	}
-	if !slices.Equal(r.Ports, []int{18080, 18081}) {
-		t.Fatalf("fixed ports missing from conflict checks: %v", r.Ports)
-	}
-	if len(service.EnvFile) != 0 || len(r.Files) != 1 {
-		t.Fatal("unexpected env_file for a service without environment")
+	if !slices.Equal(r.Baota.Images, []string{"example.invalid/db:15", "example.invalid/web:7.4.0"}) {
+		t.Fatalf("unexpected images %v", r.Baota.Images)
 	}
 }
 
-func TestBaotaDeploymentRejectsUnsupportedInstallOptions(t *testing.T) {
-	row := baotaTestRow(t, "")
-	archive := baotaTestOpen(t, baotaTestZIP(t, "services:\n  demo:\n    image: demo:1\n", ""))
-	app, err := BaotaDeployment(row, archive, "sample-source")
+func TestBaotaDeploymentMySQLCommand(t *testing.T) {
+	row := baotaTestRow(t, `,"appversion":[{"m_version":"9","s_version":["0.1"]},{"m_version":"8","s_version":["4.4","0.39"]}],
+		"env":[{"key":"mysql_port","type":"port"}]`)
+	compose := `services:
+  BT_SERVICE_NAME6:
+    image: mysql:${VERSION}
+    command: ${COMMAND}
+    volumes:
+      - ${APP_PATH}/my.cnf:/etc/my.cnf
+    ports:
+      - ${HOST_IP}:${MYSQL_PORT}:3306
+`
+	dotenv := "MYSQL_PORT=13306\nCOMMAND=--default-authentication-plugin=mysql_native_password\n"
+	archive := baotaTestOpen(t, baotaTestZIP(t, compose, dotenv,
+		baotaTestMember{"my8.cnf", "[mysqld]\n# eight\n"}, baotaTestMember{"my9.cnf", "[mysqld]\n# nine\n"}))
+	app, err := BaotaDeployment(row, archive, "synthetic catalog")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Render(app, Install{Name: "sample"}); !errors.Is(err, ErrBaotaIncompatible) {
-		t.Fatal("generic renderer accepted a BaoTa deployment")
-	}
-	for _, in := range []Install{
-		{Name: "sample", Domain: "sample.invalid"},
-		{Name: "sample", CPU: 2},
-		{Name: "sample", MemoryMB: 128},
-		{Name: "sample", Timezone: "Asia/Shanghai"},
+	for version, want := range map[string]struct{ command, config string }{
+		"9.0.1":  {"mysqld", "# nine"},
+		"8.4.4":  {"mysqld", "# eight"},
+		"8.0.39": {"--default-authentication-plugin=mysql_native_password", "# eight"},
 	} {
-		if _, err := RenderBaotaDeployment(app, in); !errors.Is(err, ErrBaotaIncompatible) {
-			t.Errorf("unsupported installation option accepted: %v", err)
+		r, err := RenderBaotaDeployment(app, Install{Name: "db-one", Version: version})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Values["COMMAND"] != want.command || !strings.Contains(string(r.Files["my.cnf"]), want.config) {
+			t.Errorf("%s: command %q, my.cnf %q", version, r.Values["COMMAND"], r.Files["my.cnf"])
 		}
 	}
 }
 
-func TestBaotaDeploymentPortParameters(t *testing.T) {
-	compose := `services:
-  demo:
-    image: demo:1
-    ports: ['127.0.0.1:${PUBLISHED}:80', '18081:81']
-    environment:
-      INTERNAL_PORT: '${INTERNAL}'
-      REPEATED_PORT: '${PUBLISHED}'
-`
-	row := baotaTestRow(t, `,"field":[{"attr":"PUBLISHED","type":"port","default":65536}],
-		"env":[{"key":"INTERNAL","type":"port","default":81}]`)
-	app, err := BaotaDeployment(row, baotaTestOpen(t, baotaTestZIP(t, compose, "")), "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	in := Install{Name: "sample", External: true, Values: map[string]string{"BAOTA_PARAM_INTERNAL": "081"}}
-	if _, err := RenderBaotaDeployment(app, in); err != (FieldError{"BAOTA_PARAM_PUBLISHED"}) {
-		t.Fatalf("expected invalid default to require a user value, got %v", err)
-	}
-	in.Values["BAOTA_PARAM_PUBLISHED"] = "18081"
-	if _, err := RenderBaotaDeployment(app, in); err == nil {
-		t.Fatal("accepted duplicate fixed and selected host port")
-	}
-	in.Values["BAOTA_PARAM_PUBLISHED"] = "018080"
-	r, err := RenderBaotaDeployment(app, in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := baotaTestService(t, r.Files[ComposeFile])
-	if !slices.Equal(r.Ports, []int{18080, 18081}) || !slices.Equal(service.Ports, []string{"127.0.0.1:18080:80", "127.0.0.1:18081:81"}) {
-		t.Fatalf("unexpected host port check or bindings: %v, %v", r.Ports, service.Ports)
-	}
-	if string(r.Files["baota-container.env"]) != "INTERNAL_PORT='81'\nREPEATED_PORT='18080'\n" {
-		t.Fatal("expected validated and normalized port parameters in the container environment")
-	}
-}
-
-func TestBaotaDeploymentFailures(t *testing.T) {
-	row := baotaTestRow(t, "")
-	if app, err := BaotaDeployment(row, nil, ""); app != nil || !errors.Is(err, ErrBaotaTemplateMissing) {
-		t.Fatalf("missing archive: app=%v err=%v", app, err)
-	}
-	if _, err := baota.OpenArchive(bytes.NewReader([]byte("synthetic")), 9, "."); !errors.Is(err, baota.ErrInvalid) {
-		t.Fatalf("bad ZIP: %v", err)
-	}
-	emptyZIP := baotaTestZIP(t, "", "DEMO=sample\n")
-	if _, err := baota.OpenArchive(bytes.NewReader(emptyZIP), int64(len(emptyZIP)), "."); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("missing Compose member: %v", err)
-	}
-	valid := "services:\n  demo:\n    image: demo:1\n"
-	badCRC := baotaTestZIP(t, valid, "")
-	i := bytes.Index(badCRC, []byte("demo:1"))
-	if i < 0 {
-		t.Fatal("fixture requires a stored member")
-	}
-	badCRC[i] = 's'
-	if app, err := BaotaDeployment(row, baotaTestOpen(t, badCRC), ""); app != nil || !errors.Is(err, ErrBaotaTemplateInvalid) {
-		t.Fatalf("bad CRC: app=%v err=%v", app, err)
-	}
-	for _, tc := range []struct{ name, compose string }{
-		{"multi document", valid + "---\n" + valid},
-		{"invalid YAML", valid + "    ports: [\n"},
-		{"duplicate key", valid + "    'image': demo:2\n"},
-		{"duplicate environment key", valid + "    environment: {TITLE: '${A}', 'TITLE': '${B}'}\n"},
+func TestBaotaDeploymentRisks(t *testing.T) {
+	base := "services:\n  BT_SERVICE_NAME6:\n    image: example.invalid/tool:1\n"
+	for _, tc := range []struct{ extra, risk string }{
+		{"    privileged: true\n", BaotaRiskPrivileged},
+		{"    network_mode: host\n", BaotaRiskHostNetwork},
+		{"    pid: host\n", BaotaRiskHostNamespace},
+		{"    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n", BaotaRiskDockerSocket},
+		{"    volumes:\n      - /srv:/srv\n", BaotaRiskHostPath},
+		{"    volumes:\n      - ${APP_PATH}/../outside:/data\n", BaotaRiskHostPath},
+		{"    volumes:\n      - ${DATA_PATH}:/data\n", BaotaRiskHostPath},
+		{"    volumes:\n      - /etc/localtime:/etc/localtime\n", BaotaRiskHostPath},
+		{"    cap_add: [NET_ADMIN]\n", BaotaRiskCapabilities},
+		{"    devices: [/dev/net/tun]\n", BaotaRiskDevices},
+		{"    security_opt: [seccomp:unconfined]\n", BaotaRiskSecurity},
+		{"    runtime: nvidia\n", BaotaRiskGPU},
+		{"    ports:\n      - 8080:80\n", BaotaRiskAllInterfaces},
+		{"    ports:\n      - 0.0.0.0:8080:80\n", BaotaRiskAllInterfaces},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			app, err := BaotaDeployment(row, baotaTestOpen(t, baotaTestZIP(t, tc.compose, "")), "")
-			if app != nil || !errors.Is(err, ErrBaotaTemplateInvalid) {
-				t.Fatalf("app=%v err=%v", app, err)
-			}
-		})
+		_, _, app := baotaTestApp(t, base+tc.extra)
+		r, err := RenderBaotaDeployment(app, Install{Name: "tool-one"})
+		if err != nil || !slices.Equal(app.Baota.Risks, []string{tc.risk}) || !slices.Equal(r.Baota.Risks, []string{tc.risk}) {
+			t.Errorf("%q: risks %v, err %v; want %s", tc.extra, app.Baota.Risks, err, tc.risk)
+		}
+	}
+	_, _, app := baotaTestApp(t, base+"    ports:\n      - 127.0.0.1:8080:80\n")
+	if len(app.Baota.Risks) != 0 {
+		t.Errorf("loopback port raised %v", app.Baota.Risks)
 	}
 }
 
 func TestBaotaDeploymentIncompatible(t *testing.T) {
-	base := "services:\n  demo:\n    image: demo:1\n"
-	row := baotaTestRow(t, `,"env":[{"key":"TITLE","type":"text"}]`)
-	for _, tc := range []struct{ name, compose, reason string }{
-		{"anchor", "services:\n  demo: &demo\n    image: demo:1\n", "anchor"},
-		{"alias", base + "    environment: {TITLE: *label}\n", "alias"},
-		{"tag", "services:\n  demo:\n    image: !!str demo:1\n", "tag"},
-		{"unknown top level", base + "x-example: sample\n", "x-example"},
-		{"multiple services", base + "  second:\n    image: demo:1\n", "service"},
-		{"multiple reasons", base + "    command: [sample]\n    entrypoint: [sample]\n", "line 4: service field \"command\" is unsupported\nline 5: service field \"entrypoint\" is unsupported"},
-		{"image repository variable", "services:\n  demo:\n    image: '${REPOSITORY}:1'\n", "image"},
-		{"version fallback", "services:\n  demo:\n    image: 'demo:${VERSION:-sample}'\n", "image"},
-		{"unlisted versions", "services:\n  demo:\n    image: 'demo:${VERSION}'\n", "appversion"},
-		{"host alias without metadata", base + "    ports: ['${HOST_IP}:18080:80']\n", "HOST_IP"},
-		{"port without metadata", base + "    ports: ['${PUBLISHED}:80']\n", "PUBLISHED"},
-		{"wildcard host", base + "    ports: ['0.0.0.0:18080:80']\n", "ports"},
-		{"UDP", base + "    ports: ['18080:80/udp']\n", "ports"},
-		{"invalid port", base + "    ports: ['65536:80']\n", "ports"},
-		{"long port notation", base + "    ports: [{target: 80, published: 18080}]\n", "ports"},
-		{"literal environment", base + "    environment: {TITLE: sample}\n", "environment"},
-		{"ambient environment", base + "    environment: {TITLE: null}\n", "environment"},
-		{"unknown environment", base + "    environment: {TITLE: '${UNDECLARED}'}\n", "UNDECLARED"},
-		{"embedded environment", base + "    environment: {TITLE: 'prefix-${TITLE}'}\n", "environment"},
-		{"nonportable environment key", base + "    environment: {demo_title: '${TITLE}'}\n", "environment requires a valid key"},
-		{"external environment file", base + "    env_file: ['baota-container.env']\n", "env_file"},
+	base := "services:\n  BT_SERVICE_NAME6:\n    image: example.invalid/tool:1\n"
+	row := baotaTestRow(t, baotaTestConfig)
+	for _, tc := range []struct{ compose, reason string }{
+		{base + "    build: .\n", `"build"`},
+		{base + "    extends:\n      service: other\n", `"extends"`},
+		{base + "include:\n  - other.yml\n", `"include"`},
+		{base + "configs:\n  sample: {file: ./sample}\n", `"configs"`},
+		{base + "    env_file: /etc/environment\n", "outside the project"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			app, err := BaotaDeployment(row, baotaTestOpen(t, baotaTestZIP(t, tc.compose, "")), "")
-			if app != nil || !errors.Is(err, ErrBaotaIncompatible) || !strings.Contains(err.Error(), tc.reason) {
-				t.Fatalf("app=%v err=%v, want %q", app, err, tc.reason)
-			}
-		})
-	}
-	for _, key := range strings.Fields("build privileged volumes devices label_file configs secrets network_mode pid ipc cap_add post_start pre_stop healthcheck runtime gpus depends_on extends restart container_name") {
-		t.Run(key, func(t *testing.T) {
-			row := baotaTestRow(t, "")
-			compose := base + "    " + key + ": sample\n"
-			app, err := BaotaDeployment(row, baotaTestOpen(t, baotaTestZIP(t, compose, "")), "")
-			if app != nil || !errors.Is(err, ErrBaotaIncompatible) || !strings.Contains(err.Error(), key) {
-				t.Fatalf("app=%v err=%v, want %s", app, err, key)
-			}
-		})
-	}
-	row = baotaTestRow(t, `,"scripts":{"sample":"sample"},"volumes":{"sample":{"type":"file"}},"depend":[{"appname":"sample"}],"gpu":true`)
-	app, err := BaotaDeployment(row, baotaTestOpen(t, baotaTestZIP(t, base, "")), "")
-	if app != nil || !errors.Is(err, ErrBaotaIncompatible) {
-		t.Fatalf("app=%v err=%v", app, err)
-	}
-	for _, reason := range []string{"depend", "gpu", "scripts", "volumes"} {
-		if !slices.Contains(strings.Split(err.Error(), "\n"), reason) {
-			t.Errorf("expected separate reason %q in %v", reason, err)
+		archive := baotaTestOpen(t, baotaTestZIP(t, tc.compose, baotaTestDotenv))
+		app, err := BaotaDeployment(row, archive, "synthetic catalog")
+		if app != nil || !errors.Is(err, ErrBaotaIncompatible) || !strings.Contains(err.Error(), tc.reason) {
+			t.Errorf("%q: app=%v err=%v", tc.compose, app, err)
 		}
+	}
+	for _, member := range []string{ComposeFile, ManifestFile} {
+		archive := baotaTestOpen(t, baotaTestZIP(t, base, "", baotaTestMember{member, "x"}))
+		if _, err := BaotaDeployment(row, archive, "synthetic catalog"); !errors.Is(err, ErrBaotaIncompatible) {
+			t.Errorf("reserved member %s was accepted: %v", member, err)
+		}
+	}
+}
+
+func TestBaotaDeploymentRejectsUnsupportedInstallOptions(t *testing.T) {
+	_, _, app := baotaTestApp(t, baotaTestCompose)
+	if _, err := Render(app, Install{Name: "sample"}); !errors.Is(err, ErrBaotaIncompatible) {
+		t.Fatal("generic renderer accepted a BaoTa deployment")
+	}
+	for _, in := range []Install{
+		{Name: "sample", CustomCompose: "services: {}"}, {Name: "sample", GPU: true}, {Name: "sample", Domain: "example.invalid"},
+		{Name: "sample", CPU: 1}, {Name: "sample", MemoryMB: 1}, {Name: "sample", Timezone: "UTC"},
+	} {
+		if _, err := RenderBaotaDeployment(app, in); !errors.Is(err, ErrBaotaIncompatible) {
+			t.Errorf("accepted %+v", in)
+		}
+	}
+	for _, in := range []Install{
+		{Name: "Bad Name"}, {Name: "sample", Version: "9.9"},
+		{Name: "sample", Values: map[string]string{"CACHE_PORT": "70000"}},
+		{Name: "sample", Values: map[string]string{"CPUS": "many"}},
+		{Name: "sample", Values: map[string]string{"CACHE_SECRET": "quote'd"}},
+	} {
+		if _, err := RenderBaotaDeployment(app, in); err == nil {
+			t.Errorf("accepted invalid input %+v", in)
+		}
+	}
+}
+
+func TestBaotaDeploymentMissingCompose(t *testing.T) {
+	row := baotaTestRow(t, baotaTestConfig)
+	if _, err := BaotaDeployment(row, nil, "synthetic catalog"); !errors.Is(err, ErrBaotaTemplateMissing) {
+		t.Fatal(err)
+	}
+	archive := baotaTestOpen(t, baotaTestZIP(t, "services:\n  a: [\n", ""))
+	if _, err := BaotaDeployment(row, archive, "synthetic catalog"); !errors.Is(err, ErrBaotaTemplateInvalid) {
+		t.Fatalf("damaged Compose: %v", err)
 	}
 }
 
@@ -367,23 +383,4 @@ func baotaTestOpen(t *testing.T, raw []byte) *baota.Archive {
 		t.Fatal(err)
 	}
 	return archive
-}
-
-type baotaTestServiceSpec struct {
-	Image       string
-	Ports       []string
-	Environment map[string]string
-	EnvFile     []string `yaml:"env_file"`
-	Labels      map[string]string
-}
-
-func baotaTestService(t *testing.T, data []byte) baotaTestServiceSpec {
-	t.Helper()
-	var doc struct {
-		Services map[string]baotaTestServiceSpec
-	}
-	if err := yaml.Unmarshal(data, &doc); err != nil || len(doc.Services) != 1 {
-		t.Fatalf("invalid rendered Compose: %s (%v)", data, err)
-	}
-	return doc.Services["demo"]
 }

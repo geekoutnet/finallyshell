@@ -150,6 +150,7 @@ type App struct {
 	Files        map[string][]byte `json:"-"` // files/, by path relative to files/
 	Source       string            `json:"-"` // the imported source's name
 	BaotaAppName string            `json:"-"` // original name of a converted BaoTa template
+	Baota        *BaotaTemplate    `json:"-"` // the BaoTa template deployed as published
 }
 
 // DefaultVersion is the version installed unless another is chosen.

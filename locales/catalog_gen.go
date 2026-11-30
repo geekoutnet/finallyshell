@@ -35508,21 +35508,21 @@ func (msgs Messages) DockerAppBaotaDiagnostics(source string, count int) string 
 	return Catalog.Format(msgs.locale, "dockerAppBaotaDiagnostics", map[string]any{"source": source, "count": count})
 }
 
-// DockerAppBaotaReviewImage says "Image to deploy"
+// DockerAppBaotaReviewImage says "Images to deploy"
 // in the language the app shows.
 func DockerAppBaotaReviewImage() string { return In(i18n.Locale()).DockerAppBaotaReviewImage() }
 
-// DockerAppBaotaReviewImage says "Image to deploy"
+// DockerAppBaotaReviewImage says "Images to deploy"
 // in the language of msgs.
 func (msgs Messages) DockerAppBaotaReviewImage() string {
 	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewImage", nil)
 }
 
-// DockerAppBaotaReviewPorts says "Published TCP bindings"
+// DockerAppBaotaReviewPorts says "Published port bindings"
 // in the language the app shows.
 func DockerAppBaotaReviewPorts() string { return In(i18n.Locale()).DockerAppBaotaReviewPorts() }
 
-// DockerAppBaotaReviewPorts says "Published TCP bindings"
+// DockerAppBaotaReviewPorts says "Published port bindings"
 // in the language of msgs.
 func (msgs Messages) DockerAppBaotaReviewPorts() string {
 	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewPorts", nil)
@@ -35556,6 +35556,154 @@ func DockerAppBaotaManualUpdate() string { return In(i18n.Locale()).DockerAppBao
 // in the language of msgs.
 func (msgs Messages) DockerAppBaotaManualUpdate() string {
 	return Catalog.Format(msgs.locale, "dockerAppBaotaManualUpdate", nil)
+}
+
+// DockerAppBaotaReviewNetworks says "Shared networks, created if missing"
+// in the language the app shows.
+func DockerAppBaotaReviewNetworks() string { return In(i18n.Locale()).DockerAppBaotaReviewNetworks() }
+
+// DockerAppBaotaReviewNetworks says "Shared networks, created if missing"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaReviewNetworks() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewNetworks", nil)
+}
+
+// DockerAppBaotaRisks says "This template asks for access beyond its own directory and can affect the whole server:"
+// in the language the app shows.
+func DockerAppBaotaRisks() string { return In(i18n.Locale()).DockerAppBaotaRisks() }
+
+// DockerAppBaotaRisks says "This template asks for access beyond its own directory and can affect the whole server:"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRisks() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRisks", nil)
+}
+
+// DockerAppBaotaRiskConfirm says "I understand and want to install it anyway"
+// in the language the app shows.
+func DockerAppBaotaRiskConfirm() string { return In(i18n.Locale()).DockerAppBaotaRiskConfirm() }
+
+// DockerAppBaotaRiskConfirm says "I understand and want to install it anyway"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskConfirm() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskConfirm", nil)
+}
+
+// DockerAppBaotaDatabase says "This application connects to an existing database: enter its address, database name and password yourself."
+// in the language the app shows.
+func DockerAppBaotaDatabase() string { return In(i18n.Locale()).DockerAppBaotaDatabase() }
+
+// DockerAppBaotaDatabase says "This application connects to an existing database: enter its address, database name and password yourself."
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaDatabase() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaDatabase", nil)
+}
+
+// DockerAppBaotaRiskPrivileged says "Privileged mode (full access to the host)"
+// in the language the app shows.
+func DockerAppBaotaRiskPrivileged() string { return In(i18n.Locale()).DockerAppBaotaRiskPrivileged() }
+
+// DockerAppBaotaRiskPrivileged says "Privileged mode (full access to the host)"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskPrivileged() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskPrivileged", nil)
+}
+
+// DockerAppBaotaRiskHostNetwork says "Host network (listens directly on the server)"
+// in the language the app shows.
+func DockerAppBaotaRiskHostNetwork() string { return In(i18n.Locale()).DockerAppBaotaRiskHostNetwork() }
+
+// DockerAppBaotaRiskHostNetwork says "Host network (listens directly on the server)"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskHostNetwork() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskHostNetwork", nil)
+}
+
+// DockerAppBaotaRiskHostNamespace says "Host processes, IPC or cgroups"
+// in the language the app shows.
+func DockerAppBaotaRiskHostNamespace() string {
+	return In(i18n.Locale()).DockerAppBaotaRiskHostNamespace()
+}
+
+// DockerAppBaotaRiskHostNamespace says "Host processes, IPC or cgroups"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskHostNamespace() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskHostNamespace", nil)
+}
+
+// DockerAppBaotaRiskDockerSocket says "Docker socket (controls every container on the server)"
+// in the language the app shows.
+func DockerAppBaotaRiskDockerSocket() string {
+	return In(i18n.Locale()).DockerAppBaotaRiskDockerSocket()
+}
+
+// DockerAppBaotaRiskDockerSocket says "Docker socket (controls every container on the server)"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskDockerSocket() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskDockerSocket", nil)
+}
+
+// DockerAppBaotaRiskHostPath says "Folders of the server outside the application directory"
+// in the language the app shows.
+func DockerAppBaotaRiskHostPath() string { return In(i18n.Locale()).DockerAppBaotaRiskHostPath() }
+
+// DockerAppBaotaRiskHostPath says "Folders of the server outside the application directory"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskHostPath() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskHostPath", nil)
+}
+
+// DockerAppBaotaRiskCapabilities says "Extra Linux capabilities"
+// in the language the app shows.
+func DockerAppBaotaRiskCapabilities() string {
+	return In(i18n.Locale()).DockerAppBaotaRiskCapabilities()
+}
+
+// DockerAppBaotaRiskCapabilities says "Extra Linux capabilities"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskCapabilities() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskCapabilities", nil)
+}
+
+// DockerAppBaotaRiskDevices says "Host devices"
+// in the language the app shows.
+func DockerAppBaotaRiskDevices() string { return In(i18n.Locale()).DockerAppBaotaRiskDevices() }
+
+// DockerAppBaotaRiskDevices says "Host devices"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskDevices() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskDevices", nil)
+}
+
+// DockerAppBaotaRiskSecurity says "Changed security options"
+// in the language the app shows.
+func DockerAppBaotaRiskSecurity() string { return In(i18n.Locale()).DockerAppBaotaRiskSecurity() }
+
+// DockerAppBaotaRiskSecurity says "Changed security options"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskSecurity() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskSecurity", nil)
+}
+
+// DockerAppBaotaRiskGPU says "GPU or a special container runtime"
+// in the language the app shows.
+func DockerAppBaotaRiskGPU() string { return In(i18n.Locale()).DockerAppBaotaRiskGPU() }
+
+// DockerAppBaotaRiskGPU says "GPU or a special container runtime"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskGPU() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskGPU", nil)
+}
+
+// DockerAppBaotaRiskAllInterfaces says "Ports open on every network interface"
+// in the language the app shows.
+func DockerAppBaotaRiskAllInterfaces() string {
+	return In(i18n.Locale()).DockerAppBaotaRiskAllInterfaces()
+}
+
+// DockerAppBaotaRiskAllInterfaces says "Ports open on every network interface"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskAllInterfaces() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskAllInterfaces", nil)
 }
 
 // DockerAppDockerOnly says "This action is available only with Docker."

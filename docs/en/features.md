@@ -1500,12 +1500,24 @@ categories. **Install** reads a local template ZIP or downloads only the
 selected application’s ZIP from an online source, then verifies it. Missing,
 damaged or incompatible templates stay in the list with a reason.
 BaoTa installation requires Docker Compose v2
-(`docker compose`). A compatible template is converted to a single-service
-Compose file with a known image tag, TCP bindings and supported container
-environment parameters. The review shows the exact image and host-to-container
-bindings before confirmation. GPU, template-defined websites, mounts, scripts,
-database setup and installation-time Compose overrides are unavailable for
-BaoTa templates.
+(`docker compose`). A template is deployed the way the BaoTa panel deploys
+it: its Compose file, `.env` and bundled files (configuration files, plugins)
+go to the project directory, which is `${APP_PATH}`; the form fields come
+from the template's variables and are written to `.env`, with empty passwords
+and `{{SECRET_…}}` keys generated; the service placeholder becomes the
+instance name; declared data directories are created writable for container
+users; and the external `baota_net` network is created if missing. Ports
+bind to `127.0.0.1` unless you allow external access. MySQL gets the
+configuration file of its major version, without the option that MySQL 8.4
+removed. The review lists the images, port bindings and networks. A template
+that asks for more than its own directory (privileged mode, the host network
+or processes, the Docker socket, other server folders, extra capabilities,
+devices, changed security options, a GPU, or ports open on every interface)
+lists that access, and installing it needs an extra confirmation. Templates
+that build images or use `extends`, `include` or Compose `configs` stay
+browse-only. Applications that depend on a database installed by the BaoTa
+panel need its address, database and password entered by hand; scripts the
+panel runs on the host and template-defined websites are not run.
 
 For general catalogs, choose an instance name, version and remote directory,
 fill in the template parameters and review the installation options. Ports bind to `127.0.0.1`

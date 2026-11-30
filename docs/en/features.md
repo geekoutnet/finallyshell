@@ -1446,7 +1446,7 @@ Individual port mappings bind to `127.0.0.1` unless **Allow external access** is
 
 The form supports a memory reservation, multiple networks, static IPv4 and IPv6 addresses, and GPU requests when Docker and detected GPUs are available. Containers can join or leave networks from their menus. Compose may replace those manual network changes on its next update. **Upgrade image** replaces a standalone Docker container using the selected tag, with a separate confirmation for a lower semantic version. **Commit to image** can also save a tar or gzip archive to a new path on the server.
 
-**Mount backups** creates, lists, downloads, deletes, and restores archives of mounted directories. The default server directory is `/var/backups/finallyshell/docker/<container>`, and the dialog accepts a different absolute path. Backup can stop and restart a running container for consistency. Restore checks the archive, overwrites matching files in the selected mount, and restarts the container if it was running.
+**Mount backups** creates, lists, downloads, and deletes archives of mounted directories. The default server directory is `/var/backups/finallyshell/docker/<container>`, and the dialog accepts a different absolute path. Backup can stop and restart a running container for consistency. In-app restore for bind mounts and named volumes is disabled until the app can verify archive provenance and safely write to the mount.
 
 **Start groups** saves an ordered list of containers and a delay per host. Start follows the saved order and stop reverses it. Containers already in the requested state are skipped. If a command fails or is cancelled, containers already processed keep their current state.
 

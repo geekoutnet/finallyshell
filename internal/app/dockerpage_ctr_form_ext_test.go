@@ -121,15 +121,29 @@ func TestDockerCtrBackupAndCommitArchive(t *testing.T) {
 	ct := dockerContainer(s, s.overview.docker.d.Containers[3].ID)
 	ct.Mounts = []monitor.Mount{{Type: "volume", Source: "/var/lib/docker/volumes/gitea/_data", Destination: "/data"},
 		{Type: "bind", Source: "/run/docker.sock", Destination: "/run/docker.sock"}}
+	const archiveName = "mount-dab0e203c90a6d9a-example.tar.gz"
 	rowMenu(t, tt, "gitea", locales.DockerCtrFBackup())
 	call := waitDockerAction(t, calls, "find \"$dir\" -maxdepth 1")
-	call.reply <- "/var/backups/finallyshell/docker/gitea/archive.tar.gz\t2048\t1700000000\n"
+	call.reply <- "/var/backups/finallyshell/docker/gitea/" + archiveName + "\t2048\t1700000000\n"
 	call = waitDockerAction(t, calls, "[ -d '/run/docker.sock' ]")
 	call.reply <- "yes\nno\n"
 	p.until(t, "mounted directories", func() bool { return !a.ctrDlg.ctr.backup.loading })
 	if !slices.Equal(a.ctrDlg.ctr.backup.checked, []bool{true, false}) {
 		t.Fatal("the socket should not be selected")
 	}
+	view := a.ctrDlg.ctr.backup
+	if len(view.files) != 1 || !view.files[0].Matches(ct.Mounts[0]) {
+		t.Fatal("expected a backup matching the current mount")
+	}
+	view.section = 1
+	tt.Frame()
+	tt.ClickAt(rowCenter(t, tt, locales.DockerMore(archiveName)))
+	systemWantMenuDisabled(t, tt, locales.DockerCtrFBackupRestore())
+	wantTexts(t, tt, "restore unavailable", locales.DockerCtrFBackupRestoreDisabled())
+	ctrNothingRan(t, calls)
+	tt.CloseMenu()
+	view.section = 0
+	tt.Frame()
 	clickButton(t, tt, locales.DockerCtrFBackupCreate())
 	wantTexts(t, tt, "backup target", "/var/lib/docker/volumes/gitea/_data")
 	clickButton(t, tt, locales.Cancel())

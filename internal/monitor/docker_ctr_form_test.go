@@ -2,6 +2,8 @@ package monitor
 
 import (
 	"encoding/json"
+	"errors"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -81,14 +83,95 @@ func TestCtrBackupInputs(t *testing.T) {
 	if err != nil || len(list) != 1 || !list[0].Matches(mount) || list[0].Size != 123 {
 		t.Fatalf("archive listing: %+v %v", list, err)
 	}
-	if _, err := cmd.CtrBackupRestore("container", dir, list[0], Mount{Type: "bind", Source: "/other"}); err == nil {
-		t.Fatal("allowed restore to a different mount")
-	}
 	if _, err := CtrBackupDelete(dir, "../backup.tar.gz"); err == nil {
 		t.Fatal("accepted archive traversal")
 	}
 	if _, err := cmd.CtrBackupCreate("container", mount.Source+"/recursive", []Mount{mount}, false); err == nil {
 		t.Fatal("accepted recursive backup destination")
+	}
+}
+
+func TestCtrBackupRestoreRejectsMountTypes(t *testing.T) {
+	for _, engine := range []string{"docker", "podman"} {
+		for _, mountType := range []string{"bind", "volume", "tmpfs"} {
+			t.Run(engine+"/"+mountType, func(t *testing.T) {
+				cmd := DockerCmd{Tool: engine}
+				mount := Mount{Type: mountType, Source: "/srv/data", Destination: "/data", RW: true}
+				backup := CtrBackup{Name: ctrBackupPrefix(mount) + "example.tar.gz"}
+				script, err := cmd.CtrBackupRestore("container", "/var/backups/example", backup, mount)
+				if script != "" || !errors.Is(err, ErrCtrBackupRestoreDisabled) {
+					t.Fatal("unsupported restore must fail before generating a script")
+				}
+			})
+		}
+	}
+}
+
+func TestCtrBackupRejectsUnavailableEngine(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("no sh")
+	}
+	for _, tc := range []struct{ name, engine, env, output string }{
+		{"remote Docker", "docker", "DOCKER_HOST=tcp://127.0.0.1:1", "Mount backups require a local container engine"},
+		{"missing Docker socket", "docker", "DOCKER_HOST=unix:///dev/null", "Mount backups require a local container engine"},
+		{"context lookup failure", "docker", "DOCKER_HOST=", "Could not resolve the Docker endpoint"},
+		{"remote Podman", "podman", "CONTAINER_CONNECTION=remote", "Mount backups require a local container engine"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := exec.CommandContext(t.Context(), sh, "-s")
+			cmd.Stdin = strings.NewReader(`set -eu
+unset DOCKER_HOST DOCKER_CONTEXT CONTAINER_HOST CONTAINER_CONNECTION
+docker() { echo 'context lookup failed'; return 1; }
+` + tc.env + "\n" + (DockerCmd{Tool: tc.engine}).ctrBackupEngine() + "echo 'engine guard passed'\n")
+			out, err := cmd.CombinedOutput()
+			if err == nil || strings.Contains(string(out), "engine guard passed") || !strings.Contains(string(out), tc.output) {
+				t.Fatalf("engine guard result: %v, %s", err, out)
+			}
+		})
+	}
+}
+
+func TestCtrBackupPinsEngine(t *testing.T) {
+	mount := Mount{Type: "bind", Source: "/srv/data", Destination: "/data"}
+	for _, tc := range []struct{ engine, pinned string }{
+		{"docker", `docker --host "$endpoint" "$@"`},
+		{"podman", `podman --remote=false "$@"`},
+	} {
+		t.Run(tc.engine, func(t *testing.T) {
+			script, err := (DockerCmd{Tool: tc.engine}).CtrBackupCreate("container", "/var/backups/example", []Mount{mount}, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkSyntax(t, script)
+			for _, want := range []string{tc.pinned, "backup_engine 'inspect'", "backup_engine 'stop'", "backup_engine 'start'"} {
+				if !strings.Contains(script, want) {
+					t.Errorf("missing %q in backup script", want)
+				}
+			}
+		})
+	}
+}
+
+func TestCtrBackupCleanupRestartsAfterCleanupError(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("no sh")
+	}
+	cmd := exec.CommandContext(t.Context(), sh, "-s")
+	cmd.Stdin = strings.NewReader(`set -eu
+backup_engine() {
+  case "$1" in
+    inspect) echo 'true false false' ;;
+    stop) echo stopped ;;
+    start) echo restarted ;;
+  esac
+}
+rm() { return 1; }
+` + ctrBackupCleanup("container", true) + "tmp=temporary-file\n")
+	out, err := cmd.CombinedOutput()
+	if err == nil || strings.Join(strings.Fields(string(out)), " ") != "stopped restarted" {
+		t.Fatalf("cleanup result: %v, %s", err, out)
 	}
 }
 

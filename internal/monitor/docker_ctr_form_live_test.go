@@ -1,6 +1,7 @@
 package monitor
 
 import (
+	"errors"
 	"os"
 	"slices"
 	"strings"
@@ -9,10 +10,10 @@ import (
 )
 
 func TestDockerLiveCtrExtended(t *testing.T) {
-	box := openDockerLiveBox(t)
 	if os.Getenv("TESTBOX_NAME") == "" || os.Getenv("TESTBOX_NAME") == "fs-testbox" {
 		t.Skip("extended fixtures require a dedicated testbox copy")
 	}
+	box := openDockerLiveBox(t)
 	cmd, name := box.cmd, box.name
 	primary, secondary := name+"-first", name+"-second"
 	createNetwork := func(network, subnet string) {
@@ -45,6 +46,9 @@ func TestDockerLiveCtrExtended(t *testing.T) {
 	box.contains(t, strings.Replace(line, "'-it'", "'-i'", 1)+" '-c' 'id -u'", "1000")
 	backupMount := ct.Mounts[0]
 	box.raw(t, dockerLiveScript(cmd.CtrBackupCreate(ct.ID, dir, []Mount{backupMount}, true)))
+	if !box.container(t, name).Running {
+		t.Fatal("backup did not restart the container")
+	}
 	list, err := ParseCtrBackups(box.raw(t, dockerLiveScript(CtrBackupList(dir))))
 	if err != nil || len(list) != 1 || !list[0].Matches(backupMount) {
 		t.Fatalf("backup list: %v %v", list, err)
@@ -53,9 +57,11 @@ func TestDockerLiveCtrExtended(t *testing.T) {
 	stage := "/tmp/finallyshell-ctr-" + strings.Repeat("0", 16) + strings.TrimPrefix(name, "fslive")
 	box.raw(t, dockerLiveScript(CtrBackupStage(dir, backup.Name, stage, "tester")))
 	box.contains(t, "stat -c '%U %a' -- "+dockerQuote(stage+"/archive.tar.gz"), "tester 600")
+	box.contains(t, "tar -xOzf "+dockerQuote(stage+"/archive.tar.gz")+" -- ./sample", "original")
 	box.raw(t, dockerLiveScript(CtrBackupUnstage(stage)))
-	box.raw(t, "printf changed > "+dockerQuote(source+"/sample"))
-	box.raw(t, dockerLiveScript(cmd.CtrBackupRestore(ct.ID, dir, backup, backupMount)))
+	if script, err := cmd.CtrBackupRestore(ct.ID, dir, backup, backupMount); script != "" || !errors.Is(err, ErrCtrBackupRestoreDisabled) {
+		t.Fatal("restore must reject a valid backup without generating a script")
+	}
 	box.contains(t, "cat -- "+dockerQuote(source+"/sample"), "original")
 	box.raw(t, dockerLiveScript(CtrBackupDelete(dir, backup.Name)))
 	box.raw(t, dockerLiveScript(cmd.NetworkDisconnect(secondary, ct.ID, false)))

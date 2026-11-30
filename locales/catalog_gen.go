@@ -39648,14 +39648,16 @@ func (msgs Messages) DockerCtrFBackupCreateHint() string {
 	return Catalog.Format(msgs.locale, "dockerCtrFBackupCreateHint", nil)
 }
 
-// DockerCtrFBackupRestoreHint says "Overwrite matching files in the mount directory. A running container will stop and restart."
+// DockerCtrFBackupRestoreDisabled says "Restore is unavailable for bind mounts and named volumes. You can still download the archive."
 // in the language the app shows.
-func DockerCtrFBackupRestoreHint() string { return In(i18n.Locale()).DockerCtrFBackupRestoreHint() }
+func DockerCtrFBackupRestoreDisabled() string {
+	return In(i18n.Locale()).DockerCtrFBackupRestoreDisabled()
+}
 
-// DockerCtrFBackupRestoreHint says "Overwrite matching files in the mount directory. A running container will stop and restart."
+// DockerCtrFBackupRestoreDisabled says "Restore is unavailable for bind mounts and named volumes. You can still download the archive."
 // in the language of msgs.
-func (msgs Messages) DockerCtrFBackupRestoreHint() string {
-	return Catalog.Format(msgs.locale, "dockerCtrFBackupRestoreHint", nil)
+func (msgs Messages) DockerCtrFBackupRestoreDisabled() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupRestoreDisabled", nil)
 }
 
 // DockerCtrFBackupDeleteHint says "Permanently delete this archive from the server."
@@ -39678,21 +39680,11 @@ func (msgs Messages) DockerCtrFBackupDownloadHint() string {
 	return Catalog.Format(msgs.locale, "dockerCtrFBackupDownloadHint", nil)
 }
 
-// DockerCtrFBackupMissingMount says "This archive does not match a current mount."
-// in the language the app shows.
-func DockerCtrFBackupMissingMount() string { return In(i18n.Locale()).DockerCtrFBackupMissingMount() }
-
-// DockerCtrFBackupMissingMount says "This archive does not match a current mount."
-// in the language of msgs.
-func (msgs Messages) DockerCtrFBackupMissingMount() string {
-	return Catalog.Format(msgs.locale, "dockerCtrFBackupMissingMount", nil)
-}
-
-// DockerCtrFBackupStopReason says "Paused or auto-remove containers cannot be stopped for a backup or restore."
+// DockerCtrFBackupStopReason says "Paused or auto-remove containers cannot be stopped for a backup."
 // in the language the app shows.
 func DockerCtrFBackupStopReason() string { return In(i18n.Locale()).DockerCtrFBackupStopReason() }
 
-// DockerCtrFBackupStopReason says "Paused or auto-remove containers cannot be stopped for a backup or restore."
+// DockerCtrFBackupStopReason says "Paused or auto-remove containers cannot be stopped for a backup."
 // in the language of msgs.
 func (msgs Messages) DockerCtrFBackupStopReason() string {
 	return Catalog.Format(msgs.locale, "dockerCtrFBackupStopReason", nil)

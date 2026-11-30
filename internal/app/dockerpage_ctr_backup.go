@@ -124,13 +124,13 @@ func (a *App) ctrBackupDialog(c *ui.Context, modal *ctrModal, height float32, op
 		}
 		for _, backup := range view.files {
 			ui.Row(c.Key(backup.Name)).Gap(8).AlignItems(ui.Center).FillWidth().Menu(func(menu *ui.Menu) {
-				a.ctrBackupArchiveMenu(menu, modal, backup, ready, canStop)
+				a.ctrBackupArchiveMenu(menu, modal, backup, ready)
 			}).Children(func() {
 				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 					ui.Text(c, backup.Name).SingleLine().Tooltip(backup.Name)
 					widgets.Muted(c, formatSize(int64(backup.Size))+" · "+localTime(backup.Time)).FontSize(12)
 				})
-				dockerMoreButton(c, backup.Name, func(menu *ui.Menu) { a.ctrBackupArchiveMenu(menu, modal, backup, ready, canStop) })
+				dockerMoreButton(c, backup.Name, func(menu *ui.Menu) { a.ctrBackupArchiveMenu(menu, modal, backup, ready) })
 			})
 		}
 	})
@@ -176,9 +176,8 @@ func (a *App) ctrBackupTask(modal *ctrModal, title, message, script string, name
 		customScript: script, names: names, forceRoot: true, refreshBackup: true}
 }
 
-func (a *App) ctrBackupArchiveMenu(menu *ui.Menu, modal *ctrModal, backup monitor.CtrBackup, ready, canStop bool) {
-	view, target := modal.backup, modal.target
-	dir := strings.TrimSpace(view.dir)
+func (a *App) ctrBackupArchiveMenu(menu *ui.Menu, modal *ctrModal, backup monitor.CtrBackup, ready bool) {
+	dir := strings.TrimSpace(modal.backup.dir)
 	reason := ""
 	if !ready {
 		reason = locales.DockerUnavailable()
@@ -194,22 +193,7 @@ func (a *App) ctrBackupArchiveMenu(menu *ui.Menu, modal *ctrModal, backup monito
 			a.ctrBackupTask(modal, locales.DockerCtrFBackupDelete(), locales.DockerCtrFBackupDeleteHint(), script, []string{path.Join(dir, backup.Name)})
 		}
 	}
-	index := slices.IndexFunc(view.mounts, backup.Matches)
-	if reason == "" && index < 0 {
-		reason = locales.DockerCtrFBackupMissingMount()
-	} else if reason == "" && !canStop {
-		reason = locales.DockerCtrFBackupStopReason()
-	}
-	if menu.Item(locales.DockerCtrFBackupRestore()).Disabled(reason != "").Subtitle(reason).Chosen() {
-		mount := view.mounts[index]
-		cmd := monitor.CmdOf(&target.session.overview.docker.d)
-		script, err := cmd.CtrBackupRestore(target.id, dir, backup, mount)
-		if err == nil {
-			a.ctrBackupTask(modal, locales.DockerCtrFBackupRestore(), locales.DockerCtrFBackupRestoreHint(), script, []string{target.name, path.Join(dir, backup.Name), mount.Source})
-		} else {
-			view.errorText = ctrErrorText(err)
-		}
-	}
+	menu.Item(locales.DockerCtrFBackupRestore()).Disabled(true).Subtitle(locales.DockerCtrFBackupRestoreDisabled())
 }
 
 func (a *App) ctrBackupDownload(modal *ctrModal, task *ctrTask) {

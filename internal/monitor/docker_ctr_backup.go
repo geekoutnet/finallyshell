@@ -3,6 +3,7 @@ package monitor
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path"
 	"slices"
@@ -16,6 +17,8 @@ type CtrBackup struct {
 	Size uint64
 	Time time.Time
 }
+
+var ErrCtrBackupRestoreDisabled = errors.New("mount backup restore is disabled")
 
 func CtrBackupDir(dir string) bool {
 	return ctrPath(dir) && path.Clean(dir) == dir && dir != "/" && !strings.ContainsAny(dir, "\r\n\t")
@@ -44,6 +47,8 @@ func ctrBackupPrefix(mount Mount) string {
 	return fmt.Sprintf("mount-%x-", sum[:8])
 }
 
+// Matches checks the filename's mount prefix. Archive authenticity is a
+// separate property.
 func (backup CtrBackup) Matches(mount Mount) bool {
 	return ctrBackupName(backup.Name) && strings.HasPrefix(backup.Name, ctrBackupPrefix(mount))
 }
@@ -96,7 +101,8 @@ func (cmd DockerCmd) CtrBackupCreate(id, dir string, mounts []Mount, stop bool) 
 	}
 	var script strings.Builder
 	script.WriteString(scriptHead + "set -eu\numask 077\n")
-	script.WriteString(cmd.ctrBackupGuard(id, mounts))
+	script.WriteString(cmd.ctrBackupEngine())
+	script.WriteString(ctrBackupGuard(id, mounts))
 	fmt.Fprintf(&script, `dir=%s
 [ ! -L "$dir" ]
 mkdir -p -- "$dir"
@@ -106,7 +112,7 @@ stamp=$(date -u +%%Y%%m%%dT%%H%%M%%SZ)
 		fmt.Fprintf(&script, "[ -d %s ] && [ ! -L %s ] || { echo %s; exit 1; }\n", dockerQuote(mount.Source), dockerQuote(mount.Source), dockerQuote("Backup requires a directory: "+mount.Source))
 		fmt.Fprintf(&script, "case \"$(realpath -- \"$dir\")/\" in %s*) echo 'The backup directory is inside the mount'; exit 1 ;; esac\n", dockerQuote(mount.Source+"/"))
 	}
-	script.WriteString(cmd.ctrBackupCleanup(id, stop))
+	script.WriteString(ctrBackupCleanup(id, stop))
 	for _, mount := range mounts {
 		fmt.Fprintf(&script, `printf '%%s\n' %s
 tmp=$(mktemp -- "$dir/.mount.XXXXXXXX")
@@ -120,49 +126,63 @@ tmp=
 	return script.String(), nil
 }
 
-func (cmd DockerCmd) ctrBackupGuard(id string, mounts []Mount) string {
+// Resolve the endpoint once. Inspect, stop and cleanup must all use the same
+// local engine even if the active Docker context changes during the backup.
+func (cmd DockerCmd) ctrBackupEngine() string {
+	if cmd.Tool == "podman" {
+		return `[ -z "${CONTAINER_HOST:-}${CONTAINER_CONNECTION:-}" ] || { echo 'Mount backups require a local container engine'; exit 1; }
+backup_engine() { ` + cmd.prefix() + ` --remote=false "$@"; }
+`
+	}
+	return `if [ -n "${DOCKER_HOST:-}" ] && [ -z "${DOCKER_CONTEXT:-}" ]; then
+  endpoint=$DOCKER_HOST
+else
+  endpoint=$(` + cmd.Line("context", "inspect", "--format", "{{.Endpoints.docker.Host}}") + `) || { echo 'Could not resolve the Docker endpoint'; exit 1; }
+fi
+case "$endpoint" in
+  unix:///*) [ -S "${endpoint#unix://}" ] || { echo 'Mount backups require a local container engine'; exit 1; } ;;
+  *) echo 'Mount backups require a local container engine'; exit 1 ;;
+esac
+unset DOCKER_HOST DOCKER_CONTEXT
+backup_engine() { ` + cmd.prefix() + ` --host "$endpoint" "$@"; }
+`
+}
+
+func ctrBackupGuard(id string, mounts []Mount) string {
 	var script strings.Builder
-	fmt.Fprintf(&script, "[ \"$(%s)\" = local ] || { echo 'Mount backups require a local container engine'; exit 1; }\n", strings.TrimSpace(cmd.LocalEngine()))
+	// Compare JSON strings so shell syntax and whitespace in inspected paths
+	// do not change their meaning.
+	format := `{{range .Mounts}}{{json .Source}} {{json .Destination}}{{println}}{{end}}`
+	fmt.Fprintf(&script, "mounts=$(backup_engine 'inspect' '--format' %s '--' %s)\n", dockerQuote(format), dockerQuote(id))
 	for _, mount := range mounts {
-		// Compare JSON strings to avoid treating quotes, newlines or spaces in
-		// an inspected path as shell syntax or as a different mount.
-		format := `{{range .Mounts}}{{json .Source}} {{json .Destination}}{{println}}{{end}}`
 		source, _ := json.Marshal(mount.Source)
 		destination, _ := json.Marshal(mount.Destination)
-		fmt.Fprintf(&script, "%s | grep -Fxq -- %s || { echo 'The container mount changed'; exit 1; }\n",
-			cmd.Line("inspect", "--format", format, "--", id), dockerQuote(string(source)+" "+string(destination)))
+		fmt.Fprintf(&script, "printf '%%s\\n' \"$mounts\" | grep -Fxq -- %s || { echo 'The container mount changed'; exit 1; }\n",
+			dockerQuote(string(source)+" "+string(destination)))
 	}
 	return script.String()
 }
 
-func (cmd DockerCmd) ctrBackupCleanup(id string, stop bool) string {
+func ctrBackupCleanup(id string, stop bool) string {
 	var script strings.Builder
-	script.WriteString("tmp= restart=0\ncleanup() {\n  result=$?\n  trap - EXIT HUP INT TERM\n  if [ -n \"$tmp\" ]; then rm -f -- \"$tmp\"; fi\n")
-	fmt.Fprintf(&script, "  if [ \"$restart\" = 1 ]; then %s || result=1; fi\n  exit \"$result\"\n}\ntrap cleanup EXIT\ntrap 'exit 1' HUP INT TERM\n", cmd.Line("start", "--", id))
+	script.WriteString("tmp= restart=0\ncleanup() {\n  result=$?\n  trap - EXIT HUP INT TERM\n  if [ -n \"$tmp\" ]; then rm -f -- \"$tmp\" || result=1; fi\n")
+	fmt.Fprintf(&script, "  if [ \"$restart\" = 1 ]; then backup_engine 'start' '--' %s || result=1; fi\n  exit \"$result\"\n}\ntrap cleanup EXIT\ntrap 'exit 1' HUP INT TERM\n", dockerQuote(id))
 	if stop {
-		fmt.Fprintf(&script, `state=$(%s)
+		fmt.Fprintf(&script, `state=$(backup_engine 'inspect' '--format' '{{.State.Running}} {{.State.Paused}} {{.HostConfig.AutoRemove}}' '--' %s)
 case "$state" in
-  'true false false') %s; restart=1 ;;
+  'true false false') backup_engine 'stop' '--' %s; restart=1 ;;
   'false false false') ;;
   *) echo 'Cannot stop a paused or auto-remove container'; exit 1 ;;
 esac
-`, cmd.Line("inspect", "--format", "{{.State.Running}} {{.State.Paused}} {{.HostConfig.AutoRemove}}", "--", id), cmd.Line("stop", "--", id))
+`, dockerQuote(id), dockerQuote(id))
 	}
 	return script.String()
 }
 
-func (cmd DockerCmd) CtrBackupRestore(id, dir string, backup CtrBackup, mount Mount) (string, error) {
-	if !ValidName(id) || !CtrBackupDir(dir) || !CtrBackupMount(mount) || !backup.Matches(mount) || dir == mount.Source || strings.HasPrefix(dir, mount.Source+"/") {
-		return "", CtrConfigError("path")
-	}
-	return scriptHead + "set -eu\numask 077\n" + cmd.ctrBackupGuard(id, []Mount{mount}) + fmt.Sprintf(`dir=%s archive=%s source=%s
-[ -d "$dir" ] && [ ! -L "$dir" ] && [ -f "$archive" ] && [ ! -L "$archive" ] && [ -d "$source" ] && [ ! -L "$source" ]
-# Check the complete stream before stopping the container.
-gzip -t -- "$archive"
-tar -tzf "$archive" >/dev/null
-`, dockerQuote(dir), dockerQuote(path.Join(dir, backup.Name)), dockerQuote(mount.Source)) + cmd.ctrBackupCleanup(id, true) +
-		`tar --extract --gzip --file "$archive" --unlink-first --directory "$source"
-`, nil
+// CtrBackupRestore is disabled until the remote runner can verify provenance
+// and safely publish staged files into a mount even when other writers exist.
+func (DockerCmd) CtrBackupRestore(string, string, CtrBackup, Mount) (string, error) {
+	return "", ErrCtrBackupRestoreDisabled
 }
 
 func CtrBackupDelete(dir, name string) (string, error) {

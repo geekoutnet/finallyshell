@@ -60,6 +60,8 @@ type mihomoImport struct {
 	list                         ui.ListState
 	// tests are the preview's delay tests (mihomo_preview_delay.go).
 	tests *mihomoPreviewTests
+	// savedAddress is the edited subscription's URL as it was.
+	savedAddress string
 }
 
 func mihomoSourceSecret(id string) string    { return "mihomo/source/" + id }
@@ -76,6 +78,11 @@ func (a *App) editMihomoSource(src *config.MihomoSource) {
 		viaNode: src.ViaNode, auto: src.AutoRefresh}
 	if src.Interval > 0 {
 		e.hours = strconv.FormatFloat(float64(src.Interval)/60, 'f', -1, 64)
+	}
+	if src.Kind == config.MihomoURL {
+		if address, found, err := a.plat.SecretGet(mihomoSourceSecret(src.ID)); err == nil && found {
+			e.address, e.savedAddress = address, address
+		}
 	}
 	a.mihomo.mgr.importing = e
 }
@@ -137,11 +144,11 @@ func (a *App) mihomoImportForm(c *ui.Context, e *mihomoImport, open *bool) {
 					ui.TextInput(c, &e.name).Label(locales.MihomoName()).FillWidth().Disabled(busy)
 				})
 				if e.kind == config.MihomoURL {
-					if !e.edit {
-						ui.Field(c, locales.MihomoURL(), func() {
-							ui.TextInput(c, &e.address).Label(locales.MihomoURL()).Password().FillWidth().Disabled(busy)
-						})
-					}
+					// Shown as it is, to read and edit; it is kept in the
+					// credential store, not in mihomo.json.
+					ui.Field(c, locales.MihomoURL(), func() {
+						ui.TextInput(c, &e.address).Label(locales.MihomoURL()).FillWidth().Disabled(busy)
+					})
 					ui.Checkbox(c, &e.auto, locales.MihomoAutoRefresh()).Disabled(busy)
 					if e.auto {
 						ui.Field(c, locales.MihomoInterval(), func() {
@@ -310,6 +317,15 @@ func (a *App) saveMihomoSourceEdit(e *mihomoImport) {
 	if !valid {
 		return
 	}
+	address := strings.TrimSpace(e.address)
+	changed := false
+	if e.kind == config.MihomoURL {
+		if mihomoHTTPURL(address) == nil {
+			e.problem = locales.MihomoURLInvalid()
+			return
+		}
+		changed = address != e.savedAddress
+	}
 	next := cloneMihomoStore(a.mihomo.store)
 	src := next.Source(e.sourceID)
 	if src == nil {
@@ -318,6 +334,10 @@ func (a *App) saveMihomoSourceEdit(e *mihomoImport) {
 	}
 	src.Name, src.AutoRefresh, src.Interval = form.Name, form.AutoRefresh, form.Interval
 	src.Via, src.ViaNode = form.Via, form.ViaNode
+	if changed && a.plat.SecretSet(mihomoSourceSecret(src.ID), address) != nil {
+		e.problem = locales.MihomoSaveFailed()
+		return
+	}
 	if a.saveMihomoStore(next) != nil {
 		e.problem = locales.MihomoSaveFailed()
 		return
@@ -325,6 +345,11 @@ func (a *App) saveMihomoSourceEdit(e *mihomoImport) {
 	a.cancelMihomoRefresh(src.ID)
 	a.scheduleMihomoRefresh()
 	a.dismissMihomoImport()
+	// A new URL is fetched at once: its nodes follow the source's mode, as
+	// a refresh does.
+	if saved := a.mihomo.store.Source(src.ID); changed && saved != nil {
+		a.startMihomoRefresh(saved, false)
+	}
 }
 
 func (a *App) loadMihomoImport(e *mihomoImport) {

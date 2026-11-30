@@ -184,6 +184,44 @@ func TestParseNginxBuildUnterminatedArguments(t *testing.T) {
 	}
 }
 
+func TestParseNginxBuildTruncatedConfigureLabel(t *testing.T) {
+	const complete = "nginx version: nginx/1.26.2\nconfigure arguments: --without-http --with-stream=dynamic --with-mail\n"
+	for _, tc := range []struct {
+		name, tail string
+		truncated  bool
+	}{
+		{"first byte", "c", true},
+		{"partial label", "configure argume", true},
+		{"missing colon", "configure arguments", true},
+		{"empty tail", "", false},
+		{"unrelated tail", "configuration complete", false},
+		{"not a strict prefix", "configure arguments pending", false},
+		{"terminated prefix", "configure argume\n", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			build, err := ParseNginxBuild(complete + tc.tail)
+			var wantErr error
+			if tc.truncated {
+				wantErr = errNginxBuildArgs
+			}
+			if err != wantErr {
+				t.Errorf("got error %v, want %v", err, wantErr)
+			}
+			if build.Product != "nginx" || build.Version != "1.26.2" {
+				t.Errorf("got %q/%q, want nginx/1.26.2", build.Product, build.Version)
+			}
+			for name, want := range map[string]NginxBuildSupport{"tls": NginxBuildDisabled, "stream": NginxBuildDynamic, "mail": NginxBuildStatic} {
+				if tc.truncated {
+					want = NginxBuildUnknown
+				}
+				if got := build.Support(name); got != want {
+					t.Errorf("Support(%q) = %q, want %q", name, got, want)
+				}
+			}
+		})
+	}
+}
+
 func TestParseNginxBuildMalformedArguments(t *testing.T) {
 	const private = "private-build-marker"
 	for _, tc := range []struct{ name, args string }{

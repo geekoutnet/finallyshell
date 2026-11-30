@@ -37,9 +37,10 @@ var (
 )
 
 // ParseNginxBuild reads previously captured version output. A malformed or
-// unterminated configure line returns the confirmed version and an error,
-// discarding all module evidence, including evidence from earlier lines.
+// unterminated configure line (even a partial label) returns the confirmed
+// version and an error, discarding all module evidence.
 func ParseNginxBuild(text string) (NginxBuild, error) {
+	const configureLabel = "configure arguments"
 	if len(text) >= procOutputLimit {
 		return NginxBuild{}, errNginxBuild
 	}
@@ -48,13 +49,17 @@ func ParseNginxBuild(text string) (NginxBuild, error) {
 	var malformed bool
 	for line := range strings.SplitAfterSeq(text, "\n") {
 		line, terminated := strings.CutSuffix(line, "\n")
+		if !terminated && line != "" && strings.HasPrefix(configureLabel, line) {
+			malformed = true
+			continue
+		}
 		line = strings.TrimSuffix(line, "\r")
 		label, value, ok := strings.Cut(line, ":")
 		if !ok {
 			continue
 		}
 		switch label {
-		case "configure arguments":
+		case configureLabel:
 			if !terminated {
 				malformed = true
 				continue

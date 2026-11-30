@@ -1,6 +1,7 @@
 package appstore
 
 import (
+	_ "embed"
 	"errors"
 	"path"
 	"regexp"
@@ -12,6 +13,9 @@ import (
 )
 
 const BackupRoot = "/opt/compose-backups"
+
+//go:embed unpack_application_archive.py
+var unpackApplicationArchive string
 
 var backupName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,190}\.(tar\.gz|sql|archive)$`)
 
@@ -59,17 +63,86 @@ func BackupDelete(project, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return `dir=` + ShellArgs(path.Dir(file)) + `
-[ "$(cd "$dir" && pwd -P)" = "$dir" ] || exit 1
-rm -- ` + ShellArgs(file), nil
+	return `set -e
+executor=$(id -u)
+dir=` + ShellArgs(path.Dir(file)) + `
+` + controlledDirectory + `base=${dir%/*}
+controlled_backup_base || exit 40
+cd "$dir" && [ "$(pwd -P)" = "$dir" ] || exit 40
+[ -f ` + ShellArgs(name) + ` ] && [ ! -L ` + ShellArgs(name) + ` ] || exit 40
+rm -- ` + ShellArgs(name), nil
+}
+
+// The callers create private temporary directories only below an executor-
+// controlled parent. A sticky directory like /tmp also protects its children
+// owned by root or the executor. Projects themselves may have other owners.
+const controlledDirectory = `
+CDPATH=
+unset CDPATH
+controlled_dir() (
+  d=$1
+  if [ "$d" != / ]; then
+    ancestor=${d%/*}
+    controlled_dir "${ancestor:-/}" || exit 1
+  fi
+  attrs=$(LC_ALL=C stat -c '%F %u %a' -- "$d") || exit 1
+  case $attrs in 'directory '*) attrs=${attrs#directory } ;; *) exit 1 ;; esac
+  owner=${attrs% *}
+  mode=$((0${attrs#* }))
+  [ "$owner" = 0 ] || [ "$owner" = "$executor" ] || exit 1
+  [ "$((mode & 022))" = 0 ] || [ "$((mode & 01000))" != 0 ]
+)
+controlled_backup_base() (
+  controlled_dir "$base" || exit 1
+  # Protect the project directory's name even when the SSH account owns it.
+  mode=$(stat -c '%a' -- "$base") || exit 1
+  [ "$((0$mode & 022))" = 0 ]
+)
+`
+
+const openBackupDirectory = `
+base=${dir%/*}
+if [ ! -e "$base" ] && [ ! -L "$base" ]; then
+  controlled_dir "${base%/*}" || exit 40
+  mkdir -m 755 -- "$base" || [ -d "$base" ]
+fi
+controlled_backup_base || exit 40
+uid=$executor
+gid=$(id -g)
+if [ "$executor" = 0 ] && [ -n "${FS_APP_BACKUP_USER:-}" ]; then
+  uid=$(id -u -- "$FS_APP_BACKUP_USER")
+  gid=$(id -g -- "$FS_APP_BACKUP_USER")
+fi
+if mkdir -m 700 -- "$dir" 2>/dev/null; then
+  if [ "$uid" != "$executor" ]; then chown -h -- "$uid:$gid" "$dir"; fi
+fi
+cd "$dir" && [ "$(pwd -P)" = "$dir" ] && [ "$(stat -c '%u' -- .)" = "$uid" ] || exit 40
+chmod 00700 -- .
+`
+
+// BackupUploadDirectoryScript prepares the same private, SSH-owned location
+// used by backups so a first-time upload also works for a non-root login.
+func BackupUploadDirectoryScript(project string) (string, error) {
+	if !monitor.ValidComposeProject(project) {
+		return "", errors.New("invalid application name")
+	}
+	return `set -e
+umask 077
+executor=$(id -u)
+dir=` + ShellArgs(path.Join(BackupRoot, project)) + "\n" + controlledDirectory + openBackupDirectory, nil
+}
+
+func validBackupProjectDirectory(dir string) bool {
+	return monitor.ValidComposeDirectory(dir) && dir != BackupRoot &&
+		!strings.HasPrefix(dir, BackupRoot+"/") && !strings.HasPrefix(BackupRoot, dir+"/")
 }
 
 func BackupScript(cli monitor.ComposeCLI, project monitor.Compose, name string, stop bool, resume []string, dump *Dump) (string, error) {
 	file, err := BackupPath(project.Project, name)
-	if err != nil || !monitor.ValidComposeDirectory(project.Dir) {
+	if err != nil || !validBackupProjectDirectory(project.Dir) {
 		return "", errors.New("invalid application backup location")
 	}
-	write := "tar -czf \"$temp\" -C " + ShellArgs(project.Dir) + " -- ."
+	write := `env -u TAR_OPTIONS tar -czf "$temp" -C "$project" -- .`
 	if dump != nil {
 		line, err := ExecLine(cli, project, dump.Service, dump.Exec...)
 		if err != nil {
@@ -79,27 +152,18 @@ func BackupScript(cli monitor.ComposeCLI, project monitor.Compose, name string, 
 	}
 	script := `set -e
 umask 077
+executor=$(id -u)
 dir=` + ShellArgs(path.Dir(file)) + `
 project=` + ShellArgs(project.Dir) + `
-[ -d "$project" ] && [ "$(cd "$project" && pwd -P)" = "$project" ] || exit 40
-base=${dir%/*}
-if [ -e "$base" ] || [ -L "$base" ]; then
-  [ "$(cd "$base" && pwd -P)" = "$base" ] || exit 40
-else
-  [ "$(cd "${base%/*}" && pwd -P)" = "${base%/*}" ] || exit 40
-  mkdir -m 755 -p -- "$base"
-fi
-mkdir -p -- "$dir"
-[ "$(cd "$dir" && pwd -P)" = "$dir" ] || exit 40
-temp=$(mktemp -- "$dir/.backup-XXXXXXXX")
-trap 'rm -f -- "$temp"' EXIT
+` + controlledDirectory + `[ "$(cd "$project" && pwd -P)" = "$project" ] || exit 40
+` + openBackupDirectory + `
+# Pin the destination as the working directory and stage outside the
+# upload directory, before handing ownership of the completed file over.
+scratch=$(mktemp -d -- "$base/.backup-XXXXXXXX")
+temp=$scratch/archive
+cleanup_backup() { rm -f -- "$temp" && rmdir -- "$scratch"; }
+trap cleanup_backup EXIT
 trap 'exit 130' HUP INT TERM
-if [ "$(id -u)" = 0 ] && [ -n "${FS_APP_BACKUP_USER:-}" ]; then
-  uid=$(id -u -- "$FS_APP_BACKUP_USER")
-  gid=$(id -g -- "$FS_APP_BACKUP_USER")
-  chmod 700 -- "$dir"
-  chown -- "$uid:$gid" "$dir" "$temp"
-fi
 `
 	if stop && len(resume) > 0 && dump == nil {
 		for _, service := range resume {
@@ -115,14 +179,31 @@ fi
 		if err != nil {
 			return "", err
 		}
-		script += "trap " + ShellArgs(`rc=$?; rm -f -- "$temp"; (`+start+`) || rc=1; exit "$rc"`) + " EXIT\n" + stopLine + "\n"
+		script += "trap " + ShellArgs(`rc=$?; cleanup_backup || rc=1; (`+start+`) || rc=1; exit "$rc"`) + " EXIT\n( " + stopLine + " )\n"
 	}
-	return script + write + "\nln -T -- \"$temp\" " + ShellArgs(file) + "\n", nil
+	return script + write + `
+chmod 600 -- "$temp"
+if [ "$uid" != "$executor" ]; then chown -h -- "$uid:$gid" "$temp"; fi
+ln -T -- "$temp" ` + ShellArgs(name) + "\n", nil
 }
 
 func RestoreScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix string) (string, error) {
+	return restoreScript(cli, project, name, suffix, "")
+}
+
+// RestoreWithBackupScript stops services for the optional backup only after
+// the incoming archive has been staged and fully checked.
+func RestoreWithBackupScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix, backup string, resume []string) (string, error) {
+	beforeSwitch, err := BackupScript(cli, project, backup, true, resume, nil)
+	if err != nil {
+		return "", err
+	}
+	return restoreScript(cli, project, name, suffix, "(\n"+beforeSwitch+")\n")
+}
+
+func restoreScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix, beforeSwitch string) (string, error) {
 	file, err := BackupPath(project.Project, name)
-	if err != nil || !strings.HasSuffix(name, ".tar.gz") || !monitor.ValidComposeDirectory(project.Dir) || !monitor.ValidName(suffix) {
+	if err != nil || !strings.HasSuffix(name, ".tar.gz") || !validBackupProjectDirectory(project.Dir) || !monitor.ValidName(suffix) {
 		return "", errors.New("invalid application restore location")
 	}
 	down, err := ComposeLine(cli, project, "down")
@@ -133,40 +214,65 @@ func RestoreScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix
 	if err != nil {
 		return "", err
 	}
+	var files []string
+	for _, file := range project.Files {
+		if path.IsAbs(file) {
+			file = strings.TrimPrefix(file, project.Dir+"/")
+		}
+		if !ValidRelative(file) {
+			return "", errors.New("application Compose file is outside the project directory")
+		}
+		files = append(files, file)
+	}
 	return `set -e
 umask 077
+executor=$(id -u)
 dir=` + ShellArgs(project.Dir) + `
 archive=` + ShellArgs(file) + `
 old=` + ShellArgs(project.Dir+".restore-"+suffix) + `
 failed=` + ShellArgs(project.Dir+".failed-"+suffix) + `
-[ -f "$archive" ] && [ ! -L "$archive" ] && [ "$(cd "${archive%/*}" && pwd -P)" = "${archive%/*}" ] || exit 40
-[ -d "$dir" ] && [ "$(cd "$dir" && pwd -P)" = "$dir" ] || exit 40
+` + controlledDirectory + `parent=${dir%/*}
+controlled_dir "$parent" || { echo 'Application restore requires a controlled project parent directory.'; exit 40; }
+exec 9<"$parent"
+command -v flock >/dev/null || { echo 'Application restore requires flock on the server.'; exit 43; }
+flock -n 9 || { echo 'Could not lock the project parent directory for restore.'; exit 40; }
+[ "$(cd "$dir" && pwd -P)" = "$dir" ] || exit 40
+parent_mode=$(stat -c '%a' -- "$parent")
+if [ "$((0$parent_mode & 022))" != 0 ]; then
+  owner=$(stat -c '%u' -- "$dir")
+  [ "$owner" = 0 ] || [ "$owner" = "$executor" ] || exit 40
+fi
 [ ! -e "$old" ] && [ ! -L "$old" ] && [ ! -e "$failed" ] && [ ! -L "$failed" ] || exit 40
-stage=$(mktemp -d -- "${dir%/*}/.restore-XXXXXXXX")
+stage=$(mktemp -d -- "$parent/.restore-XXXXXXXX")
+switching=
+move_new() {
+  mv -nT -- "$1" "$2" && [ ! -e "$1" ]
+}
 rollback() {
   rc=$?
   trap - EXIT HUP INT TERM
-  if [ "$rc" -ne 0 ] && [ -d "$old" ]; then
-    if [ -d "$dir" ]; then ( ` + down + ` ) || true; mv -T -- "$dir" "$failed" || exit "$rc"; fi
-    mv -T -- "$old" "$dir" || exit "$rc"
-    ( ` + up + ` ) || true
+  rm -rf --one-file-system -- "$stage" || echo 'Could not remove the private restore staging directory.'
+  if [ "$rc" -ne 0 ] && [ -n "$switching" ]; then
+    if [ -d "$old" ]; then
+      if [ -d "$dir" ]; then
+        ( ` + down + ` ) || true
+        move_new "$dir" "$failed" || { echo 'Could not move the failed application aside.'; exit "$rc"; }
+      fi
+      move_new "$old" "$dir" || { echo 'Could not return the previous application to its directory.'; exit "$rc"; }
+    fi
+    ( ` + up + ` ) || echo 'Could not restart the previous application after restore failure.'
   fi
-  rm -rf --one-file-system -- "$stage"
   exit "$rc"
 }
 trap rollback EXIT
 trap 'exit 130' HUP INT TERM
-LC_ALL=C tar --quoting-style=escape -tvzf "$archive" >"$stage/.entries"
-# Regular files and directories only. Links and special files cannot escape staging.
-if grep -q '^[^d-]' "$stage/.entries"; then exit 42; fi
-rm -- "$stage/.entries"
-tar --delay-directory-restore -xzf "$archive" -C "$stage"
-[ -f "$stage/compose.yaml" ] && [ -f "$stage/.finallyshell-app.json" ] && [ -f "$stage/.env" ] || exit 42
-grep -Fxq -- ` + ShellArgs("APP_NAME='"+project.Project+"'") + ` "$stage/.env" || exit 42
-chmod 600 -- "$stage/.env" "$stage/.finallyshell-app.json"
-` + down + `
-mv -T -- "$dir" "$old"
-mv -T -- "$stage" "$dir"
-` + up + `
+command -v python3 >/dev/null || { echo 'Application restore requires Python 3 on the server.'; exit 43; }
+python3 -I - "$archive" "$stage" ` + ShellArgs(append([]string{project.Project}, files...)...) + ` <<'FS_APP_RESTORE'
+` + strings.ReplaceAll(unpackApplicationArchive, "\r\n", "\n") + `FS_APP_RESTORE
+` + beforeSwitch + `switching=1
+( ` + down + ` )
+move_new "$dir" "$old"
+move_new "$stage/tree" "$dir"
+( ` + up + ` )
 `, nil
 }

@@ -97,7 +97,7 @@ func TestAppBackupAndModelCommands(t *testing.T) {
 		t.Fatalf("backup command: %v\n%s", err, backup)
 	}
 	restore, err := RestoreScript(cli, p, "demo.tar.gz", "test-id")
-	if err != nil || !strings.Contains(restore, "mv -T -- \"$dir\" \"$old\"") {
+	if err != nil || !strings.Contains(restore, `move_new "$dir" "$old"`) {
 		t.Fatalf("restore command: %v\n%s", err, restore)
 	}
 	if b := ParseBackups("demo.tar.gz\t123\t1770000000.12\nwrong\t-4\t0\n"); len(b) != 1 || b[0].Size != 123 || b[0].Time.Unix() != 1770000000 {

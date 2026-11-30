@@ -33,6 +33,7 @@ type dockerAppDialog struct {
 	reading, reveal, remember    bool
 	backup, pull, volumes, data  bool
 	database, stop, logical      bool
+	trustBackup                  bool
 	file                         string
 	profiles                     []string
 	values                       map[string]string
@@ -63,7 +64,11 @@ func (a *App) dockerAppJobView(c *ui.Context, s *Session) {
 		case !work.view.done:
 			ui.Spinner(c).Label(locales.DockerReading()).AlignSelf(ui.Start)
 		case work.view.err != nil:
-			ui.Text(c, locales.DockerAppFailure(composeDirectoryError(work.view.err))).TextColor(theme.Danger).Selectable()
+			message := locales.DockerAppFailure(composeDirectoryError(work.view.err))
+			if errors.Is(work.view.err, errDockerAppExternalDeployment) {
+				message = locales.DockerAppExternalInstallFailure()
+			}
+			ui.Text(c, message).TextColor(theme.Danger).Selectable()
 		default:
 			widgets.Muted(c, locales.DockerActionDone())
 		}

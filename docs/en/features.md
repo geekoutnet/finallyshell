@@ -1427,8 +1427,12 @@ change. Membership of the `docker` group grants root-equivalent access.
 
 Browse the built-in application catalog by category or search. The catalog
 ships with Finallyshell and updates with the client. You can also import a
-catalog in the same format from a local folder or ZIP archive. Verify the
-source before deploying its Compose files.
+catalog in the same format from a local folder or ZIP archive. An external
+catalog supplies deployment definitions that can run code, access server
+files and expose ports. Review the deployment, open the rendered Compose
+files if needed, and confirm that you trust the source before installing.
+Compose uses `.env` on the server. The review leaves `.env` hidden and only
+shows the Compose files when requested because they can contain secrets.
 
 Choose an instance name, version and remote directory, fill in the template
 parameters and review the installation options. Ports bind to `127.0.0.1`
@@ -1448,9 +1452,11 @@ inspect, download and remove models.
 Directory backups include the project files, `.env` and data stored inside
 the directory. Stop services while taking a backup for consistency. Some
 database templates also offer logical backups. You can upload, download,
-restore or delete archives. Restoring a directory archive keeps the former
-project directory for recovery. The App Store uses Docker Compose or
-podman-compose. GPU reservations and Ollama model management use Docker.
+restore or delete archives. Restore only trusted backups. Restoring a directory
+archive stops the application, replaces its directory and runs the Compose
+configuration in the backup. The former directory is kept for recovery.
+The App Store uses Docker Compose or podman-compose. GPU reservations and
+Ollama model management use Docker.
 
 ### Docker tab › Containers
 

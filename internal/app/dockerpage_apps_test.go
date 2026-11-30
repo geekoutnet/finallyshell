@@ -102,6 +102,90 @@ func TestDockerAppStoreActions(t *testing.T) {
 	}
 }
 
+func TestDockerAppImportedInstallReview(t *testing.T) {
+	a, s, p, tt, calls := dockerAppsTest(t)
+	const source = "local-catalog"
+	const secret = "synthetic-password-78264510"
+	imported := *s.docker.apps.catalog.App("redis")
+	imported.Source = source
+	imported.Compose = strings.ReplaceAll(imported.Compose, "${REDIS_PASSWORD}", secret)
+	remoteFiles := &fakeComposeFiles{files: make(map[string]string)}
+	s.docker.compose.files = remoteFiles
+	a.network.api = &fakeNetwork{}
+	a.dockerAppOpenInstall(s, &imported, "test")
+	form := s.docker.apps.install
+	form.in.Values["REDIS_PORT"] = "16379"
+	form.in.Values["REDIS_PASSWORD"] = secret
+	tt.Frame()
+	wantTexts(t, tt, "imported install", "External catalog · "+source)
+	composeClickButton(t, tt, "Review deployment")
+	p.until(t, "install review", func() bool { return tt.HasText("Trust source and install") })
+	if tt.HasText(secret) || remoteFiles.made {
+		t.Fatal("review showed a password by default or wrote project files")
+	}
+	select {
+	case <-calls:
+		t.Fatal("review ran a Docker command")
+	default:
+	}
+	clickNamed(t, tt, "Show Compose files (may contain secrets)")
+	if !strings.Contains(strings.Join(tt.Texts(), "\n"), secret) {
+		t.Fatal("requested Compose preview did not show the rendered file")
+	}
+	_, rendered, reason := form.render()
+	if reason != "" {
+		t.Fatal(reason)
+	}
+	// The reviewed files are pinned even if input state changes before the
+	// confirm callback runs.
+	form.in.Values["REDIS_PORT"] = "16380"
+	composeClickButton(t, tt, "Trust source and install")
+	call := waitDockerAction(t, calls, "'network' 'inspect'")
+	call.reply <- ""
+	call = waitDockerAction(t, calls, "'config'")
+	call.reply <- ""
+	call = waitDockerAction(t, calls, "'up' '-d'")
+	if call.progress != nil {
+		t.Fatal("external deployment exposed a progress log")
+	}
+	call.reply <- secret
+	p.until(t, "external deployment", func() bool { return s.docker.apps.job != nil && s.docker.apps.job.work.work.view.done })
+	if s.docker.apps.job.work.work.view.output != "" || tt.HasText(secret) {
+		t.Fatal("external deployment exposed unfiltered output")
+	}
+	file := composeDefaultDir(form.in.Name) + "/" + appstore.ComposeFile
+	if remoteFiles.files[file] != string(rendered.Files[appstore.ComposeFile]) {
+		t.Fatal("deployment did not write the reviewed Compose file")
+	}
+	if remoteFiles.files[composeDefaultDir(form.in.Name)+"/"+appstore.EnvFile] != rendered.Env {
+		t.Fatal("deployment did not write the environment paired with the reviewed files")
+	}
+}
+
+func TestDockerAppRestoreConfirmation(t *testing.T) {
+	a, s, _, tt, calls := dockerAppsTest(t)
+	row := s.docker.apps.rows[0]
+	a.dockerAppOpenDialog(s, row, "restore")
+	dialog := s.docker.apps.dialog
+	dialog.file = "demo.tar.gz"
+	tt.Frame()
+	wantTexts(t, tt, "archive restore", locales.DockerAppRestoreText(dialog.file, row.project.Project), locales.DockerAppArchiveRestoreWarning())
+	if button, ok := tt.AccessByRole(ui.RoleButton, locales.DockerAppRestore()); ok && !button.Disabled {
+		t.Fatal("restore is available before acknowledging the archive")
+	}
+	a.dockerAppBackupJob(s, dialog)
+	if s.docker.apps.job != nil {
+		t.Fatal("unconfirmed restore started a job")
+	}
+	clickNamed(t, tt, locales.DockerAppTrustRestore())
+	composeClickButton(t, tt, locales.DockerAppRestore())
+	call := waitDockerAction(t, calls, "FS_APP_RESTORE")
+	if beforeBackup, snapshot := strings.Index(call.script, "env -u TAR_OPTIONS tar"), strings.Index(call.script, "python3 -I -"); snapshot < 0 || beforeBackup < snapshot {
+		t.Fatal("pre-restore backup is not gated by archive validation")
+	}
+	call.reply <- ""
+}
+
 func TestDockerAppPortConflict(t *testing.T) {
 	for _, addr := range []string{"127.0.0.1:8000", "0.0.0.0:8000", "[::]:8000"} {
 		socket := monitor.Socket{Proto: "tcp", State: "LISTEN", Local: netip.MustParseAddrPort(addr)}

@@ -33470,14 +33470,88 @@ func (msgs Messages) DockerAppInstalledCount(count int) string {
 	return Catalog.Format(msgs.locale, "dockerAppInstalledCount", map[string]any{"count": count})
 }
 
-// DockerAppSource says "Source {source}"
+// DockerAppSource says "External catalog · {source}"
 // in the language the app shows.
 func DockerAppSource(source string) string { return In(i18n.Locale()).DockerAppSource(source) }
 
-// DockerAppSource says "Source {source}"
+// DockerAppSource says "External catalog · {source}"
 // in the language of msgs.
 func (msgs Messages) DockerAppSource(source string) string {
 	return Catalog.Format(msgs.locale, "dockerAppSource", map[string]any{"source": source})
+}
+
+// DockerAppExternalTrust says "This external catalog supplies deployment definitions. Its Compose files can run code, access server files and expose…"
+// in the language the app shows.
+func DockerAppExternalTrust() string { return In(i18n.Locale()).DockerAppExternalTrust() }
+
+// DockerAppExternalTrust says "This external catalog supplies deployment definitions. Its Compose files can run code, access server files and expose…"
+// in the language of msgs.
+func (msgs Messages) DockerAppExternalTrust() string {
+	return Catalog.Format(msgs.locale, "dockerAppExternalTrust", nil)
+}
+
+// DockerAppReviewDeployment says "Review deployment"
+// in the language the app shows.
+func DockerAppReviewDeployment() string { return In(i18n.Locale()).DockerAppReviewDeployment() }
+
+// DockerAppReviewDeployment says "Review deployment"
+// in the language of msgs.
+func (msgs Messages) DockerAppReviewDeployment() string {
+	return Catalog.Format(msgs.locale, "dockerAppReviewDeployment", nil)
+}
+
+// DockerAppComposeSecrets says "Compose files may contain secrets."
+// in the language the app shows.
+func DockerAppComposeSecrets() string { return In(i18n.Locale()).DockerAppComposeSecrets() }
+
+// DockerAppComposeSecrets says "Compose files may contain secrets."
+// in the language of msgs.
+func (msgs Messages) DockerAppComposeSecrets() string {
+	return Catalog.Format(msgs.locale, "dockerAppComposeSecrets", nil)
+}
+
+// DockerAppShowCompose says "Show Compose files (may contain secrets)"
+// in the language the app shows.
+func DockerAppShowCompose() string { return In(i18n.Locale()).DockerAppShowCompose() }
+
+// DockerAppShowCompose says "Show Compose files (may contain secrets)"
+// in the language of msgs.
+func (msgs Messages) DockerAppShowCompose() string {
+	return Catalog.Format(msgs.locale, "dockerAppShowCompose", nil)
+}
+
+// DockerAppTrustInstall says "Trust source and install"
+// in the language the app shows.
+func DockerAppTrustInstall() string { return In(i18n.Locale()).DockerAppTrustInstall() }
+
+// DockerAppTrustInstall says "Trust source and install"
+// in the language of msgs.
+func (msgs Messages) DockerAppTrustInstall() string {
+	return Catalog.Format(msgs.locale, "dockerAppTrustInstall", nil)
+}
+
+// DockerAppExternalReviewFailure says "Could not finish the deployment checks. Check the server connection and any selected database, then try again."
+// in the language the app shows.
+func DockerAppExternalReviewFailure() string {
+	return In(i18n.Locale()).DockerAppExternalReviewFailure()
+}
+
+// DockerAppExternalReviewFailure says "Could not finish the deployment checks. Check the server connection and any selected database, then try again."
+// in the language of msgs.
+func (msgs Messages) DockerAppExternalReviewFailure() string {
+	return Catalog.Format(msgs.locale, "dockerAppExternalReviewFailure", nil)
+}
+
+// DockerAppExternalInstallFailure says "The external deployment failed. Command output is hidden because it may contain secrets."
+// in the language the app shows.
+func DockerAppExternalInstallFailure() string {
+	return In(i18n.Locale()).DockerAppExternalInstallFailure()
+}
+
+// DockerAppExternalInstallFailure says "The external deployment failed. Command output is hidden because it may contain secrets."
+// in the language of msgs.
+func (msgs Messages) DockerAppExternalInstallFailure() string {
+	return Catalog.Format(msgs.locale, "dockerAppExternalInstallFailure", nil)
 }
 
 // DockerAppDockerOnly says "This action is available only with Docker."
@@ -34174,16 +34248,50 @@ func (msgs Messages) DockerAppBackupWarning() string {
 	return Catalog.Format(msgs.locale, "dockerAppBackupWarning", nil)
 }
 
-// DockerAppRestoreText says "Restore {file} into {name}. Directory archives replace the project files and keep a rollback copy."
+// DockerAppRestoreText says "Restore {file} into {name}."
 // in the language the app shows.
 func DockerAppRestoreText(file string, name string) string {
 	return In(i18n.Locale()).DockerAppRestoreText(file, name)
 }
 
-// DockerAppRestoreText says "Restore {file} into {name}. Directory archives replace the project files and keep a rollback copy."
+// DockerAppRestoreText says "Restore {file} into {name}."
 // in the language of msgs.
 func (msgs Messages) DockerAppRestoreText(file string, name string) string {
 	return Catalog.Format(msgs.locale, "dockerAppRestoreText", map[string]any{"file": file, "name": name})
+}
+
+// DockerAppArchiveRestoreWarning says "Restore stops the application, replaces its project directory and runs the backup’s Compose configuration. The conf…"
+// in the language the app shows.
+func DockerAppArchiveRestoreWarning() string {
+	return In(i18n.Locale()).DockerAppArchiveRestoreWarning()
+}
+
+// DockerAppArchiveRestoreWarning says "Restore stops the application, replaces its project directory and runs the backup’s Compose configuration. The conf…"
+// in the language of msgs.
+func (msgs Messages) DockerAppArchiveRestoreWarning() string {
+	return Catalog.Format(msgs.locale, "dockerAppArchiveRestoreWarning", nil)
+}
+
+// DockerAppLogicalRestoreWarning says "Restore sends the backup to the application’s database restore command and may overwrite its data."
+// in the language the app shows.
+func DockerAppLogicalRestoreWarning() string {
+	return In(i18n.Locale()).DockerAppLogicalRestoreWarning()
+}
+
+// DockerAppLogicalRestoreWarning says "Restore sends the backup to the application’s database restore command and may overwrite its data."
+// in the language of msgs.
+func (msgs Messages) DockerAppLogicalRestoreWarning() string {
+	return Catalog.Format(msgs.locale, "dockerAppLogicalRestoreWarning", nil)
+}
+
+// DockerAppTrustRestore says "I trust this backup and understand what restore will change."
+// in the language the app shows.
+func DockerAppTrustRestore() string { return In(i18n.Locale()).DockerAppTrustRestore() }
+
+// DockerAppTrustRestore says "I trust this backup and understand what restore will change."
+// in the language of msgs.
+func (msgs Messages) DockerAppTrustRestore() string {
+	return Catalog.Format(msgs.locale, "dockerAppTrustRestore", nil)
 }
 
 // DockerAppDeleteBackup says "Permanently delete {file}?"

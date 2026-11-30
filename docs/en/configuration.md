@@ -803,8 +803,13 @@ The App Store also records the project locally for the Compose section.
 
 Applications join the server's `finallyshell-apps` network. Backups are
 written to `/opt/compose-backups/<name>/`; directory archives contain the
-remote `.env` and must be treated as sensitive. A directory restore leaves
-the previous project alongside the current one with a `.restore-<id>` suffix.
+remote `.env` and must be treated as sensitive. Directory restore requires
+Python 3 and `flock` on the server and a project parent directory controlled
+by root or the account running the restore. It needs space beside the project
+for a private copy of the compressed archive and the extracted files. It
+accepts regular files and directories and discards archived ownership and
+special permissions. A directory restore leaves the previous project
+alongside the current one with a `.restore-<id>` suffix.
 
 Catalogs imported from a local folder or ZIP archive are copied into
 `<config directory>/appstore/<source>/` on this device.

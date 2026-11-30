@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"path"
 	"slices"
 	"strconv"
@@ -26,6 +27,15 @@ type dockerAppInstall struct {
 	code                    *editor.State
 	reason                  string
 	selected                map[int]dockerInstalledApp
+	review                  *dockerAppInstallReview
+}
+
+type dockerAppInstallReview struct {
+	project monitor.ComposeProject
+	compose []string
+	files   map[string][]byte
+	reveal  bool
+	deploy  func()
 }
 
 func (a *App) dockerAppOpenInstall(s *Session, app *appstore.App, catalog string) {
@@ -142,9 +152,16 @@ func dockerAppModal(c *ui.Context, open *bool, title string, body func(), footer
 func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 	page := &s.docker.apps
 	f := page.install
+	if f.app.Source != "" && (f.checking || f.review != nil) {
+		a.dockerAppInstallReviewView(c, s, f)
+		return
+	}
 	open := true
 	var reason string
 	dockerAppModal(c, &open, locales.DockerAppInstallTitle(f.app.Name), func() {
+		if f.app.Source != "" {
+			dockerAppExternalSource(c, f.app.Source)
+		}
 		ui.Row(c).Gap(8).FillWidth().Children(func() {
 			dockerAppField(c, locales.FieldName(), &f.in.Name, false)
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
@@ -180,7 +197,7 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 		ui.Checkbox(c, &f.in.External, locales.DockerAppExternalAccess()).Disabled(f.in.Domain != "").Tooltip(locales.DockerAppDomainHelp())
 		if f.in.External {
 			ui.Text(c, locales.DockerAppPublicWarning()).TextColor(colors.warningText).FontSize(12)
-		} else {
+		} else if f.app.Source == "" {
 			widgets.Muted(c, locales.DockerAppLoopback()).FontSize(12)
 		}
 		engine := s.overview.docker.d
@@ -206,6 +223,9 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 				if p.Advanced {
 					dockerAppParameter(c.Key(p.Key), f, p)
 				}
+			}
+			if f.app.Source != "" {
+				widgets.Muted(c, locales.DockerAppComposeSecrets()).FontSize(12)
 			}
 			if f.code == nil && ui.Button(c, locales.DockerAppEditCompose()).AlignSelf(ui.Start).Clicked() {
 				buffer := editor.NewBuffer(f.app.Compose)
@@ -236,12 +256,56 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 		if f.checking {
 			ui.Spinner(c).Label(locales.DockerReading())
 		}
-		if ui.PrimaryButton(c, locales.DockerAppInstall()).Disabled(reason != "" || f.checking || dockerAppEngineReason(s) != "").Tooltip(reason).Clicked() {
+		label := locales.DockerAppInstall()
+		if f.app.Source != "" {
+			label = locales.DockerAppReviewDeployment()
+		}
+		if ui.PrimaryButton(c, label).Disabled(reason != "" || f.checking || dockerAppEngineReason(s) != "").Tooltip(reason).Clicked() {
 			a.dockerAppCheckInstall(s, f)
 		}
 	})
 	if !open && page.install == f {
 		page.install = nil
+	}
+}
+
+func dockerAppExternalSource(c *ui.Context, source string) {
+	ui.Text(c, locales.DockerAppSource(source)).Bold().TextColor(colors.warningText).Selectable()
+	ui.Text(c, locales.DockerAppExternalTrust()).TextColor(colors.warningText)
+}
+
+func (a *App) dockerAppInstallReviewView(c *ui.Context, s *Session, f *dockerAppInstall) {
+	open := true
+	review := f.review
+	dockerAppModal(c, &open, locales.DockerAppInstallTitle(f.app.Name), func() {
+		dockerAppExternalSource(c, f.app.Source)
+		if review == nil {
+			ui.Spinner(c).Label(locales.DockerReading())
+			return
+		}
+		ui.Text(c, review.project.Project+" · "+review.project.Dir).Selectable()
+		ui.Checkbox(c, &review.reveal, locales.DockerAppShowCompose())
+		if review.reveal {
+			for _, name := range review.compose {
+				ui.Text(c.Key(name), name).Bold()
+				ui.Text(c.Key(name+"-content"), string(review.files[name])).Font("monospace").FontSize(12).PreserveSpaces().Selectable()
+			}
+		}
+	}, func() {
+		if ui.Button(c, locales.Cancel()).Clicked() {
+			open = false
+		}
+		if review != nil {
+			if ui.Button(c, locales.Edit()).Clicked() {
+				f.review = nil
+			}
+			if ui.PrimaryButton(c, locales.DockerAppTrustInstall()).Disabled(dockerAppEngineReason(s) != "").Clicked() {
+				review.deploy()
+			}
+		}
+	})
+	if !open && s.docker.apps.install == f {
+		s.docker.apps.install = nil
 	}
 }
 
@@ -328,13 +392,17 @@ func dockerAppProject(s *Session, f *dockerAppInstall) (monitor.ComposeProject, 
 	if reason != "" {
 		return project, reason
 	}
+	return project, dockerAppProjectConflict(s, project)
+}
+
+func dockerAppProjectConflict(s *Session, project monitor.ComposeProject) string {
 	projects := s.docker.compose.projects(&s.overview.docker.d)
 	if slices.ContainsFunc(slices.Concat(projects, s.docker.apps.projects), func(p monitor.ComposeProject) bool {
 		return p.Project == project.Project || p.Dir == project.Dir
 	}) {
-		return project, locales.DockerCmpDuplicate()
+		return locales.DockerCmpDuplicate()
 	}
-	return project, ""
+	return ""
 }
 
 func dockerAppPortConflict(ports []int, sockets []monitor.Socket, containers []monitor.Container) int {
@@ -355,12 +423,10 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 	page := &s.docker.apps
 	in, rendered, reason := f.render()
 	project, projectReason := dockerAppProject(s, f)
-	if reason != "" || projectReason != "" || dockerAppEngineReason(s) != "" || f.checking {
+	if reason != "" || projectReason != "" || dockerAppEngineReason(s) != "" || f.checking || f.review != nil {
 		return
 	}
-	if !f.app.MultiInstance && slices.ContainsFunc(page.rows, func(row dockerInstalledApp) bool {
-		return row.info.ID == f.app.ID && row.info.Source == f.app.Source
-	}) {
+	if dockerAppSingleInstanceExists(page, f.app) {
 		f.reason = locales.DockerAppSingleInstance()
 		return
 	}
@@ -368,6 +434,7 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 	project.Files = rendered.Compose
 	containers := slices.Clone(s.overview.docker.d.Containers)
 	remote := a.appRemote(s)
+	network := a.netAPI()
 	registry := composeRegistryPath(s)
 	selected := make(map[int]dockerInstalledApp)
 	for key, row := range f.selected {
@@ -377,7 +444,7 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 	go func() {
 		defer cancel()
 		var lister monitor.NetLister
-		snapshot, err := lister.List(ctx, remote.client)
+		snapshot, err := network.list(ctx, remote.client, &lister)
 		var sockets []monitor.Socket
 		for _, group := range snapshot.Groups {
 			if group.Listen {
@@ -414,30 +481,77 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 			}
 			f.checking = false
 			if err != nil {
-				f.reason = locales.DockerAppFailure(err.Error())
+				if f.app.Source != "" {
+					f.reason = locales.DockerAppExternalReviewFailure()
+				} else {
+					f.reason = locales.DockerAppFailure(err.Error())
+				}
 				return
 			}
 			if port != 0 {
 				f.reason = locales.DockerAppPortBusy(port)
 				return
 			}
-			page.install = nil
-			manifest := appstore.NewInstalled(f.app, rendered, f.catalog, in.Domain, config.NewHostID(), time.Now())
-			a.dockerAppStartJob(s, project, locales.DockerAppInstallTitle(project.Project), true, false, func(ctx context.Context, report func(string)) (string, error) {
-				return remote.install(ctx, project.Compose, f.app, rendered, manifest, selected, registry, report)
-			}, func() {
-				row := dockerInstalledApp{f.app, manifest, project}
-				if in.Domain != "" {
-					a.openDockerSiteWizard(s, row.siteTarget())
-				} else if f.app.Provides != "" {
-					a.dockerAppOpenDialog(s, row, "database")
+			deploy := func() {
+				if page.install != f || s.client != remote.client || page.job != nil || dockerAppEngineReason(s) != "" {
+					return
 				}
-			})
+				if reason := dockerAppProjectConflict(s, project); reason != "" {
+					f.review, f.reason = nil, reason
+					return
+				}
+				if port := dockerAppPortConflict(rendered.Ports, nil, s.overview.docker.d.Containers); port != 0 {
+					f.review, f.reason = nil, locales.DockerAppPortBusy(port)
+					return
+				}
+				if dockerAppSingleInstanceExists(page, f.app) {
+					f.review, f.reason = nil, locales.DockerAppSingleInstance()
+					return
+				}
+				page.install = nil
+				manifest := appstore.NewInstalled(f.app, rendered, f.catalog, in.Domain, config.NewHostID(), time.Now())
+				a.dockerAppStartJob(s, project, locales.DockerAppInstallTitle(project.Project), true, false, func(ctx context.Context, report func(string)) (string, error) {
+					return remote.install(ctx, project.Compose, f.app, rendered, manifest, selected, registry, report)
+				}, func() {
+					row := dockerInstalledApp{f.app, manifest, project}
+					if in.Domain != "" {
+						a.openDockerSiteWizard(s, row.siteTarget())
+					} else if f.app.Provides != "" {
+						a.dockerAppOpenDialog(s, row, "database")
+					}
+				})
+			}
+			if f.app.Source == "" {
+				deploy()
+			} else {
+				f.review = &dockerAppInstallReview{project: project, compose: rendered.Compose, files: rendered.Files, deploy: deploy}
+			}
 		})
 	}()
 }
 
+func dockerAppSingleInstanceExists(page *dockerAppsPage, app *appstore.App) bool {
+	return !app.MultiInstance && slices.ContainsFunc(page.rows, func(row dockerInstalledApp) bool {
+		return row.info.ID == app.ID && row.info.Source == app.Source
+	})
+}
+
+var errDockerAppExternalDeployment = errors.New("external deployment failed")
+
 func (r dockerAppRemote) install(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, selected map[int]dockerInstalledApp, registry string, report func(string)) (string, error) {
+	if app.Source != "" {
+		// External Compose files can contain literal secrets unknown to the
+		// catalog's parameter schema. Keep engine output out of the job view.
+		_, err := r.deploy(ctx, project, app, rendered, manifest, selected, registry, nil)
+		if err != nil && ctx.Err() == nil {
+			return "", errDockerAppExternalDeployment
+		}
+		return "", err
+	}
+	return r.deploy(ctx, project, app, rendered, manifest, selected, registry, report)
+}
+
+func (r dockerAppRemote) deploy(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, selected map[int]dockerInstalledApp, registry string, report func(string)) (string, error) {
 	manifest.Directory = project.Dir
 	type connection struct{ line, provision, drop string }
 	var connections []connection

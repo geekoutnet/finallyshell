@@ -356,7 +356,16 @@ func (a *App) dockerAppBackupDialog(c *ui.Context, s *Session, d *dockerAppDialo
 		return locales.DockerAppBackup(), func() { a.dockerAppBackupJob(s, d) }
 	case "restore":
 		ui.Text(c, locales.DockerAppRestoreText(d.file, row.project.Project))
+		warning := locales.DockerAppLogicalRestoreWarning()
+		if strings.HasSuffix(d.file, ".tar.gz") {
+			warning = locales.DockerAppArchiveRestoreWarning()
+		}
+		ui.Text(c, warning).TextColor(colors.warningText)
 		ui.Checkbox(c, &d.backup, locales.DockerAppBackupFirst())
+		ui.Checkbox(c, &d.trustBackup, locales.DockerAppTrustRestore())
+		if !d.trustBackup {
+			return "", nil
+		}
 		return locales.DockerAppRestore(), func() { a.dockerAppBackupJob(s, d) }
 	case "delete-backup":
 		ui.Text(c, locales.DockerAppDeleteBackup(d.file))
@@ -390,6 +399,9 @@ func (a *App) dockerAppPickBackup(s *Session, d *dockerAppDialog) {
 }
 
 func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
+	if d.mode == "restore" && !d.trustBackup {
+		return
+	}
 	remote, row := a.appRemote(s), d.row
 	sc := s.sftp
 	s.docker.apps.dialog = nil
@@ -405,17 +417,25 @@ func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
 				}
 				return remote.fileCommand(ctx, script, report)
 			case "restore":
+				if strings.HasSuffix(d.file, ".tar.gz") {
+					project, suffix := row.project.Compose, config.NewHostID()
+					var script string
+					var err error
+					if d.backup {
+						name := dockerAppBackupName(project.Project, "tar.gz")
+						script, err = appstore.RestoreWithBackupScript(remote.cli, project, d.file, suffix, name, dockerAppRunningServices(row))
+					} else {
+						script, err = appstore.RestoreScript(remote.cli, project, d.file, suffix)
+					}
+					if err != nil {
+						return "", err
+					}
+					return remote.fileCommand(ctx, remote.backupOwner()+script, report)
+				}
 				if d.backup {
 					if _, err := remote.backup(ctx, row, true, false, report); err != nil {
 						return "", err
 					}
-				}
-				if strings.HasSuffix(d.file, ".tar.gz") {
-					script, err := appstore.RestoreScript(remote.cli, row.project.Compose, d.file, config.NewHostID())
-					if err != nil {
-						return "", err
-					}
-					return remote.fileCommand(ctx, script, report)
 				}
 				file, err := appstore.BackupPath(row.project.Project, d.file)
 				if err != nil || row.app == nil || row.app.Dump == nil || len(row.app.Dump.Restore) == 0 {
@@ -436,8 +456,13 @@ func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
 					return "", err
 				}
 				defer local.Close()
-				if err := sc.MkdirAll(path.Dir(file)); err != nil {
+				prepare, err := appstore.BackupUploadDirectoryScript(row.project.Project)
+				if err != nil {
 					return "", err
+				}
+				out, err := remote.fileCommand(ctx, remote.backupOwner()+prepare, nil)
+				if err != nil {
+					return out, err
 				}
 				if actual, err := sc.RealPath(path.Dir(file)); err != nil || actual != path.Dir(file) {
 					return "", errComposeDirectoryChanged
@@ -447,7 +472,11 @@ func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
 				if err != nil {
 					return "", err
 				}
-				defer sc.Remove(tmp)
+				defer func() {
+					if actual, err := sc.RealPath(path.Dir(tmp)); err == nil && actual == path.Dir(tmp) {
+						_ = sc.Remove(tmp)
+					}
+				}()
 				stop := context.AfterFunc(ctx, func() { _ = handle.Close() })
 				defer stop()
 				if err := handle.Chmod(0o600); err != nil {

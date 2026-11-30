@@ -204,14 +204,13 @@ func (r dockerAppRemote) sql(ctx context.Context, line, sql string) error {
 }
 
 func (r dockerAppRemote) backup(ctx context.Context, row dockerInstalledApp, stop, logical bool, report func(string)) (string, error) {
-	names := composeNames(slices.DeleteFunc(slices.Clone(row.project.Services), func(ct monitor.Container) bool { return ct.Status != "running" || ct.Paused }))
 	ext := "tar.gz"
 	var dump *appstore.Dump
 	if logical && row.app != nil && row.app.Dump != nil {
 		dump, ext = row.app.Dump, row.app.Dump.Ext
 	}
-	name := row.project.Project + "_" + time.Now().UTC().Format("20060102T150405.000000000Z") + "." + ext
-	script, err := appstore.BackupScript(r.cli, row.project.Compose, name, stop, names, dump)
+	name := dockerAppBackupName(row.project.Project, ext)
+	script, err := appstore.BackupScript(r.cli, row.project.Compose, name, stop, dockerAppRunningServices(row), dump)
 	if err != nil {
 		return "", err
 	}
@@ -220,4 +219,12 @@ func (r dockerAppRemote) backup(ctx context.Context, row dockerInstalledApp, sto
 		out = strings.TrimSpace(out + "\n" + name)
 	}
 	return out, err
+}
+
+func dockerAppBackupName(project, extension string) string {
+	return project + "_" + time.Now().UTC().Format("20060102T150405.000000000Z") + "." + extension
+}
+
+func dockerAppRunningServices(row dockerInstalledApp) []string {
+	return composeNames(slices.DeleteFunc(slices.Clone(row.project.Services), func(ct monitor.Container) bool { return ct.Status != "running" || ct.Paused }))
 }

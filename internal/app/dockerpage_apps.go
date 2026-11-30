@@ -329,7 +329,7 @@ func (a *App) dockerAppCard(c *ui.Context, s *Session, catalog *appstore.Catalog
 				widgets.Muted(c, locales.DockerAppInstalledCount(count)).FontSize(12)
 			}
 			if app.Source != "" {
-				widgets.Muted(c, locales.DockerAppSource(app.Source)).FontSize(12).SingleLine().Tooltip(app.Source)
+				ui.Text(c, locales.DockerAppSource(app.Source)).Bold().TextColor(colors.warningText).FontSize(12).SingleLine().Tooltip(locales.DockerAppExternalTrust())
 			}
 		})
 		if ui.PrimaryButton(c, locales.DockerAppInstall()).Disabled(reason != "").Tooltip(reason).Shrink(0).Clicked() {

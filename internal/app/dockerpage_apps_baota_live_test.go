@@ -206,7 +206,7 @@ func TestDockerAppBaotaImportLive(t *testing.T) {
 		t.Fatal("部署预览未指向本次项目目录")
 	}
 	assertPrivate("默认部署预览")
-	click(ui.RoleCheckBox, locales.DockerAppShowCompose())
+	click(ui.RoleCheckBox, locales.DockerAppBaotaShowCompose())
 	assertPrivate("展开的 Compose 预览")
 	if !tt.HasText(baotaLiveImage) || !tt.HasText("127.0.0.1:"+port+":80") || !tt.HasText(baotaLiveEnvFile) {
 		t.Fatal("Compose 预览缺少缓存镜像、回环绑定或容器环境文件引用")

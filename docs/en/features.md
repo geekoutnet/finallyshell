@@ -1445,8 +1445,20 @@ files if needed, and confirm that you trust the source before installing.
 Compose uses `.env` on the server. The review leaves `.env` hidden and only
 shows the Compose files when requested because they can contain secrets.
 
-Choose an instance name, version and remote directory, fill in the template
-parameters and review the installation options. Ports bind to `127.0.0.1`
+The import also accepts a local BaoTa catalog. Browse the original application
+names, descriptions and categories without opening the template ZIP files.
+An entry without an ordinary template is browse-only. Choose **Install** to
+verify the local ZIP. Missing, damaged or incompatible templates stay in the
+list with a reason. BaoTa installation requires Docker Compose v2
+(`docker compose`). A compatible template is converted to a single-service
+Compose file with a known image tag, TCP bindings and supported container
+environment parameters. The review shows the exact image and host-to-container
+bindings before confirmation. GPU, template-defined websites, mounts, scripts,
+database setup and installation-time Compose overrides are unavailable for
+BaoTa templates.
+
+For general catalogs, choose an instance name, version and remote directory,
+fill in the template parameters and review the installation options. Ports bind to `127.0.0.1`
 unless you enable external access. Giving a web application a domain keeps
 its port on loopback and opens the website wizard once the engine reports a
 published TCP port for that project. The
@@ -1467,6 +1479,10 @@ a matching catalog source. Updates can back up data and pull images first.
 Template-defined post-install commands and database password changes are
 unavailable in the App Store.
 
+Update a BaoTa project manually through its existing Compose file. Its original
+application name and source are kept in the project registration. Starting,
+stopping, reading logs and uninstalling work after the catalog is removed.
+
 Directory backups include the project files, `.env` and data stored inside
 the directory. Stop services while taking a backup for consistency. You can
 upload, download, restore or delete directory archives without a catalog.
@@ -1478,7 +1494,7 @@ original ownership. If the project runs as a custom user or group, you may
 need to correct data directory ownership or permissions manually. Keep the
 previous directory until you verify that the application works and can access
 its data.
-The App Store uses Docker Compose or podman-compose. GPU reservations and
+General catalogs use Docker Compose or podman-compose. GPU reservations and
 Ollama model management use Docker.
 
 ### Docker tab › Containers

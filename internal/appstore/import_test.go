@@ -205,6 +205,27 @@ func TestOpenBaotaArchivePreservesLimitError(t *testing.T) {
 	}
 }
 
+func TestOpenBaotaArchiveRejectsReplacedTemplatesDirectory(t *testing.T) {
+	store := t.TempDir()
+	archive := baotaTestZIP(t, "", "", baotaTestMember{"demo/docker-compose.yml", importTestCompose})
+	source := importTestSource(t, "local", false, map[string]string{
+		"apps.json": importTestApps, "templates/demo.zip": string(archive),
+	})
+	catalog, err := Import(store, source, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join(store, catalog.Source)
+	alternate := filepath.Join(root, "alternate")
+	if err := os.Rename(filepath.Join(root, "templates"), alternate); err != nil {
+		t.Fatal(err)
+	}
+	importTestSymlink(t, alternate, filepath.Join(root, "templates"))
+	if _, err := catalog.OpenBaotaArchive("demo"); !errors.Is(err, baota.ErrInvalid) {
+		t.Fatal("a linked templates directory was accepted")
+	}
+}
+
 func TestImportRejectsInvalidCatalogWithoutPublishing(t *testing.T) {
 	ambiguous := importTestGenericFiles()
 	ambiguous["apps.json"] = `broken JSON`
@@ -225,6 +246,7 @@ func TestImportRejectsInvalidCatalogWithoutPublishing(t *testing.T) {
 		{"broken-tags", map[string]string{"apps.json": importTestApps, "apptags.json": `[`}, baota.ErrInvalid},
 		{"duplicate-tags", map[string]string{"apps.json": importTestApps, "apptags.json": `[{"type":"x"},{"type":"x"}]`}, baota.ErrDuplicate},
 		{"oversize-apps", map[string]string{"apps.json": importTestApps + strings.Repeat(" ", 4<<20)}, baota.ErrLimit},
+		{"private-catalog-value", map[string]string{"apps.json": importTestApps, "apptags.json": `[{"type":"synth-category-marker-001"},{"type":"synth-category-marker-001"}]`}, baota.ErrDuplicate},
 		{"invalid-generic-app", map[string]string{"index.json": `{}`, "demo/app.json": `{"id":"demo"}`, "demo/compose.yaml": importTestCompose}, nil},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -237,6 +259,9 @@ func TestImportRejectsInvalidCatalogWithoutPublishing(t *testing.T) {
 			}
 			if test.name == "ambiguous" && (err == nil || !strings.Contains(err.Error(), "ambiguous")) {
 				t.Errorf("want an ambiguous format error, got %v", err)
+			}
+			if err != nil && strings.Contains(err.Error(), "synth-category-marker-001") {
+				t.Error("catalog import error exposed external content")
 			}
 			assertNoCatalogPublished(t, dir)
 		})

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"strings"
 
 	"finallyshell/internal/appstore/baota"
 )
@@ -38,14 +40,44 @@ func (c *Catalog) OpenBaotaArchive(originalName string) (*baota.Archive, error) 
 			return nil, baotaSnapshotError(err)
 		}
 		defer root.Close()
-		return baota.ReadLocalArchive(regularImportFS{root}, originalName)
+		return baota.ReadLocalArchive(baotaArchiveFS{root}, originalName)
 	}
 	return nil, baotaSnapshotError(fs.ErrNotExist)
 }
 
-func baotaSnapshotError(err error) error {
-	if errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("BaoTa catalog snapshot: %w", fs.ErrNotExist)
+// Pin the templates directory when opening a member. A replacement link to
+// an in-root directory must not redirect the read after directory inspection.
+type baotaArchiveFS struct{ root *os.Root }
+
+func (f baotaArchiveFS) Open(name string) (fs.File, error) {
+	if !fs.ValidPath(name) {
+		return nil, fs.ErrInvalid
 	}
-	return fmt.Errorf("cannot open BaoTa catalog snapshot: %w", baota.ErrInvalid)
+	dir, file := path.Split(name)
+	if dir == "" {
+		return openImportFile(f.root, file)
+	}
+	dir = strings.TrimSuffix(dir, "/")
+	if strings.Contains(dir, "/") {
+		return nil, fs.ErrInvalid
+	}
+	parent, err := openImportRoot(f.root, dir)
+	if err != nil {
+		return nil, err
+	}
+	defer parent.Close()
+	return openImportFile(parent, file)
+}
+
+func baotaSnapshotError(err error) error {
+	return baotaLocalError("cannot open BaoTa catalog snapshot", err)
+}
+
+func baotaLocalError(operation string, err error) error {
+	for _, class := range []error{baota.ErrLimit, baota.ErrDuplicate, fs.ErrNotExist} {
+		if errors.Is(err, class) {
+			return fmt.Errorf("%s: %w", operation, class)
+		}
+	}
+	return fmt.Errorf("%s: %w", operation, baota.ErrInvalid)
 }

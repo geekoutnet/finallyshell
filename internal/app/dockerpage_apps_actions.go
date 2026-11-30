@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net"
@@ -144,7 +145,7 @@ func (a *App) dockerAppInstalled(c *ui.Context, s *Session) {
 		ui.Column(c).Padding(2, 8, 8, 8).Gap(7).FillWidth().Children(func() {
 			shown := 0
 			for _, row := range page.rows {
-				name := row.info.ID
+				name := cmp.Or(row.info.BaotaAppName, row.info.ID)
 				if row.app != nil {
 					name = row.app.Name
 				}
@@ -185,6 +186,9 @@ func (a *App) dockerAppInstalledCard(c *ui.Context, s *Session, row dockerInstal
 		}
 		if len(details) != 0 {
 			widgets.Muted(c, strings.Join(details, " · ")).FontSize(12)
+		}
+		if row.info.BaotaAppName != "" {
+			widgets.Muted(c, locales.DockerAppBaotaManualUpdate()).FontSize(12).Wrap()
 		}
 		for _, site := range a.dockerSitesFor(s, row.siteTarget(s.overview.docker.d.Containers, true).Ports) {
 			for _, domain := range site.Domains {
@@ -292,7 +296,9 @@ func (a *App) dockerAppMenu(menu *ui.Menu, s *Session, row dockerInstalledApp) {
 	}
 	update := engine
 	if update == "" {
-		if row.app == nil {
+		if row.info.BaotaAppName != "" {
+			update = locales.DockerAppBaotaManualUpdate()
+		} else if row.app == nil {
 			update = locales.DockerAppTemplateUnavailable()
 		} else if len(dockerAppUpdates(row)) == 0 {
 			update = locales.DockerAppUpdateUnavailable()
@@ -326,7 +332,7 @@ func (a *App) dockerAppMenu(menu *ui.Menu, s *Session, row dockerInstalledApp) {
 
 func dockerAppUpdates(row dockerInstalledApp) []string {
 	var versions []string
-	if row.app != nil {
+	if row.info.BaotaAppName == "" && row.app != nil {
 		for _, version := range row.app.Versions {
 			if appstore.UpdateAllowed(row.app, row.info.Version, version.Tag) {
 				versions = append(versions, version.Tag)
@@ -412,6 +418,10 @@ func (a *App) dockerAppDialogView(c *ui.Context, s *Session) {
 				a.dockerAppCompose(s, d, monitor.ComposeLogs, monitor.ComposeOptions{Tail: 500, Follow: true})
 			}
 		case "update":
+			if d.row.info.BaotaAppName != "" {
+				widgets.Muted(c, locales.DockerAppBaotaManualUpdate()).Wrap()
+				break
+			}
 			if d.row.app == nil {
 				widgets.Muted(c, locales.DockerAppTemplateUnavailable())
 				break
@@ -495,7 +505,7 @@ func (a *App) dockerAppCompose(s *Session, d *dockerAppDialog, action monitor.Co
 func (a *App) dockerAppUpdate(s *Session, d *dockerAppDialog) {
 	remote, row, target := a.appRemote(s), d.row, d.value
 	backup, pull := d.backup, d.pull
-	if !appstore.UpdateAllowed(row.app, row.info.Version, target) {
+	if row.info.BaotaAppName != "" || !appstore.UpdateAllowed(row.app, row.info.Version, target) {
 		return
 	}
 	s.docker.apps.dialog = nil
@@ -511,6 +521,9 @@ func (a *App) dockerAppUpdate(s *Session, d *dockerAppDialog) {
 }
 
 func (r dockerAppRemote) update(ctx context.Context, row dockerInstalledApp, target string, pull bool, report func(string)) (output string, result error) {
+	if row.info.BaotaAppName != "" {
+		return "", appstore.ErrBaotaIncompatible
+	}
 	project := row.project.Compose
 	file := path.Join(project.Dir, appstore.EnvFile)
 	old, err := r.readFile(ctx, file)

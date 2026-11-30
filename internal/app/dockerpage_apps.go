@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -35,6 +36,8 @@ type dockerAppsPage struct {
 	frame, readID            uint64
 	at, engineAt             time.Time
 	install                  *dockerAppInstall
+	baotaCheck               *dockerBaotaCheck
+	baotaResults             map[dockerBaotaKey]dockerBaotaStatus
 	siteAfterInstall         *dockerInstalledApp
 	dialog                   *dockerAppDialog
 	job                      *dockerAppJob
@@ -100,6 +103,9 @@ func (a *App) refreshDockerApps(s *Session) {
 	}
 	page := &s.docker.apps
 	if page.client != s.client {
+		if page.install != nil {
+			page.install.close(page)
+		}
 		*page = dockerAppsPage{client: s.client}
 	}
 	if s.docker.compose.client != s.client || s.docker.compose.cli.Engine != monitor.CmdOf(&s.overview.docker.d) ||
@@ -139,7 +145,11 @@ func (a *App) refreshDockerApps(s *Session) {
 			if info.Marker != "" {
 				_ = registerDockerApp(registry, project.Compose, info.Marker)
 			}
-			rows = append(rows, dockerInstalledApp{dockerAppFind(imports, info.ID, info.Source), info, project})
+			var app *appstore.App
+			if info.BaotaAppName == "" {
+				app = dockerAppFind(imports, info.ID, info.Source)
+			}
+			rows = append(rows, dockerInstalledApp{app, info, project})
 		}
 		slices.SortStableFunc(rows, func(a, b dockerInstalledApp) int { return b.info.Created.Compare(a.info.Created) })
 		a.post(func() {
@@ -147,6 +157,7 @@ func (a *App) refreshDockerApps(s *Session) {
 				return
 			}
 			page.imports, page.rows, page.projects = imports, rows, projects
+			page.baotaResults = nil
 			page.engineAt = engineAt
 			page.err, page.read, page.reading = err, true, false
 		})
@@ -273,15 +284,31 @@ func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 				category("", locales.DockerAppAll())
 				var categories []appstore.Category
 				seen := make(map[string]bool)
+				add := func(item appstore.Category) {
+					if !seen[item.Key] {
+						seen[item.Key] = true
+						categories = append(categories, item)
+					}
+				}
+				baotaCategory := func(key, label string, order int) {
+					add(appstore.Category{Key: key, Name: appstore.Text{"en": cmp.Or(label, key)}, Order: order})
+				}
 				for _, catalog := range page.imports {
 					for _, item := range catalog.Categories {
-						if !seen[item.Key] {
-							seen[item.Key] = true
-							categories = append(categories, item)
+						add(item)
+					}
+					if local := catalog.Baota; local != nil {
+						for _, item := range local.Catalog.Categories {
+							baotaCategory(item.Name, item.Title, int(item.Sort))
+						}
+						for _, row := range local.Catalog.Apps {
+							if row.Category != "" {
+								baotaCategory(row.Category, row.CategoryTitle, 0)
+							}
 						}
 					}
 				}
-				slices.SortStableFunc(categories, func(a, b appstore.Category) int { return a.Order - b.Order })
+				slices.SortStableFunc(categories, func(a, b appstore.Category) int { return cmp.Compare(a.Order, b.Order) })
 				if !seen[page.category] {
 					page.category = ""
 				}
@@ -294,6 +321,19 @@ func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 			ui.Column(c).FillWidth().Padding(6, 8).Gap(7).Children(func() {
 				shown := 0
 				for _, catalog := range page.imports {
+					if local := catalog.Baota; local != nil {
+						if count := len(local.Catalog.Diagnostics); count != 0 {
+							widgets.Muted(c.Key(catalog.Source), locales.DockerAppBaotaDiagnostics(catalog.Source, count)).Wrap()
+						}
+						for _, row := range local.Catalog.Apps {
+							if page.category != "" && page.category != row.Category ||
+								!dockerAppMatches(page.search, row.Title, row.Name, row.ID, row.Description) {
+								continue
+							}
+							shown++
+							a.dockerBaotaCard(c, s, catalog, row)
+						}
+					}
 					for _, app := range catalog.Apps {
 						if page.category != "" && page.category != app.Category ||
 							!dockerAppMatches(page.search, app.Name, app.ID, app.Description.In(lang)) {

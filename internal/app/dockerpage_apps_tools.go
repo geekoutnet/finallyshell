@@ -61,7 +61,10 @@ func (a *App) dockerAppDetails(c *ui.Context, s *Session, d *dockerAppDialog) {
 		}
 	}
 	ui.Text(c, row.project.Dir).Selectable()
-	if row.app == nil {
+	if row.info.BaotaAppName != "" {
+		ui.Text(c, locales.DockerAppSource(row.info.Source)).Selectable()
+		widgets.Muted(c, locales.DockerAppBaotaManualUpdate()).Wrap()
+	} else if row.app == nil {
 		widgets.Muted(c, locales.DockerAppTemplateUnavailable()).Wrap()
 	}
 	for _, key := range []string{"VERSION", "BIND_IP", "CPUS", "MEM_LIMIT", "TZ"} {
@@ -82,7 +85,7 @@ func (a *App) dockerAppDetails(c *ui.Context, s *Session, d *dockerAppDialog) {
 			ui.Button(c, post.Label.In(dockerAppLang())).AlignSelf(ui.Start).Disabled(true).Tooltip(locales.DockerAppTrustedTemplateRequired())
 		}
 	}
-	if len(row.info.Secrets) == 0 {
+	if row.info.BaotaAppName != "" || len(row.info.Secrets) == 0 {
 		return
 	}
 	if ui.Checkbox(c, &d.reveal, locales.DockerAppReveal()).Changed() && d.reveal && d.values == nil {

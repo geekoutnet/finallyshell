@@ -73,10 +73,13 @@ func TestBaotaDeploymentRender(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if values["BIND_IP"] != tc.bind || values["VERSION"] != "1.3" || values["BAOTA_PARAM_TITLE"] != title || !slices.Equal(r.Ports, []int{18080}) {
-				t.Fatalf("unexpected rendered binding, version, title or ports: %q, %q, %q, %v", values["BIND_IP"], values["VERSION"], values["BAOTA_PARAM_TITLE"], r.Ports)
+			if values["BIND_IP"] != tc.bind || values["VERSION"] != "1.3" || r.Values["BAOTA_PARAM_TITLE"] != title || !slices.Equal(r.Ports, []int{18080}) {
+				t.Fatal("unexpected rendered binding, version, title or ports")
 			}
-			secret := values["BAOTA_PARAM_DEMO_SECRET"]
+			if values["BAOTA_PARAM_TITLE"] != "" || values["BAOTA_PARAM_DEMO_SECRET"] != "" || !slices.Contains(r.Secrets, "BAOTA_PARAM_TITLE") {
+				t.Fatal("container environment was duplicated in the project dotenv or kept as public metadata")
+			}
+			secret := r.Values["BAOTA_PARAM_DEMO_SECRET"]
 			if len(secret) != 20 || secret == "sample-secret" || !slices.Contains(r.Secrets, "BAOTA_PARAM_DEMO_SECRET") {
 				t.Fatal("missing generated secret or secret marking")
 			}
@@ -169,6 +172,28 @@ func TestBaotaDeploymentFixedImage(t *testing.T) {
 	}
 	if len(service.EnvFile) != 0 || len(r.Files) != 1 {
 		t.Fatal("unexpected env_file for a service without environment")
+	}
+}
+
+func TestBaotaDeploymentRejectsUnsupportedInstallOptions(t *testing.T) {
+	row := baotaTestRow(t, "")
+	archive := baotaTestOpen(t, baotaTestZIP(t, "services:\n  demo:\n    image: demo:1\n", ""))
+	app, err := BaotaDeployment(row, archive, "sample-source")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Render(app, Install{Name: "sample"}); !errors.Is(err, ErrBaotaIncompatible) {
+		t.Fatal("generic renderer accepted a BaoTa deployment")
+	}
+	for _, in := range []Install{
+		{Name: "sample", Domain: "sample.invalid"},
+		{Name: "sample", CPU: 2},
+		{Name: "sample", MemoryMB: 128},
+		{Name: "sample", Timezone: "Asia/Shanghai"},
+	} {
+		if _, err := RenderBaotaDeployment(app, in); !errors.Is(err, ErrBaotaIncompatible) {
+			t.Errorf("unsupported installation option accepted: %v", err)
+		}
 	}
 }
 

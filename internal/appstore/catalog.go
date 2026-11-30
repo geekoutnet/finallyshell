@@ -145,10 +145,11 @@ type App struct {
 	Uses          []Uses            `json:"uses,omitempty"`
 	Chown         map[string]string `json:"chown,omitempty"` // dir relative to the project → "uid:gid"
 
-	Compose    string            `json:"-"` // compose.yaml
-	ComposeGPU string            `json:"-"` // compose.gpu.yaml, or ""
-	Files      map[string][]byte `json:"-"` // files/, by path relative to files/
-	Source     string            `json:"-"` // the imported source's name
+	Compose      string            `json:"-"` // compose.yaml
+	ComposeGPU   string            `json:"-"` // compose.gpu.yaml, or ""
+	Files        map[string][]byte `json:"-"` // files/, by path relative to files/
+	Source       string            `json:"-"` // the imported source's name
+	BaotaAppName string            `json:"-"` // original name of a converted BaoTa template
 }
 
 // DefaultVersion is the version installed unless another is chosen.

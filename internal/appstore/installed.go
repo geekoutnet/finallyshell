@@ -23,6 +23,7 @@ type Installed struct {
 	Version        string            `json:"version"`
 	CatalogVersion string            `json:"catalogVersion"`
 	Source         string            `json:"source,omitempty"`
+	BaotaAppName   string            `json:"baotaAppName,omitempty"`
 	Directory      string            `json:"directory,omitempty"`
 	Domain         string            `json:"domain,omitempty"`
 	Params         map[string]string `json:"params,omitempty"`
@@ -36,14 +37,15 @@ type Installed struct {
 func NewInstalled(app *App, rendered Rendered, catalogVersion, domain, marker string, now time.Time) Installed {
 	return Installed{
 		ID: app.ID, Name: rendered.Values["APP_NAME"], Version: rendered.Values["VERSION"],
-		CatalogVersion: catalogVersion, Source: app.Source, Domain: domain, GPU: len(rendered.Compose) == 2,
+		CatalogVersion: catalogVersion, Source: app.Source, BaotaAppName: app.BaotaAppName, Domain: domain, GPU: len(rendered.Compose) == 2,
 		Created: now.UTC(), Marker: marker, Params: maps.Clone(rendered.Values), Secrets: slices.Clone(rendered.Secrets),
 	}
 }
 
 func (i Installed) Encode() ([]byte, error) {
 	if !idPattern.MatchString(i.ID) || !monitor.ValidComposeProject(i.Name) || i.Version == "" ||
-		i.Marker != "" && !monitor.ValidName(i.Marker) || i.Directory != "" && !monitor.ValidComposeDirectory(i.Directory) {
+		i.Marker != "" && !monitor.ValidName(i.Marker) || i.Directory != "" && !monitor.ValidComposeDirectory(i.Directory) ||
+		i.BaotaAppName != "" && (i.Source == "" || i.ID != baotaAppID(i.BaotaAppName)) {
 		return nil, errors.New("invalid application registration")
 	}
 	i.Params = maps.Clone(i.Params)

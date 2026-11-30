@@ -826,7 +826,7 @@ Existing manifests without a source remain discoverable. Catalog lookup
 requires the same source and app ID. Removing a local catalog leaves remote
 project files, databases and backups in place.
 
-Applications join the server's `finallyshell-apps` network. Backups are
+Applications from general catalogs use the server's `finallyshell-apps` network. Backups are
 written to `/opt/compose-backups/<name>/`; directory archives contain the
 remote `.env` and must be treated as sensitive. Directory restore requires
 Python 3 and `flock` on the server and a project parent directory controlled
@@ -841,3 +841,12 @@ verify that the application works and can access its data.
 
 Catalogs imported from a local folder or ZIP archive are copied into
 `<config directory>/appstore/<source>/` on this device.
+The selected folder or outer ZIP root must contain exactly one `index.json`
+(general catalog) or `apps.json` (BaoTa catalog). A BaoTa catalog may also
+contain `apptags.json` and `templates/<appname>.zip`. The ordinary ZIP and
+its application directory must match the original `appname` exactly. A BaoTa
+project registration adds the optional `baotaAppName` field and keeps the
+exact source ID. When a service uses environment parameters, the renderer
+writes their selected values to `baota-container.env` with mode `0600`.
+The project's `.env` keeps project metadata. Directory backups also contain
+the private service environment file.

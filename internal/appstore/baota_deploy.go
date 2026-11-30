@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"reflect"
 	"regexp"
 	"slices"
@@ -58,6 +59,14 @@ type baotaRenderedService struct {
 	Labels  map[string]string `yaml:"labels,omitempty"`
 }
 
+// BaotaReview contains the image and published TCP bindings in the final Compose file.
+type BaotaReview struct {
+	Image    string
+	Bindings []string
+}
+
+func baotaAppID(name string) string { return "baota-" + hex.EncodeToString([]byte(name)) }
+
 // BaotaDeployment builds an imported installation form from a catalog row and
 // its matching bounded archive snapshot. The original row remains browsable on
 // every error. Archive opening failures must be handled by the caller: a missing
@@ -75,7 +84,7 @@ func BaotaDeployment(app baota.App, archive *baota.Archive, source string) (*App
 	if err != nil {
 		return nil, errors.Join(ErrBaotaTemplateInvalid, err)
 	}
-	if app.Name == "" || app.ID != "baota-"+hex.EncodeToString([]byte(app.Name)) {
+	if app.Name == "" || app.ID != baotaAppID(app.Name) {
 		return nil, errors.Join(ErrBaotaIncompatible, errors.New("invalid BaoTa catalog identity"))
 	}
 	if err := baotaUnsupportedMetadata(app); err != nil {
@@ -109,7 +118,7 @@ func BaotaDeployment(app baota.App, archive *baota.Archive, source string) (*App
 	}
 	result := &App{ID: app.ID, Name: app.Title, Category: app.Category, Source: source,
 		Description: baotaText(app.Description), Icon: Icon{Lucide: "box", Color: "#52718B"},
-		Versions: versions, Compose: string(compose)}
+		Versions: versions, Compose: string(compose), BaotaAppName: app.Name}
 	if result.Name == "" {
 		result.Name = app.Name
 	}
@@ -143,13 +152,14 @@ func ValidateBaotaDeployment(candidate *App, row baota.App, archive *baota.Archi
 // confirmation. Image tags and port bindings are emitted as literals. Validated
 // container environment values are stored in a generated service env_file.
 func RenderBaotaDeployment(app *App, in Install) (Rendered, error) {
-	if app == nil || app.Source == "" || !strings.HasPrefix(app.ID, "baota-") || len(app.Versions) == 0 {
+	if app == nil || app.Source == "" || app.BaotaAppName == "" || app.ID != baotaAppID(app.BaotaAppName) || len(app.Versions) == 0 {
 		return Rendered{}, ErrBaotaIncompatible
 	}
-	if in.CustomCompose != "" || in.GPU || len(in.Databases) != 0 {
-		return Rendered{}, errors.Join(ErrBaotaIncompatible, errors.New("custom Compose, GPU and dependency setup are disabled"))
+	if in.CustomCompose != "" || in.GPU || len(in.Databases) != 0 || in.Domain != "" ||
+		in.CPU != 0 || in.MemoryMB != 0 || in.Timezone != "" {
+		return Rendered{}, ErrBaotaIncompatible
 	}
-	r, err := Render(app, in)
+	r, err := render(app, in)
 	if err != nil {
 		return Rendered{}, err
 	}
@@ -159,6 +169,7 @@ func RenderBaotaDeployment(app *App, in Install) (Rendered, error) {
 	}
 	final := baotaCompose[baotaRenderedService]{Services: make(map[string]baotaRenderedService, 1)}
 	r.Ports = nil // Include fixed publications in the installer's port checks.
+	publicParams := make(map[string]bool)
 	for name, service := range doc.Services {
 		if repository, found := strings.CutSuffix(service.Image, ":${VERSION}"); found {
 			service.Image = repository + ":" + r.Values["VERSION"]
@@ -174,6 +185,7 @@ func RenderBaotaDeployment(app *App, in Install) (Rendered, error) {
 			}
 			key := baotaReference(published)
 			if key != "" {
+				publicParams[key] = true
 				published = r.Values[key]
 			}
 			n, ok := baotaPortNumber(published)
@@ -194,10 +206,34 @@ func RenderBaotaDeployment(app *App, in Install) (Rendered, error) {
 			}
 			r.Files[baotaContainerEnvFile] = data
 			rendered.EnvFile = []string{baotaContainerEnvFile}
+			// Values that are not already disclosed as published TCP ports stay
+			// private regardless of how the upstream parameter is named.
+			private := make(map[string]bool, len(r.Secrets))
+			for _, key := range r.Secrets {
+				private[key] = true
+			}
+			for _, key := range slices.Sorted(maps.Keys(service.Environment)) {
+				param := baotaReference(service.Environment[key])
+				if !publicParams[param] && !private[param] {
+					private[param] = true
+					r.Secrets = append(r.Secrets, param)
+				}
+			}
 		}
+		r.Baota = &BaotaReview{Image: rendered.Image, Bindings: rendered.Ports}
 		final.Services[name] = rendered
 	}
 	r.Files[ComposeFile], err = yaml.Marshal(final)
+	if err != nil {
+		return Rendered{}, err
+	}
+	// Keep the project metadata used by directory backup and restore in .env.
+	// Only the private service env_file carries the container environment.
+	projectValues := maps.Clone(r.Values)
+	for _, key := range r.Secrets {
+		delete(projectValues, key)
+	}
+	r.Env, err = EncodeEnv(projectValues)
 	return r, err
 }
 

@@ -41,6 +41,7 @@ type Rendered struct {
 	Values  map[string]string
 	Secrets []string
 	Ports   []int
+	Baota   *BaotaReview
 }
 
 // ChangeVersion replaces only VERSION, retaining local comments and layout.
@@ -110,7 +111,7 @@ func VersionAllowed(app *App, tag string) bool {
 }
 
 func UpdateAllowed(app *App, from, to string) bool {
-	if app == nil || !VersionAllowed(app, from) || !VersionAllowed(app, to) || from == to {
+	if app == nil || app.BaotaAppName != "" || !VersionAllowed(app, from) || !VersionAllowed(app, to) || from == to {
 		return false
 	}
 	return !slices.ContainsFunc(app.Versions, func(v Version) bool {
@@ -119,6 +120,13 @@ func UpdateAllowed(app *App, from, to string) bool {
 }
 
 func Render(app *App, in Install) (Rendered, error) {
+	if app != nil && app.BaotaAppName != "" {
+		return Rendered{}, ErrBaotaIncompatible
+	}
+	return render(app, in)
+}
+
+func render(app *App, in Install) (Rendered, error) {
 	if app == nil || !monitor.ValidComposeProject(in.Name) || len(in.Name) > 63 {
 		return Rendered{}, FieldError{"APP_NAME"}
 	}

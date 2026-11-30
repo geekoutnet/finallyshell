@@ -418,6 +418,7 @@ func (a *App) current() *Session {
 // View builds the window.
 func (a *App) View(c *ui.Context) {
 	defer a.stopUnseenPolls()
+	defer a.stopUnseenBaotaInstalls()
 	defer a.aiStopUnseenCommand()
 	defer a.aiStopUnseenChats()
 	a.frame++

@@ -34786,6 +34786,168 @@ func (msgs Messages) DockerAppEditedComposeTrust() string {
 	return Catalog.Format(msgs.locale, "dockerAppEditedComposeTrust", nil)
 }
 
+// DockerAppBaotaBrowseOnly says "Browse only"
+// in the language the app shows.
+func DockerAppBaotaBrowseOnly() string { return In(i18n.Locale()).DockerAppBaotaBrowseOnly() }
+
+// DockerAppBaotaBrowseOnly says "Browse only"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaBrowseOnly() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaBrowseOnly", nil)
+}
+
+// DockerAppBaotaPending says "Template available, checked before installation"
+// in the language the app shows.
+func DockerAppBaotaPending() string { return In(i18n.Locale()).DockerAppBaotaPending() }
+
+// DockerAppBaotaPending says "Template available, checked before installation"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaPending() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaPending", nil)
+}
+
+// DockerAppBaotaChecking says "Checking the local template…"
+// in the language the app shows.
+func DockerAppBaotaChecking() string { return In(i18n.Locale()).DockerAppBaotaChecking() }
+
+// DockerAppBaotaChecking says "Checking the local template…"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaChecking() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaChecking", nil)
+}
+
+// DockerAppBaotaVerified says "Verified template"
+// in the language the app shows.
+func DockerAppBaotaVerified() string { return In(i18n.Locale()).DockerAppBaotaVerified() }
+
+// DockerAppBaotaVerified says "Verified template"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaVerified() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaVerified", nil)
+}
+
+// DockerAppBaotaInstallable says "Verified template, ready to install"
+// in the language the app shows.
+func DockerAppBaotaInstallable() string { return In(i18n.Locale()).DockerAppBaotaInstallable() }
+
+// DockerAppBaotaInstallable says "Verified template, ready to install"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaInstallable() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaInstallable", nil)
+}
+
+// DockerAppBaotaMissing says "The BaoTa template ZIP or its Compose file is missing."
+// in the language the app shows.
+func DockerAppBaotaMissing() string { return In(i18n.Locale()).DockerAppBaotaMissing() }
+
+// DockerAppBaotaMissing says "The BaoTa template ZIP or its Compose file is missing."
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaMissing() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaMissing", nil)
+}
+
+// DockerAppBaotaInvalid says "The BaoTa template ZIP is damaged or invalid."
+// in the language the app shows.
+func DockerAppBaotaInvalid() string { return In(i18n.Locale()).DockerAppBaotaInvalid() }
+
+// DockerAppBaotaInvalid says "The BaoTa template ZIP is damaged or invalid."
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaInvalid() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaInvalid", nil)
+}
+
+// DockerAppBaotaLimit says "The BaoTa template exceeds the size or entry limit."
+// in the language the app shows.
+func DockerAppBaotaLimit() string { return In(i18n.Locale()).DockerAppBaotaLimit() }
+
+// DockerAppBaotaLimit says "The BaoTa template exceeds the size or entry limit."
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaLimit() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaLimit", nil)
+}
+
+// DockerAppBaotaIncompatible says "The BaoTa template format is incompatible."
+// in the language the app shows.
+func DockerAppBaotaIncompatible() string { return In(i18n.Locale()).DockerAppBaotaIncompatible() }
+
+// DockerAppBaotaIncompatible says "The BaoTa template format is incompatible."
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaIncompatible() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaIncompatible", nil)
+}
+
+// DockerAppBaotaEngine says "BaoTa installation requires Docker Compose v2 (docker compose)."
+// in the language the app shows.
+func DockerAppBaotaEngine() string { return In(i18n.Locale()).DockerAppBaotaEngine() }
+
+// DockerAppBaotaEngine says "BaoTa installation requires Docker Compose v2 (docker compose)."
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaEngine() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaEngine", nil)
+}
+
+// DockerAppBaotaDiagnostics says "{source} · Catalog rows skipped: {count}"
+// in the language the app shows.
+func DockerAppBaotaDiagnostics(source string, count int) string {
+	return In(i18n.Locale()).DockerAppBaotaDiagnostics(source, count)
+}
+
+// DockerAppBaotaDiagnostics says "{source} · Catalog rows skipped: {count}"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaDiagnostics(source string, count int) string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaDiagnostics", map[string]any{"source": source, "count": count})
+}
+
+// DockerAppBaotaReviewImage says "Image to deploy"
+// in the language the app shows.
+func DockerAppBaotaReviewImage() string { return In(i18n.Locale()).DockerAppBaotaReviewImage() }
+
+// DockerAppBaotaReviewImage says "Image to deploy"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaReviewImage() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewImage", nil)
+}
+
+// DockerAppBaotaReviewPorts says "Published TCP bindings"
+// in the language the app shows.
+func DockerAppBaotaReviewPorts() string { return In(i18n.Locale()).DockerAppBaotaReviewPorts() }
+
+// DockerAppBaotaReviewPorts says "Published TCP bindings"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaReviewPorts() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewPorts", nil)
+}
+
+// DockerAppBaotaReviewNoPorts says "No published ports"
+// in the language the app shows.
+func DockerAppBaotaReviewNoPorts() string { return In(i18n.Locale()).DockerAppBaotaReviewNoPorts() }
+
+// DockerAppBaotaReviewNoPorts says "No published ports"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaReviewNoPorts() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewNoPorts", nil)
+}
+
+// DockerAppBaotaShowCompose says "Show rendered Compose"
+// in the language the app shows.
+func DockerAppBaotaShowCompose() string { return In(i18n.Locale()).DockerAppBaotaShowCompose() }
+
+// DockerAppBaotaShowCompose says "Show rendered Compose"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaShowCompose() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaShowCompose", nil)
+}
+
+// DockerAppBaotaManualUpdate says "Update BaoTa projects by editing Compose manually."
+// in the language the app shows.
+func DockerAppBaotaManualUpdate() string { return In(i18n.Locale()).DockerAppBaotaManualUpdate() }
+
+// DockerAppBaotaManualUpdate says "Update BaoTa projects by editing Compose manually."
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaManualUpdate() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaManualUpdate", nil)
+}
+
 // DockerAppDockerOnly says "This action is available only with Docker."
 // in the language the app shows.
 func DockerAppDockerOnly() string { return In(i18n.Locale()).DockerAppDockerOnly() }

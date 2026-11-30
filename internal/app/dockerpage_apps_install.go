@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,30 +27,24 @@ type dockerAppInstall struct {
 	code                    *editor.State
 	reason                  string
 	review                  *dockerAppInstallReview
+	baota                   *dockerBaotaInstall
+	cancelCheck             context.CancelFunc
 }
 
 type dockerAppInstallReview struct {
 	project monitor.ComposeProject
 	compose []string
 	files   map[string][]byte
+	baota   *appstore.BaotaReview
 	reveal  bool
 	deploy  func()
 }
 
 func (a *App) dockerAppOpenInstall(s *Session, app *appstore.App, catalog string) {
-	if dockerAppEngineReason(s) != "" {
+	if app == nil || app.BaotaAppName != "" || dockerAppEngineReason(s) != "" {
 		return
 	}
-	f := &dockerAppInstall{app: app, catalog: catalog}
-	name := app.ID[:min(len(app.ID), 50)] + "-" + strings.ToLower(appstore.RandomPassword(4))
-	f.in = appstore.Install{Name: name, Version: app.DefaultVersion(), Server: s.Host.Addr, Values: make(map[string]string)}
-	for _, p := range app.Params {
-		value := appstore.DefaultValue(p)
-		if value == "" && p.Type == appstore.ParamPassword && (p.Required || p.Default == nil) {
-			value = appstore.RandomPassword(20)
-		}
-		f.in.Values[p.Key] = value
-	}
+	f := newDockerAppInstall(s, app, catalog)
 	if gpu := a.dockerGPU(s); app.GPU && gpu != nil && len(gpu.GPUs) > 0 {
 		f.gpu = gpu.Toolkit && s.overview.docker.d.Tool == "docker"
 		var memory uint64
@@ -73,28 +68,72 @@ func (a *App) dockerAppOpenInstall(s *Session, app *appstore.App, catalog string
 	}()
 }
 
-func (f *dockerAppInstall) render() (appstore.Install, appstore.Rendered, string) {
+func newDockerAppInstall(s *Session, app *appstore.App, catalog string) *dockerAppInstall {
+	f := &dockerAppInstall{app: app, catalog: catalog}
+	name := app.ID[:min(len(app.ID), 50)] + "-" + strings.ToLower(appstore.RandomPassword(4))
+	f.in = appstore.Install{Name: name, Version: app.DefaultVersion(), Server: s.Host.Addr, Values: make(map[string]string)}
+	for _, p := range app.Params {
+		value := appstore.DefaultValue(p)
+		if value == "" && p.Type == appstore.ParamPassword && (p.Required || p.Default == nil) {
+			value = appstore.RandomPassword(20)
+		}
+		f.in.Values[p.Key] = value
+	}
+	return f
+}
+
+func (f *dockerAppInstall) engineReason(s *Session) string {
+	if f.baota != nil || f.app.BaotaAppName != "" {
+		return dockerBaotaEngineReason(s)
+	}
+	return dockerAppEngineReason(s)
+}
+
+func (f *dockerAppInstall) close(page *dockerAppsPage) {
+	if f.cancelCheck != nil {
+		f.cancelCheck()
+		f.cancelCheck = nil
+	}
+	page.install = nil
+}
+
+func (f *dockerAppInstall) options() (appstore.Install, string) {
 	in := f.in
+	if f.baota != nil && (f.code != nil || f.cpu != "" || f.mem != "") {
+		return in, locales.DockerAppBaotaIncompatible()
+	}
 	var err error
 	if f.cpu != "" {
 		in.CPU, err = strconv.ParseFloat(f.cpu, 64)
 		if err != nil {
-			return in, appstore.Rendered{}, locales.DockerAppInvalid(locales.DockerAppCPU())
+			return in, locales.DockerAppInvalid(locales.DockerAppCPU())
 		}
 	}
 	if f.mem != "" {
 		in.MemoryMB, err = strconv.Atoi(f.mem)
 		if err != nil {
-			return in, appstore.Rendered{}, locales.DockerAppInvalid(locales.DockerAppMemory())
+			return in, locales.DockerAppInvalid(locales.DockerAppMemory())
 		}
 	}
 	if f.code != nil {
 		in.CustomCompose = f.code.Buffer.String()
 		if strings.TrimSpace(in.CustomCompose) == "" {
-			return in, appstore.Rendered{}, locales.DockerCmpInvalidFiles()
+			return in, locales.DockerCmpInvalidFiles()
 		}
 	}
-	result, err := appstore.Render(f.app, in)
+	return in, ""
+}
+
+func (f *dockerAppInstall) render() (appstore.Install, appstore.Rendered, string) {
+	in, reason := f.options()
+	if reason != "" {
+		return in, appstore.Rendered{}, reason
+	}
+	render := appstore.Render
+	if f.baota != nil {
+		render = appstore.RenderBaotaDeployment
+	}
+	result, err := render(f.app, in)
 	if err != nil {
 		return in, result, dockerAppRenderError(f.app, err)
 	}
@@ -102,8 +141,14 @@ func (f *dockerAppInstall) render() (appstore.Install, appstore.Rendered, string
 }
 
 func dockerAppRenderError(app *appstore.App, err error) string {
+	if errors.Is(err, appstore.ErrBaotaIncompatible) {
+		return locales.DockerAppBaotaIncompatible()
+	}
 	field, ok := err.(appstore.FieldError)
 	if !ok {
+		if app.BaotaAppName != "" {
+			return dockerBaotaResult(err).message()
+		}
 		return locales.DockerAppFailure(err.Error())
 	}
 	label := field.Key
@@ -137,6 +182,7 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 	}
 	open := true
 	var reason string
+	engineReason := f.engineReason(s)
 	dockerAppModal(c, &open, locales.DockerAppInstallTitle(f.app.Name), func() {
 		if f.app.Source != "" {
 			dockerAppExternalSource(c, f.app.Source)
@@ -173,11 +219,13 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 				widgets.Muted(c, locales.DockerAppDomainHelp()).FontSize(12)
 			}
 		}
-		ui.Checkbox(c, &f.in.External, locales.DockerAppExternalAccess()).Disabled(f.in.Domain != "").Tooltip(locales.DockerAppDomainHelp())
-		if f.in.External {
-			ui.Text(c, locales.DockerAppPublicWarning()).TextColor(colors.warningText).FontSize(12)
-		} else if f.app.Source == "" {
-			widgets.Muted(c, locales.DockerAppLoopback()).FontSize(12)
+		if f.baota == nil || f.baota.externalPort {
+			ui.Checkbox(c, &f.in.External, locales.DockerAppExternalAccess()).Disabled(f.in.Domain != "").Tooltip(locales.DockerAppDomainHelp())
+			if f.in.External {
+				ui.Text(c, locales.DockerAppPublicWarning()).TextColor(colors.warningText).FontSize(12)
+			} else if f.app.Source == "" || f.baota != nil {
+				widgets.Muted(c, locales.DockerAppLoopback()).FontSize(12)
+			}
 		}
 		engine := s.overview.docker.d
 		if engine.MemTotal != 0 && engine.MemTotal>>20 < uint64(max(0, f.app.MinMemoryMB)) {
@@ -190,8 +238,10 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 			}
 			composeCheckbox(c, &f.in.GPU, locales.DockerAppGPU(), !f.gpu, why)
 		}
-		ui.Checkbox(c, &f.advanced, locales.DockerAppAdvanced())
-		if f.advanced {
+		if f.baota == nil {
+			ui.Checkbox(c, &f.advanced, locales.DockerAppAdvanced())
+		}
+		if f.baota == nil && f.advanced {
 			ui.Row(c).Gap(8).FillWidth().Children(func() {
 				dockerAppField(c, locales.DockerAppCPU(), &f.cpu, false)
 				dockerAppField(c, locales.DockerAppMemory(), &f.mem, false)
@@ -223,6 +273,9 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 		if reason == "" {
 			_, reason = dockerAppProject(s, f)
 		}
+		if f.baota != nil && engineReason != "" {
+			widgets.Muted(c, engineReason).Wrap()
+		}
 		if f.reason != "" {
 			ui.Text(c, f.reason).TextColor(theme.Danger)
 		} else if reason != "" {
@@ -235,12 +288,12 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 		if f.checking {
 			ui.Spinner(c).Label(locales.DockerReading())
 		}
-		if ui.PrimaryButton(c, locales.DockerAppReviewDeployment()).Disabled(reason != "" || f.checking || dockerAppEngineReason(s) != "").Tooltip(reason).Clicked() {
+		if ui.PrimaryButton(c, locales.DockerAppReviewDeployment()).Disabled(reason != "" || f.checking || engineReason != "").Tooltip(reason).Clicked() {
 			a.dockerAppCheckInstall(s, f)
 		}
 	})
 	if !open && page.install == f {
-		page.install = nil
+		f.close(page)
 	}
 }
 
@@ -252,6 +305,7 @@ func dockerAppExternalSource(c *ui.Context, source string) {
 func (a *App) dockerAppInstallReviewView(c *ui.Context, s *Session, f *dockerAppInstall) {
 	open := true
 	review := f.review
+	engineReason := f.engineReason(s)
 	dockerAppModal(c, &open, locales.DockerAppInstallTitle(f.app.Name), func() {
 		if f.app.Source != "" {
 			dockerAppExternalSource(c, f.app.Source)
@@ -259,12 +313,28 @@ func (a *App) dockerAppInstallReviewView(c *ui.Context, s *Session, f *dockerApp
 		if f.code != nil {
 			ui.Text(c, locales.DockerAppEditedComposeTrust()).TextColor(colors.warningText)
 		}
+		if f.baota != nil && engineReason != "" {
+			widgets.Muted(c, engineReason).Wrap()
+		}
 		if review == nil {
 			ui.Spinner(c).Label(locales.DockerReading())
 			return
 		}
 		ui.Text(c, review.project.Project+" · "+review.project.Dir).Selectable()
-		ui.Checkbox(c, &review.reveal, locales.DockerAppShowCompose())
+		showCompose := locales.DockerAppShowCompose()
+		if review.baota != nil {
+			ui.Text(c, locales.DockerAppBaotaReviewImage()).Bold()
+			ui.Text(c, review.baota.Image).Selectable()
+			ui.Text(c, locales.DockerAppBaotaReviewPorts()).Bold()
+			if len(review.baota.Bindings) == 0 {
+				widgets.Muted(c, locales.DockerAppBaotaReviewNoPorts())
+			}
+			for _, binding := range review.baota.Bindings {
+				ui.Text(c.Key(binding), binding).Selectable()
+			}
+			showCompose = locales.DockerAppBaotaShowCompose()
+		}
+		ui.Checkbox(c, &review.reveal, showCompose)
 		if review.reveal {
 			for _, name := range review.compose {
 				ui.Text(c.Key(name), name).Bold()
@@ -279,13 +349,13 @@ func (a *App) dockerAppInstallReviewView(c *ui.Context, s *Session, f *dockerApp
 			if ui.Button(c, locales.Edit()).Clicked() {
 				f.review = nil
 			}
-			if ui.PrimaryButton(c, locales.DockerAppTrustInstall()).Disabled(dockerAppEngineReason(s) != "").Clicked() {
+			if ui.PrimaryButton(c, locales.DockerAppTrustInstall()).Disabled(engineReason != "").Clicked() {
 				review.deploy()
 			}
 		}
 	})
 	if !open && s.docker.apps.install == f {
-		s.docker.apps.install = nil
+		f.close(&s.docker.apps)
 	}
 }
 
@@ -369,39 +439,98 @@ func dockerAppPortConflict(ports []int, sockets []monitor.Socket, containers []m
 
 func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 	page := &s.docker.apps
-	in, rendered, reason := f.render()
-	project, projectReason := dockerAppProject(s, f)
-	if reason != "" || projectReason != "" || dockerAppEngineReason(s) != "" || f.checking || f.review != nil {
+	if page.install != f || f.engineReason(s) != "" || f.checking || f.review != nil {
 		return
+	}
+	app := f.app
+	local := f.baota
+	if local != nil {
+		if !a.dockerBaotaVisible(s, local.view) {
+			return
+		}
+		validated := *app
+		// Copy the form's deployment value before dispatching validation.
+		validated.Versions = slices.Clone(app.Versions)
+		validated.Params = slices.Clone(app.Params)
+		validated.Secrets = slices.Clone(app.Secrets)
+		app = &validated
+	}
+	project, projectReason := dockerAppProject(s, f)
+	if projectReason != "" {
+		return
+	}
+	var in appstore.Install
+	var rendered appstore.Rendered
+	if local == nil {
+		options, deployment, reason := f.render()
+		if reason != "" {
+			return
+		}
+		in, rendered = options, deployment
+	} else {
+		options, reason := f.options()
+		if reason != "" {
+			f.reason = reason
+			return
+		}
+		in = options
+		in.Values = maps.Clone(in.Values)
+		in.Databases = maps.Clone(in.Databases)
 	}
 	if dockerAppSingleInstanceExists(page, f.app) {
 		f.reason = locales.DockerAppSingleInstance()
 		return
 	}
 	f.checking, f.reason = true, ""
-	project.Files = rendered.Compose
 	containers := slices.Clone(s.overview.docker.d.Containers)
 	remote := a.appRemote(s)
 	network := a.netAPI()
 	registry := composeRegistryPath(s)
+	connection := s.ctx
 	ctx, cancel := context.WithTimeout(composeContext(s), dockerTimeout)
+	f.cancelCheck = cancel
+	current := func() bool {
+		return page.install == f && s.client == remote.client &&
+			(f.baota == nil || s.ctx == connection && a.dockerBaotaVisible(s, f.baota.view))
+	}
 	go func() {
 		defer cancel()
-		var lister monitor.NetLister
-		snapshot, err := network.list(ctx, remote.client, &lister)
-		var sockets []monitor.Socket
-		for _, group := range snapshot.Groups {
-			if group.Listen {
-				sockets = append(sockets, monitor.Socket{State: "LISTEN", Proto: group.Proto, Local: group.Local})
+		if local != nil {
+			err := appstore.ValidateBaotaDeployment(app, local.row, local.archive, local.source)
+			if err == nil {
+				rendered, err = appstore.RenderBaotaDeployment(app, in)
 			}
-		}
-		port := dockerAppPortConflict(rendered.Ports, sockets, containers)
-		a.post(func() {
-			if page.install != f || s.client != remote.client {
+			if err != nil {
+				a.post(func() {
+					if current() {
+						f.checking, f.cancelCheck = false, nil
+						f.reason = dockerAppRenderError(app, err)
+					}
+				})
 				return
 			}
-			f.checking = false
-			if err != nil {
+		}
+		project.Files = rendered.Compose
+		var err error
+		var port int
+		if local == nil || len(rendered.Ports) != 0 {
+			var lister monitor.NetLister
+			var snapshot monitor.NetSnapshot
+			snapshot, err = network.list(ctx, remote.client, &lister)
+			var sockets []monitor.Socket
+			for _, group := range snapshot.Groups {
+				if group.Listen {
+					sockets = append(sockets, monitor.Socket{State: "LISTEN", Proto: group.Proto, Local: group.Local})
+				}
+			}
+			port = dockerAppPortConflict(rendered.Ports, sockets, containers)
+		}
+		a.post(func() {
+			if !current() {
+				return
+			}
+			f.checking, f.cancelCheck = false, nil
+			if err != nil || local != nil && s.docker.compose.cli != remote.cli {
 				f.reason = locales.DockerAppExternalReviewFailure()
 				return
 			}
@@ -409,8 +538,9 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 				f.reason = locales.DockerAppPortBusy(port)
 				return
 			}
-			deploy := func() {
-				if page.install != f || s.client != remote.client || s.docker.compose.cli != remote.cli || page.job != nil || dockerAppEngineReason(s) != "" {
+			review := &dockerAppInstallReview{project: project, compose: rendered.Compose, files: rendered.Files, baota: rendered.Baota}
+			review.deploy = func() {
+				if !current() || f.review != review || s.docker.compose.cli != remote.cli || page.job != nil || f.engineReason(s) != "" {
 					return
 				}
 				if reason := dockerAppProjectConflict(s, project); reason != "" {
@@ -421,24 +551,23 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 					f.review, f.reason = nil, locales.DockerAppPortBusy(port)
 					return
 				}
-				if dockerAppSingleInstanceExists(page, f.app) {
+				if dockerAppSingleInstanceExists(page, app) {
 					f.review, f.reason = nil, locales.DockerAppSingleInstance()
 					return
 				}
 				page.install = nil
-				manifest := appstore.NewInstalled(f.app, rendered, f.catalog, in.Domain, config.NewHostID(), time.Now())
+				manifest := appstore.NewInstalled(app, rendered, f.catalog, in.Domain, config.NewHostID(), time.Now())
+				var finish func()
+				if in.Domain != "" {
+					finish = func() { page.siteAfterInstall = &dockerInstalledApp{app, manifest, project} }
+				} else if app.Provides != "" {
+					finish = func() { a.dockerAppOpenDialog(s, dockerInstalledApp{app, manifest, project}, "database") }
+				}
 				a.dockerAppStartJob(s, project, locales.DockerAppInstallTitle(project.Project), true, false, func(ctx context.Context, _ func(string)) (string, error) {
-					return remote.installReviewed(ctx, project.Compose, f.app, rendered, manifest, registry)
-				}, func() {
-					row := dockerInstalledApp{f.app, manifest, project}
-					if in.Domain != "" {
-						page.siteAfterInstall = &row
-					} else if f.app.Provides != "" {
-						a.dockerAppOpenDialog(s, row, "database")
-					}
-				})
+					return remote.installReviewed(ctx, project.Compose, app, rendered, manifest, registry)
+				}, finish)
 			}
-			f.review = &dockerAppInstallReview{project: project, compose: rendered.Compose, files: rendered.Files, deploy: deploy}
+			f.review = review
 		})
 	}()
 }
@@ -462,7 +591,12 @@ func (r dockerAppRemote) installReviewed(ctx context.Context, project monitor.Co
 
 func (r dockerAppRemote) deploy(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, registry string) error {
 	manifest.Directory = project.Dir
-	if err := r.network(ctx); err != nil {
+	if app.BaotaAppName != "" || manifest.BaotaAppName != "" || rendered.Baota != nil {
+		if !dockerBaotaSupportedCLI(r.cli) || rendered.Baota == nil || app.BaotaAppName == "" ||
+			manifest.BaotaAppName != app.BaotaAppName {
+			return appstore.ErrBaotaIncompatible
+		}
+	} else if err := r.network(ctx); err != nil {
 		return err
 	}
 	if _, err := r.write(ctx, project, app, rendered, manifest); err != nil {

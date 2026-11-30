@@ -216,7 +216,7 @@ func loadImportedCatalog(root fs.FS, name, published string) (*Catalog, error) {
 	case apps:
 		local, err := baota.ReadLocalCatalog(root)
 		if err != nil {
-			return nil, err
+			return nil, baotaLocalError("cannot read BaoTa catalog", err)
 		}
 		return &Catalog{Baota: &local, Source: name, baotaRoot: published}, nil
 	case index:

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>功能详解 · Finallyshell</title>
+<meta name="description" content="Finallyshell 的全部功能：竖排会话与终端、文件与传输、服务器监控、Docker 与网站管理、隧道与代理、服务器桌面、账户同步和迁移。">
+<meta property="og:title" content="功能详解 · Finallyshell">
+<meta property="og:description" content="终端、文件、监控、服务器管理、隧道、桌面模式、同步和迁移，一页看完。">
+<meta property="og:image" content="https://geekoutnet.github.io/finallyshell/screenshots/main-zh-CN.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1318" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://geekoutnet.github.io/finallyshell/features/">
+<link rel="alternate" hreflang="zh-Hans" href="https://geekoutnet.github.io/finallyshell/features/">
+<link rel="alternate" hreflang="en" href="https://geekoutnet.github.io/finallyshell/en/features/">
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳至正文</a>
+<header class="site-header">
+  <div class="site-header-inner page-shell">
+    <a class="brand" href="../" aria-label="Finallyshell"><img src="../icon.png" width="34" height="34" alt=""><span>Finally<b>shell</b></span></a>
+    <span class="brand-caption">SSH 客户端 · 会话竖排</span>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="../#features">功能特点</a>
+      <a href="../#preview">界面预览</a>
+      <a href="./" aria-current="page">功能详解</a>
+      <a href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/zh-CN/features.md">文档</a>
+      <a href="../#download">下载</a>
+    </nav>
+    <div class="header-actions">
+      <div class="language-switch" role="group" aria-label="语言 / Language">
+        <a href="./" hreflang="zh-Hans" aria-current="page">中</a><span aria-hidden="true">/</span><a href="../en/features/" lang="en" hreflang="en">EN</a>
+      </div>
+      <a class="button header-cta" href="https://github.com/geekoutnet/finallyshell">GitHub<span class="github-stars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91L12 3Z"/></svg><span data-stars>Star</span></span></a>
+      <button id="menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="打开菜单"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+  </div>
+  <div id="mobile-menu" hidden>
+    <nav class="page-shell" aria-label="移动导航">
+      <a href="../#features">功能特点</a>
+      <a href="../#preview">界面预览</a>
+      <a href="./" aria-current="page">功能详解</a>
+      <a href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/zh-CN/features.md">文档</a>
+      <a href="../#download">下载</a>
+      <a href="https://github.com/geekoutnet/finallyshell">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-intro page-shell">
+    <nav class="breadcrumbs" aria-label="面包屑">
+      <a class="text-link" href="../">首页</a><span aria-hidden="true">/</span><span aria-current="page">功能详解</span>
+    </nav>
+    <h1>Finallyshell 功能详解</h1>
+    <p class="page-lead">布局和 FinalShell 一样、会话标签竖着排的 SSH 客户端。终端、文件、监控、Docker、网站、数据库和隧道都在同一个原生窗口里，服务器上不用装任何东西。</p>
+    <div class="guide-actions">
+      <a class="button button-primary" href="../#download">下载客户端</a>
+      <a class="button" href="#sessions">终端与会话</a>
+      <a class="button" href="#files">文件与传输</a>
+      <a class="button" href="#monitor">服务器监控</a>
+      <a class="button" href="#panels">服务器管理</a>
+      <a class="button" href="#tunnels">隧道与代理</a>
+      <a class="button" href="#desktop">桌面模式</a>
+      <a class="button" href="#sync">账户与同步</a>
+      <a class="button" href="#import">迁移</a>
+    </div>
+  </section>
+
+  <section id="sessions" class="guide-section page-shell" aria-labelledby="sessions-title">
+    <div class="split">
+      <div class="prose">
+        <p class="section-kicker">01 / 终端与会话</p>
+        <h2 id="sessions-title">会话竖着排，开多少台都不挤</h2>
+        <p>左上是服务器状态，下面是会话列表，右边是终端，终端下面是服务器上的文件。会话标签可以滚动、拖动排序，也能拆成单独的标签和分屏。</p>
+        <ul class="points">
+          <li>常用命令存成按钮，或者在命令编辑器里写几行一起发；一条命令可以同时发给多台服务器，结果汇总对比</li>
+          <li>错误、警告、IP 地址等关键词高亮，会话录制回放，<code>rz</code>、<code>sz</code> 直接传文件</li>
+          <li>GBK、Big5、Shift_JIS 等编码的服务器照常显示，退格键和删除键发送什么可以按主机设置</li>
+          <li>二次验证码自动填写，SSH 密钥一键生成和部署，支持 SSH Agent 和 X11 转发</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="../screenshots/quick-commands-zh-CN.png" width="2192" height="834" loading="lazy" alt="终端下方的快捷命令按钮和命令编辑器"></figure>
+    </div>
+  </section>
+
+  <section id="files" class="guide-section page-shell" aria-labelledby="files-title">
+    <div class="split flip">
+      <div class="prose">
+        <p class="section-kicker">02 / 文件与传输</p>
+        <h2 id="files-title">服务器上的文件就在终端下面</h2>
+        <p>文件面板跟着终端的当前目录走。拖进来就上传，成千上万个小文件自动打包压缩再传，两台服务器之间可以直接互传，不用先下载到本机。</p>
+        <ul class="points">
+          <li>内置代码编辑器：多标签、语法高亮、指令补全，保存前先看改了什么</li>
+          <li>压缩解压、修改权限、远程下载链接，删除先进回收站</li>
+          <li>没有 SFTP 的路由器可以一键装上</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <figure class="shot"><img src="../screenshots/transfers-zh-CN.png" width="1552" height="1128" loading="lazy" alt="文件面板和传输列表"></figure>
+        <figure class="shot"><img src="../screenshots/file-editor-zh-CN.png" width="2112" height="1568" loading="lazy" alt="编辑服务器上的部署脚本"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="monitor" class="guide-section page-shell" aria-labelledby="monitor-title">
+    <div class="split">
+      <div class="prose">
+        <p class="section-kicker">03 / 服务器监控</p>
+        <h2 id="monitor-title">服务器状态一眼看清</h2>
+        <p>CPU、内存、交换区、网速、延迟、磁盘和进程就在会话旁边，走的是同一个连接。概览页把负载、端口、服务和容器放在一页里。</p>
+        <ul class="points">
+          <li>网络连接列表、按网卡的网速曲线、路由追踪和 IP 归属地</li>
+          <li>CPU、内存、磁盘超过阈值时提醒</li>
+          <li>一键清理缓存、整理内存碎片</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="../screenshots/system-info-zh-CN.png" width="1552" height="1128" loading="lazy" alt="服务器的系统信息"></figure>
+    </div>
+  </section>
+
+  <section id="panels" class="guide-section page-shell" aria-labelledby="panels-title">
+    <p class="section-kicker">04 / 服务器管理</p>
+    <h2 id="panels-title">常用的服务器面板，搬进了客户端</h2>
+    <div class="prose"><p>宝塔、1Panel 里最常用的那部分，直接通过 SSH 完成。需要 root 时自动提权；重启服务、改防火墙这类操作，执行前都会写清楚会动什么。</p></div>
+    <div class="tabs">
+      <div role="tablist" aria-label="服务器管理">
+        <button role="tab" id="tab-docker" aria-controls="panel-docker" aria-selected="true">Docker</button>
+        <button role="tab" id="tab-sites" aria-controls="panel-sites" aria-selected="false" tabindex="-1">网站与证书</button>
+        <button role="tab" id="tab-system" aria-controls="panel-system" aria-selected="false" tabindex="-1">系统</button>
+        <button role="tab" id="tab-db" aria-controls="panel-db" aria-selected="false" tabindex="-1">数据库</button>
+        <button role="tab" id="tab-openwrt" aria-controls="panel-openwrt" aria-selected="false" tabindex="-1">OpenWrt</button>
+      </div>
+      <div role="tabpanel" id="panel-docker" aria-labelledby="tab-docker">
+        <h3>容器、镜像和编排</h3>
+        <p>新建和重建容器，看资源曲线，进容器浏览文件；拉取、构建、推送镜像；部署和编辑 compose 项目。</p>
+        <ul class="tag-list"><li>容器批量启停和清理</li><li>网络和存储卷</li><li>磁盘占用、事件、镜像仓库</li><li>守护进程配置</li></ul>
+      </div>
+      <div role="tabpanel" id="panel-sites" aria-labelledby="tab-sites">
+        <h3>Nginx、Caddy 和证书</h3>
+        <p>站点表单和常用模板，配置检查失败自动恢复；Caddy 一键安装、更新和迁移；证书到期提醒。</p>
+        <ul class="tag-list"><li>反向代理、静态站、PHP、SPA</li><li>Nginx 性能参数和日志</li><li>配置备份和还原</li><li>从 Nginx 迁移到 Caddy</li></ul>
+      </div>
+      <div role="tabpanel" id="panel-system" aria-labelledby="tab-system">
+        <h3>服务、日志和定时任务</h3>
+        <p>systemd 服务的启停和开机自启，按级别和时间筛选日志，定时任务立即运行。</p>
+        <ul class="tag-list"><li>防火墙规则</li><li>安全检查</li><li>软件更新</li><li>磁盘分析</li></ul>
+      </div>
+      <div role="tabpanel" id="panel-db" aria-labelledby="tab-db">
+        <h3>MySQL、PostgreSQL 和 Redis</h3>
+        <p>经 SSH 连接服务器上的数据库，浏览表和数据，执行查询；密码只存在系统钥匙串里。</p>
+        <ul class="tag-list"><li>MySQL 和 MariaDB</li><li>PostgreSQL</li><li>Redis 键值浏览</li></ul>
+      </div>
+      <div role="tabpanel" id="panel-openwrt" aria-labelledby="tab-openwrt">
+        <h3>路由器也能管</h3>
+        <p>自动识别 OpenWrt 和 ImmortalWrt，系统页换成路由器专用的内容。</p>
+        <ul class="tag-list"><li>网络接口和 DHCP 租约</li><li>端口转发</li><li>procd 服务</li><li>opkg、apk 软件包</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="tunnels" class="guide-section page-shell" aria-labelledby="tunnels-title">
+    <div class="split">
+      <div class="prose">
+        <p class="section-kicker">05 / 隧道与代理</p>
+        <h2 id="tunnels-title">端口转发，不用再记 ssh -L</h2>
+        <p>本地、远程和动态转发都用表单建，可以在后台常驻、开机自启、断线自动重连。也能让服务器借用本机的网络，或者通过系统代理分流。</p>
+        <ul class="points">
+          <li>SOCKS5 和 HTTP 代理、反向代理、Unix socket，来源白名单和限速</li>
+          <li>21 个常用场景一键创建，<code>ssh -L/-R/-D</code> 命令直接导入</li>
+          <li>代理库统一管理代理，测试连通性、延迟和出口 IP</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <figure class="shot"><img src="../screenshots/connection-tunnels-zh-CN.png" width="1472" height="1568" loading="lazy" alt="连接的隧道设置"></figure>
+        <figure class="shot"><img src="../screenshots/connection-proxy-zh-CN.png" width="1472" height="1568" loading="lazy" alt="经过跳板机和代理连接"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="desktop" class="guide-section page-shell" aria-labelledby="desktop-title">
+    <div class="split flip">
+      <div class="prose">
+        <p class="section-kicker">06 / 桌面模式</p>
+        <h2 id="desktop-title">每台服务器都有自己的桌面</h2>
+        <p>打开桌面模式，服务器就像一台电脑：此电脑、文件管理、任务管理器、终端、浏览器和应用中心，窗口可以拖动、缩放和贴边。</p>
+        <ul class="points">
+          <li>AI 助手直接在服务器上执行命令：只读的自动运行，会改动的逐条确认，危险操作要手动输入确认</li>
+          <li>回收站、压缩解压、跨服务器复制粘贴</li>
+          <li>壁纸、图标文件夹和 Dock 都能自定义</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="../screenshots/desktop-zh-CN.png" width="2672" height="1808" loading="lazy" alt="服务器的桌面：文件窗口、终端窗口、系统状态和底部的 Dock"></figure>
+    </div>
+  </section>
+
+  <section id="sync" class="guide-section page-shell" aria-labelledby="sync-title">
+    <div class="split">
+      <div class="prose">
+        <p class="section-kicker">07 / 账户与同步</p>
+        <h2 id="sync-title">换一台电脑，连接都在</h2>
+        <p>用 GitHub 账号登录，连接和设置会自动同步到你自己的私密 Gist。多台电脑之间逐条合并改动；很久没用的电脑重新同步前，会先问你是合并、用云端的，还是以本机为准。</p>
+        <ul class="points">
+          <li>内容离开电脑前就已加密，默认用 GitHub 邮箱作同步密码，也可以换成自己的</li>
+          <li>保留历史版本，可以预览和还原；大批量删除前会暂停，等你确认</li>
+          <li>不用 GitHub 的话，也可以同步到坚果云、Nextcloud 等 WebDAV，或 S3 兼容存储</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <figure class="shot"><img src="../screenshots/account-login-zh-CN.png" width="1112" height="1028" loading="lazy" alt="使用 GitHub 登录：要打开的地址和设备码"></figure>
+        <figure class="shot"><img src="../screenshots/account-zh-CN.png" width="1392" height="1568" loading="lazy" alt="账户窗口：登录信息、同步密码和操作记录"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="import" class="guide-section page-shell" aria-labelledby="import-title">
+    <div class="split flip">
+      <div class="prose">
+        <p class="section-kicker">08 / 迁移</p>
+        <h2 id="import-title">原来的服务器，直接带过来</h2>
+        <p>导入 FinalShell、Xshell、SecureCRT、MobaXterm 的连接和文件夹，<code>~/.ssh/config</code> 里的主机，或者 CSV、Excel 格式的服务器列表。</p>
+        <div class="related-links">
+          <a class="button button-primary" href="../#download">下载 Finallyshell</a>
+          <a class="button" href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/zh-CN/features.md">阅读完整文档</a>
+        </div>
+      </div>
+      <figure class="shot"><img src="../screenshots/import-finalshell-zh-CN.png" width="1832" height="1288" loading="lazy" alt="从 FinalShell 导入连接"></figure>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer page-shell">
+  <div class="footer-bottom">
+    <a class="brand" href="../"><img src="../icon.png" width="28" height="28" alt=""><span>Finally<b>shell</b></span></a>
+    <nav aria-label="站点链接">
+      <a href="../#download">下载与安装</a>
+      <a href="./">功能详解</a>
+      <a href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/zh-CN/features.md">功能文档</a>
+      <a href="https://github.com/geekoutnet/finallyshell/releases">所有版本</a>
+      <a href="https://github.com/geekoutnet/finallyshell">GitHub</a>
+      <a href="../en/features/" lang="en" hreflang="en">English</a>
+    </nav>
+    <a href="#main">回到顶部</a>
+  </div>
+</footer>
+</body>
+</html>

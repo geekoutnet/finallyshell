@@ -8,8 +8,8 @@
 <meta property="og:title" content="Finallyshell: every server, one window">
 <meta property="og:description" content="An SSH client with FinalShell's layout and vertical session tabs. Terminals, files, monitoring, Docker, sites, databases and tunnels in one native window.">
 <meta property="og:image" content="https://geekoutnet.github.io/finallyshell/screenshots/main-en.png">
-<meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15181d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1318" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://geekoutnet.github.io/finallyshell/en/">
 <link rel="alternate" hreflang="zh-Hans" href="https://geekoutnet.github.io/finallyshell/">
 <link rel="alternate" hreflang="en" href="https://geekoutnet.github.io/finallyshell/en/">
@@ -18,229 +18,306 @@
 <script src="../site.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <div class="page">
-    <a class="brand" href="./"><img src="../icon.png" alt="">Finallyshell</a>
-    <nav>
-      <a href="#sessions">Features</a>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="site-header-inner page-shell">
+    <a class="brand" href="./" aria-label="Finallyshell"><img src="../icon.png" width="34" height="34" alt=""><span>Finally<b>shell</b></span></a>
+    <span class="brand-caption">SSH client · Vertical sessions</span>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#preview">Preview</a>
+      <a href="#panels">Server panels</a>
+      <a href="features/">Feature guide</a>
       <a href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/en/features.md">Docs</a>
+      <a href="#download" data-open-download>Download</a>
+    </nav>
+    <div class="header-actions">
+      <div class="language-switch" role="group" aria-label="Language / 语言">
+        <a href="../" lang="zh-Hans" hreflang="zh-Hans">中</a><span aria-hidden="true">/</span><a href="./" hreflang="en" aria-current="page">EN</a>
+      </div>
+      <a class="button header-cta" href="https://github.com/geekoutnet/finallyshell">GitHub<span class="github-stars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91L12 3Z"/></svg><span data-stars>Star</span></span></a>
+      <button id="menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+  </div>
+  <div id="mobile-menu" hidden>
+    <nav class="page-shell" aria-label="Mobile navigation">
+      <a href="#features">Features</a>
+      <a href="#preview">Preview</a>
+      <a href="#panels">Server panels</a>
+      <a href="features/">Feature guide</a>
+      <a href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/en/features.md">Docs</a>
+      <a href="#download" data-open-download>Download</a>
       <a href="https://github.com/geekoutnet/finallyshell">GitHub</a>
-      <a class="lang" href="../" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-      <a class="get" href="#download">Download</a>
     </nav>
   </div>
 </header>
 
-<main class="page">
-  <section class="hero">
-    <h1>Every server,<br>one window.</h1>
-    <p class="lead">Terminals, files, monitoring, Docker, sites and databases in one native window. FinalShell's layout with the session tabs stacked down the side, so twenty servers still read at a glance.</p>
-    <div class="cta">
-      <a class="button primary" href="#download" data-get="win-setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Download free</a>
-      <a class="button" href="#download">All downloads</a>
-      <span class="note">For macOS, Windows and Linux, free to use</span>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-wordmark" aria-hidden="true">Finallyshell</div>
+    <div class="hero-layout page-shell">
+      <div class="hero-copy">
+        <h1 id="hero-title">Every server,<br><span class="text-blue">one window.</span></h1>
+        <p class="hero-description">Terminals, files, monitoring, Docker, sites and databases in one native window. FinalShell's layout with the session tabs stacked down the side, so twenty servers still read at a glance.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#download" data-open-download data-get><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Download free</span></a>
+          <a class="button button-secondary" href="features/">Explore the features</a>
+        </div>
+        <div class="hero-links">
+          <a class="text-link" href="https://github.com/geekoutnet/finallyshell">Explore the source</a>
+          <a class="text-link" href="#import">Moving from FinalShell</a>
+          <a class="text-link" href="https://github.com/geekoutnet/finallyshell/releases">All releases</a>
+        </div>
+      </div>
+      <figure class="hero-visual">
+        <img src="../screenshots/main-en.png" width="2672" height="1808" fetchpriority="high" alt="Finallyshell's main window: the server's status at the top left, the vertical session list under it, the terminal on the right and the server's files below it">
+      </figure>
     </div>
-    <div class="stage">
-      <img src="../screenshots/main-en.png" width="2672" height="1808" alt="Finallyshell's main window: the server's status at the top left, the vertical session list under it, the terminal on the right and the server's files below it">
-    </div>
-    <div class="facts">
-      <div><strong>SSH, Telnet, serial, Remote Desktop</strong>Four kinds of connection, chained through jump hosts and proxies</div>
-      <div><strong>Nothing installed on the server</strong>Monitoring and management go over the same SSH connection</div>
-      <div><strong>Passwords stay yours</strong>In the system's keychain, encrypted here before any sync</div>
-      <div><strong>A native app</strong>No Java, and the layout you already know</div>
+    <div class="hero-bottom page-shell">
+      <div class="hero-facts">
+        <span>Latest release <strong data-release>--</strong></span>
+        <span>Platforms <strong>macOS · Windows · Linux</strong></span>
+        <span>Connections <strong>SSH · Telnet · Serial · RDP</strong></span>
+        <span>Price <strong>Free</strong></span>
+      </div>
     </div>
   </section>
 
-  <div class="body">
-    <aside class="sessions" aria-label="Features">
-      <div class="title">Sessions (9)</div>
-      <ol>
-        <li><a href="#sessions"><span class="dot"></span><span class="name">Terminals</span><span class="host">Splits, quick commands, many hosts</span></a></li>
-        <li><a href="#files"><span class="dot"></span><span class="name">Files</span><span class="host">SFTP, editor, server to server</span></a></li>
-        <li><a href="#monitor"><span class="dot"></span><span class="name">Monitoring</span><span class="host">CPU, memory, network, processes</span></a></li>
-        <li><a href="#panels"><span class="dot"></span><span class="name">Server panels</span><span class="host">Docker, sites, system, databases</span></a></li>
-        <li><a href="#tunnels"><span class="dot"></span><span class="name">Tunnels &amp; proxies</span><span class="host">Forwards, SOCKS5, exposing ports</span></a></li>
-        <li><a href="#desktop"><span class="dot"></span><span class="name">Desktop mode</span><span class="host">Windows, dock, AI assistant</span></a></li>
-        <li><a href="#sync"><span class="dot"></span><span class="name">Account &amp; sync</span><span class="host">GitHub sign-in, many computers</span></a></li>
-        <li><a href="#import"><span class="dot"></span><span class="name">Moving in</span><span class="host">FinalShell, Xshell and more</span></a></li>
-        <li><a href="#download"><span class="dot wait"></span><span class="name">Download</span><span class="host">macOS, Windows, Linux</span></a></li>
-      </ol>
-    </aside>
+  <section id="features" class="capability-strip page-shell" aria-label="Features">
+    <article>
+      <span class="capability-index">01</span>
+      <div>
+        <h2>Four kinds of connection</h2>
+        <p>SSH, Telnet, serial and Remote Desktop, chained through jump hosts and proxies.</p>
+      </div>
+    </article>
+    <article>
+      <span class="capability-index">02</span>
+      <div>
+        <h2>Nothing on the server</h2>
+        <p>Monitoring and management go over the same SSH connection.</p>
+      </div>
+    </article>
+    <article>
+      <span class="capability-index">03</span>
+      <div>
+        <h2>Passwords stay yours</h2>
+        <p>In the system's keychain, encrypted here before any sync.</p>
+      </div>
+    </article>
+    <article>
+      <span class="capability-index">04</span>
+      <div>
+        <h2>Native, and familiar</h2>
+        <p>No Java, and the FinalShell layout you already know.</p>
+      </div>
+    </article>
+    <div class="capability-links">
+      <a class="text-link" href="features/">Explore the feature guide →</a>
+      <a class="text-link" href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/en/features.md">Read the docs →</a>
+    </div>
+  </section>
 
-    <div class="sections">
-      <section class="section" id="sessions">
-        <h2>Sessions stacked down the side, however many you open</h2>
-        <p>The server's status at the top left, the sessions under it, the terminal on the right and the server's files below. The session list scrolls and reorders by dragging; a session also opens in a tab of its own or a split.</p>
-        <ul class="points">
-          <li>Save commands as buttons, or write a few lines in the command editor and send them; send one command to many servers and compare what came back</li>
-          <li>Errors, warnings and addresses highlighted, sessions recorded and replayed, files sent with <code>rz</code> and <code>sz</code></li>
-          <li>Servers in GBK, Big5 or Shift_JIS show right, and Backspace and Delete send what each host expects</li>
-          <li>Two-factor codes typed for you, SSH keys made and deployed in a click, SSH agent and X11 forwarding</li>
+  <section id="preview" class="section page-shell" aria-labelledby="preview-title">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">Take a closer look / Workspace</p>
+        <h2 id="preview-title">One window.<br>Every server in reach.</h2>
+      </div>
+      <p class="section-summary">From typing commands and moving files to watching load and opening tunnels, the daily work sits beside the session.</p>
+    </div>
+    <div class="preview-tabs" role="group" aria-label="Product previews">
+      <button type="button" aria-pressed="true">Terminals</button>
+      <button type="button" aria-pressed="false">Files</button>
+      <button type="button" aria-pressed="false">Monitoring</button>
+      <button type="button" aria-pressed="false">Desktop mode</button>
+      <button type="button" aria-pressed="false">Tunnels &amp; proxies</button>
+      <button type="button" aria-pressed="false">Account &amp; sync</button>
+    </div>
+    <div class="preview-track">
+      <div class="preview-slide">
+        <h3>Sessions down the side, however many you open.</h3>
+        <p>Save commands as buttons, send one to many servers and compare what came back.</p>
+        <img src="../screenshots/quick-commands-en.png" width="2192" height="834" loading="lazy" alt="Quick command buttons and the command editor under the terminal">
+        <a class="text-link" href="features/#sessions">More on terminals →</a>
+      </div>
+      <div class="preview-slide">
+        <h3>The server's files, right under the terminal.</h3>
+        <p>The file panel follows the terminal's folder. Drop files in to upload; two servers send to each other directly.</p>
+        <img src="../screenshots/transfers-en.png" width="1552" height="1128" loading="lazy" alt="The file panel and the transfers">
+        <a class="text-link" href="features/#files">More on files →</a>
+      </div>
+      <div class="preview-slide">
+        <h3>How the server is doing, at a glance.</h3>
+        <p>CPU, memory, traffic, disks and processes beside the session, over the same connection.</p>
+        <img src="../screenshots/system-info-en.png" width="1552" height="1128" loading="lazy" alt="The server's system information">
+        <a class="text-link" href="features/#monitor">More on monitoring →</a>
+      </div>
+      <div class="preview-slide">
+        <h3>Every server gets a desktop.</h3>
+        <p>A file manager, a task manager, terminals and an AI assistant, in windows you drag, resize and snap.</p>
+        <img src="../screenshots/desktop-en.png" width="2672" height="1808" loading="lazy" alt="A server's desktop: file windows, a terminal, the server's status and the dock">
+        <a class="text-link" href="features/#desktop">More on desktop mode →</a>
+      </div>
+      <div class="preview-slide">
+        <h3>Port forwards, without remembering ssh -L.</h3>
+        <p>Local, remote and dynamic forwards are forms. They stay up in the background and reconnect by themselves.</p>
+        <img src="../screenshots/connection-tunnels-en.png" width="1472" height="1568" loading="lazy" alt="A connection's tunnels">
+        <a class="text-link" href="features/#tunnels">More on tunnels →</a>
+      </div>
+      <div class="preview-slide">
+        <h3>A new computer, and your connections are there.</h3>
+        <p>Sign in with GitHub; connections and settings sync, encrypted, to a secret gist of your own.</p>
+        <img src="../screenshots/account-en.png" width="1392" height="1568" loading="lazy" alt="The account window: who signed in, the sync password and the activity">
+        <a class="text-link" href="features/#sync">More on sync →</a>
+      </div>
+    </div>
+    <div class="preview-dots" aria-hidden="true"></div>
+  </section>
+
+  <section id="panels" class="section paper page-shell" aria-labelledby="panels-title">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">Server panels / Panels</p>
+        <h2 id="panels-title">The server panels you use most,<br>in the client.</h2>
+      </div>
+      <p class="section-summary">The parts of BT Panel and 1Panel used every day, done over SSH. Root comes when it is needed, and every change says what it will touch first.</p>
+    </div>
+    <div class="card-grid">
+      <article class="card">
+        <span class="capability-index">01</span>
+        <h3>Docker</h3>
+        <p>Create and recreate containers; pull, build and push images; deploy and edit compose projects.</p>
+        <ul><li>Start, stop and prune in bulk</li><li>Networks and volumes</li></ul>
+      </article>
+      <article class="card">
+        <span class="capability-index">02</span>
+        <h3>Sites &amp; certificates</h3>
+        <p>Nginx site forms and templates, Caddy installed, updated and migrated in a click, certificates before they expire.</p>
+        <ul><li>Reverse proxies, static sites, PHP</li><li>Config backups and restores</li></ul>
+      </article>
+      <article class="card">
+        <span class="capability-index">03</span>
+        <h3>System</h3>
+        <p>Start, stop and enable systemd services, filter logs by level and time, run a cron job now.</p>
+        <ul><li>Firewall and security checks</li><li>Updates and disk analysis</li></ul>
+      </article>
+      <article class="card">
+        <span class="capability-index">04</span>
+        <h3>Databases</h3>
+        <p>MySQL, PostgreSQL and Redis over SSH: browse tables and data, run queries.</p>
+        <ul><li>Passwords only in the keychain</li></ul>
+      </article>
+      <article class="card">
+        <span class="capability-index">05</span>
+        <h3>OpenWrt</h3>
+        <p>OpenWrt and ImmortalWrt are recognized, and the System tab turns into a router's.</p>
+        <ul><li>Interfaces, DHCP and port forwards</li><li>opkg and apk packages</li></ul>
+      </article>
+    </div>
+    <div class="related-links">
+      <a class="text-link" href="features/#panels">More on the server panels →</a>
+    </div>
+  </section>
+
+  <section id="import" class="section page-shell" aria-labelledby="import-title">
+    <div class="split">
+      <div class="prose">
+        <p class="section-kicker">Moving in / Import</p>
+        <h2 id="import-title">Bring your servers<br>with you.</h2>
+        <p>Import connections and folders from other clients, the hosts of <code>~/.ssh/config</code>, or a server list in CSV or Excel.</p>
+        <ul class="tag-list">
+          <li>FinalShell</li><li>Xshell</li><li>SecureCRT</li><li>MobaXterm</li><li>~/.ssh/config</li><li>CSV / Excel</li>
         </ul>
-        <div class="shot"><img src="../screenshots/quick-commands-en.png" width="2192" height="834" loading="lazy" alt="Quick command buttons and the command editor under the terminal"></div>
-      </section>
+      </div>
+      <figure class="shot">
+        <img src="../screenshots/import-finalshell-en.png" width="1832" height="1288" loading="lazy" alt="Importing connections from FinalShell">
+      </figure>
+    </div>
+  </section>
 
-      <section class="section" id="files">
-        <h2>The server's files, right under the terminal</h2>
-        <p>The file panel follows the terminal's folder. Drop files in to upload them; thousands of small files go packed and compressed; two servers send to each other directly, nothing through your computer.</p>
-        <ul class="points">
-          <li>A code editor built in: tabs, highlighting, completion, and what changed shown before saving</li>
-          <li>Archives, permissions, downloads from a link on the server, and a trash before deleting</li>
-          <li>Routers without SFTP get it installed in a click</li>
+  <section class="cta-band page-shell" aria-labelledby="cta-title">
+    <p class="section-kicker">Get started / Download</p>
+    <h2 id="cta-title">Put every server in one window.</h2>
+    <p>For macOS, Windows and Linux, free to use, and it updates itself. Or run it from source:</p>
+    <div class="cmd"><code>git clone -b dev https://github.com/geekoutnet/finallyshell.git &amp;&amp; cd finallyshell &amp;&amp; go tool mygo dev</code><button type="button">Copy</button></div>
+    <div class="hero-actions">
+      <a class="button button-primary" href="#download" data-open-download>Download Finallyshell</a>
+      <a class="button" href="https://github.com/geekoutnet/finallyshell">View on GitHub</a>
+    </div>
+  </section>
+</main>
+
+<dialog id="download" class="download-dialog" aria-labelledby="download-title">
+  <div class="dialog-header">
+    <img src="../icon.png" width="36" height="36" alt="">
+    <div>
+      <h2 id="download-title">Download Finallyshell</h2>
+      <p class="dialog-release" data-version>The latest release is on <a href="https://github.com/geekoutnet/finallyshell/releases/latest">GitHub Releases</a>.</p>
+    </div>
+    <a class="dialog-close" href="#main" aria-label="Close">×</a>
+  </div>
+  <div class="dialog-body">
+    <div class="dialog-packages">
+      <details data-os="windows">
+        <summary>Windows</summary>
+        <ul class="packages">
+          <li><a data-asset="win-setup" href="https://github.com/geekoutnet/finallyshell/releases/latest">Installer <span>.exe</span></a></li>
+          <li><a data-asset="win-zip" href="https://github.com/geekoutnet/finallyshell/releases/latest">Portable <span>.zip</span></a></li>
         </ul>
-        <div class="pair">
-          <div class="shot"><img src="../screenshots/transfers-en.png" width="1552" height="1128" loading="lazy" alt="The file panel and the transfers"></div>
-          <div class="shot"><img src="../screenshots/file-editor-en.png" width="2112" height="1568" loading="lazy" alt="Editing a deploy script on the server"></div>
-        </div>
-      </section>
-
-      <section class="section" id="monitor">
-        <h2>How the server is doing, at a glance</h2>
-        <p>CPU, memory, swap, traffic, latency, disks and processes beside the session, over the same connection. The Overview tab puts load, ports, services and containers on one page.</p>
-        <ul class="points">
-          <li>Connections, traffic by network interface, trace route and IP locations</li>
-          <li>Alerts when CPU, memory or a disk crosses its limit</li>
-          <li>Drop the caches and compact memory in a click</li>
+        <div class="how"><p>When SmartScreen says the installer is unsigned, choose More info, then Run anyway. The app updates itself after that.</p></div>
+      </details>
+      <details data-os="macos">
+        <summary>macOS</summary>
+        <ul class="packages">
+          <li><a data-asset="mac-arm" href="https://github.com/geekoutnet/finallyshell/releases/latest">Apple silicon <span>.dmg</span></a></li>
+          <li><a data-asset="mac-intel" href="https://github.com/geekoutnet/finallyshell/releases/latest">Intel <span>.dmg</span></a></li>
         </ul>
-        <div class="shot narrow"><img src="../screenshots/system-info-en.png" width="1552" height="1128" loading="lazy" alt="The server's system information"></div>
-      </section>
-
-      <section class="section" id="panels">
-        <h2>The server panels you use most, in the client</h2>
-        <p>The parts of BT Panel and 1Panel used every day, done over SSH. Root comes by itself when it is needed, and restarting a service or changing the firewall says what it will touch before it runs.</p>
-        <div class="tabs">
-          <div role="tablist" aria-label="Server panels">
-            <button role="tab" id="tab-docker" aria-controls="panel-docker" aria-selected="true">Docker</button>
-            <button role="tab" id="tab-sites" aria-controls="panel-sites" aria-selected="false" tabindex="-1">Sites &amp; certificates</button>
-            <button role="tab" id="tab-system" aria-controls="panel-system" aria-selected="false" tabindex="-1">System</button>
-            <button role="tab" id="tab-db" aria-controls="panel-db" aria-selected="false" tabindex="-1">Databases</button>
-            <button role="tab" id="tab-openwrt" aria-controls="panel-openwrt" aria-selected="false" tabindex="-1">OpenWrt</button>
-          </div>
-          <div role="tabpanel" id="panel-docker" aria-labelledby="tab-docker">
-            <h3>Containers, images and compose</h3>
-            <p>Create and recreate containers, watch their resources, browse their files; pull, build and push images; deploy and edit compose projects.</p>
-            <ul><li>Start, stop and prune in bulk</li><li>Networks and volumes</li><li>Disk usage, events, registries</li><li>The daemon's settings</li></ul>
-          </div>
-          <div role="tabpanel" id="panel-sites" aria-labelledby="tab-sites" hidden>
-            <h3>Nginx, Caddy and certificates</h3>
-            <p>Site forms and templates, with a failed config check rolled back; Caddy installed, updated and migrated in a click; certificates before they expire.</p>
-            <ul><li>Reverse proxies, static sites, PHP, SPAs</li><li>Nginx tuning and logs</li><li>Config backups and restores</li><li>From Nginx to Caddy</li></ul>
-          </div>
-          <div role="tabpanel" id="panel-system" aria-labelledby="tab-system" hidden>
-            <h3>Services, logs and cron</h3>
-            <p>Start, stop and enable systemd services, filter logs by level and time, run a cron job now.</p>
-            <ul><li>Firewall rules</li><li>Security checks</li><li>Package updates</li><li>Disk analysis</li></ul>
-          </div>
-          <div role="tabpanel" id="panel-db" aria-labelledby="tab-db" hidden>
-            <h3>MySQL, PostgreSQL and Redis</h3>
-            <p>Reach the server's databases over SSH, browse tables and data, run queries; passwords only in the system's keychain.</p>
-            <ul><li>MySQL and MariaDB</li><li>PostgreSQL</li><li>Redis keys</li></ul>
-          </div>
-          <div role="tabpanel" id="panel-openwrt" aria-labelledby="tab-openwrt" hidden>
-            <h3>Routers too</h3>
-            <p>OpenWrt and ImmortalWrt are recognized, and the System tab turns into a router's.</p>
-            <ul><li>Interfaces and DHCP leases</li><li>Port forwards</li><li>procd services</li><li>opkg and apk packages</li></ul>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="tunnels">
-        <h2>Port forwards, without remembering ssh -L</h2>
-        <p>Local, remote and dynamic forwards are forms. They stay up in the background, start with the app and reconnect by themselves. A server can borrow this computer's network, and the system proxy can split traffic.</p>
-        <ul class="points">
-          <li>SOCKS5 and HTTP proxies, reverse proxies, Unix sockets, allow lists and rate limits</li>
-          <li>21 common setups in a click, and <code>ssh -L/-R/-D</code> commands imported as they are</li>
-          <li>A proxy library, each proxy tested for reach, latency and exit IP</li>
+        <div class="how"><p>A downloaded <code>.dmg</code> is not notarized yet: after dragging the app to Applications, run <code>xattr -dr com.apple.quarantine /Applications/Finallyshell.app</code>, or choose Open Anyway in System Settings › Privacy &amp; Security. The one line beside this is the easier way.</p></div>
+      </details>
+      <details data-os="linux">
+        <summary>Linux</summary>
+        <ul class="packages">
+          <li><a data-asset="deb-amd64" href="https://github.com/geekoutnet/finallyshell/releases/latest">Debian, Ubuntu (x64) <span>.deb</span></a></li>
+          <li><a data-asset="deb-arm64" href="https://github.com/geekoutnet/finallyshell/releases/latest">Debian, Ubuntu (ARM64) <span>.deb</span></a></li>
+          <li><a data-asset="tar-amd64" href="https://github.com/geekoutnet/finallyshell/releases/latest">Other distributions (x64) <span>.tar.gz</span></a></li>
+          <li><a data-asset="tar-arm64" href="https://github.com/geekoutnet/finallyshell/releases/latest">Other distributions (ARM64) <span>.tar.gz</span></a></li>
         </ul>
-        <div class="pair">
-          <div class="shot"><img src="../screenshots/connection-tunnels-en.png" width="1472" height="1568" loading="lazy" alt="A connection's tunnels"></div>
-          <div class="shot"><img src="../screenshots/connection-proxy-en.png" width="1472" height="1568" loading="lazy" alt="Connecting through a jump host and a proxy"></div>
-        </div>
+        <div class="how"><p>Unpack the archive and run <code>sh install.sh</code> to install it in <code>~/.local</code>. Remembering passwords needs a keyring such as GNOME Keyring or KWallet.</p></div>
+      </details>
+    </div>
+    <div class="dialog-side">
+      <section>
+        <h3>macOS in one line</h3>
+        <p>Run it in Terminal to install or update; the app opens without "can't be verified".</p>
+        <div class="cmd"><code>curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh | sh</code><button type="button">Copy</button></div>
       </section>
-
-      <section class="band section" id="desktop">
-        <h2>Every server gets a desktop</h2>
-        <p>Turn on desktop mode and the server works like a computer: This PC, a file manager, a task manager, terminals, a browser and an app center, in windows you drag, resize and snap.</p>
-        <ul class="points">
-          <li>An AI assistant runs commands on the server: read-only ones by themselves, changes one by one after you confirm, dangerous ones only once you type it out</li>
-          <li>A trash, archives, and copy and paste between servers</li>
-          <li>Your own wallpaper, icon folders and dock</li>
-        </ul>
-        <div class="shot"><img src="../screenshots/desktop-en.png" width="2672" height="1808" loading="lazy" alt="A server's desktop: file windows, a terminal, the server's status and the dock"></div>
-      </section>
-
-      <section class="section" id="sync">
-        <h2>A new computer, and your connections are there</h2>
-        <p>Sign in with GitHub and the connections and settings sync to a secret gist of your own. Computers merge each other's changes item by item; one not used for long asks first whether to merge, take the cloud's or keep its own.</p>
-        <ul class="points">
-          <li>Encrypted before it leaves the computer, with your GitHub email address as the sync password, or one of your own</li>
-          <li>Versions kept, previewed and restored; a sync that would delete many waits for your OK</li>
-          <li>Without GitHub: a WebDAV folder (Nextcloud, Jianguoyun) or S3-compatible storage</li>
-        </ul>
-        <div class="pair">
-          <div class="shot"><img src="../screenshots/account-login-en.png" width="1112" height="1028" loading="lazy" alt="Signing in with GitHub: the page to open and the code"></div>
-          <div class="shot"><img src="../screenshots/account-en.png" width="1392" height="1568" loading="lazy" alt="The account window: who signed in, the sync password and the activity"></div>
-        </div>
-      </section>
-
-      <section class="section" id="import">
-        <h2>Bring your servers with you</h2>
-        <p>Import connections and folders from FinalShell, Xshell, SecureCRT and MobaXterm, the hosts of <code>~/.ssh/config</code>, or a server list in CSV or Excel.</p>
-        <div class="shot narrow"><img src="../screenshots/import-finalshell-en.png" width="1832" height="1288" loading="lazy" alt="Importing connections from FinalShell"></div>
-      </section>
-
-      <section class="section download" id="download">
-        <h2>Download</h2>
-        <p class="release" data-version>The latest release is on <a href="https://github.com/geekoutnet/finallyshell/releases/latest">GitHub Releases</a>.</p>
-        <div class="systems">
-          <div class="system" data-os="windows">
-            <h3>Windows</h3>
-            <ul>
-              <li><a data-asset="win-setup" href="https://github.com/geekoutnet/finallyshell/releases/latest">Installer <span>.exe</span></a></li>
-              <li><a data-asset="win-zip" href="https://github.com/geekoutnet/finallyshell/releases/latest">Portable <span>.zip</span></a></li>
-            </ul>
-            <div class="how"><p>When SmartScreen says the installer is unsigned, choose More info, then Run anyway. The app updates itself after that.</p></div>
-          </div>
-          <div class="system" data-os="macos">
-            <h3>macOS</h3>
-            <ul>
-              <li><a data-asset="mac-arm" href="https://github.com/geekoutnet/finallyshell/releases/latest">Apple silicon <span>.dmg</span></a></li>
-              <li><a data-asset="mac-intel" href="https://github.com/geekoutnet/finallyshell/releases/latest">Intel <span>.dmg</span></a></li>
-            </ul>
-            <div class="how">
-              <p>Install or update with one line in Terminal; it opens without "can't be verified":</p>
-              <div class="cmd"><code>curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh | sh</code><button type="button">Copy</button></div>
-              <p>A downloaded <code>.dmg</code> is not notarized yet: after dragging the app to Applications, run <code>xattr -dr com.apple.quarantine /Applications/Finallyshell.app</code>, or choose Open Anyway in System Settings › Privacy &amp; Security.</p>
-            </div>
-          </div>
-          <div class="system" data-os="linux">
-            <h3>Linux</h3>
-            <ul>
-              <li><a data-asset="deb-amd64" href="https://github.com/geekoutnet/finallyshell/releases/latest">Debian, Ubuntu (x64) <span>.deb</span></a></li>
-              <li><a data-asset="deb-arm64" href="https://github.com/geekoutnet/finallyshell/releases/latest">Debian, Ubuntu (ARM64) <span>.deb</span></a></li>
-              <li><a data-asset="tar-amd64" href="https://github.com/geekoutnet/finallyshell/releases/latest">Other distributions (x64) <span>.tar.gz</span></a></li>
-              <li><a data-asset="tar-arm64" href="https://github.com/geekoutnet/finallyshell/releases/latest">Other distributions (ARM64) <span>.tar.gz</span></a></li>
-            </ul>
-            <div class="how"><p>Unpack the archive and run <code>sh install.sh</code> to install it in <code>~/.local</code>. Remembering passwords needs a keyring such as GNOME Keyring or KWallet.</p></div>
-          </div>
-        </div>
-        <div class="build">
-          <h3>Build from source</h3>
-          <p>With Go 1.27.3 or newer. <code>go tool mygo dev</code> runs the app and restarts it as the code changes.</p>
-          <div class="cmd"><code>git clone -b dev https://github.com/geekoutnet/finallyshell.git &amp;&amp; cd finallyshell &amp;&amp; go tool mygo dev</code><button type="button">Copy</button></div>
-        </div>
+      <section>
+        <h3>Build from source</h3>
+        <p>With Go 1.27.3 or newer. <code>go tool mygo dev</code> runs the app and restarts it as the code changes.</p>
+        <div class="cmd"><code>git clone -b dev https://github.com/geekoutnet/finallyshell.git &amp;&amp; cd finallyshell &amp;&amp; go tool mygo dev</code><button type="button">Copy</button></div>
       </section>
     </div>
   </div>
-</main>
+  <div class="dialog-footer">
+    <a class="text-link" href="https://github.com/geekoutnet/finallyshell/releases">All releases</a>
+    <a class="text-link" href="features/">Feature guide</a>
+    <a class="text-link" href="https://github.com/geekoutnet/finallyshell">Source code</a>
+  </div>
+</dialog>
 
-<footer>
-  <div class="page">
-    <a class="brand" href="./"><img src="../icon.png" alt="">Finallyshell</a>
-    <a href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/en/features.md">Features</a>
-    <a href="https://github.com/geekoutnet/finallyshell/releases">All releases</a>
-    <a href="https://github.com/geekoutnet/finallyshell">GitHub</a>
-    <a href="../" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+<footer class="site-footer page-shell">
+  <div class="footer-bottom">
+    <a class="brand" href="./"><img src="../icon.png" width="28" height="28" alt=""><span>Finally<b>shell</b></span></a>
+    <nav aria-label="Site links">
+      <a href="#download" data-open-download>Download &amp; install</a>
+      <a href="features/">Feature guide</a>
+      <a href="https://github.com/geekoutnet/finallyshell/blob/dev/docs/en/features.md">Docs</a>
+      <a href="https://github.com/geekoutnet/finallyshell/releases">All releases</a>
+      <a href="https://github.com/geekoutnet/finallyshell">GitHub</a>
+      <a href="../" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    </nav>
+    <a href="#main">Back to top</a>
   </div>
 </footer>
 </body>

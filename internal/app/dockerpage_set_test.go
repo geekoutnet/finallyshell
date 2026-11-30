@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"finallyshell/internal/monitor"
@@ -55,6 +56,36 @@ func dockerSettingsTestApp(t *testing.T) (*App, *fakePlatform, *Session, *ui.Tes
 	p.until(t, "settings loaded", func() bool { return settings.status.read })
 	tt.Frame()
 	return a, p, s, tt, settings, calls
+}
+
+func TestDockerSettingsBuiltinCatalog(t *testing.T) {
+	_, _, s, tt, settings, _ := dockerSettingsTestApp(t)
+	var unexpected atomic.Int32
+	s.overview.docker.run = func(context.Context, *ssh.Client, string, func(string)) (string, error) {
+		unexpected.Add(1)
+		return "", errors.New("unexpected settings command")
+	}
+	const catalogVersion = "2026.11.30"
+	want := locales.DockerAppCatalog(36, catalogVersion)
+	for _, mode := range []int{0, dockerSetCatalogMode, 2, dockerSetCatalogMode, 1, dockerSetCatalogMode, 0} {
+		settings.mode = mode
+		tt.Frame()
+		tt.Frame()
+		if mode == dockerSetCatalogMode {
+			wantTexts(t, tt, "local app catalog", want)
+		}
+	}
+	settings.mode = dockerSetCatalogMode
+	settings.status = dockerResourceLoad[monitor.DockerSettingsStatus]{}
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, "catalog without a daemon status read", want)
+	if settings.status.loading || settings.status.request != nil {
+		t.Fatal("catalog started a settings status request")
+	}
+	if s.docker.apps.reading || s.docker.apps.read || s.docker.apps.catalog != nil || unexpected.Load() != 0 {
+		t.Fatalf("settings tab started a store or SSH read: %d commands", unexpected.Load())
+	}
 }
 
 func TestDockerSettingsUIService(t *testing.T) {

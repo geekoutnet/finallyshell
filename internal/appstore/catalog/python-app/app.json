@@ -1,0 +1,21 @@
+{
+  "id": "python-app",
+  "name": "Python",
+  "category": "runtime",
+  "description": {"en": "Run a Python project and optionally install requirements.txt.", "zh-Hans": "运行已有 Python 项目，可选择安装 requirements.txt 中的依赖。"},
+  "homepage": "https://www.python.org/",
+  "license": "PSF-2.0",
+  "icon": {"lucide": "terminal", "color": "#346688"},
+  "versions": [{"tag": "3.14", "default": true}, {"tag": "3.13"}, {"tag": "3.12"}],
+  "minMemoryMB": 256,
+  "multiInstance": true,
+  "web": {"param": "HTTP_PORT", "path": "/", "websocket": true},
+  "params": [
+    {"key": "PROJECT_DIR", "type": "path", "required": true, "label": {"en": "Project directory", "zh-Hans": "项目目录"}},
+    {"key": "INSTALL_REQUIREMENTS", "type": "bool", "default": false, "label": {"en": "Install requirements.txt", "zh-Hans": "安装 requirements.txt 依赖"}},
+    {"key": "PIP_INDEX_URL", "type": "url", "default": "https://pypi.org/simple", "advanced": true, "label": {"en": "pip index URL", "zh-Hans": "pip 镜像源"}},
+    {"key": "START_COMMAND", "type": "string", "default": "python -m http.server 8000 --bind 0.0.0.0", "required": true, "label": {"en": "Start command", "zh-Hans": "启动命令"}},
+    {"key": "HTTP_PORT", "type": "port", "default": 8000, "label": {"en": "Web port", "zh-Hans": "网页端口"}}
+  ],
+  "notes": [{"en": "Start your application on 0.0.0.0:8000 inside the container. The default command serves the project directory over HTTP.", "zh-Hans": "请让应用在容器内监听 0.0.0.0:8000。默认启动命令会通过 HTTP 提供项目目录。"}]
+}

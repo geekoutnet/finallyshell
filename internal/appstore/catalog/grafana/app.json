@@ -1,0 +1,86 @@
+{
+  "id": "grafana",
+  "name": "Grafana",
+  "category": "monitoring",
+  "description": {
+    "en": "Dashboards and exploration for metrics, logs and traces.",
+    "zh-Hans": "用于浏览指标、日志和链路数据的仪表板。"
+  },
+  "homepage": "https://grafana.com/oss/grafana/",
+  "license": "AGPL-3.0-only",
+  "icon": {
+    "lucide": "gauge",
+    "color": "#BD6012"
+  },
+  "versions": [
+    {
+      "tag": "12.4.16",
+      "default": true
+    },
+    {
+      "tag": "12.4.15"
+    },
+    {
+      "tag": "11.6.10"
+    }
+  ],
+  "minMemoryMB": 256,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/",
+    "websocket": true
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 3000,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "GF_SECURITY_ADMIN_USER",
+      "type": "string",
+      "default": "admin",
+      "label": {
+        "en": "Administrator",
+        "zh-Hans": "管理员用户名"
+      },
+      "required": true
+    },
+    {
+      "key": "GF_SECURITY_ADMIN_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Administrator password",
+        "zh-Hans": "管理员密码"
+      },
+      "required": true
+    },
+    {
+      "key": "ROOT_URL",
+      "type": "url",
+      "default": "",
+      "label": {
+        "en": "Public URL",
+        "zh-Hans": "公开访问地址"
+      },
+      "advanced": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Sign in with the configured administrator account and add a data source.",
+      "zh-Hans": "请使用配置的管理员账号登录并添加数据源。"
+    }
+  ],
+  "secrets": [
+    "GF_SECURITY_ADMIN_PASSWORD"
+  ],
+  "chown": {
+    "data": "472:0"
+  }
+}

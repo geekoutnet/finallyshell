@@ -1,0 +1,32 @@
+services:
+  mysql:
+    image: mysql:${VERSION}
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE}"
+      MYSQL_USER: "${MYSQL_USER}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+    volumes:
+      - "./data/db:/var/lib/mysql"
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysql --protocol=tcp -h 127.0.0.1 -u root -Nse 'SELECT 1' >/dev/null"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "35s"
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${MYSQL_PORT}:3306"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    command: ["--character-set-server=${CHARSET}", "--lower-case-table-names=${LOWER_CASE_TABLE_NAMES}"]
+    labels:
+      com.finallyshell.app: mysql
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

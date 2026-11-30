@@ -20,6 +20,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"finallyshell/internal/monitor"
@@ -213,16 +214,53 @@ var (
 // Builtin is the catalog built into the program.
 func Builtin() (*Catalog, error) { return Load(catalogFS, "catalog", "") }
 
+// BuiltinInventory reports the version and size of the embedded catalog.
+func BuiltinInventory() (version string, count int, err error) {
+	info, err := builtinInventory()
+	return info.version, info.count, err
+}
+
+type catalogInventory struct {
+	version string
+	count   int
+}
+
+var builtinInventory = sync.OnceValues(func() (catalogInventory, error) {
+	index, err := readCatalogIndex(catalogFS, "catalog")
+	if err != nil {
+		return catalogInventory{}, err
+	}
+	entries, err := fs.ReadDir(catalogFS, "catalog")
+	if err != nil {
+		return catalogInventory{}, err
+	}
+	count := 0
+	for _, entry := range entries {
+		if entry.IsDir() {
+			count++
+		}
+	}
+	return catalogInventory{version: index.Version, count: count}, nil
+})
+
+func readCatalogIndex(fsys fs.FS, root string) (Catalog, error) {
+	var catalog Catalog
+	data, err := fs.ReadFile(fsys, path.Join(root, "index.json"))
+	if err != nil {
+		return catalog, err
+	}
+	if err := json.Unmarshal(data, &catalog); err != nil {
+		return catalog, fmt.Errorf("index.json: %w", err)
+	}
+	return catalog, nil
+}
+
 // Load reads and validates a catalog from root of fsys: index.json and
 // one folder per application. source names an imported catalog.
 func Load(fsys fs.FS, root, source string) (*Catalog, error) {
-	data, err := fs.ReadFile(fsys, path.Join(root, "index.json"))
+	catalog, err := readCatalogIndex(fsys, root)
 	if err != nil {
 		return nil, err
-	}
-	var catalog Catalog
-	if err := json.Unmarshal(data, &catalog); err != nil {
-		return nil, fmt.Errorf("index.json: %w", err)
 	}
 	entries, err := fs.ReadDir(fsys, root)
 	if err != nil {

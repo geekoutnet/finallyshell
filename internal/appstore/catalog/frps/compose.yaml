@@ -1,0 +1,28 @@
+services:
+  frps:
+    image: ghcr.io/fatedier/frps:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    command: ["-c", "/etc/frp/frps.toml"]
+    ports:
+      - "${BIND_IP}:${BIND_PORT}:7000"
+      - "${BIND_IP}:${DASHBOARD_PORT}:7500"
+    volumes:
+      - "./files/frps.toml:/etc/frp/frps.toml:ro"
+    environment:
+      TZ: "${TZ}"
+      BIND_PORT: "7000"
+      AUTH_TOKEN: "${AUTH_TOKEN}"
+      DASHBOARD_USER: "${DASHBOARD_USER}"
+      DASHBOARD_PASSWORD: "${DASHBOARD_PASSWORD}"
+      VHOST_HTTP_PORT: "${VHOST_HTTP_PORT}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: frps
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

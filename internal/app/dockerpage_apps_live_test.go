@@ -100,7 +100,8 @@ func TestDockerAppStoreLive(t *testing.T) {
 			time.Sleep(250 * time.Millisecond)
 		}
 	}
-	redis := install(catalog.App("redis"), "redis", appstore.Install{Version: "7.4", Values: map[string]string{"REDIS_PORT": "36379"}}, nil)
+	redisTemplate := catalog.App("redis")
+	redis := install(redisTemplate, "redis", appstore.Install{Values: map[string]string{"REDIS_PORT": "36379"}}, nil)
 	redis.project.Services = []monitor.Container{{Service: "redis", Status: "running"}}
 	redisCLI := func(args ...string) (string, error) {
 		text, err := remote.readFile(ctx, path.Join(redis.project.Dir, appstore.EnvFile))
@@ -131,14 +132,15 @@ func TestDockerAppStoreLive(t *testing.T) {
 	if err != nil || len(backups) != 1 {
 		t.Fatalf("backup list: %v\n%s", err, out)
 	}
-	if out, err := remote.update(ctx, redis, "8", true, nil); err != nil {
-		t.Fatalf("update redis: %v\n%s", err, out)
+	for _, version := range redisTemplate.Versions {
+		if version.Tag != redis.info.Version && appstore.UpdateAllowed(redisTemplate, redis.info.Version, version.Tag) {
+			t.Fatal("a Redis major upgrade must require a manual migration")
+		}
 	}
-	wait(func() (string, error) { return redisCLI("ping") }, "PONG")
 	if out, err := redisCLI("set", "fs-apps-probe", "after"); err != nil || out != "OK" {
 		t.Fatalf("update Redis fixture: %v", err)
 	}
-	restore, err := appstore.RestoreScript(cli, redis.project.Compose, backups[0].Name, "live-test")
+	restore, err := appstore.RestoreApplicationScript(cli, redis.project.Compose, backups[0].Name, "live-test", "", nil, redisTemplate.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

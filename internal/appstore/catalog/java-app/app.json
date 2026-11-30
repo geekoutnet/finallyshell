@@ -1,0 +1,19 @@
+{
+  "id": "java-app",
+  "name": "Java",
+  "category": "runtime",
+  "description": {"en": "Run an executable JAR using Eclipse Temurin.", "zh-Hans": "使用 Eclipse Temurin 运行可执行 JAR 文件。"},
+  "homepage": "https://adoptium.net/",
+  "license": "GPL-2.0-only WITH Classpath-exception-2.0",
+  "icon": {"lucide": "terminal", "color": "#A85237"},
+  "versions": [{"tag": "21", "default": true}, {"tag": "25"}, {"tag": "17"}],
+  "minMemoryMB": 512,
+  "multiInstance": true,
+  "web": {"param": "HTTP_PORT", "path": "/", "websocket": true},
+  "params": [
+    {"key": "JAR_PATH", "type": "path", "required": true, "label": {"en": "Executable JAR file", "zh-Hans": "可执行 JAR 文件"}},
+    {"key": "JVM_OPTIONS", "type": "string", "advanced": true, "label": {"en": "JVM options", "zh-Hans": "JVM 参数"}},
+    {"key": "HTTP_PORT", "type": "port", "default": 8080, "label": {"en": "Web port", "zh-Hans": "网页端口"}}
+  ],
+  "notes": [{"en": "Select a JAR with a Main-Class entry. Configure it to listen on container port 8080.", "zh-Hans": "请选择清单中带有 Main-Class 的 JAR 文件，并让应用监听容器的 8080 端口。"}]
+}

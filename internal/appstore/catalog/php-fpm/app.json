@@ -1,0 +1,21 @@
+{
+  "id": "php-fpm",
+  "name": "PHP-FPM",
+  "category": "runtime",
+  "description": {"en": "FastCGI runtime for PHP websites with an optional extensions build.", "zh-Hans": "为 PHP 网站提供 FastCGI 运行环境，也可构建附加扩展。"},
+  "homepage": "https://www.php.net/",
+  "license": "PHP-3.01",
+  "icon": {"lucide": "file-code", "color": "#7063A1"},
+  "versions": [{"tag": "8.4", "default": true}, {"tag": "8.5"}, {"tag": "8.3"}],
+  "minMemoryMB": 128,
+  "multiInstance": true,
+  "params": [
+    {"key": "SITE_DIR", "type": "path", "required": true, "label": {"en": "Website document root", "zh-Hans": "网站根目录"}},
+    {"key": "FPM_PORT", "type": "port", "default": 9000, "label": {"en": "FastCGI port", "zh-Hans": "FastCGI 端口"}, "warning": {"en": "Keep FastCGI on a private interface.", "zh-Hans": "请勿把 FastCGI 端口开放到公网。"}},
+    {"key": "PHP_EXTENSIONS", "type": "string", "advanced": true, "pattern": "^(?:[A-Za-z0-9_]+(?: [A-Za-z0-9_]+)*)?$", "label": {"en": "Optional extensions to build", "zh-Hans": "可选构建的 PHP 扩展"}}
+  ],
+  "notes": [
+    {"en": "Point Caddy or Nginx at the FastCGI endpoint and use the exact server path mounted in the container as the document root.", "zh-Hans": "请让 Caddy 或 Nginx 连接 FastCGI，网站根目录要与容器挂载的服务器绝对路径完全一致。"},
+    {"en": "To install extensions, add files/compose.extensions.yaml as a Compose override and rebuild. Enter space-separated extension names, for example intl zip.", "zh-Hans": "安装扩展时，将 files/compose.extensions.yaml 作为 Compose 覆盖文件并重新构建。扩展名以空格分隔，例如 intl zip。"}
+  ]
+}

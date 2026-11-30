@@ -1,0 +1,79 @@
+{
+  "id": "open-webui",
+  "name": "Open WebUI",
+  "category": "ai",
+  "description": {
+    "en": "Browser chat interface for Ollama and compatible model APIs.",
+    "zh-Hans": "连接 Ollama 和兼容模型 API 的网页聊天界面。"
+  },
+  "homepage": "https://openwebui.com/",
+  "license": "Open WebUI License",
+  "icon": {
+    "lucide": "message-square",
+    "color": "#5844A5"
+  },
+  "versions": [
+    {
+      "tag": "v0.13.5",
+      "default": true
+    },
+    {
+      "tag": "v0.13.4"
+    }
+  ],
+  "minMemoryMB": 2048,
+  "multiInstance": true,
+  "gpu": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/",
+    "websocket": true
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 3000,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "OLLAMA_BASE_URL",
+      "type": "url",
+      "default": "http://ollama:11434",
+      "label": {
+        "en": "Ollama API URL",
+        "zh-Hans": "Ollama API 地址"
+      }
+    },
+    {
+      "key": "WEBUI_SECRET_KEY",
+      "type": "password",
+      "label": {
+        "en": "Session signing key",
+        "zh-Hans": "会话签名密钥"
+      },
+      "required": true
+    },
+    {
+      "key": "ENABLE_SIGNUP",
+      "type": "bool",
+      "default": true,
+      "label": {
+        "en": "Allow user sign-ups",
+        "zh-Hans": "允许用户注册"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "The first registered user becomes the administrator. Select a reachable Ollama API, for example http://<installed-app-name>:11434.",
+      "zh-Hans": "首位注册用户将成为管理员。请填写可访问的 Ollama API，例如 http://<已安装的应用名>:11434。"
+    }
+  ],
+  "secrets": [
+    "WEBUI_SECRET_KEY"
+  ]
+}

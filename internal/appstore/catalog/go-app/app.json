@@ -1,0 +1,20 @@
+{
+  "id": "go-app",
+  "name": "Go",
+  "category": "runtime",
+  "description": {"en": "Build and run a Go project with the official toolchain image.", "zh-Hans": "使用官方工具链镜像编译并运行已有 Go 项目。"},
+  "homepage": "https://go.dev/",
+  "license": "BSD-3-Clause",
+  "icon": {"lucide": "terminal", "color": "#057F9F"},
+  "versions": [{"tag": "1.27", "default": true}, {"tag": "1.26"}],
+  "minMemoryMB": 512,
+  "multiInstance": true,
+  "web": {"param": "HTTP_PORT", "path": "/", "websocket": true},
+  "params": [
+    {"key": "PROJECT_DIR", "type": "path", "required": true, "label": {"en": "Project directory", "zh-Hans": "项目目录"}},
+    {"key": "START_COMMAND", "type": "string", "default": "go run main.go", "required": true, "label": {"en": "Start command", "zh-Hans": "启动命令"}},
+    {"key": "GOPROXY", "type": "string", "default": "https://proxy.golang.org,direct", "advanced": true, "label": {"en": "Go module proxy", "zh-Hans": "Go 模块代理"}},
+    {"key": "HTTP_PORT", "type": "port", "default": 8080, "label": {"en": "Web port", "zh-Hans": "网页端口"}}
+  ],
+  "notes": [{"en": "Start your application on 0.0.0.0:8080 inside the container. The first build downloads dependencies and can take longer.", "zh-Hans": "请让应用在容器内监听 0.0.0.0:8080。首次构建会下载依赖，启动时间可能较长。"}]
+}

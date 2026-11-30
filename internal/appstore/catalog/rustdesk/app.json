@@ -1,0 +1,110 @@
+{
+  "id": "rustdesk",
+  "name": "RustDesk Server",
+  "category": "tools",
+  "description": {
+    "en": "ID and relay services for RustDesk remote desktop clients.",
+    "zh-Hans": "为 RustDesk 远程桌面客户端提供 ID 和中继服务。"
+  },
+  "homepage": "https://rustdesk.com/",
+  "license": "AGPL-3.0-only",
+  "icon": {
+    "lucide": "monitor",
+    "color": "#3876AE"
+  },
+  "versions": [
+    {
+      "tag": "1.1.16",
+      "default": true
+    },
+    {
+      "tag": "1.1.15"
+    }
+  ],
+  "minMemoryMB": 128,
+  "multiInstance": true,
+  "params": [
+    {
+      "key": "NAT_PORT",
+      "type": "port",
+      "default": 21115,
+      "label": {
+        "en": "NAT test port",
+        "zh-Hans": "NAT 测试端口"
+      }
+    },
+    {
+      "key": "ID_PORT",
+      "type": "port",
+      "default": 21116,
+      "label": {
+        "en": "ID service TCP and UDP port",
+        "zh-Hans": "ID 服务 TCP 和 UDP 端口"
+      }
+    },
+    {
+      "key": "RELAY_PORT",
+      "type": "port",
+      "default": 21117,
+      "label": {
+        "en": "Relay port",
+        "zh-Hans": "中继端口"
+      }
+    },
+    {
+      "key": "ID_WEBSOCKET_PORT",
+      "type": "port",
+      "default": 21118,
+      "label": {
+        "en": "ID service WebSocket port",
+        "zh-Hans": "ID 服务 WebSocket 端口"
+      }
+    },
+    {
+      "key": "RELAY_WEBSOCKET_PORT",
+      "type": "port",
+      "default": 21119,
+      "label": {
+        "en": "Relay WebSocket port",
+        "zh-Hans": "中继 WebSocket 端口"
+      }
+    },
+    {
+      "key": "RELAY_HOST",
+      "type": "string",
+      "default": "",
+      "label": {
+        "en": "Public relay host and port",
+        "zh-Hans": "公网中继主机及端口"
+      }
+    },
+    {
+      "key": "ALLOW_ONLY_KEY",
+      "type": "bool",
+      "default": true,
+      "label": {
+        "en": "Require the public key on clients",
+        "zh-Hans": "要求客户端使用公钥"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "For remote clients, enable external access and allow the configured TCP ports and the ID service UDP port. Configure clients with the public addresses and the server public key from Details.",
+      "zh-Hans": "远程客户端需要开启外部访问，并放行配置的 TCP 端口和 ID 服务 UDP 端口。请在客户端填写公网地址和详情中的服务器公钥。"
+    }
+  ],
+  "post": [
+    {
+      "label": {
+        "en": "Read server public key",
+        "zh-Hans": "读取服务器公钥"
+      },
+      "service": "hbbs",
+      "exec": [
+        "cat",
+        "/data/id_ed25519.pub"
+      ]
+    }
+  ]
+}

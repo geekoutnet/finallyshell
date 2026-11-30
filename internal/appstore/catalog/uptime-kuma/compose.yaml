@@ -1,0 +1,22 @@
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:3001"
+    volumes:
+      - "./data:/app/data"
+      - "${MOUNT_DOCKER_SOCK}:/var/run/docker.sock:ro"
+    environment:
+      TZ: "${TZ}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: uptime-kuma
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

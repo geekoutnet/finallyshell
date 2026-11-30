@@ -1,0 +1,56 @@
+{
+  "id": "adminer",
+  "name": "Adminer",
+  "category": "database",
+  "description": {
+    "en": "Small web administration client for SQL databases.",
+    "zh-Hans": "适用于 SQL 数据库的轻量网页管理工具。"
+  },
+  "homepage": "https://www.adminer.org/",
+  "license": "Apache-2.0 OR GPL-2.0-only",
+  "icon": {
+    "lucide": "layout-list",
+    "color": "#4F46A5"
+  },
+  "versions": [
+    {
+      "tag": "5",
+      "default": true
+    },
+    {
+      "tag": "4"
+    }
+  ],
+  "minMemoryMB": 96,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8081,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "ADMINER_DEFAULT_SERVER",
+      "type": "string",
+      "default": "",
+      "label": {
+        "en": "Default database host",
+        "zh-Hans": "默认数据库主机"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Sign in with your database account. Use the installed database application name as the host.",
+      "zh-Hans": "使用数据库账号登录。连接已安装的数据库时，主机填数据库应用名。"
+    }
+  ]
+}

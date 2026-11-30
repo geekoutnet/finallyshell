@@ -171,7 +171,17 @@ func (r dockerAppRemote) write(ctx context.Context, project monitor.Compose, app
 		}
 		// Template assets may be read by unprivileged container users.
 		if strings.HasPrefix(file, "files/") {
-			if _, err := r.command(ctx, "chmod 644 -- "+composeShellArg(path.Join(project.Dir, file)), nil); err != nil {
+			asset := path.Join(project.Dir, file)
+			script := "set -e\nasset=" + composeShellArg(asset) + `
+[ "$(cd "${asset%/*}" && pwd -P)" = "${asset%/*}" ] && [ -f "$asset" ] && [ ! -L "$asset" ] || exit 40
+chmod 644 -- "$asset"`
+			var err error
+			if privileged {
+				_, err = r.root(ctx, r.client, script, nil)
+			} else {
+				_, err = r.command(ctx, script, nil)
+			}
+			if err != nil {
 				return privileged, err
 			}
 		}
@@ -182,11 +192,16 @@ func (r dockerAppRemote) write(ctx context.Context, project monitor.Compose, app
 			return privileged, errComposeDirectoryChanged
 		}
 		absolute := composeShellArg(path.Join(project.Dir, dir))
+		ownerCommand, needsRoot := appstore.DataOwnerCommand(r.cli.Engine)
+		runner := r.root
+		if !needsRoot {
+			runner = r.run
+		}
 		script := "set -e\nd=" + absolute + `
 mkdir -p -- "$d"
 [ "$(cd "$d" && pwd -P)" = "$d" ]
-chown -- ` + composeShellArg(owner) + ` "$d"`
-		if _, err := r.root(ctx, r.client, script, nil); err != nil {
+` + ownerCommand + " -- " + composeShellArg(owner) + ` "$d"`
+		if _, err := runner(ctx, r.client, script, nil); err != nil {
 			return privileged, err
 		}
 	}

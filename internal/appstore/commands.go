@@ -43,6 +43,15 @@ func ShellArgs(args ...string) string {
 	return strings.Join(quoted, " ")
 }
 
+// DataOwnerCommand maps application data owners through rootless Podman's
+// user namespace. For a system engine the caller supplies root access.
+func DataOwnerCommand(engine monitor.DockerCmd) (command string, root bool) {
+	if engine.Tool == "podman" && !engine.Root && !engine.Sudo {
+		return engine.Line("unshare", "chown"), false
+	}
+	return "chown", true
+}
+
 func ExecLine(cli monitor.ComposeCLI, project monitor.Compose, service string, args ...string) (string, error) {
 	if !monitor.ValidName(service) || len(args) == 0 || slices.ContainsFunc(args, func(arg string) bool { return strings.ContainsRune(arg, 0) }) {
 		return "", errors.New("invalid application service command")

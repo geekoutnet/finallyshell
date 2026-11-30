@@ -1,0 +1,28 @@
+services:
+  node:
+    image: node:${VERSION}-alpine
+    container_name: ${APP_NAME}
+    restart: unless-stopped
+    entrypoint: ["sh", "/etc/finallyshell/start.sh"]
+    working_dir: /app
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:3000"
+    volumes:
+      - "${PROJECT_DIR}:/app"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    environment:
+      TZ: ${TZ}
+      START_COMMAND: ${START_COMMAND}
+      PACKAGE_MANAGER: ${PACKAGE_MANAGER}
+      NPM_CONFIG_REGISTRY: ${NPM_REGISTRY}
+      PORT: "3000"
+    cpus: ${CPUS}
+    mem_limit: ${MEM_LIMIT}
+    labels:
+      com.finallyshell.app: node-app
+      com.finallyshell.app.version: ${VERSION}
+    networks: [default, apps]
+networks:
+  apps:
+    external: true
+    name: ${APP_NETWORK}

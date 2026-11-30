@@ -1,0 +1,24 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:80"
+    volumes:
+      - "./data:/data"
+    environment:
+      TZ: "${TZ}"
+      DOMAIN: "${DOMAIN}"
+      SIGNUPS_ALLOWED: "${SIGNUPS_ALLOWED}"
+      ADMIN_TOKEN: "${ADMIN_TOKEN}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: vaultwarden
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

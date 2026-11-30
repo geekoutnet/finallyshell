@@ -1,0 +1,81 @@
+{
+  "id": "n8n",
+  "name": "n8n",
+  "category": "ai",
+  "description": {
+    "en": "Workflow automation distributed under the Sustainable Use License.",
+    "zh-Hans": "按可持续使用许可（Sustainable Use License）分发的工作流自动化平台。"
+  },
+  "homepage": "https://n8n.io/",
+  "license": "Sustainable Use License",
+  "icon": {
+    "lucide": "waypoints",
+    "color": "#BF3F62"
+  },
+  "versions": [
+    {
+      "tag": "1.123.102",
+      "default": true
+    },
+    {
+      "tag": "1.123.101"
+    }
+  ],
+  "minMemoryMB": 768,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/",
+    "websocket": true
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 5678,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "N8N_HOST",
+      "type": "domain",
+      "label": {
+        "en": "Public hostname",
+        "zh-Hans": "公开主机名"
+      },
+      "advanced": true
+    },
+    {
+      "key": "WEBHOOK_URL",
+      "type": "url",
+      "default": "",
+      "label": {
+        "en": "Webhook base URL",
+        "zh-Hans": "Webhook 基础地址"
+      }
+    },
+    {
+      "key": "N8N_ENCRYPTION_KEY",
+      "type": "password",
+      "label": {
+        "en": "Credential encryption key",
+        "zh-Hans": "凭据加密密钥"
+      },
+      "required": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Create the owner account on the first visit. Set the final HTTPS webhook URL when using a reverse proxy and keep a backup of the encryption key.",
+      "zh-Hans": "首次访问时请创建所有者账号。使用反向代理时请填写正式的 HTTPS Webhook 地址，并备份加密密钥。"
+    }
+  ],
+  "secrets": [
+    "N8N_ENCRYPTION_KEY"
+  ],
+  "chown": {
+    "data": "1000:1000"
+  }
+}

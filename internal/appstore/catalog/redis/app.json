@@ -3,19 +3,87 @@
   "name": "Redis",
   "category": "database",
   "description": {
-    "en": "In-memory key-value store, used as a cache, message broker and database.",
-    "zh-Hans": "内存键值数据库，常用作缓存、消息队列和数据库。"
+    "en": "In-memory data store for caching, queues and persistent key-value data.",
+    "zh-Hans": "可用于缓存、队列和持久化键值数据的内存数据库。"
   },
-  "homepage": "https://redis.io",
-  "license": "RSALv2 / SSPLv1 / AGPLv3",
-  "icon": {"lucide": "database", "color": "#D82C20"},
-  "versions": [{"tag": "8", "default": true}, {"tag": "7.4"}],
+  "homepage": "https://redis.io/",
+  "license": "RSALv2 / SSPLv1 (7.4); RSALv2 / SSPLv1 / AGPL-3.0 (8)",
+  "icon": {
+    "lucide": "database",
+    "color": "#D82C20"
+  },
+  "versions": [
+    {
+      "tag": "8-bookworm",
+      "default": true,
+      "upgrade": "manual"
+    },
+    {
+      "tag": "7.4-bookworm",
+      "upgrade": "manual"
+    }
+  ],
   "minMemoryMB": 64,
   "multiInstance": true,
-  "provides": "redis",
   "params": [
-    {"key": "REDIS_PORT", "type": "port", "default": 6379, "label": {"en": "Port", "zh-Hans": "端口"}},
-    {"key": "REDIS_PASSWORD", "type": "password", "required": true, "label": {"en": "Password", "zh-Hans": "密码"}}
+    {
+      "key": "REDIS_PORT",
+      "type": "port",
+      "default": 6379,
+      "label": {
+        "en": "Redis port",
+        "zh-Hans": "Redis 端口"
+      }
+    },
+    {
+      "key": "REDIS_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "zh-Hans": "密码"
+      },
+      "required": true
+    },
+    {
+      "key": "MAXMEMORY",
+      "type": "string",
+      "default": "0",
+      "label": {
+        "en": "Redis memory limit",
+        "zh-Hans": "Redis 内存上限"
+      },
+      "pattern": "^[0-9]+(?:[kKmMgG][bB]?)?$"
+    },
+    {
+      "key": "APPENDONLY",
+      "type": "bool",
+      "default": true,
+      "label": {
+        "en": "Append-only persistence",
+        "zh-Hans": "开启 AOF 持久化"
+      }
+    }
   ],
-  "secrets": ["REDIS_PASSWORD"]
+  "notes": [
+    {
+      "en": "The dump produces an RDB snapshot. To restore, stop the instance and restore it into a fresh data directory before enabling AOF.",
+      "zh-Hans": "备份命令生成 RDB 快照。恢复时先停止实例，将快照放入新数据目录，再启用 AOF。"
+    }
+  ],
+  "secrets": [
+    "REDIS_PASSWORD"
+  ],
+  "provides": "redis",
+  "chown": {
+    "data": "999:999"
+  },
+  "dump": {
+    "service": "redis",
+    "exec": [
+      "sh",
+      "-ec",
+      "export REDISCLI_AUTH=\"$REDIS_PASSWORD\"; exec redis-cli --rdb -"
+    ],
+    "ext": "rdb"
+  }
 }

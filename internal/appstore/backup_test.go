@@ -21,16 +21,21 @@ func TestAppRestoreArchive(t *testing.T) {
 	for _, tc := range []struct {
 		name, errorText                                 string
 		truncated, extraFile, link, failUp, backupFirst bool
+		builtinOwnership                                bool
 		trace                                           string
 	}{
 		{name: "success", trace: "down\nup\n"},
 		{name: "success with prior backup", backupFirst: true, trace: "stop\nstart\ndown\nup\n"},
+		{name: "builtin data ownership", builtinOwnership: true, trace: "down\nup\n"},
 		{name: "truncated gzip", truncated: true, backupFirst: true, errorText: "Invalid application archive"},
 		{name: "missing override", extraFile: true, errorText: "Invalid application archive"},
 		{name: "unsupported link", link: true, errorText: "Invalid application archive"},
 		{name: "failed start", failUp: true, trace: "down\nup\ndown\nup\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.builtinOwnership && os.Getuid() != 0 {
+				t.Skip("requires root to verify the built-in data owner")
+			}
 			root := t.TempDir()
 			project := monitor.Compose{Project: "demo", Dir: path.Join(root, "demo"), Files: []string{ComposeFile}}
 			if tc.extraFile {
@@ -74,7 +79,9 @@ esac
 			var script string
 			var err error
 			const prior = "before.tar.gz"
-			if tc.backupFirst {
+			if tc.builtinOwnership {
+				script, err = RestoreApplicationScript(cli, project, "demo.tar.gz", "test-id", "", nil, "redis")
+			} else if tc.backupFirst {
 				script, err = RestoreWithBackupScript(cli, project, "demo.tar.gz", "test-id", prior, []string{"app"})
 			} else {
 				script, err = RestoreScript(cli, project, "demo.tar.gz", "test-id")
@@ -119,6 +126,12 @@ esac
 				if err != nil || strings.TrimSpace(string(owner)) != wantOwner {
 					t.Fatalf("file owner: %q, want %s: %v", owner, wantOwner, err)
 				}
+				if tc.builtinOwnership {
+					owner, err := exec.CommandContext(t.Context(), "stat", "-c", "%u:%g", path.Join(project.Dir, "data", strings.Repeat("x", 110))).Output()
+					if err != nil || strings.TrimSpace(string(owner)) != "999:999" {
+						t.Fatalf("built-in data owner: %q, want 999:999: %v", owner, err)
+					}
+				}
 			}
 			if tc.failUp {
 				assertBackupFile(t, path.Join(project.Dir+".failed-test-id", ComposeFile), "restored\n", 0o640)
@@ -137,6 +150,34 @@ esac
 				}
 			}
 		})
+	}
+}
+
+func TestAppRestoreBuiltinDataOwnership(t *testing.T) {
+	project := monitor.Compose{Project: "demo", Dir: "/opt/compose/demo", Files: []string{ComposeFile}}
+	cli := monitor.ComposeCLI{Flavor: monitor.ComposeV2, Engine: monitor.DockerCmd{Tool: "docker"}}
+	script, err := RestoreApplicationScript(cli, project, "demo.tar.gz", "fixture", "", nil, "redis")
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := strings.Index(script, "python3 -I -")
+	data := strings.Index(script, `data="$stage/tree/"'data'`)
+	owner := strings.Index(script, "chown -hR -- '999:999'")
+	change := strings.Index(script, "\nswitching=1\n")
+	if archive < 0 || data <= archive || owner <= data || change <= owner {
+		t.Fatal("built-in data ownership must be applied to the validated staging tree before switching projects")
+	}
+	plain, err := RestoreScript(cli, project, "demo.tar.gz", "fixture")
+	if err != nil || strings.Contains(plain, "chown -hR") {
+		t.Fatal("plain restore changed data ownership")
+	}
+	cli.Engine.Tool, cli.Flavor = "podman", monitor.ComposePodman
+	podman, err := RestoreApplicationScript(cli, project, "demo.tar.gz", "fixture", "", nil, "redis")
+	if err != nil || !strings.Contains(podman, cli.Engine.Line("unshare", "chown")+" -hR") {
+		t.Fatalf("rootless Podman ownership mapping missing: %v", err)
+	}
+	if _, err := BackupPath(project.Project, "demo.rdb"); err != nil {
+		t.Fatalf("Redis logical backup name: %v", err)
 	}
 }
 

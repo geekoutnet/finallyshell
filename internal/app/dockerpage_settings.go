@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"finallyshell/internal/appstore"
 	"finallyshell/internal/monitor"
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
@@ -14,6 +15,8 @@ import (
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/crypto/ssh"
 )
+
+const dockerSetCatalogMode = 3
 
 // The settings dialogs also work while the engine is stopped or missing.
 type dockerSettingsPage struct {
@@ -84,10 +87,12 @@ func (a *App) loadDockerSettings(s *Session, force bool) {
 
 func (a *App) dockerSettingsSection(c *ui.Context, s *Session) {
 	p := a.dockerSettings(s)
-	a.loadDockerSettings(s, false)
 	ui.ScrollHorizontal(c).FillWidth().Scrollbars(false).Padding(4, 8).Children(func() {
-		ui.Segmented(c, &p.mode, locales.DockerSetService(), locales.DockerSetDaemon(), locales.DockerSetSecurity()).Label(locales.DockerPageSettings())
+		ui.Segmented(c, &p.mode, locales.DockerSetService(), locales.DockerSetDaemon(), locales.DockerSetSecurity(), locales.DockerPageApps()).Label(locales.DockerPageSettings())
 	})
+	if p.mode != dockerSetCatalogMode {
+		a.loadDockerSettings(s, false)
+	}
 	ui.Scroll(c.Key(p.mode)).Grow(1).MinHeight(0).FillWidth().Children(func() {
 		ui.Column(c).FillWidth().Padding(10, 14).Gap(12).Children(func() {
 			switch p.mode {
@@ -95,6 +100,15 @@ func (a *App) dockerSettingsSection(c *ui.Context, s *Session) {
 				a.dockerSettingsDaemon(c, s, p)
 			case 2:
 				a.dockerSettingsSecurity(c, s, p)
+			case dockerSetCatalogMode:
+				dockerSettingsCard(c, locales.DockerPageApps(), func() {
+					version, count, err := appstore.BuiltinInventory()
+					if err != nil {
+						widgets.Muted(c, locales.DockerAppFailure(err.Error()))
+						return
+					}
+					dockerAppCatalogInfo(c, version, count)
+				})
 			default:
 				a.dockerSettingsService(c, s, p)
 			}

@@ -1,0 +1,58 @@
+services:
+  ghost:
+    image: ghost:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    entrypoint: ["sh", "/etc/finallyshell/start.sh"]
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:2368"
+    volumes:
+      - "./data/ghost:/var/lib/ghost/content"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    environment:
+      TZ: "${TZ}"
+      url: "${SITE_URL}"
+      database__client: mysql
+      database__connection__host: "${DB_HOST}"
+      database__connection__port: "${DB_PORT}"
+      database__connection__user: "${DB_USER}"
+      database__connection__password: "${DB_PASSWORD}"
+      database__connection__database: "${DB_NAME}"
+      SMTP_HOST: "${SMTP_HOST}"
+      SMTP_PORT: "${SMTP_PORT}"
+      SMTP_USER: "${SMTP_USER}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: ghost
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      MYSQL_DATABASE: "${DB_NAME}"
+      MYSQL_USER: "${DB_USER}"
+      MYSQL_PASSWORD: "${DB_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD}"
+    volumes:
+      - "./data/db:/var/lib/mysql"
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysql --protocol=tcp -h 127.0.0.1 -u root -Nse 'SELECT 1' >/dev/null"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "35s"
+    labels:
+      com.finallyshell.app: ghost
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

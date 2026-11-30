@@ -1,0 +1,77 @@
+{
+  "id": "portainer",
+  "name": "Portainer CE",
+  "category": "devops",
+  "description": {
+    "en": "Web console for managing container environments.",
+    "zh-Hans": "用于管理容器环境的网页控制台。"
+  },
+  "homepage": "https://www.portainer.io/",
+  "license": "Zlib",
+  "icon": {
+    "lucide": "container",
+    "color": "#1682B8"
+  },
+  "versions": [
+    {
+      "tag": "2.39.9",
+      "default": true
+    },
+    {
+      "tag": "2.45.4"
+    }
+  ],
+  "minMemoryMB": 256,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTPS_PORT",
+    "path": "/",
+    "https": true,
+    "websocket": true
+  },
+  "params": [
+    {
+      "key": "HTTPS_PORT",
+      "type": "port",
+      "default": 9443,
+      "label": {
+        "en": "HTTPS web port",
+        "zh-Hans": "HTTPS 网页端口"
+      }
+    },
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 9000,
+      "advanced": true,
+      "label": {
+        "en": "Legacy HTTP port",
+        "zh-Hans": "旧版 HTTP 端口"
+      },
+      "help": {
+        "en": "Remove this binding from the Compose preview if you only want access over HTTPS.",
+        "zh-Hans": "如只需通过 HTTPS 访问，可在 Compose 预览中移除此端口映射。"
+      }
+    },
+    {
+      "key": "ENGINE_SOCKET",
+      "type": "path",
+      "default": "/var/run/docker.sock",
+      "label": {
+        "en": "Engine socket",
+        "zh-Hans": "引擎套接字"
+      },
+      "required": true,
+      "warning": {
+        "en": "A container with this socket can control the engine and gain root-level access on the host.",
+        "zh-Hans": "容器可通过此套接字控制引擎，并可能取得宿主机根权限。"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Create an administrator promptly and choose the local environment. The default HTTPS certificate is self-signed. For Podman, select its compatible socket path.",
+      "zh-Hans": "请尽快创建管理员并选择本地环境。HTTPS 默认使用自签名证书。使用 Podman 时，请填写其兼容套接字路径。"
+    }
+  ]
+}

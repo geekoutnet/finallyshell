@@ -1,0 +1,22 @@
+services:
+  openlist:
+    image: openlistteam/openlist:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:5244"
+    volumes:
+      - "./data:/opt/openlist/data"
+    environment:
+      TZ: "${TZ}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: openlist
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

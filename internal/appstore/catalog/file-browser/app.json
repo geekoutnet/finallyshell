@@ -1,0 +1,84 @@
+{
+  "id": "file-browser",
+  "name": "File Browser",
+  "category": "storage",
+  "description": {
+    "en": "Web interface for a selected server directory.",
+    "zh-Hans": "为选定的服务器目录提供网页文件管理界面。"
+  },
+  "homepage": "https://filebrowser.org/",
+  "license": "Apache-2.0",
+  "icon": {
+    "lucide": "folder-open",
+    "color": "#256CA9"
+  },
+  "versions": [
+    {
+      "tag": "v2.63.23",
+      "default": true
+    },
+    {
+      "tag": "v2.63.22"
+    }
+  ],
+  "minMemoryMB": 64,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8080,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "ROOT_DIR",
+      "type": "path",
+      "label": {
+        "en": "Server directory",
+        "zh-Hans": "服务器目录"
+      },
+      "required": true
+    },
+    {
+      "key": "READ_ONLY",
+      "type": "select",
+      "default": "ro",
+      "label": {
+        "en": "Directory access",
+        "zh-Hans": "目录访问权限"
+      },
+      "options": [
+        "ro",
+        "rw"
+      ]
+    },
+    {
+      "key": "ADMIN_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Administrator password",
+        "zh-Hans": "管理员密码"
+      },
+      "required": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Sign in as admin with the password from this form. The image runs as UID 1000 and needs filesystem permission to the shared directory.",
+      "zh-Hans": "使用 admin 和表单密码登录。镜像以 UID 1000 运行，请为它授予共享目录所需的文件权限。"
+    }
+  ],
+  "secrets": [
+    "ADMIN_PASSWORD"
+  ],
+  "chown": {
+    "data": "1000:1000"
+  }
+}

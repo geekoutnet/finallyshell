@@ -1,0 +1,26 @@
+services:
+  grafana:
+    image: grafana/grafana:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    entrypoint: ["sh", "/etc/finallyshell/start.sh"]
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:3000"
+    volumes:
+      - "./data:/var/lib/grafana"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    environment:
+      TZ: "${TZ}"
+      GF_SECURITY_ADMIN_USER: "${GF_SECURITY_ADMIN_USER}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GF_SECURITY_ADMIN_PASSWORD}"
+      PUBLIC_URL: "${ROOT_URL}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: grafana
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

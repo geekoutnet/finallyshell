@@ -290,7 +290,7 @@ func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 		})
 		ui.Scroll(c.Key("app-store-list")).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(6, 8).Gap(7).Children(func() {
-				dockerAppCatalogInfo(c, page.catalog)
+				dockerAppCatalogInfo(c, page.catalog.Version, len(page.catalog.Apps))
 				shown := 0
 				for _, catalog := range append([]*appstore.Catalog{page.catalog}, page.imports...) {
 					for _, app := range catalog.Apps {
@@ -316,10 +316,8 @@ func dockerAppMatches(search string, fields ...string) bool {
 }
 
 // dockerAppCatalogInfo is shared by the store and the Docker settings summary.
-func dockerAppCatalogInfo(c *ui.Context, catalog *appstore.Catalog) {
-	if catalog != nil {
-		widgets.Muted(c, locales.DockerAppCatalog(len(catalog.Apps), catalog.Version)).FontSize(12)
-	}
+func dockerAppCatalogInfo(c *ui.Context, version string, count int) {
+	widgets.Muted(c, locales.DockerAppCatalog(count, version)).FontSize(12)
 }
 
 func dockerAppIcon(c *ui.Context, app *appstore.App) {

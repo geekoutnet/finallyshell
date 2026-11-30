@@ -331,7 +331,7 @@ func (a *App) dockerAppBackupDialog(c *ui.Context, s *Session, d *dockerAppDialo
 				})
 				ui.MenuButton(c, locales.DockerCmpActions(), func(menu *ui.Menu) {
 					why := ""
-					if !strings.HasSuffix(backup.Name, ".tar.gz") && !dockerAppCanRestoreLogical(row) {
+					if !strings.HasSuffix(backup.Name, ".tar.gz") && !dockerAppCanRestoreLogical(row, backup.Name) {
 						why = locales.DockerAppRestoreUnavailable()
 					}
 					if menu.Item(locales.DockerAppRestore()).Disabled(why != "").Subtitle(why).Chosen() {
@@ -367,7 +367,7 @@ func (a *App) dockerAppBackupDialog(c *ui.Context, s *Session, d *dockerAppDialo
 		warning := locales.DockerAppLogicalRestoreWarning()
 		if strings.HasSuffix(d.file, ".tar.gz") {
 			warning = locales.DockerAppArchiveRestoreWarning()
-		} else if !dockerAppCanRestoreLogical(row) {
+		} else if !dockerAppCanRestoreLogical(row, d.file) {
 			widgets.Muted(c, locales.DockerAppRestoreUnavailable())
 			return "", nil
 		}
@@ -410,7 +410,7 @@ func (a *App) dockerAppPickBackup(s *Session, d *dockerAppDialog) {
 }
 
 func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
-	if d.mode == "restore" && (!d.trustBackup || !strings.HasSuffix(d.file, ".tar.gz") && !dockerAppCanRestoreLogical(d.row)) {
+	if d.mode == "restore" && (!d.trustBackup || !strings.HasSuffix(d.file, ".tar.gz") && !dockerAppCanRestoreLogical(d.row, d.file)) {
 		return
 	}
 	remote, row := a.appRemote(s), d.row
@@ -430,27 +430,32 @@ func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
 			case "restore":
 				if strings.HasSuffix(d.file, ".tar.gz") {
 					project, suffix := row.project.Compose, config.NewHostID()
-					var script string
-					var err error
+					var backup, builtinID string
 					if d.backup {
-						name := dockerAppBackupName(project.Project, "tar.gz")
-						script, err = appstore.RestoreWithBackupScript(remote.cli, project, d.file, suffix, name, dockerAppRunningServices(row))
-					} else {
-						script, err = appstore.RestoreScript(remote.cli, project, d.file, suffix)
+						backup = dockerAppBackupName(project.Project, "tar.gz")
 					}
+					if row.builtinTemplate() {
+						builtinID = row.app.ID
+					}
+					script, err := appstore.RestoreApplicationScript(remote.cli, project, d.file, suffix, backup, dockerAppRunningServices(row), builtinID)
 					if err != nil {
 						return "", err
 					}
+					if builtinID != "" && len(row.app.Chown) != 0 {
+						if _, needsRoot := appstore.DataOwnerCommand(remote.cli.Engine); needsRoot {
+							return remote.root(ctx, remote.client, remote.backupOwner()+script, report)
+						}
+					}
 					return remote.fileCommand(ctx, remote.backupOwner()+script, report)
+				}
+				file, err := appstore.BackupPath(row.project.Project, d.file)
+				if err != nil {
+					return "", err
 				}
 				if d.backup {
 					if _, err := remote.backup(ctx, row, true, false, report); err != nil {
 						return "", err
 					}
-				}
-				file, err := appstore.BackupPath(row.project.Project, d.file)
-				if err != nil {
-					return "", errors.New("invalid logical backup")
 				}
 				line, err := appstore.ExecLine(remote.cli, row.project.Compose, row.app.Dump.Service, row.app.Dump.Restore...)
 				if err != nil {
@@ -504,8 +509,8 @@ func (a *App) dockerAppBackupJob(s *Session, d *dockerAppDialog) {
 		}, func() { a.dockerAppOpenDialog(s, row, "backups") })
 }
 
-func dockerAppCanRestoreLogical(row dockerInstalledApp) bool {
-	return row.builtinTemplate() && row.app.Dump != nil && len(row.app.Dump.Restore) != 0
+func dockerAppCanRestoreLogical(row dockerInstalledApp, file string) bool {
+	return row.builtinTemplate() && row.app.Dump != nil && len(row.app.Dump.Restore) != 0 && path.Ext(file) == "."+row.app.Dump.Ext
 }
 
 func (a *App) dockerAppModelDialog(c *ui.Context, s *Session, d *dockerAppDialog) (string, func()) {

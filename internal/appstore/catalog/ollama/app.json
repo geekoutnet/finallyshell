@@ -1,0 +1,69 @@
+{
+  "id": "ollama",
+  "name": "Ollama",
+  "category": "ai",
+  "description": {
+    "en": "Host and manage local language models over an API.",
+    "zh-Hans": "通过 API 运行和管理本地语言模型。"
+  },
+  "homepage": "https://ollama.com/",
+  "license": "MIT",
+  "icon": {
+    "lucide": "bot",
+    "color": "#465365"
+  },
+  "versions": [
+    {
+      "tag": "0.40.19",
+      "default": true
+    },
+    {
+      "tag": "0.40.18"
+    }
+  ],
+  "minMemoryMB": 1024,
+  "multiInstance": true,
+  "gpu": true,
+  "web": {
+    "param": "API_PORT",
+    "path": "/api/tags"
+  },
+  "params": [
+    {
+      "key": "API_PORT",
+      "type": "port",
+      "default": 11434,
+      "label": {
+        "en": "API port",
+        "zh-Hans": "API 端口"
+      }
+    },
+    {
+      "key": "OLLAMA_KEEP_ALIVE",
+      "type": "string",
+      "default": "5m",
+      "label": {
+        "en": "Model keep-alive",
+        "zh-Hans": "模型保留时长"
+      }
+    },
+    {
+      "key": "OLLAMA_NUM_PARALLEL",
+      "type": "int",
+      "default": 1,
+      "label": {
+        "en": "Concurrent requests",
+        "zh-Hans": "并发请求数"
+      },
+      "min": 1,
+      "advanced": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "The Ollama API has no authentication. Keep it on loopback or protect access with an authenticated proxy. Download models from Model management.",
+      "zh-Hans": "Ollama API 没有身份验证。请保留回环访问，或通过带认证的代理保护接口。使用模型管理下载模型。"
+    }
+  ],
+  "ollama": true
+}

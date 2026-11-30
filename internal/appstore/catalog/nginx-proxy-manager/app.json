@@ -1,0 +1,65 @@
+{
+  "id": "nginx-proxy-manager",
+  "name": "Nginx Proxy Manager",
+  "category": "devops",
+  "description": {
+    "en": "Web interface for proxy hosts, redirects and certificates.",
+    "zh-Hans": "在网页中管理代理站点、重定向和证书。"
+  },
+  "homepage": "https://nginxproxymanager.com/",
+  "license": "MIT",
+  "icon": {
+    "lucide": "router",
+    "color": "#A752C0"
+  },
+  "versions": [
+    {
+      "tag": "2.17.1",
+      "default": true
+    },
+    {
+      "tag": "2.16.0"
+    }
+  ],
+  "minMemoryMB": 256,
+  "multiInstance": true,
+  "web": {
+    "param": "ADMIN_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 80,
+      "label": {
+        "en": "Proxy HTTP port",
+        "zh-Hans": "代理 HTTP 端口"
+      }
+    },
+    {
+      "key": "HTTPS_PORT",
+      "type": "port",
+      "default": 443,
+      "label": {
+        "en": "Proxy HTTPS port",
+        "zh-Hans": "代理 HTTPS 端口"
+      }
+    },
+    {
+      "key": "ADMIN_PORT",
+      "type": "port",
+      "default": 81,
+      "label": {
+        "en": "Admin console port",
+        "zh-Hans": "管理控制台端口"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Complete administrator setup when you first open the console. If your selected release shows a login instead, use admin@example.com and changeme, then set a new password.",
+      "zh-Hans": "首次打开控制台时请完成管理员设置。如果所选版本直接显示登录页，请使用 admin@example.com 和 changeme 登录，并立即修改密码。"
+    }
+  ]
+}

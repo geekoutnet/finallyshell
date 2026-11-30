@@ -1,0 +1,181 @@
+{
+  "id": "ghost",
+  "name": "Ghost",
+  "category": "web",
+  "description": {
+    "en": "Publishing platform for blogs and newsletters.",
+    "zh-Hans": "面向博客和电子报的内容发布平台。"
+  },
+  "homepage": "https://ghost.org/",
+  "license": "MIT",
+  "icon": {
+    "lucide": "file-text",
+    "color": "#586575"
+  },
+  "versions": [
+    {
+      "tag": "6-alpine",
+      "default": true
+    },
+    {
+      "tag": "5-alpine"
+    }
+  ],
+  "minMemoryMB": 512,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/ghost/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 2368,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "SITE_URL",
+      "type": "url",
+      "default": "",
+      "label": {
+        "en": "Site URL",
+        "zh-Hans": "站点地址"
+      },
+      "required": true
+    },
+    {
+      "key": "DB_ROOT_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Bundled database root password",
+        "zh-Hans": "内置数据库根用户密码"
+      },
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_HOST",
+      "type": "string",
+      "default": "db",
+      "label": {
+        "en": "Database host",
+        "zh-Hans": "数据库主机"
+      },
+      "advanced": true
+    },
+    {
+      "key": "DB_PORT",
+      "type": "int",
+      "default": 3306,
+      "label": {
+        "en": "Database port",
+        "zh-Hans": "数据库端口"
+      },
+      "min": 1,
+      "max": 65535,
+      "advanced": true
+    },
+    {
+      "key": "DB_NAME",
+      "type": "string",
+      "default": "ghost",
+      "label": {
+        "en": "Database name",
+        "zh-Hans": "数据库名"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_USER",
+      "type": "string",
+      "default": "ghost",
+      "label": {
+        "en": "Database user",
+        "zh-Hans": "数据库用户"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Database password",
+        "zh-Hans": "数据库密码"
+      },
+      "required": true
+    },
+    {
+      "key": "SMTP_HOST",
+      "type": "string",
+      "default": "",
+      "label": {
+        "en": "SMTP server",
+        "zh-Hans": "SMTP 服务器"
+      },
+      "advanced": true
+    },
+    {
+      "key": "SMTP_PORT",
+      "type": "int",
+      "default": 587,
+      "label": {
+        "en": "SMTP port",
+        "zh-Hans": "SMTP 端口"
+      },
+      "min": 1,
+      "max": 65535,
+      "advanced": true
+    },
+    {
+      "key": "SMTP_USER",
+      "type": "string",
+      "default": "",
+      "label": {
+        "en": "SMTP user",
+        "zh-Hans": "SMTP 用户"
+      },
+      "advanced": true
+    },
+    {
+      "key": "SMTP_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "SMTP password",
+        "zh-Hans": "SMTP 密码"
+      },
+      "advanced": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Open /ghost/ to create the administrator. The site URL must match the final address. Ghost officially supports MySQL 8 for production.",
+      "zh-Hans": "打开 /ghost/ 创建管理员。站点地址需与最终访问地址一致。Ghost 官方生产环境支持 MySQL 8。"
+    }
+  ],
+  "secrets": [
+    "DB_ROOT_PASSWORD",
+    "DB_PASSWORD",
+    "SMTP_PASSWORD"
+  ],
+  "uses": [
+    {
+      "kind": "mysql",
+      "host": "DB_HOST",
+      "port": "DB_PORT",
+      "user": "DB_USER",
+      "password": "DB_PASSWORD",
+      "database": "DB_NAME",
+      "drop": [
+        "db"
+      ]
+    }
+  ]
+}

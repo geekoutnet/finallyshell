@@ -830,7 +830,8 @@ Python 3 and `flock` on the server and a project parent directory controlled
 by root or the account running the restore. It needs space beside the project
 for a private copy of the compressed archive and the extracted files. It
 accepts regular files and directories and discards archived ownership and
-special permissions. A directory restore leaves the previous project
+special permissions. For built-in applications, data ownership follows the
+client's embedded template. A directory restore leaves the previous project
 alongside the current one with a `.restore-<id>` suffix.
 
 Catalogs imported from a local folder or ZIP archive are copied into

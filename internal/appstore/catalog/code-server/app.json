@@ -1,0 +1,73 @@
+{
+  "id": "code-server",
+  "name": "code-server",
+  "category": "devops",
+  "description": {
+    "en": "Visual Studio Code in a browser, with an existing server workspace.",
+    "zh-Hans": "在浏览器中使用 Visual Studio Code 编辑服务器工作区。"
+  },
+  "homepage": "https://coder.com/docs/code-server",
+  "license": "MIT",
+  "icon": {
+    "lucide": "file-code",
+    "color": "#006FBE"
+  },
+  "versions": [
+    {
+      "tag": "4.146.0",
+      "default": true
+    },
+    {
+      "tag": "4.145.2"
+    }
+  ],
+  "minMemoryMB": 512,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/",
+    "websocket": true
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8443,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "zh-Hans": "密码"
+      },
+      "required": true
+    },
+    {
+      "key": "WORKSPACE",
+      "type": "path",
+      "label": {
+        "en": "Workspace directory",
+        "zh-Hans": "工作区目录"
+      },
+      "required": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Use the password from this form. Publish through an HTTPS reverse proxy with WebSocket support. The coder account uses UID 1000.",
+      "zh-Hans": "使用表单中的密码登录。对外访问时请配置支持 WebSocket 的 HTTPS 反向代理。coder 账号使用 UID 1000。"
+    }
+  ],
+  "secrets": [
+    "PASSWORD"
+  ],
+  "chown": {
+    "data/config": "1000:1000",
+    "data/share": "1000:1000"
+  }
+}

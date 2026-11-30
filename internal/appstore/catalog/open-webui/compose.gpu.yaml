@@ -1,0 +1,7 @@
+services:
+  open-webui:
+    deploy:
+      resources:
+        reservations:
+          devices: [{"driver": "nvidia", "count": "all", "capabilities": ["gpu"]}]
+    image: ghcr.io/open-webui/open-webui:${VERSION}-cuda

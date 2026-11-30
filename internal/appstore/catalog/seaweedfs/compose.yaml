@@ -1,0 +1,27 @@
+services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    command: ["mini", "-dir=/data", "-ip.bind=0.0.0.0", "-admin.port=23646", "-admin.port.legacy=0", "-admin.allowInsecureBind=false", "-webdav=false"]
+    ports:
+      - "${BIND_IP}:${API_PORT}:8333"
+      - "${BIND_IP}:${CONSOLE_PORT}:23646"
+    volumes:
+      - "./data:/data"
+    environment:
+      TZ: "${TZ}"
+      AWS_ACCESS_KEY_ID: "${S3_ACCESS_KEY}"
+      AWS_SECRET_ACCESS_KEY: "${S3_SECRET_KEY}"
+      WEED_ADMIN_USER: admin
+      WEED_ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: seaweedfs
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

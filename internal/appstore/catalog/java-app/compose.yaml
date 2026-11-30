@@ -1,0 +1,25 @@
+services:
+  java:
+    image: eclipse-temurin:${VERSION}-jre
+    container_name: ${APP_NAME}
+    restart: unless-stopped
+    entrypoint: ["java", "-jar", "/app.jar"]
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:8080"
+    volumes:
+      - "${JAR_PATH}:/app.jar:ro"
+    environment:
+      TZ: ${TZ}
+      JAVA_TOOL_OPTIONS: ${JVM_OPTIONS}
+      PORT: "8080"
+      SERVER_PORT: "8080"
+    cpus: ${CPUS}
+    mem_limit: ${MEM_LIMIT}
+    labels:
+      com.finallyshell.app: java-app
+      com.finallyshell.app.version: ${VERSION}
+    networks: [default, apps]
+networks:
+  apps:
+    external: true
+    name: ${APP_NETWORK}

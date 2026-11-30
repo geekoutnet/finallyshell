@@ -1,0 +1,55 @@
+services:
+  hbbs:
+    image: rustdesk/rustdesk-server-s6:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    entrypoint: ["sh", "/etc/finallyshell/start.sh"]
+    command: ["hbbs"]
+    ports:
+      - "${BIND_IP}:${NAT_PORT}:21115"
+      - "${BIND_IP}:${ID_PORT}:21116"
+      - "${BIND_IP}:${ID_PORT}:21116/udp"
+      - "${BIND_IP}:${ID_WEBSOCKET_PORT}:21118"
+    volumes:
+      - "./data:/data"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    working_dir: /data
+    healthcheck:
+      disable: true
+    environment:
+      TZ: "${TZ}"
+      RELAY_HOST: "${RELAY_HOST}"
+      ALLOW_ONLY_KEY: "${ALLOW_ONLY_KEY}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: rustdesk
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+  hbbr:
+    image: rustdesk/rustdesk-server-s6:${VERSION}
+    restart: unless-stopped
+    entrypoint: ["sh", "/etc/finallyshell/start.sh"]
+    command: ["hbbr"]
+    ports:
+      - "${BIND_IP}:${RELAY_PORT}:21117"
+      - "${BIND_IP}:${RELAY_WEBSOCKET_PORT}:21119"
+    volumes:
+      - "./data:/data"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    working_dir: /data
+    healthcheck:
+      disable: true
+    environment:
+      TZ: "${TZ}"
+      RELAY_HOST: "${RELAY_HOST}"
+      ALLOW_ONLY_KEY: "${ALLOW_ONLY_KEY}"
+    depends_on: ["hbbs"]
+    labels:
+      com.finallyshell.app: rustdesk
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

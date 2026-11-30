@@ -3,8 +3,10 @@ package appstore
 import (
 	_ "embed"
 	"errors"
+	"maps"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +19,7 @@ const BackupRoot = "/opt/compose-backups"
 //go:embed unpack_application_archive.py
 var unpackApplicationArchive string
 
-var backupName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,190}\.(tar\.gz|sql|archive)$`)
+var backupName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,190}\.(tar\.gz|sql|archive|rdb)$`)
 
 func BackupPath(project, name string) (string, error) {
 	if !monitor.ValidComposeProject(project) || !backupName.MatchString(name) {
@@ -188,20 +190,47 @@ ln -T -- "$temp" ` + ShellArgs(name) + "\n", nil
 }
 
 func RestoreScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix string) (string, error) {
-	return restoreScript(cli, project, name, suffix, "")
+	return RestoreApplicationScript(cli, project, name, suffix, "", nil, "")
 }
 
 // RestoreWithBackupScript stops services for the optional backup only after
 // the incoming archive has been staged and fully checked.
 func RestoreWithBackupScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix, backup string, resume []string) (string, error) {
-	beforeSwitch, err := BackupScript(cli, project, backup, true, resume, nil)
-	if err != nil {
-		return "", err
-	}
-	return restoreScript(cli, project, name, suffix, "(\n"+beforeSwitch+")\n")
+	return RestoreApplicationScript(cli, project, name, suffix, backup, resume, "")
 }
 
-func restoreScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix, beforeSwitch string) (string, error) {
+// RestoreApplicationScript can apply data ownership declared by an embedded
+// template. Pass an empty built-in ID for other projects.
+func RestoreApplicationScript(cli monitor.ComposeCLI, project monitor.Compose, name, suffix, backup string, resume []string, builtinID string) (string, error) {
+	var beforeSwitch string
+	if backup != "" {
+		script, err := BackupScript(cli, project, backup, true, resume, nil)
+		if err != nil {
+			return "", err
+		}
+		beforeSwitch = "(\n" + script + ")\n"
+	}
+	if builtinID != "" {
+		catalog, err := Builtin()
+		if err != nil {
+			return "", err
+		}
+		app := catalog.App(builtinID)
+		if app == nil {
+			return "", errors.New("unknown built-in application")
+		}
+		ownerCommand, _ := DataOwnerCommand(cli.Engine)
+		var ownership strings.Builder
+		for _, dir := range slices.Sorted(maps.Keys(app.Chown)) {
+			ownership.WriteString(`data="$stage/tree/"` + ShellArgs(dir) + `
+if [ -e "$data" ]; then
+  [ -d "$data" ] && [ ! -L "$data" ] || exit 40
+  ` + ownerCommand + ` -hR -- ` + ShellArgs(app.Chown[dir]) + ` "$data"
+fi
+`)
+		}
+		beforeSwitch = ownership.String() + beforeSwitch
+	}
 	file, err := BackupPath(project.Project, name)
 	if err != nil || !strings.HasSuffix(name, ".tar.gz") || !validBackupProjectDirectory(project.Dir) || !monitor.ValidName(suffix) {
 		return "", errors.New("invalid application restore location")

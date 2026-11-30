@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/netip"
 	"slices"
 	"strings"
@@ -33,7 +34,7 @@ func dockerAppsTest(t *testing.T) (*App, *Session, *fakePlatform, *ui.Tester, <-
 	redis := cat.App("redis")
 	project := monitor.ComposeProject{Compose: monitor.Compose{Project: "test-redis", Dir: "/opt/compose/test-redis", Files: []string{appstore.ComposeFile}}, Total: 1}
 	project.Services = []monitor.Container{{ID: "abc123", Project: project.Project, Name: "test-redis", Service: "redis", Status: "exited", Ports: []monitor.PortBinding{{HostPort: 6379, Proto: "tcp"}}}}
-	row := dockerInstalledApp{redis, appstore.Installed{ID: "redis", Name: project.Project, Version: "7.4", Marker: "test-marker", Params: map[string]string{"REDIS_PORT": "6379"}, Secrets: []string{"REDIS_PASSWORD"}}, project}
+	row := dockerInstalledApp{redis, appstore.Installed{ID: "redis", Name: project.Project, Version: redis.DefaultVersion(), Marker: "test-marker", Params: map[string]string{"REDIS_PORT": "6379"}, Secrets: []string{"REDIS_PASSWORD"}}, project}
 	s.docker.apps = dockerAppsPage{client: s.client, catalog: cat, rows: []dockerInstalledApp{row}, read: true, at: time.Now(), engineAt: s.overview.docker.at}
 	calls := make(chan dockerActionCall, 8)
 	s.overview.docker.run = func(ctx context.Context, _ *ssh.Client, script string, progress func(string)) (string, error) {
@@ -77,6 +78,8 @@ func TestDockerAppStoreActions(t *testing.T) {
 	if s.docker.apps.install == nil {
 		t.Fatal("install form did not open")
 	}
+	composeClickButton(t, tt, locales.Cancel())
+	a.dockerAppOpenInstall(s, s.docker.apps.catalog.App("redis"), s.docker.apps.catalog.Version)
 	s.docker.apps.install.in.Values["REDIS_PASSWORD"] = ""
 	tt.Frame()
 	button, _ := tt.AccessByRole(ui.RoleButton, locales.DockerAppInstall())
@@ -117,6 +120,7 @@ func TestDockerAppImportedInstallReview(t *testing.T) {
 	const secret = "synthetic-password-78264510"
 	imported := *s.docker.apps.catalog.App("redis")
 	imported.Source = source
+	imported.Chown = nil // The synthetic executor only handles unprivileged commands.
 	imported.Compose = strings.ReplaceAll(imported.Compose, "${REDIS_PASSWORD}", secret)
 	remoteFiles := &fakeComposeFiles{files: make(map[string]string)}
 	s.docker.compose.files = remoteFiles
@@ -151,6 +155,13 @@ func TestDockerAppImportedInstallReview(t *testing.T) {
 	composeClickButton(t, tt, "Trust source and install")
 	call := waitDockerAction(t, calls, "'network' 'inspect'")
 	call.reply <- ""
+	for _, file := range slices.Sorted(maps.Keys(imported.Files)) {
+		call = waitDockerAction(t, calls, "chmod 644 -- ")
+		if !strings.Contains(call.script, "/files/"+file+"'") {
+			t.Fatalf("missing permissions for the reviewed helper %s", file)
+		}
+		call.reply <- ""
+	}
 	call = waitDockerAction(t, calls, "'config'")
 	call.reply <- ""
 	call = waitDockerAction(t, calls, "'up' '-d'")
@@ -169,11 +180,19 @@ func TestDockerAppImportedInstallReview(t *testing.T) {
 	if remoteFiles.files[composeDefaultDir(form.in.Name)+"/"+appstore.EnvFile] != rendered.Env {
 		t.Fatal("deployment did not write the environment paired with the reviewed files")
 	}
+	for file, data := range imported.Files {
+		if remoteFiles.files[composeDefaultDir(form.in.Name)+"/files/"+file] != string(data) {
+			t.Fatalf("deployment did not write helper %s", file)
+		}
+	}
 }
 
 func TestDockerAppRestoreConfirmation(t *testing.T) {
 	a, s, _, tt, calls := dockerAppsTest(t)
 	row := s.docker.apps.rows[0]
+	app := *row.app
+	row.app = &app
+	row.info.Source, app.Source = "external", "external"
 	a.dockerAppOpenDialog(s, row, "restore")
 	dialog := s.docker.apps.dialog
 	dialog.file = "demo.tar.gz"
@@ -193,6 +212,24 @@ func TestDockerAppRestoreConfirmation(t *testing.T) {
 		t.Fatal("pre-restore backup is not gated by archive validation")
 	}
 	call.reply <- ""
+}
+
+func TestDockerAppExternalLogicalRestoreDoesNotRunTemplate(t *testing.T) {
+	a, s, _, tt, _ := dockerAppsTest(t)
+	row := s.docker.apps.rows[0]
+	app := *row.app
+	app.Source = "external"
+	app.Dump = &appstore.Dump{Ext: "sql", Restore: []string{"fixture"}}
+	row.app, row.info.Source = &app, app.Source
+	a.dockerAppOpenDialog(s, row, "restore")
+	dialog := s.docker.apps.dialog
+	dialog.file, dialog.trustBackup = "demo.sql", true
+	tt.Frame()
+	wantTexts(t, tt, "external template restore", locales.DockerAppRestoreUnavailable())
+	a.dockerAppBackupJob(s, dialog)
+	if s.docker.apps.job != nil {
+		t.Fatal("backup trust allowed a command from an external catalog")
+	}
 }
 
 func TestDockerAppEditedComposeReview(t *testing.T) {

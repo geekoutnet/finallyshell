@@ -300,6 +300,113 @@ access_log /tmp/public;
 	checkNginxLogIncomplete(t, tree, false)
 }
 
+func TestNginxLogDirectivesGlobUnixClassNegation(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/main:
+stream {
+ include [!a].conf;
+ include literal-[a!x].conf;
+ include escaped-\[!a*.conf;
+ include nested-[a[!x].conf;
+}
+# configuration file /etc/nginx/a.conf:
+access_log /tmp/excluded;
+# configuration file /etc/nginx/b.conf:
+access_log /tmp/negation;
+# configuration file /etc/nginx/!.conf:
+access_log /tmp/negated-exclamation;
+# configuration file /etc/nginx/literal-!.conf:
+access_log /tmp/literal;
+# configuration file /etc/nginx/escaped-[!a-suffix.conf:
+access_log /tmp/escaped;
+# configuration file /etc/nginx/nested-!.conf:
+access_log /tmp/nested-literal;
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/negated-exclamation", "/etc/nginx/!.conf", "stream", 1},
+		{"access_log", "/tmp/negation", "/etc/nginx/b.conf", "stream", 1},
+		{"access_log", "/tmp/literal", "/etc/nginx/literal-!.conf", "stream", 1},
+		{"access_log", "/tmp/escaped", "/etc/nginx/escaped-[!a-suffix.conf", "stream", 1},
+		{"access_log", "/tmp/nested-literal", "/etc/nginx/nested-!.conf", "stream", 1},
+	})
+	checkNginxLogIncomplete(t, tree, false)
+}
+
+func TestNginxLogDirectivesGlobClassesDoNotCrossSlashes(t *testing.T) {
+	const main = "/etc/nginx/main"
+	const dump = `# configuration file ` + main + `:
+stream {
+ include a[.-0]b.conf;
+ access_log /tmp/middle;
+ include a/b.conf;
+}
+# configuration file /etc/nginx/a/b.conf:
+access_log /tmp/nested;
+# configuration file /etc/nginx/a0b.conf:
+access_log /tmp/zero;
+# configuration file /etc/nginx/a.b.conf:
+access_log /tmp/dot;
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/dot", "/etc/nginx/a.b.conf", "stream", 1},
+		{"access_log", "/tmp/zero", "/etc/nginx/a0b.conf", "stream", 1},
+		{"access_log", "/tmp/middle", main, "stream", 3},
+		{"access_log", "/tmp/nested", "/etc/nginx/a/b.conf", "stream", 1},
+	})
+	checkNginxLogIncomplete(t, tree, false)
+}
+
+func TestNginxLogDirectivesGlobUncertainClasses(t *testing.T) {
+	for _, pattern := range []string{"[[:digit:]].conf", "[[=a=]].conf", "[[.a.]].conf"} {
+		t.Run(pattern, func(t *testing.T) {
+			const main = "/etc/nginx/main"
+			dump := "# configuration file " + main + ":\nstream { include " + pattern + "; access_log /tmp/after; }\n" +
+				"# configuration file /etc/nginx/1.conf:\naccess_log /tmp/not-proven;\n"
+			tree, err := ParseNginx(dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkNginxLogDirectives(t, tree, []NginxLogDirective{{"access_log", "/tmp/after", main, "stream", 1}})
+			checkNginxLogIncomplete(t, tree, true)
+		})
+	}
+}
+
+func TestNginxLogDirectivesGlobLocaleSensitiveNames(t *testing.T) {
+	const main = "/etc/nginx/main"
+	const file = "/etc/nginx/é.conf"
+	for _, tc := range []struct {
+		pattern    string
+		incomplete bool
+	}{
+		{"?.conf", true},
+		{"??.conf", true},
+		{"*.conf", false},
+	} {
+		t.Run(tc.pattern, func(t *testing.T) {
+			dump := "# configuration file " + main + ":\nstream { include " + tc.pattern + "; }\n" +
+				"# configuration file " + file + ":\naccess_log /tmp/non-ascii;\n"
+			tree, err := ParseNginx(dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var want []NginxLogDirective
+			if !tc.incomplete {
+				want = []NginxLogDirective{{"access_log", "/tmp/non-ascii", file, "stream", 1}}
+			}
+			checkNginxLogDirectives(t, tree, want)
+			checkNginxLogIncomplete(t, tree, tc.incomplete)
+		})
+	}
+}
+
 func TestNginxLogDirectivesReportOmittedIncludes(t *testing.T) {
 	for _, tc := range []struct {
 		name, include string

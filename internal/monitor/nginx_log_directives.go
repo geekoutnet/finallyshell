@@ -67,15 +67,24 @@ func (walk *nginxLogWalk) include(pattern string, visit func(string) bool) bool 
 	if !strings.ContainsAny(pattern, "*?[") {
 		return walk.take() && visit(pattern)
 	}
-	if _, err := path.Match(pattern, ""); err != nil {
-		walk.config.tree.LogDirectivesIncomplete = true
-		return true
+	var parts []nginxLogGlobPart
+	for part := range strings.SplitSeq(pattern, "/") {
+		normalized, ok := parseNginxLogGlobPart(part)
+		if !ok {
+			walk.config.tree.LogDirectivesIncomplete = true
+			return true
+		}
+		parts = append(parts, normalized)
 	}
 	for _, file := range walk.files {
 		if !walk.take() {
 			return false
 		}
-		if match, _ := path.Match(pattern, file); match && nginxLogGlobAllowsHidden(pattern, file) {
+		match, uncertain := nginxLogGlobMatches(parts, file)
+		if uncertain {
+			walk.config.tree.LogDirectivesIncomplete = true
+		}
+		if match {
 			if !walk.take() || !visit(file) {
 				return false
 			}
@@ -84,17 +93,73 @@ func (walk *nginxLogWalk) include(pattern string, visit func(string) bool) bool 
 	return true
 }
 
-// Only an explicit dot at the start of a pattern component can select a
-// hidden file or directory. path.Match alone does not enforce this.
-func nginxLogGlobAllowsHidden(pattern, file string) bool {
-	for segment := range strings.SplitSeq(file, "/") {
-		var part string
-		part, pattern, _ = strings.Cut(pattern, "/")
-		if strings.HasPrefix(segment, ".") && !strings.HasPrefix(part, ".") && !strings.HasPrefix(part, `\.`) {
-			return false
+type nginxLogGlobPart struct {
+	pattern    string
+	singleChar bool
+}
+
+// parseNginxLogGlobPart translates Unix class negation for path.Match. Do not
+// guess at named classes, equivalence classes, or collating symbols.
+func parseNginxLogGlobPart(part string) (nginxLogGlobPart, bool) {
+	var normalized strings.Builder
+	start := 0
+	inClass, singleChar := false, false
+	for i := 0; i < len(part); i++ {
+		switch part[i] {
+		case '\\':
+			i++ // An escaped bracket is literal.
+		case '?':
+			singleChar = true
+		case '[':
+			singleChar = true
+			if i+1 == len(part) {
+				continue // Let path.Match validate the class.
+			}
+			if inClass {
+				switch part[i+1] {
+				case ':', '=', '.':
+					return nginxLogGlobPart{}, false
+				}
+				continue
+			}
+			inClass = true
+			if part[i+1] == '!' {
+				normalized.WriteString(part[start : i+1])
+				normalized.WriteByte('^')
+				i++
+				start = i + 1
+			}
+		case ']':
+			inClass = false
 		}
 	}
-	return true
+	if start != 0 {
+		normalized.WriteString(part[start:])
+		part = normalized.String()
+	}
+	_, err := path.Match(part, "")
+	return nginxLogGlobPart{pattern: part, singleChar: singleChar}, err == nil
+}
+
+func nginxLogGlobMatches(parts []nginxLogGlobPart, file string) (match, uncertain bool) {
+	for i, part := range parts {
+		segment, rest, more := strings.Cut(file, "/")
+		if more != (i+1 < len(parts)) {
+			return false, false
+		}
+		// A wildcard can only select a hidden name if the dot is explicit.
+		if strings.HasPrefix(segment, ".") && !strings.HasPrefix(part.pattern, ".") && !strings.HasPrefix(part.pattern, `\.`) {
+			return false, false
+		}
+		if part.singleChar && strings.IndexFunc(segment, func(r rune) bool { return r > '\x7f' }) >= 0 {
+			// The dump does not say whether glob() compared bytes or characters.
+			uncertain = true
+		} else if matched, _ := path.Match(part.pattern, segment); !matched {
+			return false, false
+		}
+		file = rest
+	}
+	return !uncertain, uncertain
 }
 
 func (walk *nginxLogWalk) nodes(nodes []nginxNode, file, context string, scope nginxLogScope, blockDepth, includeDepth int) bool {

@@ -73,6 +73,7 @@ func TestParseNginxProcessesDropsRepeatedPIDs(t *testing.T) {
 
 func TestParseNginxProcessScanReportsObservedGaps(t *testing.T) {
 	const valid = "nginx-master\t14\t24\t/www/server/nginx/sbin/nginx\tmnt:[1]\n"
+	const other = "nginx-master\t12\t23\t/usr/sbin/nginx\tmnt:[1]\n"
 	candidate := []NginxProcess{{PID: 14, StartTicks: 24, Executable: "/www/server/nginx/sbin/nginx", MountNamespace: "mnt:[1]"}}
 	for _, test := range []struct {
 		name, stdout, stderr string
@@ -84,8 +85,10 @@ func TestParseNginxProcessScanReportsObservedGaps(t *testing.T) {
 		{name: "diagnostic only", stderr: "nginx process evidence incomplete\n", incomplete: true},
 		{name: "diagnostic with evidence", stdout: valid, stderr: "nginx process evidence incomplete\n", processes: candidate, incomplete: true},
 		{name: "non UTF-8 path", stdout: "nginx-master\t12\t23\t/usr/sbin/nginx\xff\tmnt:[1]\n" + valid, processes: candidate, incomplete: true},
-		{name: "conflicting PID", stdout: "nginx-master\t12\t23\t/usr/sbin/nginx\tmnt:[1]\n" + valid +
-			"nginx-master\t12\t24\t/usr/sbin/nginx\tmnt:[1]\n", processes: candidate, incomplete: true},
+		{name: "conflicting PID", stdout: other + valid + "nginx-master\t12\t24\t/usr/sbin/nginx\tmnt:[1]\n", processes: candidate, incomplete: true},
+		{name: "malformed duplicate after valid", stdout: other + "nginx-master\t12\t23\t/usr/sbin/nginx\xff\tmnt:[1]\n" + valid, processes: candidate, incomplete: true},
+		{name: "malformed duplicate before valid", stdout: "nginx-master\t12\n" + valid + other, processes: candidate, incomplete: true},
+		{name: "other tag is not process evidence", stdout: valid + "notice\t14\t24\t/usr/sbin/nginx\tmnt:[1]\n", processes: candidate, incomplete: true},
 		{name: "empty record", stdout: valid + "\n", processes: candidate, incomplete: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -102,27 +105,19 @@ func TestNginxProcessesCommandReadsSyntheticProc(t *testing.T) {
 	write := func(name, value string) { caddyFixtureWrite(t, dir, name, value, 0600) }
 	write("self/stat", "fixture sentinel")
 	process := func(pid, ticks int, title, exe, ns string) {
-		prefix := fmt.Sprintf("%d/", pid)
-		write(prefix+"cmdline", title+"\x00")
-		if exe != "" {
-			write(prefix+"exe", exe)
-		}
-		write(prefix+"ns/mnt", ns)
-		write(prefix+"stat", fmt.Sprintf("%d (name ) with spaces) S%s %d 0 0\n", pid, strings.Repeat(" 0", 18), ticks))
+		writeNginxProcessFixture(t, dir, pid, ticks, "S", title, exe, ns)
 	}
 	process(12, 23, "nginx: master process /not/the/exe --never-print-this", "/usr/sbin/nginx", "mnt:[1]")
 	process(14, 24, "openresty: master process /bin/ignored", "/www/server/nginx/sbin/nginx", "mnt:[2]")
 	process(16, 25, "Tengine: master process /bin/ignored", "/opt/tengine/nginx", "mnt:[3]")
+	process(17, 26, "nginx:\x00master process /bin/not-the-title", "/usr/sbin/nginx", "mnt:[1]")
 	process(28, 26, "nginx: worker process", "/usr/sbin/nginx", "mnt:[1]")
 	process(29, 26, "launcher\x00nginx: master process /usr/sbin/nginx", "/usr/sbin/nginx", "mnt:[1]")
 	process(30, 26, "nginx: master process /bin/ignored", "", "mnt:[1]")
 	process(31, 26, "nginx: master process /bin/ignored", "/usr/sbin/nginx\n", "mnt:[1]")
 	process(32, 26, "nginx: master process /bin/ignored", "/usr/sbin/nginx (deleted)", "mnt:[1]")
 
-	// Fake readlink on Windows as well as Unix: the fixture stores link text in files.
-	const fakeReadlink = `readlink() { [ "$1" = '-n' ] && cat "$2"; }
-`
-	stdout, stderr := runNginxProcessesFixture(t, shell, dir, root, fakeReadlink)
+	stdout, stderr := runNginxProcessesFixture(t, shell, dir, root, nginxFixtureReadlink)
 	const want = "nginx-master\t12\t23\t/usr/sbin/nginx\tmnt:[1]\n" +
 		"nginx-master\t14\t24\t/www/server/nginx/sbin/nginx\tmnt:[2]\n" +
 		"nginx-master\t16\t25\t/opt/tengine/nginx\tmnt:[3]\n"
@@ -149,6 +144,34 @@ func TestNginxProcessesCommandDistinguishesEmptyTitleFromReadFailure(t *testing.
 			}
 		})
 	}
+}
+
+func TestNginxProcessesCommandDropsDeadMasters(t *testing.T) {
+	shell, dir, root := caddyFixtureShell(t)
+	caddyFixtureWrite(t, dir, "self/stat", "fixture sentinel", 0600)
+	for i, state := range []string{"Z", "X", "x"} {
+		writeNginxProcessFixture(t, dir, 12+i, 23, state, "nginx: master process nginx", "/usr/sbin/nginx", "mnt:[1]")
+	}
+	stdout, stderr := runNginxProcessesFixture(t, shell, dir, root, nginxFixtureReadlink)
+	if stdout != "" || stderr != "nginx process evidence incomplete\n" {
+		t.Fatalf("dead processes should be excluded with a diagnostic; stdout %q, stderr %q", stdout, stderr)
+	}
+}
+
+// Fake readlink on Windows as well as Unix: the fixture stores link text in files.
+const nginxFixtureReadlink = `readlink() { [ "$1" = '-n' ] && cat "$2"; }
+`
+
+func writeNginxProcessFixture(t *testing.T, dir string, pid, ticks int, state, title, exe, ns string) {
+	t.Helper()
+	prefix := fmt.Sprintf("%d/", pid)
+	caddyFixtureWrite(t, dir, prefix+"cmdline", title+"\x00", 0600)
+	if exe != "" {
+		caddyFixtureWrite(t, dir, prefix+"exe", exe, 0600)
+	}
+	caddyFixtureWrite(t, dir, prefix+"ns/mnt", ns, 0600)
+	stat := fmt.Sprintf("%d (name ) with spaces) %s%s %d 0 0\n", pid, state, strings.Repeat(" 0", 18), ticks)
+	caddyFixtureWrite(t, dir, prefix+"stat", stat, 0600)
 }
 
 func runNginxProcessesFixture(t *testing.T, shell, dir, root, preamble string) (string, string) {

@@ -27,8 +27,8 @@ type NginxProcessScan struct {
 	Incomplete bool
 }
 
-// ParseNginxProcesses returns well-formed candidates, ordered by PID. A PID
-// with more than one well-formed record is discarded rather than bound twice.
+// ParseNginxProcesses returns well-formed candidates, ordered by PID. Repeated
+// PIDs are discarded, even if one of their process records is malformed.
 func ParseNginxProcesses(text string) []NginxProcess {
 	return ParseNginxProcessScan(text, "").Processes
 }
@@ -44,13 +44,25 @@ func ParseNginxProcessScan(stdout, stderr string) NginxProcessScan {
 	byPID := make(map[int]NginxProcess)
 	for line := range strings.SplitSeq(strings.TrimSuffix(stdout, "\n"), "\n") {
 		fields := strings.SplitN(line, "\t", 6)
-		if len(fields) != 5 || fields[0] != "nginx-master" {
+		if len(fields) < 2 || fields[0] != "nginx-master" {
 			scan.Incomplete = true
 			continue
 		}
-		pid, pidErr := strconv.ParseUint(fields[1], 10, strconv.IntSize-1)
-		ticks, ticksErr := strconv.ParseUint(fields[2], 10, 64)
-		if pidErr != nil || ticksErr != nil || pid == 0 || ticks == 0 {
+		pidValue, err := strconv.ParseUint(fields[1], 10, strconv.IntSize-1)
+		if err != nil || pidValue == 0 {
+			scan.Incomplete = true
+			continue
+		}
+		pid := int(pidValue)
+		// Count every tagged record with a valid PID, even when its other fields are malformed.
+		_, duplicate := byPID[pid]
+		byPID[pid] = NginxProcess{}
+		if duplicate || len(fields) != 5 {
+			scan.Incomplete = true
+			continue
+		}
+		ticks, err := strconv.ParseUint(fields[2], 10, 64)
+		if err != nil || ticks == 0 {
 			scan.Incomplete = true
 			continue
 		}
@@ -67,12 +79,7 @@ func ParseNginxProcessScan(stdout, stderr string) NginxProcessScan {
 			scan.Incomplete = true
 			continue
 		}
-		if _, duplicate := byPID[int(pid)]; duplicate {
-			scan.Incomplete = true
-			byPID[int(pid)] = NginxProcess{}
-		} else {
-			byPID[int(pid)] = NginxProcess{PID: int(pid), StartTicks: ticks, Executable: exe, MountNamespace: fields[4]}
-		}
+		byPID[pid] = NginxProcess{PID: pid, StartTicks: ticks, Executable: exe, MountNamespace: fields[4]}
 	}
 	for _, proc := range byPID {
 		if proc.PID != 0 {
@@ -109,9 +116,12 @@ for proc in "$proc_root"/[0-9]*; do
                 'printf' '1'
             else
                 'printf' '0'
-            fi | 'tr' '\000' ' '
+            fi | 'tr' '\n\000' '\r\n'
         ) || exit 1
         case "$title" in *1) title=${title%1};; *) exit 1;; esac
+        # Only consider argv[0]; tr converted NUL (not literal LF) to LF.
+        title=${title%%'
+'*}
         case "$title" in
             'nginx: master process '*|'openresty: master process '*|'OpenResty: master process '*|'tengine: master process '*|'Tengine: master process '*) ;;
             *) exit 0;;
@@ -136,6 +146,7 @@ for proc in "$proc_root"/[0-9]*; do
         set -f
         IFS=' '
         set -- ${stat##*) }
+        case "${1-}" in Z|X|x) exit 1;; esac
         ticks=${20}
         case "$ticks" in ''|0|*[!0-9]*) exit 1;; esac
         'printf' 'nginx-master\t%s\t%s\t%s\t%s\n' "$pid" "$ticks" "$exe" "$ns"

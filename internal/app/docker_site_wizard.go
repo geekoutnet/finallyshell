@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"net"
@@ -27,6 +28,7 @@ const (
 
 type dockerSiteWizard struct {
 	s                  *Session
+	connection         context.Context
 	dialog             *systemDialog
 	target             dockerSiteTarget
 	domains, port      string
@@ -63,16 +65,24 @@ func (a *App) openDockerSiteWizard(s *Session, target dockerSiteTarget) {
 		a.ctrDlg = nil
 	}
 	target.Ports = ports
-	w := &dockerSiteWizard{s: s, target: target, domains: target.Domain, port: strconv.Itoa(ports[0]), websocket: target.WebSocket, maxBody: target.ClientMaxBody}
+	w := &dockerSiteWizard{s: s, connection: s.ctx, target: target, domains: target.Domain, port: strconv.Itoa(ports[0]), websocket: target.WebSocket, maxBody: target.ClientMaxBody}
 	w.dialog = &systemDialog{client: s.client, title: locales.DockerSiteNew(), target: target.Name}
 	w.dialog.body = func(c *ui.Context, height float32) { a.dockerSiteSetup(c, height, w) }
 	a.dockerSite = w
-	a.dockerSiteInventories(s, false)
+	a.keepDockerRead(s)
+	a.dockerSiteEngine(s, nil)
 }
 
 func (a *App) dockerSiteDialogView(c *ui.Context) {
 	w := a.dockerSite
 	if w == nil {
+		return
+	}
+	if w.connection != w.s.ctx || resourceContext(w.s).Err() != nil {
+		if w.dialog != nil && w.dialog.cancel != nil {
+			w.dialog.cancel()
+		}
+		a.dockerSite = nil
 		return
 	}
 	a.systemDialogView(c.Key("docker-site-wizard"), w.s, &w.dialog)
@@ -142,6 +152,22 @@ func dockerSiteReason(s *Session, server string, domains []string) string {
 
 func (a *App) dockerSiteSetup(c *ui.Context, height float32, w *dockerSiteWizard) {
 	s := w.s
+	if reason := a.dockerSiteEngine(s, nil); reason != "" {
+		if reason == locales.DockerSiteEngineChecking() {
+			ui.Spinner(c).Label(reason)
+		} else {
+			widgets.Muted(c, reason).FillWidth()
+			if ui.Button(c, locales.DockerSiteRetry()).Clicked() {
+				if !resourceTarget(s).available() || s.overview.docker.err != nil {
+					a.readDockerOf(s)
+				}
+				s.dockerSiteEngine = nil
+				a.dockerSiteEngine(s, nil)
+			}
+		}
+		return
+	}
+	a.dockerSiteInventories(s, false)
 	choices := dockerSiteServers(s)
 	reading := s.caddy.sites.reading || len(choices) == 0 && s.server.sites.reading
 	if !reading && !slices.Contains(choices, w.server) && len(choices) != 0 {
@@ -149,18 +175,20 @@ func (a *App) dockerSiteSetup(c *ui.Context, height float32, w *dockerSiteWizard
 	}
 	var domains []string
 	var reason string
+	var bindingReason string
 	ui.Scroll(c).FillWidth().MaxHeight(max(175, height-235)).Children(func() {
 		ui.Column(c).FillWidth().Gap(8).Padding(0, 10, 0, 0).Children(func() {
 			ctrField(c, locales.DockerSiteDomains(), &w.domains, "app.example.com", nil)
 			widgets.Muted(c, locales.DockerSiteDomainHint()).FontSize(12).FillWidth()
 			domains = dockerSiteDomains(w.domains)
 			a.dockerSiteConnectionFields(c, w, choices, domains)
+			bindingReason = a.dockerSiteBinding(c, w)
 			if reading || w.server == "nginx" && s.server.sites.reading {
 				ui.Spinner(c).Label(locales.DockerSiteReading())
 				return
 			}
 			if len(choices) == 0 {
-				a.dockerSiteFallback(c, w)
+				a.dockerSiteFallback(c, w, bindingReason)
 				return
 			}
 			reason = dockerSiteReason(s, w.server, domains)
@@ -169,8 +197,8 @@ func (a *App) dockerSiteSetup(c *ui.Context, height float32, w *dockerSiteWizard
 					reason = message
 				}
 			}
-			if message := a.dockerSiteBinding(c, w); reason == "" {
-				reason = message
+			if bindingReason != "" {
+				reason = bindingReason
 			}
 		})
 	})
@@ -179,7 +207,7 @@ func (a *App) dockerSiteSetup(c *ui.Context, height float32, w *dockerSiteWizard
 		if err != nil && reason == "" {
 			reason = locales.DockerSiteUploadInvalid()
 		}
-		if reason != "" && strings.TrimSpace(w.domains) != "" {
+		if reason != "" && (bindingReason != "" || strings.TrimSpace(w.domains) != "") {
 			widgets.Muted(c, reason).FontSize(12).TextColor(theme.Warning).FillWidth()
 		}
 		if ui.PrimaryButton(c, locales.DockerSitePreview()).AlignSelf(ui.End).Disabled(reason != "").Tooltip(reason).Clicked() {
@@ -224,7 +252,7 @@ func dockerSiteDomainReason(domains []string) string {
 	return ""
 }
 
-func (a *App) dockerSiteFallback(c *ui.Context, w *dockerSiteWizard) {
+func (a *App) dockerSiteFallback(c *ui.Context, w *dockerSiteWizard, bindingReason string) {
 	s := w.s
 	if s.caddy.sites.inst.Method == monitor.CaddyDocker {
 		widgets.Muted(c, locales.DockerSiteDockerCaddy()).FillWidth()
@@ -239,7 +267,11 @@ func (a *App) dockerSiteFallback(c *ui.Context, w *dockerSiteWizard) {
 	if host == "" {
 		host = s.Host.Addr
 	}
-	widgets.Muted(c, locales.DockerSiteDirectOnly(net.JoinHostPort(strings.Trim(host, "[]"), w.port))).FillWidth()
+	if bindingReason != "" {
+		widgets.Muted(c, bindingReason).FillWidth()
+	} else {
+		widgets.Muted(c, locales.DockerSiteDirectOnly(net.JoinHostPort(strings.Trim(host, "[]"), w.port))).FillWidth()
+	}
 	if ui.Button(c, locales.DockerSiteInstall()).Clicked() {
 		a.dockerSite = nil
 		a.openPanelTab(s, tabCaddy)
@@ -315,6 +347,10 @@ func dockerSiteNginxName(domain string) string {
 
 func (a *App) dockerSitePreview(w *dockerSiteWizard, domains []string, text string) {
 	dialog := w.dialog
+	if reason := a.dockerSiteUpstreamReason(w); reason != "" {
+		dialog.failure = reason
+		return
+	}
 	previous := dialog.body
 	dialog.failure, dialog.output = "", ""
 	dialog.target = strings.Join(domains, ", ") + " → 127.0.0.1:" + w.port + " · " + dockerSiteServerLabel(w.server)
@@ -341,17 +377,65 @@ func (a *App) dockerSitePreview(w *dockerSiteWizard, domains []string, text stri
 		dialog.body, dialog.target, dialog.consequence, dialog.confirm = previous, w.target.Name, "", nil
 	}
 	dialog.confirm = func() {
-		if reason := dockerSiteReason(w.s, w.server, domains); reason != "" {
-			dialog.back()
-			dialog.failure = reason
+		if _, _, reason := w.binding(); reason != "" {
+			dockerSiteRejectPreview(dialog, reason)
 			return
 		}
-		a.dockerSiteOpenForm(w, domains)
+		a.dockerSiteVerifyEngine(w, func(reason string) {
+			if reason != "" {
+				dockerSiteRejectPreview(dialog, reason)
+				return
+			}
+			a.dockerSiteOpenForm(w, domains)
+		})
+	}
+}
+
+func dockerSiteRejectPreview(dialog *systemDialog, reason string) {
+	dialog.done = false
+	dialog.back()
+	dialog.failure = reason
+}
+
+func (a *App) dockerSiteVerifyEngine(w *dockerSiteWizard, done func(string)) {
+	dialog := w.dialog
+	if w.connection != w.s.ctx || !systemReady(w.s, dialog.client) {
+		done(locales.DockerUnavailable())
+		return
+	}
+	setup := dialog.body
+	dialog.busy = true
+	dialog.body = func(c *ui.Context, _ float32) { widgets.Muted(c, locales.DockerSiteEngineChecking()).FillWidth() }
+	finish := func(reason string) {
+		if a.dockerSite == w && w.dialog == dialog {
+			dialog.busy, dialog.body = false, setup
+			done(reason)
+		}
+	}
+	if reason := a.dockerSiteEngine(w.s, finish); reason != locales.DockerSiteEngineChecking() {
+		finish(reason)
 	}
 }
 
 func (a *App) dockerSiteOpenForm(w *dockerSiteWizard, domains []string) {
 	s := w.s
+	recheck := func() bool {
+		if a.dockerSite != w || w.dialog == nil || w.connection != s.ctx || !systemReady(s, w.dialog.client) {
+			return false
+		}
+		reason := a.dockerSiteUpstreamReason(w)
+		if reason == "" {
+			reason = dockerSiteReason(s, w.server, domains)
+		}
+		if reason == "" {
+			return true
+		}
+		dockerSiteRejectPreview(w.dialog, reason)
+		return false
+	}
+	if !recheck() {
+		return
+	}
 	if w.server == "caddy" {
 		a.dockerSite = nil
 		a.openPanelTab(s, tabCaddy)
@@ -376,37 +460,76 @@ func (a *App) dockerSiteOpenForm(w *dockerSiteWizard, domains []string) {
 		return
 	}
 	reload := certDeployNginxReload(&s.server.sites, form.Certificate)
-	a.certDeployWork(s, w.dialog, w.certID, domains, reload, open)
+	a.certDeployWork(s, w.dialog, w.certID, domains, reload, func() {
+		if a.dockerSite != w || w.connection != s.ctx {
+			return
+		}
+		a.dockerSiteVerifyEngine(w, func(reason string) {
+			if reason != "" {
+				dockerSiteRejectPreview(w.dialog, reason)
+				return
+			}
+			if recheck() {
+				open()
+			}
+		})
+	})
+}
+
+func (w *dockerSiteWizard) binding() (ct *monitor.Container, external bool, reason string) {
+	port, _ := strconv.Atoi(w.port)
+	if !slices.Contains(w.target.Ports, port) {
+		return nil, false, locales.DockerSiteBindNoLoopback()
+	}
+	containers := w.s.overview.docker.d.Containers
+	loopback := false
+	for index := range containers {
+		item := &containers[index]
+		if w.target.Container != "" {
+			if item.ID != w.target.Container && item.Name != w.target.Container {
+				continue
+			}
+		} else if w.target.Project == "" || item.Project != w.target.Project {
+			continue
+		}
+		if ct == nil {
+			ct = item
+		}
+		for _, binding := range item.Ports {
+			if binding.HostPort == port && binding.Proto == "tcp" {
+				loopback = loopback || dockerSiteIPv4Loopback(binding)
+				external = external || binding.HostIP != "127.0.0.1" && binding.HostIP != "::1"
+			}
+		}
+	}
+	if (w.target.Container != "" || w.target.Project != "") && !loopback {
+		reason = locales.DockerSiteBindNoLoopback()
+	}
+	return ct, external, reason
+}
+
+func (a *App) dockerSiteUpstreamReason(w *dockerSiteWizard) string {
+	if w.connection != w.s.ctx || !systemReady(w.s, w.dialog.client) {
+		return locales.DockerUnavailable()
+	}
+	if reason := a.dockerSiteEngine(w.s, nil); reason != "" {
+		return reason
+	}
+	_, _, reason := w.binding()
+	return reason
 }
 
 func (a *App) dockerSiteBinding(c *ui.Context, w *dockerSiteWizard) string {
 	s := w.s
-	port, _ := strconv.Atoi(w.port)
-	var ct *monitor.Container
-	for index := range s.overview.docker.d.Containers {
-		item := &s.overview.docker.d.Containers[index]
-		if (w.target.Container != "" && (item.ID == w.target.Container || item.Name == w.target.Container) || w.target.Project != "" && item.Project == w.target.Project) && slices.Contains(dockerSiteTCPPorts(item), port) {
-			ct = item
-			break
-		}
-	}
+	ct, external, reason := w.binding()
 	if ct == nil {
-		widgets.Muted(c, locales.DockerSiteLoopback()).FontSize(12).FillWidth()
-		return ""
-	}
-	loopback, external := false, false
-	for _, binding := range ct.Ports {
-		if binding.HostPort == port && binding.Proto == "tcp" {
-			loopback = loopback || slices.Contains([]string{"", "0.0.0.0", "127.0.0.1"}, binding.HostIP)
-			external = external || binding.HostIP != "127.0.0.1" && binding.HostIP != "::1"
-		}
+		return reason
 	}
 	if !external {
-		if !loopback {
-			return locales.DockerSiteBindNoLoopback()
+		if reason == "" {
+			widgets.Muted(c, locales.DockerSiteLoopback()).FontSize(12).FillWidth()
 		}
-		widgets.Muted(c, locales.DockerSiteLoopback()).FontSize(12).FillWidth()
-		return ""
+		return reason
 	}
 	target := dockerRowTarget(s, ct)
 	if ct.Project != "" {
@@ -420,32 +543,43 @@ func (a *App) dockerSiteBinding(c *ui.Context, w *dockerSiteWizard) string {
 		return binding.Host == w.port && binding.Protocol == "tcp" && binding.IP != "127.0.0.1"
 	}) {
 		if ui.Button(c, locales.DockerSiteRebind()).Clicked() {
-			a.openCtrForm(target, ct, false)
-			if a.ctrDlg != nil && a.ctrDlg.ctr != nil && a.ctrDlg.ctr.form != nil {
-				form := a.ctrDlg.ctr.form
-				for i := range form.config.Ports {
-					binding := &form.config.Ports[i]
-					if binding.Host == w.port && binding.Protocol == "tcp" {
-						binding.IP = "127.0.0.1"
-					}
-				}
-				seen := make(map[monitor.CtrPort]bool)
-				form.config.Ports = slices.DeleteFunc(form.config.Ports, func(binding monitor.CtrPort) bool {
-					duplicate := seen[binding]
-					seen[binding] = true
-					return duplicate && binding.Host == w.port && binding.Protocol == "tcp"
-				})
-				form.section = 1
-				a.dockerSite = nil
-			}
+			a.dockerSiteVerifyEngine(w, func(reason string) { a.dockerSiteRebind(w, target, reason) })
 		}
 	} else {
 		widgets.Muted(c, locales.DockerSiteBindUnavailable()).FontSize(12).FillWidth()
 	}
-	if !loopback {
-		return locales.DockerSiteBindNoLoopback()
+	return reason
+}
+
+func (a *App) dockerSiteRebind(w *dockerSiteWizard, target dockerTarget, reason string) {
+	if reason != "" {
+		w.dialog.failure = reason
+		return
 	}
-	return ""
+	ct := dockerContainer(w.s, target.id)
+	if w.connection != w.s.ctx || ct == nil || !target.available() || ctrEditReason(target, ct) != "" {
+		w.dialog.failure = locales.DockerUnavailable()
+		return
+	}
+	a.openCtrForm(target, ct, false)
+	if a.ctrDlg == nil || a.ctrDlg.ctr == nil || a.ctrDlg.ctr.form == nil {
+		return
+	}
+	form := a.ctrDlg.ctr.form
+	for i := range form.config.Ports {
+		binding := &form.config.Ports[i]
+		if binding.Host == w.port && binding.Protocol == "tcp" {
+			binding.IP = "127.0.0.1"
+		}
+	}
+	seen := make(map[monitor.CtrPort]bool)
+	form.config.Ports = slices.DeleteFunc(form.config.Ports, func(binding monitor.CtrPort) bool {
+		duplicate := seen[binding]
+		seen[binding] = true
+		return duplicate && binding.Host == w.port && binding.Protocol == "tcp"
+	})
+	form.section = 1
+	a.dockerSite = nil
 }
 
 func (a *App) dockerSiteCertificateField(c *ui.Context, w *dockerSiteWizard, domains []string) string {

@@ -4,7 +4,8 @@ package app
 // Caddy or Nginx proxying a domain to a port a container publishes.
 // The App Store, the container menu and the Compose section call these.
 
-// dockerSiteTarget is what a website is created for.
+// dockerSiteTarget is what a website is created for. Pass the container or
+// project identity when known so the wizard can check its port bindings.
 type dockerSiteTarget struct {
 	Name          string // shown in the wizard: the application's or container's name
 	Project       string // the Compose project, when it is one

@@ -72,16 +72,21 @@ exec nginx -g 'daemon off;'`
 	}
 	tt := ui.NewTester(a.View, 1280, 820)
 	p.tt = tt
+	a.readDockerOf(s)
+	p.until(t, "Docker container inventory", func() bool { return !s.overview.docker.loading })
+	if !s.overview.docker.read || s.overview.docker.d.State != monitor.DockerOK {
+		t.Fatal("Docker container inventory could not be read")
+	}
 	check(monitor.SystemCommand("systemctl", "stop", "nginx"))
 	check(monitor.SystemCommand("systemctl", "start", "caddy"))
 	a.openDockerSiteWizard(s, dockerSiteTarget{Name: name, Container: name, Ports: []int{published}, Domain: caddyDomain})
-	p.until(t, "Caddy and Nginx detection", func() bool { return s.caddy.sites.loaded && s.server.sites.loaded })
-	tt.Frame()
+	dockerSiteWaitForPreview(t, p, tt)
 	if a.dockerSite.server != "caddy" {
 		t.Fatalf("Caddy was not preferred: %s %s", s.caddy.sites.failure, s.server.sites.readErr)
 	}
 	composeClickButton(t, tt, locales.DockerSitePreview())
 	composeClickButton(t, tt, locales.SvcConfirm())
+	p.until(t, "Caddy form", func() bool { return s.caddy.sites.form != nil })
 	// Use HTTP for the synthetic .test domain so no public CA is contacted.
 	s.caddy.sites.form.addresses = "http://" + caddyDomain
 	tt.Frame()
@@ -110,7 +115,7 @@ exec nginx -g 'daemon off;'`
 	p.until(t, "refreshed web servers", func() bool { return !s.caddy.sites.reading && !s.server.sites.reading })
 	cert := dockerSiteFixtureCertificate(t, nginxDomain)
 	a.openDockerSiteWizard(s, dockerSiteTarget{Name: name, Container: name, Ports: []int{published}, Domain: nginxDomain, WebSocket: true, ClientMaxBody: "10M"})
-	tt.Frame()
+	p.until(t, "DNS action", func() bool { return tt.HasText(locales.DockerSiteCheckDNS()) })
 	w := a.dockerSite
 	composeClickButton(t, tt, locales.DockerSiteCheckDNS())
 	p.until(t, "DNS check on testbox", func() bool { return !w.dialog.busy && strings.Contains(w.dialog.output, nginxDomain) })

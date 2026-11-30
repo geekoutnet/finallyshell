@@ -1480,6 +1480,8 @@ under that path, including bind-mounted data stored there, will be lost.
 
 **Create website** binds one or more domains to a published TCP port of a container or app. Keep the port published on `127.0.0.1` so the web server can reach it without exposing it directly. For a standalone container with an external binding, the wizard can prefill the loopback binding in the container editor. For Compose apps, choose the loopback binding during installation or change it in the Compose file and redeploy.
 
+Website creation and linked sites require a container engine confirmed to be on the current SSH host. The wizard checks the selected port's IPv4 loopback binding before preview and again before opening the website form.
+
 The wizard prefers host-installed Caddy and its automatic HTTPS. It offers Nginx when installed, or opens Caddy installation if no supported web server is available. **Check DNS** shows the addresses resolved by this computer and the SSH server. Preview the configuration, then use the prefilled website form to confirm and save it. Nginx supports HTTP, existing certificates, a certificate from this computer, or Certbot after saving the HTTP site. The Nginx proxy form also supports WebSocket and a per-site request body limit.
 
 **Websites** in container details lists the enabled Caddy and Nginx websites that proxy to the matching loopback ports. **Manage website** opens the selected row on its website page.

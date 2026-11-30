@@ -102,10 +102,20 @@ func (cmd DockerCmd) UnusedVolumes() string {
 
 func (cmd DockerCmd) LocalEngine() string {
 	if cmd.Tool == "podman" {
-		return resourceReadHead + `if [ -n "${CONTAINER_HOST:-}${CONTAINER_CONNECTION:-}" ]; then printf 'remote\n'; else printf 'local\n'; fi` + "\n"
+		// The client reports its actual mode, including containers.conf and
+		// environment overrides, under the same user as other engine commands.
+		return resourceReadHead + `remote=$(` + cmd.Line("info", "--format", "{{.Host.ServiceIsRemote}}") + `) || exit 1
+case "$remote" in false) printf 'local\n' ;; true) printf 'remote\n' ;; *) printf 'unknown\n' ;; esac
+`
 	}
+	// With no context argument Docker resolves its effective context (including
+	// DOCKER_HOST, DOCKER_CONTEXT and DOCKER_CONFIG) for this invocation.
 	return resourceReadHead + `endpoint=$(` + cmd.Line("context", "inspect", "--format", "{{.Endpoints.docker.Host}}") + `) || exit 1
-case "$endpoint" in unix:///*) if test -S "${endpoint#unix://}"; then printf 'local\n'; else printf 'remote\n'; fi ;; *) printf 'remote\n' ;; esac
+case "$endpoint" in
+  unix:///*) if test -S "${endpoint#unix://}"; then printf 'local\n'; else printf 'unknown\n'; fi ;;
+  tcp://*|ssh://*|http://*|https://*) printf 'remote\n' ;;
+  *) printf 'unknown\n' ;;
+esac
 `
 }
 

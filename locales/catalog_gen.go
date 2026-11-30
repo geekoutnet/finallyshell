@@ -33406,6 +33406,36 @@ func (msgs Messages) DockerSiteReadFailed() string {
 	return Catalog.Format(msgs.locale, "dockerSiteReadFailed", nil)
 }
 
+// DockerSiteEngineChecking says "Checking whether the container engine runs on this SSH host…"
+// in the language the app shows.
+func DockerSiteEngineChecking() string { return In(i18n.Locale()).DockerSiteEngineChecking() }
+
+// DockerSiteEngineChecking says "Checking whether the container engine runs on this SSH host…"
+// in the language of msgs.
+func (msgs Messages) DockerSiteEngineChecking() string {
+	return Catalog.Format(msgs.locale, "dockerSiteEngineChecking", nil)
+}
+
+// DockerSiteEngineRemote says "The container engine uses a remote connection. Website creation and links require an engine on this SSH host."
+// in the language the app shows.
+func DockerSiteEngineRemote() string { return In(i18n.Locale()).DockerSiteEngineRemote() }
+
+// DockerSiteEngineRemote says "The container engine uses a remote connection. Website creation and links require an engine on this SSH host."
+// in the language of msgs.
+func (msgs Messages) DockerSiteEngineRemote() string {
+	return Catalog.Format(msgs.locale, "dockerSiteEngineRemote", nil)
+}
+
+// DockerSiteEngineUnknown says "Could not verify that the container engine runs on this SSH host. Website creation and links are unavailable."
+// in the language the app shows.
+func DockerSiteEngineUnknown() string { return In(i18n.Locale()).DockerSiteEngineUnknown() }
+
+// DockerSiteEngineUnknown says "Could not verify that the container engine runs on this SSH host. Website creation and links are unavailable."
+// in the language of msgs.
+func (msgs Messages) DockerSiteEngineUnknown() string {
+	return Catalog.Format(msgs.locale, "dockerSiteEngineUnknown", nil)
+}
+
 // DockerSiteNone says "No websites proxy to these ports."
 // in the language the app shows.
 func DockerSiteNone() string { return In(i18n.Locale()).DockerSiteNone() }
@@ -33728,11 +33758,11 @@ func (msgs Messages) DockerSiteBindUnavailable() string {
 	return Catalog.Format(msgs.locale, "dockerSiteBindUnavailable", nil)
 }
 
-// DockerSiteBindNoLoopback says "This port is published on a specific address. Bind it to 127.0.0.1 before proxying it here."
+// DockerSiteBindNoLoopback says "The selected TCP port is not published on 127.0.0.1. Publish it on the IPv4 loopback before proxying it."
 // in the language the app shows.
 func DockerSiteBindNoLoopback() string { return In(i18n.Locale()).DockerSiteBindNoLoopback() }
 
-// DockerSiteBindNoLoopback says "This port is published on a specific address. Bind it to 127.0.0.1 before proxying it here."
+// DockerSiteBindNoLoopback says "The selected TCP port is not published on 127.0.0.1. Publish it on the IPv4 loopback before proxying it."
 // in the language of msgs.
 func (msgs Messages) DockerSiteBindNoLoopback() string {
 	return Catalog.Format(msgs.locale, "dockerSiteBindNoLoopback", nil)

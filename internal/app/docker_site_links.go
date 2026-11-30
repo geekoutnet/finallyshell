@@ -78,7 +78,7 @@ func dockerCaddyUpstreams(nodes []*caddyfile.Node) []string {
 // dockerSitesFor lists enabled websites on s that proxy to the given host
 // TCP ports. A first call schedules the shared inventory reads.
 func (a *App) dockerSitesFor(s *Session, ports []int) []dockerSiteLink {
-	if len(ports) == 0 || !systemReady(s, s.client) {
+	if len(ports) == 0 || a.dockerSiteEngine(s, nil) != "" {
 		return nil
 	}
 	a.dockerSiteInventories(s, false)
@@ -128,6 +128,11 @@ func (a *App) dockerSitesFor(s *Session, ports []int) []dockerSiteLink {
 }
 
 func (a *App) openDockerSiteLink(s *Session, link dockerSiteLink) {
+	if reason := a.dockerSiteEngine(s, nil); reason != "" {
+		a.notify(reason)
+		return
+	}
+	a.ctrDlg = nil
 	switch link.Server {
 	case "caddy":
 		table := &s.caddy.sites.table
@@ -146,25 +151,33 @@ func (a *App) openDockerSiteLink(s *Session, link dockerSiteLink) {
 	}
 }
 
-func dockerSiteTCPPorts(ct *monitor.Container) []int {
+func dockerSiteTCPPorts(ct *monitor.Container, loopbackOnly bool) []int {
 	var ports []int
 	for _, bind := range ct.Ports {
-		if bind.Proto == "tcp" && bind.HostPort > 0 && bind.HostPort <= 65535 && !slices.Contains(ports, bind.HostPort) {
+		if bind.Proto == "tcp" && bind.HostPort > 0 && bind.HostPort <= 65535 &&
+			(!loopbackOnly || dockerSiteIPv4Loopback(bind)) && !slices.Contains(ports, bind.HostPort) {
 			ports = append(ports, bind.HostPort)
 		}
 	}
 	return ports
 }
 
+func dockerSiteIPv4Loopback(binding monitor.PortBinding) bool {
+	return binding.HostIP == "" || binding.HostIP == "0.0.0.0" || binding.HostIP == "127.0.0.1"
+}
+
 func (a *App) dockerContainerSites(c *ui.Context, d *containerDialog, ct *monitor.Container) {
 	s := d.s
-	ports := dockerSiteTCPPorts(ct)
-	links := a.dockerSitesFor(s, ports)
-	createReason := ""
-	if !systemReady(s, s.client) {
-		createReason = locales.DockerUnavailable()
-	} else if len(ports) == 0 {
-		createReason = locales.DockerSiteNoPorts()
+	ports := dockerSiteTCPPorts(ct, false)
+	createReason := locales.DockerSiteNoPorts()
+	var links []dockerSiteLink
+	var loopback []int
+	if len(ports) != 0 {
+		createReason = a.dockerSiteEngine(s, nil)
+		if createReason == "" {
+			loopback = dockerSiteTCPPorts(ct, true)
+			links = a.dockerSitesFor(s, loopback)
+		}
 	}
 	ctrSection(c, locales.DockerSiteTitle(), func() {
 		if iconTextButton(c, "plus", locales.DockerSiteNew()).Disabled(createReason != "").Tooltip(createReason).Clicked() {
@@ -172,10 +185,12 @@ func (a *App) dockerContainerSites(c *ui.Context, d *containerDialog, ct *monito
 		}
 	}, func() {
 		switch {
-		case len(ports) == 0:
-			widgets.Muted(c, locales.DockerSiteNoPorts()).Padding(2, 4)
-		case !systemReady(s, s.client):
-			widgets.Muted(c, locales.DockerUnavailable()).Padding(2, 4)
+		case createReason == locales.DockerSiteEngineChecking():
+			ui.Spinner(c).Label(createReason).Padding(2, 4)
+		case createReason != "":
+			widgets.Muted(c, createReason).Padding(2, 4)
+		case len(loopback) == 0:
+			widgets.Muted(c, locales.DockerSiteBindNoLoopback()).Padding(2, 4)
 		case len(links) == 0 && (s.caddy.sites.reading || s.server.sites.reading):
 			ui.Spinner(c).Label(locales.DockerSiteReading()).Padding(2, 4)
 		case len(links) == 0 && (s.caddy.sites.failure != "" || s.server.sites.readErr != ""):
@@ -185,7 +200,7 @@ func (a *App) dockerContainerSites(c *ui.Context, d *containerDialog, ct *monito
 		}
 		for i, link := range links {
 			label := strings.Join(link.Domains, ", ")
-			run := func() { a.ctrDlg = nil; a.openDockerSiteLink(s, link) }
+			run := func() { a.openDockerSiteLink(s, link) }
 			ui.Row(c.Key(i)).FillWidth().Gap(6).AlignItems(ui.Center).ContextMenu(func(menu *ui.Menu) {
 				if menu.Item(locales.DockerSiteManage()).Chosen() {
 					run()

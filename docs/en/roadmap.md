@@ -77,6 +77,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.57 | AI assistant: an Anthropic Claude provider's base URL without a version (as Claude Code takes it, `https://host/api`) gets `/v1`, so `/api` and `/api/v1` both work; on macOS, the passwords are kept in an encrypted file instead of the keychain |
 | v2.0.58 | macOS installs in one line, `curl -fsSL https://gh-raw.966788.xyz/finallyshell-release/latest/install-mac.sh \| sh`: it picks the Apple silicon or Intel build, downloads it through the updater's mirrors (GitHub last), checks it against `SHA256SUMS` and installs it in Applications, where it opens without "can't be verified"; the same line updates it. The disk image also holds `Allow-Finallyshell.command`, which, once macOS allows it, copies the app into Applications if needed and clears its quarantine |
 | v2.0.59 | Connection manager: checking a folder checks everything in it, subfolders included, and unchecking it unchecks them; a folder is checked when all of it is and shows a dash when only some is. Clicking a folder's row still selects only the folder. |
+| v2.0.60 | Tables whose rows the app lays out itself (Docker containers, Trash, quick connect) resize like a splitter: the grip sits on the border between two columns, the border follows the pointer, the column before it gains what the one after it loses and no other column moves. Before, widening a column right of the name took the room from the name, so dragging looked reversed. |
 
 ## In progress
 

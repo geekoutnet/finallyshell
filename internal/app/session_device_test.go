@@ -82,7 +82,7 @@ func TestDeviceEditor(t *testing.T) {
 	ed.telnet.AutoLogin, ed.telnet.LoginPrompt = true, "["
 	ed.nav.Page = editorTerminal
 	a.saveEditor()
-	if ed.nav.Page != editorTelnetLogin || a.editor != ed || ed.problems()[fieldTelnetUserPrompt] == "" {
+	if ed.nav.Page != editorTelnetLogin || a.editor != ed || ed.problems(nil)[fieldTelnetUserPrompt] == "" {
 		t.Fatal("invalid Telnet prompt did not block saving")
 	}
 	tt := p.show(t, WindowEditor)
@@ -98,7 +98,7 @@ func TestDeviceEditor(t *testing.T) {
 	ed.setKind(config.KindSerial)
 	ed.serial.device, ed.serial.baud = deviceTestPort(), "invalid"
 	a.saveEditor()
-	if a.editor != ed || ed.problems()[fieldSerialBaud] == "" || len(ed.serial.ports) != 1 {
+	if a.editor != ed || ed.problems(nil)[fieldSerialBaud] == "" || len(ed.serial.ports) != 1 {
 		t.Fatal("serial list or validation failed")
 	}
 	ed.serial.baud = "12345"

@@ -45,6 +45,7 @@ type Session struct {
 	status          sessionStatus
 	err             error // why it failed or closed; nil when the user disconnected
 	ip              string
+	proxyNodeID     string // the node the connected client used, if any
 	forwardWarnings map[string]error
 
 	client             *ssh.Client
@@ -154,6 +155,7 @@ func (a *App) connect(s *Session, secret string) {
 	// open. One that dies is closed, which ends the shells, so the
 	// session shows "Connection lost" (paneExited).
 	opts.KeepAlive = a.keepAlive()
+	nodeID := a.mihomoRouteNodeID(s.Host)
 	h := *s.Host
 	spec := a.shellSpec(&h) // here, on the UI thread, which owns the settings
 	spec.life = ctx
@@ -222,7 +224,7 @@ func (a *App) connect(s *Session, secret string) {
 				client.Close()
 				return
 			}
-			s.client, s.ip = client, ip
+			s.client, s.ip, s.proxyNodeID = client, ip, nodeID
 			for i, p := range panes {
 				switch {
 				case terms[i] == nil:
@@ -422,6 +424,7 @@ func (a *App) noteConnected(h *config.Host) {
 // panes, whose shells end.
 func (s *Session) disconnect() {
 	s.stopDesktopTools()
+	s.proxyNodeID = ""
 	if s.cancel != nil {
 		s.cancel()
 		s.cancel = nil

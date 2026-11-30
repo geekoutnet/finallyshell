@@ -1,8 +1,8 @@
 package app
 
 // The connection editor's Proxy page: connect directly, through a SOCKS5
-// or HTTP proxy, or through another saved host, a jump host. Connecting
-// through them is in proxy.go and internal/sshx/proxy.go.
+// or HTTP proxy, a jump host, or a Mihomo node. Connecting through them
+// is in proxy.go and internal/sshx/proxy.go.
 
 import (
 	"errors"
@@ -23,7 +23,8 @@ const (
 	fieldProxyPort
 	fieldJumpHost
 	fieldLibraryProxy
-	fieldProxyKind // a Remote Desktop host's proxy with its SSH tunnel or gateway
+	fieldProxyKind
+	fieldProxyNode
 )
 
 // proxyLibrary is the Proxy page's choice of a proxy of the library
@@ -31,15 +32,17 @@ const (
 const proxyLibrary config.ProxyKind = "\x00library"
 
 // proxyFieldOrder are the Proxy page's fields, in the order they show.
-var proxyFieldOrder = []editorField{fieldProxyKind, fieldLibraryProxy, fieldProxyAddr, fieldProxyPort, fieldJumpHost}
+var proxyFieldOrder = []editorField{fieldProxyKind, fieldLibraryProxy, fieldProxyAddr, fieldProxyPort, fieldJumpHost, fieldProxyNode}
 
-// proxyFields are the Proxy page's fields, as typed. Those of a kind not
-// chosen are kept while the editor is open, and not saved.
+// proxyFields are the Proxy page's fields, as typed. Manual proxy fields
+// stay in the editor as the kind changes. A node is cleared on switching away.
 type proxyFields struct {
 	kind                       config.ProxyKind
 	addr, port, user, password string
 	jump                       string // the jump host's ID
 	lib                        string // the library's proxy's ID
+	nodeID, nodeSource         string
+	nodeProbe                  *nodeProxyProbe
 
 	// saved is the host's proxy as the editor opened, whose JSON keys
 	// this build does not know saving keeps; nil for none.
@@ -57,6 +60,7 @@ func (a *App) proxyFieldsOf(h *config.Host) proxyFields {
 	p := h.Proxy
 	pf.saved = p
 	pf.kind, pf.addr, pf.user, pf.jump = p.Kind, p.Addr, p.User, p.JumpHost
+	pf.nodeID = p.NodeID
 	if lib := a.hosts.LinkedProxy(h); lib != nil {
 		pf.kind, pf.lib = proxyLibrary, lib.ID
 	}
@@ -70,6 +74,10 @@ func (a *App) proxyFieldsOf(h *config.Host) proxyFields {
 // setKind chooses the kind, with its usual port while the port is empty
 // or the last kind's.
 func (pf *proxyFields) setKind(k config.ProxyKind) {
+	if k != config.ProxyMihomo {
+		pf.nodeID, pf.nodeSource = "", ""
+		pf.clearNodeProbe()
+	}
 	if p := strings.TrimSpace(pf.port); p == "" || p == strconv.Itoa(config.DefaultProxyPort(pf.kind)) {
 		pf.port = ""
 		if port := config.DefaultProxyPort(k); port != 0 {
@@ -80,12 +88,18 @@ func (pf *proxyFields) setKind(k config.ProxyKind) {
 }
 
 // proxyProblems adds to errs what is wrong with the Proxy page.
-func (ed *connEditor) proxyProblems(errs map[editorField]string) {
+func (ed *connEditor) proxyProblems(errs map[editorField]string, store *config.MihomoStore) {
 	pf := &ed.proxy
 	switch pf.kind {
 	case proxyLibrary:
 		if pf.hosts.Proxy(pf.lib) == nil {
 			errs[fieldLibraryProxy] = locales.ProxyLibraryRequired()
+		}
+	case config.ProxyMihomo:
+		if ed.kind != config.KindSSH {
+			errs[fieldProxyKind] = locales.NodeProxySSHOnly()
+		} else if problem := pf.nodeProblem(store); problem != "" {
+			errs[fieldProxyNode] = problem
 		}
 	case config.ProxySOCKS5, config.ProxySOCKS4, config.ProxyHTTP, config.ProxyHTTPS:
 		if strings.TrimSpace(pf.addr) == "" {
@@ -118,6 +132,19 @@ func (ed *connEditor) proxyProblems(errs map[editorField]string) {
 	}
 }
 
+func (pf *proxyFields) nodeProblem(store *config.MihomoStore) string {
+	if pf.nodeID == "" {
+		if pf.saved != nil && pf.saved.Kind == config.ProxyMihomo && pf.saved.NodeID == "" {
+			return locales.NodeProxyUnavailable()
+		}
+		return locales.NodeProxyRequired()
+	}
+	if _, err := mihomoNodeStatus(store, pf.nodeID); err != nil {
+		return locales.NodeProxyUnavailable()
+	}
+	return ""
+}
+
 // saveProxy saves the Proxy page into h, and keeps the proxy's password
 // as the host's: in proxySecrets, not in hosts.json. A proxy with a user
 // and no password asks for it as the host connects.
@@ -135,6 +162,11 @@ func (a *App) saveProxy(h *config.Host, pf *proxyFields) {
 		}
 		return
 	}
+	if pf.kind == config.ProxyMihomo {
+		h.Proxy = &config.ProxyConfig{Kind: config.ProxyMihomo, NodeID: pf.nodeID}
+		pf.saved = h.Proxy
+		return
+	}
 	// A new value, not the saved one changed: a session connecting
 	// reads its copy of the host's.
 	var p config.ProxyConfig
@@ -143,6 +175,7 @@ func (a *App) saveProxy(h *config.Host, pf *proxyFields) {
 	}
 	// Typed here: the host's own proxy, no longer the library's.
 	p.Kind, p.Addr, p.Port, p.User, p.JumpHost, p.ProxyID = pf.kind, "", 0, "", "", ""
+	p.NodeID = ""
 	switch pf.kind {
 	case config.ProxyJump:
 		p.JumpHost = pf.jump
@@ -187,13 +220,13 @@ func jumpChoices(hosts *config.Store, id string) []jumpChoice {
 }
 
 // proxyKinds are the kinds the Proxy page offers, in order, with their
-// labels: a jump host only with jump, which a Remote Desktop host has as
-// its SSH tunnel instead.
-func proxyKinds(jump bool) ([]config.ProxyKind, []string) {
-	kinds := []config.ProxyKind{config.ProxyNone, proxyLibrary, config.ProxySOCKS5, config.ProxyHTTP, config.ProxyHTTPS, config.ProxySOCKS4, config.ProxyJump}
-	labels := []string{locales.ProxyNone(), locales.ProxyFromLibrary(), "SOCKS5", "HTTP", "HTTPS", "SOCKS4 / 4a", locales.ProxyJumpHost()}
-	if !jump {
-		return kinds[:len(kinds)-1], labels[:len(labels)-1]
+// labels. SSH hosts can also use jump hosts and Mihomo nodes.
+func proxyKinds(sshHost bool) ([]config.ProxyKind, []string) {
+	kinds := []config.ProxyKind{config.ProxyNone, proxyLibrary, config.ProxySOCKS5, config.ProxyHTTP, config.ProxyHTTPS, config.ProxySOCKS4}
+	labels := []string{locales.ProxyNone(), locales.ProxyFromLibrary(), "SOCKS5", "HTTP", "HTTPS", "SOCKS4 / 4a"}
+	if sshHost {
+		kinds = append(kinds, config.ProxyJump, config.ProxyMihomo)
+		labels = append(labels, locales.ProxyJumpHost(), locales.NodeProxyKind())
 	}
 	return kinds, labels
 }
@@ -203,6 +236,7 @@ func proxyKinds(jump bool) ([]config.ProxyKind, []string) {
 func (a *App) proxyPage(c *ui.Context, ed *connEditor, errs map[editorField]string, input func(ui.Element) ui.Element) {
 	pf := &ed.proxy
 	rdpHost := ed.kind == config.KindRDP
+	sshHost := ed.kind == config.KindSSH
 	kind := pf.kind
 	if rdpHost && kind == config.ProxyJump {
 		kind = config.ProxyNone // kept for SSH: a Remote Desktop host has its SSH tunnel
@@ -211,9 +245,16 @@ func (a *App) proxyPage(c *ui.Context, ed *connEditor, errs map[editorField]stri
 		if rdpHost {
 			widgets.Muted(c, locales.RdpProxyHint())
 		}
+		problem := errs[fieldProxyKind]
+		if !sshHost && kind == config.ProxyMihomo && problem == "" {
+			problem = locales.NodeProxySSHOnly()
+		}
 		ui.Field(c, locales.FieldProxyType(), func() {
-			kinds, labels := proxyKinds(!rdpHost)
+			kinds, labels := proxyKinds(sshHost)
 			chosen := labels[0]
+			if kind == config.ProxyMihomo {
+				chosen = locales.NodeProxyKind()
+			}
 			for i, k := range kinds {
 				if k == kind {
 					chosen = labels[i]
@@ -226,10 +267,14 @@ func (a *App) proxyPage(c *ui.Context, ed *connEditor, errs map[editorField]stri
 					}
 				}
 			}
-		}).Description(proxyKindHint(kind)).Error(errs[fieldProxyKind])
+		}).Description(proxyKindHint(kind)).Error(problem)
 		switch kind {
 		case proxyLibrary:
 			a.proxyLibraryField(c, pf, errs[fieldLibraryProxy])
+		case config.ProxyMihomo:
+			if sshHost {
+				a.mihomoProxyFields(c, ed, errs[fieldProxyNode])
+			}
 		case config.ProxySOCKS5, config.ProxySOCKS4, config.ProxyHTTP, config.ProxyHTTPS:
 			ui.Field(c, locales.FieldHost(), func() {
 				input(ui.TextInput(c, &pf.addr).Placeholder(locales.FieldHostPlaceholder()))
@@ -327,6 +372,8 @@ func proxyKindHint(k config.ProxyKind) string {
 		return locales.ProxyMgrKindSOCKS4()
 	case config.ProxyJump:
 		return locales.ProxyJumpHint()
+	case config.ProxyMihomo:
+		return locales.NodeProxyHint()
 	}
 	return locales.ProxyNoneHint()
 }

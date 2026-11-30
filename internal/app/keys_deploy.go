@@ -331,6 +331,10 @@ func (a *App) keysTarget(ctx context.Context, d *keysDeployDialog, id string, on
 			result <- keysTarget{host: host.Clone(), err: errors.New(locales.KeysExecDisabled())}
 			return
 		}
+		if err := a.mihomoRouteError(host); err != nil {
+			result <- keysTarget{host: host.Clone(), err: err}
+			return
+		}
 		ask := func(q *sshx.HostKeyQuestion) {
 			a.post(func() {
 				if ctx.Err() != nil {

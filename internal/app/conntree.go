@@ -321,7 +321,11 @@ func (a *App) connTreeRow(c *ui.Context, m *managerState, it managerItem, r ui.O
 		a.managerItemMenu(c, m, menu, it, later)
 	})
 	if h != nil {
-		row.Tooltip(hostTooltip(h))
+		tip := hostTooltip(h)
+		if usesMihomoProxy(h) {
+			tip += "\n" + a.mihomoProxyLabel(h.Proxy.NodeID)
+		}
+		row.Tooltip(tip)
 	}
 	row.Children(func() {
 		if r.Depth > 0 {

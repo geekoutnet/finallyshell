@@ -402,6 +402,9 @@ func (a *App) managerToolbar(c *ui.Context) {
 			if toolText("waypoints", locales.ProxyMgrTitle(), locales.ProxyMgrTitle()).Clicked() {
 				a.openProxyManager()
 			}
+			if toolText("network", locales.MihomoTitle(), locales.MihomoToolbar()).Clicked() {
+				a.openMihomoManager()
+			}
 		}).Label(locales.ManagerTitle()).Grow(1).MinWidth(0)
 		ui.Checkbox(c, &m.showDeleted, locales.ShowDeleted())
 		if ui.Button(c, "").Label(locales.BackupsTitle()).Tooltip(locales.BackupsTitle()).Children(func() {
@@ -740,6 +743,8 @@ func (a *App) managerTable(c *ui.Context, later *[]func()) {
 		})
 		if h.Deleted() {
 			cell.Tooltip(locales.DeletedAt(h.DeletedAt.Local().Format("2006-01-02 15:04")))
+		} else if col == 1 && usesMihomoProxy(h) {
+			cell.Tooltip(a.mihomoProxyLabel(h.Proxy.NodeID))
 		}
 	}).Grow(1).Border(1, theme.Border).Radius(4)
 	dropZone(table, managerItem{}, m.filter)

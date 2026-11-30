@@ -226,6 +226,10 @@ func (a *App) dialTunnelHost(id string, state *tunnelBackgroundHost) {
 	state.life, state.cancel = context.WithCancel(context.Background())
 	life := state.life
 	state.connecting, state.retryAt = true, time.Time{}
+	if err := a.mihomoRouteError(host); err != nil {
+		a.tunnelHostFailed(state, err, false)
+		return
+	}
 	finish := func() {
 		if life.Err() != nil || !a.tunnelRouteMatches(id, state.route) {
 			return
@@ -291,6 +295,9 @@ func tunnelDialFailure(err error, opts sshx.Options) (error, bool) {
 	}
 	if errors.Is(err, sshx.ErrBulkHostKey) {
 		return sshx.ErrBulkHostKey, false
+	}
+	if mihomoHop(err) != nil {
+		return err, errors.Is(err, context.DeadlineExceeded)
 	}
 	if errors.Is(err, sshx.ErrNoAuth) || errors.Is(err, sshx.ErrProxyAuth) || errors.Is(err, sshx.ErrNeedPassphrase) || errors.Is(err, sshx.ErrVerificationCode) || strings.Contains(err.Error(), "unable to authenticate") {
 		return errTunnelManagerLogin, false

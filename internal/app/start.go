@@ -60,14 +60,6 @@ func (a *App) selectedNewTab() *Session {
 	return nil
 }
 
-// fillTab turns the new tab into h's session, connecting it with the
-// password or passphrase, and selects it.
-func (a *App) fillTab(tab *Session, h *config.Host, secret string) {
-	tab.Host = h
-	a.active = slices.Index(a.sessions, tab)
-	a.connect(tab, secret)
-}
-
 // startNewConnection opens the connection editor for a new host.
 func (a *App) startNewConnection() { a.newConnection() }
 

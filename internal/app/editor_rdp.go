@@ -156,7 +156,7 @@ func (ed *connEditor) rdpProblems(errs map[editorField]string) {
 	}
 	// A proxy, as FinalShell has; a jump host is the SSH tunnel's to do.
 	if k := ed.proxy.kind; k != config.ProxyNone && k != config.ProxyJump {
-		ed.proxyProblems(errs)
+		ed.proxyProblems(errs, nil)
 		switch {
 		case rf.cfg.SSHHostID != "":
 			errs[fieldProxyKind] = locales.RdpProxyNoSSH()

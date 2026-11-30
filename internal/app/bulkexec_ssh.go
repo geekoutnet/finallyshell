@@ -54,13 +54,22 @@ func (a *App) bulkConnectPlan(ctx context.Context, target bulkTarget) (bulkConne
 			opts, err := a.dialOptions(current, a.passwords[current.ID], nil)
 			opts.KeepAlive = a.keepAlive()
 			var client *ssh.Client
-			for _, session := range a.sessions {
-				if session.status == statusConnected && session.client != nil && !session.isLocal() && session.Host == current && session.client.User() == current.User {
-					client = session.client
-					break
+			// A saved host may have switched to a node since its session was opened.
+			if err == nil {
+				nodeID := a.mihomoRouteNodeID(current)
+				for _, session := range a.sessions {
+					if session.status == statusConnected && session.client != nil && !session.isLocal() && session.Host == current &&
+						session.client.User() == current.User && session.proxyNodeID == nodeID {
+						client = session.client
+						break
+					}
 				}
 			}
 			ready <- reply{bulkConnectPlan{host: current.Clone(), opts: opts, client: client}, err}
+		}
+		if err := a.mihomoRouteError(host); err != nil {
+			ready <- reply{err: err}
+			return
 		}
 		var pending []*secretNeed
 		for _, need := range a.chainSecrets(host) {
@@ -172,6 +181,8 @@ func bulkErrorText(err error) string {
 	switch {
 	case err == nil:
 		return ""
+	case mihomoHop(err) != nil:
+		return describeError(err)
 	case errors.Is(err, sshx.ErrBulkHostKey):
 		var hop *sshx.HopError
 		if errors.As(err, &hop) && hop.JumpHost != "" {

@@ -165,6 +165,14 @@ func bulkRoute(ctx context.Context, host *config.Host, opts Options, addr string
 		}
 		return nil, &HopError{JumpHost: jump.Title(), HostID: jump.ID, Err: err}
 	}
+	if proxy.Kind == config.ProxyMihomo {
+		conn, err := dialNode(ctx, opts, proxy.NodeID, addr, 15*time.Second)
+		var hop *HopError
+		if err != nil && errors.As(err, &hop) && hop.HostID == "" {
+			hop.HostID = host.ID
+		}
+		return conn, err
+	}
 	if !config.Direct(proxy.Kind) {
 		return nil, errors.New("unknown proxy kind")
 	}

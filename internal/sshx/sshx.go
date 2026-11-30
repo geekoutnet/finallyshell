@@ -162,6 +162,10 @@ type Options struct {
 	// Jump is the jump host of a host whose proxy is one, with what
 	// logging in to it takes, its own jump host included.
 	Jump *Hop
+	// DialNode opens a connection to addr through the Mihomo node with
+	// the ID, for a host whose proxy is config.ProxyMihomo: the app's
+	// mihomo.Runtime.Dial. Closing the connection releases the node.
+	DialNode func(ctx context.Context, nodeID, addr string, timeout time.Duration) (net.Conn, error)
 
 	// Agent is the address of the SSH agent a host that logs in with one
 	// (config.AuthAgent) uses: "" for the default, DefaultAgentAddr.

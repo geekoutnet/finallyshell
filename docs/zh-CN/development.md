@@ -245,6 +245,8 @@ internal/
   geo/               IP 归属地：通过官方 Go 绑定读取 ip2region 数据（xdb.go），从 GitHub 或 jsDelivr 按校验和下载数据（download.go），ip-api.com 和 ip.sb 的在线查询（online.go）及其缓存（cache.go）；geotest/ 为测试生成小的 .xdb 文件
   browserkernel/     服务器浏览器下载的浏览器：为本系统查找最新的 Chrome for Testing、Firefox 和 Camoufox（source.go），按官方校验和下载并断点续传，安全解压 zip、tar.xz、Firefox 的 Windows 安装程序和 macOS 磁盘映像，整体替换内核（install.go），列出、运行时占用和删除（kernel.go）；rename_windows.go 在 Windows 因文件被打开而拒绝移动时重试，并让 Chromium 沙箱能读取解压出的文件
   proxycheck/        测试代理：经代理建立连接的耗时，以及从 ip-api.com、ip.sb 或 Cloudflare 查到的出口 IP 和归属地
+  mihomo/            应用的 mihomo 内核，独立进程（GPL-3.0，从不 import）：锁定版本和校验值（release.go），下载安装（install.go），放进 Job Object 或进程组的进程（process*.go），HTTP 控制接口（api.go），运行的配置（config.go），回环端口和 SOCKS5 握手（ports.go），以及 Runtime（runtime.go）：一个协程按需启动内核，为在用节点开监听，热重载，空闲时停止
+  subscription/      把 Clash YAML、分享链接和 Xray JSON 读成 mihomo 代理节点（parse.go、links.go、xray*.go），下载订阅（fetch.go），以及指纹、导入预览和刷新合并（merge.go）
   secretfile/        macOS 的凭据存储：密码存在配置目录的 secrets.enc，用 secrets.key 里的密钥以 AES-256-GCM 加密（两个文件都是 600）；新建或打不开时先重置，让同步不把缺少的密码当成删除
   remotefs/          SFTP 列目录、上传、下载（带进度和取消），重命名、新建、删除（ops.go）；textfile.go 是编辑器的读取（认出二进制文件）和安全保存；archive.go 是打包传输：打包和安全解包 tar.gz 数据流，在 exec 通道上运行 tar
   icons/             内嵌的 SVG 图标（Lucide，ISC 协议）；agents/ 是编程智能体的图标（LobeHub Icons，MIT 协议）

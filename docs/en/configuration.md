@@ -62,6 +62,8 @@ instead.
 | `bulk-runs/` | Local metadata for the last 20 [bulk runs](features.md#run-on-many-hosts), one JSON file per run. Includes a script only when opted in, and never output. Not synced. |
 | `geo/` | IP location data, downloaded only when you agree: `ip2region_v4.xdb`, `ip2region_v6.xdb`, and `cache.json`, the online lookups' answers (see [IP locations](features.md#ip-locations)). |
 | `certs/` | The SSL certificates app's certificates and private keys, and its Let's Encrypt accounts (see [SSL certificates](#ssl-certificates)). Not synced. |
+| `mihomo.json` | The Mihomo node library: subscriptions and their nodes (see [mihomo.json](#mihomojson)). Not synced. |
+| `mihomo/` | The Mihomo kernel: `kernel/v1.19.34/` with the executable and `kernel.json`, and `run/config.yaml` (mode 600) while it runs, deleted when it stops. Not synced. |
 
 `mygo dev`, `go run` and the installed app all use the same directory, so
 they share hosts and settings.
@@ -196,6 +198,8 @@ not remove the server's rules.
   ID); with `proxyId`, it is a copy of the proxy of the library with that
   ID, which editing the library's updates;
 - or `kind` is `jump`, and `jumpHost` is the ID of the jump host.
+- or `kind` is `mihomo`, and `nodeId` is the ID of a node of
+  [mihomo.json](#mihomojson). Builds without it refuse to connect.
 
 `proxies`, beside `hosts`, is the proxy library: each has `id`, `name`,
 `kind`, `addr`, `port`, `user` and `note`. Its passwords are in the
@@ -615,6 +619,27 @@ written a second after typing stops, and as the app quits, through a
 temporary file renamed over it; missing, the editor starts empty. If it
 cannot be read, the editor says so and nothing is saved to it until the
 app starts again.
+
+## mihomo.json
+
+The Mihomo node library (see [Mihomo nodes](features.md#mihomo-nodes)), on
+this computer only: it holds the nodes' credentials, so it is not synced.
+
+- `sources`: each subscription, file or pasted text, with `id`, `name`,
+  `kind` (`url`, `file` or `paste`), `mode` (`all` follows the whole
+  subscription, `picked` only the nodes picked), `autoRefresh` and
+  `interval` (minutes), `via` (`""` direct, `system`, or `node` with
+  `viaNode`), `excluded` (fingerprints of nodes deleted by hand), and
+  `updatedAt`, `triedAt`, `error` and `usage` of the last refresh.
+- `nodes`: each node, with `id` (what hosts keep), `source`, `name`,
+  `type`, `fingerprint` and `proxy` (the node as a mihomo proxy), and
+  `gone` when its subscription no longer has it.
+- `settings`: `testURL` and `testTimeout` (milliseconds) of delay tests,
+  and `localKernel`, a mihomo of your own used instead of the download.
+
+A subscription's URL holds its token: it is in the credential store as
+`mihomo/source/<id>`, with the providers you allowed as
+`mihomo/providers/<id>`, never in the file.
 
 ## update-check.json
 

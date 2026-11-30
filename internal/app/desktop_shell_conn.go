@@ -102,6 +102,7 @@ func (a *App) desktopConnCard(c *ui.Context, d *desktopState, s *Session) {
 				if errors.As(s.err, &changed) && changed.Line != "" && ui.PrimaryButton(c, locales.HostKeyTrustNew()).FontSize(12).Clicked() {
 					a.trustNewHostKey(s, changed)
 				}
+				a.nodeProxyDownloadButton(c, s.err)
 				if ui.Button(c, locales.Reconnect()).FontSize(12).Clicked() {
 					a.reconnect(s)
 				}

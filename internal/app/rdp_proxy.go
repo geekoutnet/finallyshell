@@ -30,7 +30,7 @@ const rdpProxyTimeout = 15 * time.Second
 // one, goes first; a jump host is the SSH tunnel's to do.
 func usesRDPProxy(h *config.Host) bool {
 	p := config.ProxyOf(h)
-	return h.IsRDP() && p != nil && p.Kind != config.ProxyJump && config.RDPOf(h).SSHHostID == ""
+	return h.IsRDP() && p != nil && p.Kind != config.ProxyJump && p.Kind != config.ProxyMihomo && config.RDPOf(h).SSHHostID == ""
 }
 
 // openRDPThroughProxy opens h, a Remote Desktop host with a proxy, once

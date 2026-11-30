@@ -26,6 +26,11 @@ const (
 	// ProxyJump connects through another saved host, a jump host, as
 	// OpenSSH's ProxyJump: its SSH server opens the connection.
 	ProxyJump ProxyKind = "jump"
+	// ProxyMihomo connects through a node of the Mihomo node library
+	// (mihomo.go), NodeID, by a SOCKS5 listener of the app's own mihomo
+	// process (internal/mihomo). Builds that do not know it refuse to
+	// connect rather than connect directly.
+	ProxyMihomo ProxyKind = "mihomo"
 )
 
 // DefaultProxyPort is the usual port of a proxy of kind k: 1080 for
@@ -58,6 +63,10 @@ type ProxyConfig struct {
 	// builds that know no library connect through, and editing the
 	// library's proxy updates them. "" for a proxy of the host's own.
 	ProxyID string `json:"proxyId,omitempty"`
+	// NodeID is the ID of the Mihomo node, for ProxyMihomo: a node of
+	// mihomo.json, which is not synced, so another computer may not have
+	// it.
+	NodeID string `json:"nodeId,omitempty"`
 
 	extra extras
 }

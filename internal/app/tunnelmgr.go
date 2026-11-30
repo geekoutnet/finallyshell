@@ -265,6 +265,8 @@ func (row tunnelManagerRow) errorText() string {
 		return locales.TmgrLoginError()
 	case errors.Is(row.err, errTunnelManagerEngine):
 		return locales.TmgrEngineError()
+	case mihomoHop(row.err) != nil:
+		return describeError(row.err)
 	default:
 		return describeTunnelError(row.err)
 	}

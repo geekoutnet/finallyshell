@@ -8,7 +8,9 @@ package app
 import (
 	"context"
 	"errors"
+	"net"
 	"strings"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/internal/sshx"
@@ -51,6 +53,23 @@ func (a *App) hopOptions(h *config.Host, secret string, ask func(*sshx.HostKeyQu
 	if usesProxyPassword(h) {
 		opts.ProxyPassword = a.proxySecrets()[proxySecretKey(h.ID)]
 	}
+	if p := config.ProxyOf(h); p != nil && p.Kind == config.ProxyMihomo {
+		dial := a.mihomoDialer()
+		hostID, label := h.ID, ""
+		if node := a.mihomo.store.Node(p.NodeID); node != nil {
+			label = a.mihomoNodeLabel(node)
+		}
+		opts.DialNode = func(ctx context.Context, nodeID, addr string, timeout time.Duration) (net.Conn, error) {
+			conn, err := dial(ctx, nodeID, addr, timeout)
+			if err != nil {
+				if conn != nil {
+					conn.Close()
+				}
+				return nil, newNodeProxyHop(hostID, label, addr, err)
+			}
+			return nodeProxyConn{Conn: conn, destination: nodeProxyDestination(addr)}, nil
+		}
+	}
 	return opts
 }
 
@@ -64,8 +83,14 @@ func (a *App) dialOptions(h *config.Host, secret string, ask func(*sshx.HostKeyQ
 }
 
 func (a *App) dialOptionsFor(ctx context.Context, h *config.Host, secret string, ask func(*sshx.HostKeyQuestion), interactive bool) (sshx.Options, error) {
+	if !h.IsSSH() && usesMihomoProxy(h) {
+		return sshx.Options{}, errNodeProxySSHOnly
+	}
 	jumps, err := a.hosts.JumpHosts(h)
 	if err != nil {
+		return sshx.Options{}, err
+	}
+	if err := a.mihomoHostError(mihomoRouteHost(h, jumps)); err != nil {
 		return sshx.Options{}, err
 	}
 	// From the jump host that connects first to the one h goes through.
@@ -214,6 +239,9 @@ func (a *App) forgetSecret(need *secretNeed) {
 // describeRoute says, in the language shown, an error of a proxy or jump
 // host on the way; ok is false for an error of another kind.
 func describeRoute(err error) (msg string, ok bool) {
+	if hop := mihomoHop(err); hop != nil {
+		return describeMihomoHop(hop), true
+	}
 	var hop *sshx.HopError
 	var loop *config.JumpLoopError
 	var missing *config.JumpError
@@ -229,6 +257,8 @@ func describeRoute(err error) (msg string, ok bool) {
 		return locales.ErrJumpHostMissing(missing.From), true
 	case errors.Is(err, sshx.ErrNoJumpHost):
 		return locales.ErrJumpHostRequired(), true
+	case errors.Is(err, errNodeProxySSHOnly):
+		return locales.NodeProxySSHOnly(), true
 	}
 	return "", false
 }

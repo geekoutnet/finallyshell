@@ -296,12 +296,15 @@ func (a *App) desktopTrashTable(c *ui.Context, w *desktopWindow, state *desktopT
 					}
 				}
 			}
+			// The name takes the room the others leave; a drag on a border
+			// moves it alone.
+			heads := widgets.NewHeadRow(state.widths, "name", 1, 40)
 			for index, label := range trashLabels() {
 				column := trashColumn(index)
 				if compact && column != trashName && column != trashSize {
 					continue
 				}
-				header := widgets.ColumnHead(c, state.widths, trashColumnIDs[column], trashColumnWidths[column], 40, func() {
+				header := heads.Head(c, trashColumnIDs[column], trashColumnWidths[column], func() {
 					ui.Text(c, label).FontSize(11).Bold().SingleLine().MinWidth(0).Ellipsis("…").TextColor(theme.TextMuted)
 					if state.sortBy == column {
 						icon := "arrow-down"
@@ -319,6 +322,7 @@ func (a *App) desktopTrashTable(c *ui.Context, w *desktopWindow, state *desktopT
 					}
 				}
 			}
+			heads.End()
 		})
 		ui.Scroll(c).FillWidth().Grow(1).MinHeight(0).KeepScrollbars(true).Children(func() {
 			ui.Column(c).FillWidth().Children(func() {

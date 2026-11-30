@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"finallyshell/internal/config"
 	"finallyshell/internal/monitor"
 	"finallyshell/locales"
 
@@ -134,6 +135,82 @@ func TestDockerCtrSelection(t *testing.T) {
 	call := waitDockerAction(t, calls, want)
 	ctrReply(t, a, platform, reader, call, "engine refused")
 	wantTexts(t, tester, "failure output", locales.DockerActionFailed(), "engine refused")
+}
+
+func TestDockerCtrOptionalColumnBorder(t *testing.T) {
+	a, _, tt, _, _ := ctrTestApp(t, true)
+	page := &a.sessions[0].docker.containers
+	a.settings.DockerCtrHidden = config.NewNames("image", "id", "created")
+	tt.Frame()
+	createdHead := locales.DockerSortBy(locales.DockerCtrLCreated())
+	if _, ok := tt.Access(createdHead); ok {
+		t.Fatal("creation time header is visible before enabling it")
+	}
+	clickNamed(t, tt, locales.DockerCtrLColumns())
+	chooseDockerAction(t, tt, locales.DockerCtrLCreated())
+	tt.Frame()
+	wantTexts(t, tt, "optional headers", locales.DockerCtrLNote())
+
+	bounds := func(label string) ui.Rect {
+		t.Helper()
+		item, ok := tt.Access(label)
+		if !ok {
+			t.Fatalf("no %q", label)
+		}
+		return item.Bounds
+	}
+	unchanged := []string{
+		locales.SelectAll(), locales.DockerSortBy(locales.DockerColName()),
+		locales.DockerSortBy(locales.Cpu()), locales.DockerMore("shop-web-1"),
+	}
+	before := make([]ui.Rect, len(unchanged))
+	for i, label := range unchanged {
+		before[i] = bounds(label)
+	}
+
+	// With ID hidden, memory and creation time share a border.
+	created := bounds(createdHead)
+	memHead := locales.DockerSortBy(locales.DockerColMemory())
+	mem := bounds(memHead)
+	x, y := created.X-5, created.Y+created.H/2
+	const dx = 20
+	tt.Press(x, y)
+	tt.Frame()
+	tt.Move(x+dx, y)
+	tt.Frame()
+	tt.Release(x+dx, y)
+	tt.Frame()
+	tt.Frame()
+
+	if w := page.widths; len(w) != 2 || w["mem"] != ctrMemW+dx || w["created"] != ctrCreatedW-dx {
+		t.Fatalf("only memory and creation time should resize, got %v", w)
+	}
+	if got := bounds(memHead); got.X != mem.X || got.W != mem.W+dx {
+		t.Fatalf("memory header bounds: got %v, was %v", got, mem)
+	}
+	if got := bounds(createdHead); got.X != created.X+dx || got.W != created.W-dx {
+		t.Fatalf("creation time header bounds: got %v, was %v", got, created)
+	}
+	for i, label := range unchanged {
+		if got := bounds(label); got != before[i] {
+			t.Errorf("%q moved from %v to %v", label, before[i], got)
+		}
+	}
+	if page.sortBy != ctrSortName || page.desc || len(page.selected) != 0 {
+		t.Fatalf("drag changed sorting or selection: %d, %t, %v", page.sortBy, page.desc, page.selected)
+	}
+
+	const narrowWidth = 800
+	tt.SetSize(narrowWidth, 820)
+	tt.Frame()
+	tt.Frame()
+	all := bounds(locales.SelectAll())
+	checkbox := bounds(locales.ManagerSelectRow("shop-web-1"))
+	name := bounds(locales.DockerSortBy(locales.DockerColName()))
+	menu := bounds(locales.DockerMore("shop-web-1"))
+	if all.X != checkbox.X || all.X+all.W > name.X || name.X+name.W > menu.X || menu.X+menu.W > narrowWidth {
+		t.Fatalf("narrow layout: select all %v, row checkbox %v, name %v, row menu %v", all, checkbox, name, menu)
+	}
 }
 
 func TestDockerCtrFormAndActions(t *testing.T) {

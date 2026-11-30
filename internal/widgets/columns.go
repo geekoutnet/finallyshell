@@ -24,65 +24,115 @@ func (w ColumnWidths) Size(cell ui.Element, id string, def float32) ui.Element {
 	return cell.Grow(1).Basis(0).MinWidth(0)
 }
 
-// columnMaxWidth is the widest a column of a hand-built table grows.
-const columnMaxWidth = 640
+// HeadRow builds, in order, the header cells of a table whose rows the
+// views lay out themselves, the rows' cells taking their widths from the
+// same ColumnWidths with Size. A grip on the border between two header
+// cells moves that border with the pointer, as a splitter does: the
+// column before it gains what the one after it loses, down to least, and
+// no other column moves. A double click there gives the column before it,
+// or the one after when that is fill, its default back.
+//
+// fill names the column that takes the room the others leave, growing at
+// grow; it is the one that follows the window. The first drag gives the
+// other columns sharing that room the widths they have then, for nothing
+// but the two columns of the border to change. With no fill among the
+// heads, a cell after them in the row takes that room.
+//
+// Call End after the last head, before the rows are built.
+type HeadRow struct {
+	widths ColumnWidths
+	fill   string
+	grow   float32
+	least  float32
+	heads  []columnHead
+	// at is the head after the border dragged in this frame, or 0.
+	at    int
+	dx    float32
+	reset bool
+}
 
-// ColumnHead is the header cell of column id, sized as Size does, content
-// building what it shows. A grip on its end edge resizes the column
-// between least and 640 DIPs, as ui.Table's do, a column sharing the room
-// left keeping the width it had then; a double click there gives it its
-// default back. The rows' cells take their widths from the same
-// ColumnWidths with Size. widths must not be nil. Ask Clicked on what it
-// returns, for a header that sorts.
-func ColumnHead(c *ui.Context, widths ColumnWidths, id string, def, least float32, content func()) ui.Element {
-	head := widths.Size(ui.Row(c.Key("head:"+id)).AlignItems(ui.Center), id, def)
-	head.Children(func() {
+type columnHead struct {
+	id  string
+	def float32
+	// bounds are the cell's, as laid out in the last frame.
+	bounds ui.Rect
+}
+
+// NewHeadRow starts the header cells of a table with widths, which must
+// not be nil.
+func NewHeadRow(widths ColumnWidths, fill string, grow, least float32) *HeadRow {
+	return &HeadRow{widths: widths, fill: fill, grow: grow, least: max(least, 16)}
+}
+
+// Head is the header cell of column id, sized as Size does with def, or
+// growing at the row's grow for fill, content building what it shows. Ask
+// Clicked on what it returns, for a header that sorts.
+func (r *HeadRow) Head(c *ui.Context, id string, def float32, content func()) ui.Element {
+	cell := ui.Row(c.Key("head:" + id)).AlignItems(ui.Center)
+	if id == r.fill {
+		cell = cell.Grow(r.grow).Basis(0).MinWidth(0)
+	} else {
+		cell = r.widths.Size(cell, id, def)
+	}
+	k := len(r.heads)
+	r.heads = append(r.heads, columnHead{id: id, def: def, bounds: cell.Bounds()})
+	cell.Children(func() {
 		content()
+		if k == 0 {
+			return
+		}
 		if dx, reset := grip(c, id); reset {
-			delete(widths, id)
-		} else {
-			widths.Resize(id, head, def, least, dx)
+			r.at, r.reset = k, true
+		} else if dx != 0 {
+			r.at, r.dx = k, dx
 		}
 	})
-	return head
+	return cell
 }
 
-// FlexHead is the header cell of column id, which takes the room the
-// other columns leave, at grow, content building what it shows. A grip on
-// its end edge, like ColumnHead's, moves the border with the column after
-// it: FlexHead returns how far it was dragged in this frame, which the
-// caller gives that column the other way with Resize, so that the border
-// follows the pointer; and whether it was double-clicked, to give that
-// column its default back.
-func FlexHead(c *ui.Context, id string, grow float32, content func()) (head ui.Element, dx float32, reset bool) {
-	head = ui.Row(c.Key("head:" + id)).AlignItems(ui.Center).Grow(grow).Basis(0).MinWidth(0)
-	head.Children(func() {
-		content()
-		dx, reset = grip(c, id)
-	})
-	return head, dx, reset
-}
-
-// Resize gives column id, whose header is head, dx more width, between
-// least and columnMaxWidth DIPs; a column sharing the room left keeps the
-// width it had then.
-func (w ColumnWidths) Resize(id string, head ui.Element, def, least, dx float32) {
-	if dx == 0 {
+// End moves the border dragged in this frame, if any.
+func (r *HeadRow) End() {
+	if r.at == 0 {
 		return
 	}
-	v := w.Width(id, def)
-	if v <= 0 {
-		v = head.Bounds().W
+	a, b := r.heads[r.at-1], r.heads[r.at]
+	if r.reset {
+		id := a.id
+		if id == r.fill {
+			id = b.id
+		}
+		delete(r.widths, id)
+		return
 	}
-	w[id] = max(min(v+dx, columnMaxWidth), least, 16)
+	width := func(h columnHead) float32 {
+		if v := r.widths.Width(h.id, h.def); v > 0 && h.id != r.fill {
+			return v
+		}
+		return h.bounds.W
+	}
+	va, vb := width(a), width(b)
+	// The columns sharing the room with fill keep the widths they have,
+	// for the room fill takes not to change.
+	for _, h := range r.heads {
+		if h.id != r.fill && r.widths.Width(h.id, h.def) <= 0 {
+			r.widths[h.id] = h.bounds.W
+		}
+	}
+	dx := min(max(r.dx, min(r.least-va, 0)), max(vb-r.least, 0))
+	if a.id != r.fill {
+		r.widths[a.id] = va + dx
+	}
+	if b.id != r.fill {
+		r.widths[b.id] = vb - dx
+	}
 }
 
-// grip is the grip on the end edge of a header cell, built in it: how far
-// it was dragged in this frame, and whether it was double-clicked.
+// grip is the grip on the border before a header cell, built in it, over
+// the gap between the cells: how far it was dragged in this frame, and
+// whether it was double-clicked.
 func grip(c *ui.Context, id string) (dx float32, reset bool) {
 	t := c.Theme()
-	// The grip straddles the gap after the cell.
-	g := ui.Box(c.Key("grip:" + id)).Absolute().Top(0).Bottom(0).End(-6).Width(8).Cursor(ui.CursorResizeEW).Role(ui.RoleNone)
+	g := ui.Box(c.Key("grip:" + id)).Absolute().Top(0).Bottom(0).Start(-9).Width(12).Cursor(ui.CursorResizeEW).Role(ui.RoleNone)
 	if g.DoubleClicked() {
 		reset = true
 	} else if d, _, held := g.Dragged(); held {

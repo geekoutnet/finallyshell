@@ -30,7 +30,7 @@ func TestParseNginxProcessesKeepsDistinctInstances(t *testing.T) {
 ```
 
 - [ ] 运行 `go test ./internal/monitor -run '^TestParseNginxProcesses' -count=1`，记录未实现时的缺失符号；必要时加空类型桩使断言先失败。
-- [ ] 定义 `NginxProcess{PID int, StartTicks uint64, Executable string, MountNamespace string}` 和 `ParseNginxProcesses(text string) []NginxProcess`。每行只接受固定前缀和字段数、正数 PID/启动时钟、可验证的绝对路径与数字挂载命名空间；重复或冲突项不用于绑定；结果 PID 排序。`NginxProcessesCommand` 只检查 Linux `/proc` 元数据，对 `nginx`、OpenResty 和 Tengine 主进程采集证据，不运行目标二进制、不扫描网络、不自动提权。采集不完整与未发现需能区分，不据部分结果断定只有一个实例。不要根据进程标题直接生成执行命令。
+- [ ] 定义 `NginxProcess{PID int, StartTicks uint64, Executable string, MountNamespace string}` 和 `ParseNginxProcesses(text string) []NginxProcess`。每行只接受固定前缀和字段数、正数 PID/启动时钟、可验证的绝对路径与数字挂载命名空间；重复或冲突项不用于绑定；结果 PID 排序。`NginxProcessesCommand` 只检查 Linux `/proc` 元数据，对 `nginx`、OpenResty 和 Tengine 主进程采集证据，不运行目标二进制、不扫描网络、不自动提权。用 `ParseNginxProcessScan(stdout, stderr string) NginxProcessScan` 返回候选 `Processes` 与 `Incomplete`；读失败诊断、无效记录或重复 PID 必须标不完整，正常空结果可标未发现。执行器发生错误则调用方额外标记不完整。不能据部分结果断定只有一个实例，也不要根据进程标题直接生成执行命令。
 - [ ] 重跑针对测试及 `go test ./internal/monitor`；报告命令、结果与未覆盖的权限情形。
 
 ### 2. 宝塔归属证据分类

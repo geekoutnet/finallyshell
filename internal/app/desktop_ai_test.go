@@ -195,6 +195,7 @@ func TestDesktopAIOptionsAndCommand(t *testing.T) {
 	defer server.Close()
 	a.openAIOptions()
 	options := platform.show(t, WindowOptions)
+	options.SetSize(820, 1300)
 	state := a.ai.options
 	state.addProvider(aiTestPreset(t, "custom"))
 	state.endpoint, state.key, state.draft.Model = server.URL+"/v1", "fake-fixture-key", "demo-model"

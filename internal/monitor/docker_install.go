@@ -125,8 +125,8 @@ func (cmd DockerCmd) UninstallScript(host string, removeData bool) (string, erro
 	}
 	script := dockerInstallHead + "[ \"$(hostname)\" = " + dockerQuote(host) + " ] || { echo 'The hostname changed.'; exit 1; }\n" + dockerSettingsLocal + dockerRequireLocal + dockerSettingsPackage + `
 case "$packages" in
-apt) candidates='docker-ce docker-ce-cli docker-ce-rootless-extras containerd.io docker-buildx-plugin docker-compose-plugin docker.io docker-compose-v2 docker-compose' ;;
-dnf|yum) candidates='docker-ce docker-ce-cli docker-ce-rootless-extras containerd.io docker-buildx-plugin docker-compose-plugin moby-engine docker docker-compose' ;;
+apt) candidates='docker-ce docker-ce-cli docker-ce-rootless-extras docker-buildx-plugin docker-compose-plugin docker.io docker-compose-v2 docker-compose' ;;
+dnf|yum) candidates='docker-ce docker-ce-cli docker-ce-rootless-extras docker-buildx-plugin docker-compose-plugin moby-engine docker docker-compose' ;;
 *) echo 'No supported distribution package manager.'; exit 1 ;;
 esac
 set --
@@ -140,12 +140,29 @@ done
 		script += `[ ! -L /var/lib/docker ] || { echo '/var/lib/docker is a symbolic link.'; exit 1; }
 `
 	}
+	// dpkg and rpm erase only the named packages and check reverse dependencies.
+	// Use the same exact package list in the dry run and real transaction.
+	script += `remove_docker_packages() {
+  case "$packages" in
+    apt) dpkg "$@" ;;
+    dnf|yum) rpm "$@" ;;
+  esac
+}
+case "$packages" in
+  apt) check=--no-act; set -- '--no-force-all' '--remove' "$@" ;;
+  dnf|yum) check=--test; set -- '--erase' "$@" ;;
+esac
+if ! remove_docker_packages "$check" "$@"; then
+  echo 'Could not verify Docker package removal without affecting other packages. Ask an administrator to review the package transaction.'
+  exit 1
+fi
+`
 	script += "if " + dockerSettingsSystemd + `; then
   if [ "$(systemctl 'show' '--property=LoadState' '--value' 'docker.socket')" = loaded ]; then
     systemctl 'stop' 'docker.socket' 'docker.service'
   else systemctl 'stop' 'docker.service'; fi
 fi
-case "$packages" in apt) apt-get 'remove' '-y' "$@" ;; *) "$packages" 'remove' '-y' "$@" ;; esac
+remove_docker_packages "$@"
 `
 	if removeData {
 		script += "rm '-rf' '--one-file-system' '--' '/var/lib/docker'\n"

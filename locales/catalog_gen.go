@@ -33740,16 +33740,26 @@ func (msgs Messages) DockerSetUninstall() string {
 	return Catalog.Format(msgs.locale, "dockerSetUninstall", nil)
 }
 
-// DockerSetUninstallConfirm says "Stop Docker and remove its installed packages on {host}? Containers will be interrupted."
+// DockerSetUninstallConfirm says "Stop Docker and remove its Docker-specific packages on {host}? Docker containers will be interrupted."
 // in the language the app shows.
 func DockerSetUninstallConfirm(host string) string {
 	return In(i18n.Locale()).DockerSetUninstallConfirm(host)
 }
 
-// DockerSetUninstallConfirm says "Stop Docker and remove its installed packages on {host}? Containers will be interrupted."
+// DockerSetUninstallConfirm says "Stop Docker and remove its Docker-specific packages on {host}? Docker containers will be interrupted."
 // in the language of msgs.
 func (msgs Messages) DockerSetUninstallConfirm(host string) string {
 	return Catalog.Format(msgs.locale, "dockerSetUninstallConfirm", map[string]any{"host": host})
+}
+
+// DockerSetKeepRuntime says "Shared runtimes such as containerd and runc are kept. An administrator can manage them separately."
+// in the language the app shows.
+func DockerSetKeepRuntime() string { return In(i18n.Locale()).DockerSetKeepRuntime() }
+
+// DockerSetKeepRuntime says "Shared runtimes such as containerd and runc are kept. An administrator can manage them separately."
+// in the language of msgs.
+func (msgs Messages) DockerSetKeepRuntime() string {
+	return Catalog.Format(msgs.locale, "dockerSetKeepRuntime", nil)
 }
 
 // DockerSetInventory says "{containers, plural, one {# container} other {# containers}} · {images, plural, one {# image} other {# images}} · {…"

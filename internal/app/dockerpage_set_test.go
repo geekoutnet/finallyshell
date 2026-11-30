@@ -77,12 +77,13 @@ func TestDockerSettingsUIService(t *testing.T) {
 	resourceClickButton(t, tt, locales.Close())
 	a.openDockerUninstall(s, settings)
 	tt.Frame()
+	wantTexts(t, tt, "shared runtimes", locales.DockerSetKeepRuntime())
 	if button, ok := tt.AccessByRole(ui.RoleButton, locales.DockerSetUninstall()); !ok || !button.Disabled {
 		t.Fatal("uninstall must require the host name")
 	}
 	resourceType(t, tt, locales.DockerSetTypeHost("example"), "example")
 	resourceClickButton(t, tt, locales.Cancel())
-	resourceNoCall(t, calls, "apt-get 'remove'")
+	resourceNoCall(t, calls, "The hostname changed.")
 	settings.tool.Tool = "podman"
 	if reason := settings.uninstallReason(s); reason != locales.DockerResPodman() {
 		t.Fatal(reason)

@@ -160,6 +160,48 @@ func TestDockerSettingsLiveInstall(t *testing.T) {
 	}
 }
 
+func TestDockerSettingsLiveUninstall(t *testing.T) {
+	host := os.Getenv("FINALLYSHELL_TEST_DOCKER_UNINSTALL_HOST")
+	if host == "" {
+		t.Skip("requires the named Debian clone with Docker and its runtimes installed")
+	}
+	run := dockerSettingsLive(t)
+	if got := strings.TrimSpace(requireSettingsCommand(t, run, "hostname")); got != host {
+		t.Fatalf("expected the named testbox %q, got %q", host, got)
+	}
+	requireSettingsCommand(t, run, `set -eu
+systemctl is-active docker.service containerd.service
+apt-mark showauto | grep -Fx containerd
+apt-mark showauto | grep -Fx runc
+t=$(mktemp -d)
+trap 'rm -rf -- "$t"' EXIT
+mkdir -p "$t/pkg/DEBIAN"
+printf '%s\n' 'Package: fs-docker-uninstall-fixture' 'Version: 1' 'Architecture: all' \
+  'Maintainer: Test Fixture <test@example.invalid>' 'Depends: docker.io' \
+  'Description: Test Docker uninstall reverse-dependency protection' > "$t/pkg/DEBIAN/control"
+dpkg-deb --build "$t/pkg" "$t/fixture.deb"
+dpkg --install "$t/fixture.deb"
+touch /var/lib/docker/fs-test-preserve
+`)
+	script, err := (monitor.DockerCmd{Tool: "docker"}).UninstallScript(host, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := run(script); err == nil || !strings.Contains(out, "fs-docker-uninstall-fixture depends on docker.io") {
+		t.Fatalf("expected reverse-dependency refusal: %v\n%s", err, out)
+	}
+	requireSettingsCommand(t, run, "set -e\nsystemctl is-active --quiet docker.service\ndpkg --remove fs-docker-uninstall-fixture")
+	requireSettingsCommand(t, run, script)
+	requireSettingsCommand(t, run, `set -eu
+test -z "$(command -v docker)"
+test -z "$(command -v docker-compose)"
+test -f /var/lib/docker/fs-test-preserve
+test "$(dpkg-query -W -f='${db:Status-Status}' containerd)" = installed
+test "$(dpkg-query -W -f='${db:Status-Status}' runc)" = installed
+systemctl is-active --quiet containerd.service
+`)
+}
+
 func TestDockerSettingsLivePodman(t *testing.T) {
 	if os.Getenv("FINALLYSHELL_TEST_DOCKER_PODMAN") != "1" {
 		t.Skip("requires the isolated Podman fixture")

@@ -97,6 +97,7 @@ func (a *App) openDockerUninstall(s *Session, p *dockerSettingsPage) {
 	var remove bool
 	p.dialogs.show(locales.DockerSetUninstall(), func(c *ui.Context, dialog *dockerResourceDialog, open *bool) {
 		ui.Text(c, locales.DockerSetUninstallConfirm(host)).TextColor(theme.Danger)
+		ui.Text(c, locales.DockerSetKeepRuntime())
 		d := s.overview.docker.d
 		ui.Text(c, locales.DockerSetInventory(d.NumContainers, d.NumImages, len(d.Volumes)))
 		ui.Checkbox(c, &remove, locales.DockerSetDeleteData())

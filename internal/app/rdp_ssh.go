@@ -19,9 +19,10 @@ import (
 type rdpSSHContext struct{ context.Context }
 
 func (a *App) connectedTunnelSession(h *config.Host) *Session {
+	nodeID := a.mihomoRouteNodeID(h)
 	for _, session := range a.sessions {
 		_, desktopOnly := session.ctx.(rdpSSHContext)
-		if !desktopOnly && session.status == statusConnected && session.client != nil && hostMatchesPrivilege(session.Host, h) {
+		if !desktopOnly && session.status == statusConnected && session.client != nil && session.proxyNodeID == nodeID && hostMatchesPrivilege(session.Host, h) {
 			return session
 		}
 	}
@@ -42,6 +43,10 @@ func (a *App) openRDPThroughSSH(desktop *config.Host) {
 	target, err := config.RDPSSHTarget(desktop)
 	if err != nil {
 		a.rdpFailed(desktop, errors.New(locales.RdpsshBadTarget()))
+		return
+	}
+	if err := a.mihomoRouteError(host); err != nil {
+		a.rdpFailed(desktop, errors.New(locales.RdpsshDialFailed(host.Title(), describeError(err))))
 		return
 	}
 	if session := a.connectedTunnelSession(host); session != nil {

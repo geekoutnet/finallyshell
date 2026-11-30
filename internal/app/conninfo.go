@@ -137,6 +137,8 @@ func (a *App) connInfoFields(h *config.Host, reading bool) []connField {
 			a.proxyConnInfoFields(h, add, secret)
 		case config.ProxyJump:
 			add(locales.FieldJumpHost(), a.jumpChain(h))
+		case config.ProxyMihomo:
+			add(locales.ConnInfoProxyType(), a.mihomoProxyLabel(p.NodeID))
 		}
 	}
 	if h.TermType != "" {

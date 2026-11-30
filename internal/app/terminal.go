@@ -73,6 +73,9 @@ func (a *App) statusBanner(c *ui.Context, s *Session) {
 		if s.status != statusConnecting && isAgentError(s.err) && ui.Button(c, locales.AgentSettings()).Clicked() {
 			a.openAgentSettings()
 		}
+		if s.status != statusConnecting {
+			a.nodeProxyDownloadButton(c, s.err)
+		}
 		var changed *sshx.HostKeyChangedError
 		if s.status != statusConnecting && errors.As(s.err, &changed) && changed.Line != "" && ui.Button(c, locales.HostKeyTrustNew()).Clicked() {
 			a.trustNewHostKey(s, changed)

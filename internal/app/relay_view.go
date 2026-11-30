@@ -176,6 +176,10 @@ func (a *App) relayConnect(dialog *relayDialog) {
 	if a.relay != dialog || host == nil || host.Deleted() {
 		return
 	}
+	if err := a.mihomoRouteError(host); err != nil {
+		dialog.busy, dialog.err = false, err
+		return
+	}
 	if a.readChainSecrets(host, func() { a.relayConnect(dialog) }) {
 		dialog.busy = true
 		return
@@ -488,6 +492,9 @@ func (a *App) relayReview(c *ui.Context, dialog *relayDialog, open *bool) {
 }
 
 func relayErrorText(err error) string {
+	if hop := mihomoHop(err); hop != nil {
+		return describeMihomoHop(hop)
+	}
 	message := err.Error()
 	for _, entry := range []struct {
 		err   error

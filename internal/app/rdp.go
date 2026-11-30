@@ -67,6 +67,10 @@ func rdpSecrets(h *config.Host) []*secretNeed {
 // own asked for when the store has none. An empty one starts the client
 // all the same, which asks for it.
 func (a *App) openRDP(h *config.Host) {
+	if usesMihomoProxy(h) {
+		a.rdpFailed(h, errNodeProxySSHOnly)
+		return
+	}
 	if a.readChainSecrets(h, func() { a.openRDP(h) }) {
 		return
 	}
@@ -177,6 +181,8 @@ type rdpError struct {
 func describeRDPError(err error) string {
 	var exit *rdp.ExitError
 	switch {
+	case errors.Is(err, errNodeProxySSHOnly):
+		return locales.NodeProxySSHOnly()
 	case errors.Is(err, rdp.ErrNoClient):
 		switch rdpGOOS {
 		case "windows":

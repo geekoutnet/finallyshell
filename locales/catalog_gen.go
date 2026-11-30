@@ -34640,14 +34640,258 @@ func (msgs Messages) DockerAppNoCatalogs() string {
 	return Catalog.Format(msgs.locale, "dockerAppNoCatalogs", nil)
 }
 
-// DockerAppCatalogSettings says "Import a catalog folder or ZIP file in the App Store. Installed projects can still be managed when their catalog is u…"
+// DockerAppCatalogSettings says "Manage online sources or import a folder or ZIP in the App Store. Installed projects can still be managed when their …"
 // in the language the app shows.
 func DockerAppCatalogSettings() string { return In(i18n.Locale()).DockerAppCatalogSettings() }
 
-// DockerAppCatalogSettings says "Import a catalog folder or ZIP file in the App Store. Installed projects can still be managed when their catalog is u…"
+// DockerAppCatalogSettings says "Manage online sources or import a folder or ZIP in the App Store. Installed projects can still be managed when their …"
 // in the language of msgs.
 func (msgs Messages) DockerAppCatalogSettings() string {
 	return Catalog.Format(msgs.locale, "dockerAppCatalogSettings", nil)
+}
+
+// DockerAppOnlineManage says "Manage store sources"
+// in the language the app shows.
+func DockerAppOnlineManage() string { return In(i18n.Locale()).DockerAppOnlineManage() }
+
+// DockerAppOnlineManage says "Manage store sources"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineManage() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineManage", nil)
+}
+
+// DockerAppOnlineBaota says "BaoTa App Store"
+// in the language the app shows.
+func DockerAppOnlineBaota() string { return In(i18n.Locale()).DockerAppOnlineBaota() }
+
+// DockerAppOnlineBaota says "BaoTa App Store"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineBaota() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineBaota", nil)
+}
+
+// DockerAppOnlineAdd says "Add source"
+// in the language the app shows.
+func DockerAppOnlineAdd() string { return In(i18n.Locale()).DockerAppOnlineAdd() }
+
+// DockerAppOnlineAdd says "Add source"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineAdd() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineAdd", nil)
+}
+
+// DockerAppOnlineEnableBaota says "Enable and sync BaoTa"
+// in the language the app shows.
+func DockerAppOnlineEnableBaota() string { return In(i18n.Locale()).DockerAppOnlineEnableBaota() }
+
+// DockerAppOnlineEnableBaota says "Enable and sync BaoTa"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineEnableBaota() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineEnableBaota", nil)
+}
+
+// DockerAppOnlineEnable says "Enable and sync"
+// in the language the app shows.
+func DockerAppOnlineEnable() string { return In(i18n.Locale()).DockerAppOnlineEnable() }
+
+// DockerAppOnlineEnable says "Enable and sync"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineEnable() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineEnable", nil)
+}
+
+// DockerAppOnlineDisable says "Disable"
+// in the language the app shows.
+func DockerAppOnlineDisable() string { return In(i18n.Locale()).DockerAppOnlineDisable() }
+
+// DockerAppOnlineDisable says "Disable"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineDisable() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineDisable", nil)
+}
+
+// DockerAppOnlineSync says "Sync now"
+// in the language the app shows.
+func DockerAppOnlineSync() string { return In(i18n.Locale()).DockerAppOnlineSync() }
+
+// DockerAppOnlineSync says "Sync now"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineSync() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineSync", nil)
+}
+
+// DockerAppOnlineEnabled says "Enabled · not yet synced"
+// in the language the app shows.
+func DockerAppOnlineEnabled() string { return In(i18n.Locale()).DockerAppOnlineEnabled() }
+
+// DockerAppOnlineEnabled says "Enabled · not yet synced"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineEnabled() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineEnabled", nil)
+}
+
+// DockerAppOnlineDisabled says "Disabled"
+// in the language the app shows.
+func DockerAppOnlineDisabled() string { return In(i18n.Locale()).DockerAppOnlineDisabled() }
+
+// DockerAppOnlineDisabled says "Disabled"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineDisabled() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineDisabled", nil)
+}
+
+// DockerAppOnlineLastSync says "Last successful sync: {time}"
+// in the language the app shows.
+func DockerAppOnlineLastSync(time_ string) string {
+	return In(i18n.Locale()).DockerAppOnlineLastSync(time_)
+}
+
+// DockerAppOnlineLastSync says "Last successful sync: {time}"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineLastSync(time_ string) string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineLastSync", map[string]any{"time": time_})
+}
+
+// DockerAppOnlineHelp says "The client downloads catalogs. Only enable sources you have permission to use. Local imports are not affected."
+// in the language the app shows.
+func DockerAppOnlineHelp() string { return In(i18n.Locale()).DockerAppOnlineHelp() }
+
+// DockerAppOnlineHelp says "The client downloads catalogs. Only enable sources you have permission to use. Local imports are not affected."
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineHelp() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineHelp", nil)
+}
+
+// DockerAppOnlineAddress says "Directory address"
+// in the language the app shows.
+func DockerAppOnlineAddress() string { return In(i18n.Locale()).DockerAppOnlineAddress() }
+
+// DockerAppOnlineAddress says "Directory address"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineAddress() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineAddress", nil)
+}
+
+// DockerAppOnlineDelete says "Delete source"
+// in the language the app shows.
+func DockerAppOnlineDelete() string { return In(i18n.Locale()).DockerAppOnlineDelete() }
+
+// DockerAppOnlineDelete says "Delete source"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineDelete() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineDelete", nil)
+}
+
+// DockerAppOnlineDeleteHint says "Delete this source and its cached catalog? Installed projects are not affected."
+// in the language the app shows.
+func DockerAppOnlineDeleteHint() string { return In(i18n.Locale()).DockerAppOnlineDeleteHint() }
+
+// DockerAppOnlineDeleteHint says "Delete this source and its cached catalog? Installed projects are not affected."
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineDeleteHint() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineDeleteHint", nil)
+}
+
+// DockerAppOnlineWorking says "Updating store sources…"
+// in the language the app shows.
+func DockerAppOnlineWorking() string { return In(i18n.Locale()).DockerAppOnlineWorking() }
+
+// DockerAppOnlineWorking says "Updating store sources…"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineWorking() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineWorking", nil)
+}
+
+// DockerAppOnlineLoadFailed says "Could not read the local store source configuration."
+// in the language the app shows.
+func DockerAppOnlineLoadFailed() string { return In(i18n.Locale()).DockerAppOnlineLoadFailed() }
+
+// DockerAppOnlineLoadFailed says "Could not read the local store source configuration."
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineLoadFailed() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineLoadFailed", nil)
+}
+
+// DockerAppOnlineSaveFailed says "Could not save the change. Check the name and use a unique HTTPS directory address without credentials, a query, or a…"
+// in the language the app shows.
+func DockerAppOnlineSaveFailed() string { return In(i18n.Locale()).DockerAppOnlineSaveFailed() }
+
+// DockerAppOnlineSaveFailed says "Could not save the change. Check the name and use a unique HTTPS directory address without credentials, a query, or a…"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineSaveFailed() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineSaveFailed", nil)
+}
+
+// DockerAppOnlineTimeout says "The store source did not respond in time."
+// in the language the app shows.
+func DockerAppOnlineTimeout() string { return In(i18n.Locale()).DockerAppOnlineTimeout() }
+
+// DockerAppOnlineTimeout says "The store source did not respond in time."
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineTimeout() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineTimeout", nil)
+}
+
+// DockerAppOnlineLimit says "The download exceeds the allowed size."
+// in the language the app shows.
+func DockerAppOnlineLimit() string { return In(i18n.Locale()).DockerAppOnlineLimit() }
+
+// DockerAppOnlineLimit says "The download exceeds the allowed size."
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineLimit() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineLimit", nil)
+}
+
+// DockerAppOnlineInvalid says "The source returned invalid catalog or template data."
+// in the language the app shows.
+func DockerAppOnlineInvalid() string { return In(i18n.Locale()).DockerAppOnlineInvalid() }
+
+// DockerAppOnlineInvalid says "The source returned invalid catalog or template data."
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineInvalid() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineInvalid", nil)
+}
+
+// DockerAppOnlineNotFound says "The requested catalog or template was not found."
+// in the language the app shows.
+func DockerAppOnlineNotFound() string { return In(i18n.Locale()).DockerAppOnlineNotFound() }
+
+// DockerAppOnlineNotFound says "The requested catalog or template was not found."
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineNotFound() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineNotFound", nil)
+}
+
+// DockerAppOnlineFailed says "Could not fetch data from the store source. Try again."
+// in the language the app shows.
+func DockerAppOnlineFailed() string { return In(i18n.Locale()).DockerAppOnlineFailed() }
+
+// DockerAppOnlineFailed says "Could not fetch data from the store source. Try again."
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineFailed() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineFailed", nil)
+}
+
+// DockerAppOnlineTemplate says "Template downloaded and checked when you select Install"
+// in the language the app shows.
+func DockerAppOnlineTemplate() string { return In(i18n.Locale()).DockerAppOnlineTemplate() }
+
+// DockerAppOnlineTemplate says "Template downloaded and checked when you select Install"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineTemplate() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineTemplate", nil)
+}
+
+// DockerAppOnlineTemplateChecking says "Downloading and checking the template…"
+// in the language the app shows.
+func DockerAppOnlineTemplateChecking() string {
+	return In(i18n.Locale()).DockerAppOnlineTemplateChecking()
+}
+
+// DockerAppOnlineTemplateChecking says "Downloading and checking the template…"
+// in the language of msgs.
+func (msgs Messages) DockerAppOnlineTemplateChecking() string {
+	return Catalog.Format(msgs.locale, "dockerAppOnlineTemplateChecking", nil)
 }
 
 // DockerAppNoResults says "No matching applications"

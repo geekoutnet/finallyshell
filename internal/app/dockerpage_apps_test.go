@@ -32,9 +32,12 @@ func dockerAppCatalogFixture(t *testing.T) *appstore.Catalog {
 	return catalog
 }
 
-func dockerAppsTest(t *testing.T) (*App, *Session, *fakePlatform, *ui.Tester, <-chan dockerActionCall) {
+func dockerAppsTest(t *testing.T, prepare ...func(*App)) (*App, *Session, *fakePlatform, *ui.Tester, <-chan dockerActionCall) {
 	t.Helper()
 	a, p, _, _ := dockerApp(t, demoDocker())
+	for _, fn := range prepare {
+		fn(a)
+	}
 	s := a.sessions[0]
 	cat := dockerAppCatalogFixture(t)
 	engine := &s.overview.docker.d

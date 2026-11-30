@@ -839,6 +839,14 @@ manually. A directory restore leaves the previous project alongside the
 current one with a `.restore-<id>` suffix. Keep that directory until you
 verify that the application works and can access its data.
 
+Online directory settings and the latest successful metadata snapshots live
+under `<config directory>/appstore-online/` on this device. The HTTPS base
+address contains `apps.json`, optional `apptags.json` and
+`templates/<appname>.zip`. Addresses must not contain credentials, query
+parameters or fragments. Editing a URL changes the source identity; editing
+only the display name does not. Template ZIPs are fetched for installation
+only and are not saved in the metadata cache.
+
 Catalogs imported from a local folder or ZIP archive are copied into
 `<config directory>/appstore/<source>/` on this device.
 The selected folder or outer ZIP root must contain exactly one `index.json`

@@ -81,6 +81,10 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
+### Docker app store sources
+
+Manage BaoTa-format online sources (add, edit, delete, enable, disable and sync). The preconfigured BaoTa address stays disabled until the user chooses to sync. Keep the last successful directory on failure and fetch a template only for the selected installation. Local imports and installed projects remain independent.
+
 | Feature | Notes |
 |---|---|
 | Docker management on a par with BaoTa (feature/bt-docker) | Fills in what the Docker manager of the BaoTa panel 13.2.0 has: the Docker tab gets Overview, App Store, Registries and Settings sections. Containers: logs by time range, download and clear, notes, pinning, live CPU/memory in the list, volume backup and restore, image upgrade, a state filter, memory reservation, several networks, IPv6, ports bound to localhost, GPUs, creating from a pasted `docker run`, ordered start groups, the process list. Images: Docker Hub search, recommended images, pulling by tag, a push wizard, editing the Dockerfile in place, and "Run container" opening the new-container form. Registries: logging in with `docker login`. Compose: a template library (kept on this device and synced, imported from a folder on the server), new projects from a template, project notes and bulk actions, backup and restore. Settings: starting, stopping and enabling the Docker service, the daemon's common settings, mirror checks, installing and removing Docker, the Compose version, image security scans, the host's security baseline. App Store: our own built-in catalog (about 30 applications), install, update, back up, remove, a database of its own or one already installed, importing catalogs, a website for an application or container in one step (Caddy or Nginx, with certificates), GPUs and Ollama models |

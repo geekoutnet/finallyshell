@@ -174,9 +174,11 @@ type Catalog struct {
 	Version    string              `json:"version"` // YYYY.MM.DD
 	Categories []Category          `json:"categories"`
 	Apps       []*App              `json:"-"` // by ID
-	Baota      *baota.LocalCatalog `json:"-"` // browse metadata for a BaoTa import
-	Source     string              `json:"-"` // exact persisted import ID, if imported
+	Baota      *baota.LocalCatalog `json:"-"` // browse metadata for a BaoTa catalog
+	Source     string              `json:"-"` // exact local import ID or namespaced online URL
 	baotaRoot  string              // absolute path of the published snapshot
+	onlineURL  string
+	onlineApps map[string]bool // original app names eligible for an online template
 }
 
 // App is the application id, or nil.

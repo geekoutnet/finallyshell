@@ -4055,6 +4055,126 @@
   "serverSites": "Websites",
   "serverRefresh": "Read again",
   "dockerPageCompose": "Compose",
+  "dockerTplTitle": "Templates",
+  "dockerTplSearch": "Search templates",
+  "dockerTplEmpty": "No templates found.",
+  "dockerTplNew": "New template",
+  "dockerTplEdit": "Edit template",
+  "dockerTplDuplicate": "Duplicate template",
+  "dockerTplUse": "Create project from template",
+  "dockerTplPull": "Pull template images",
+  "dockerTplPullConfirm": "Pull all images referenced by {name} on this server using its saved registry credentials?",
+  "@dockerTplPullConfirm": {
+  "placeholders": {
+    "name": {
+      "type": "String"
+    }
+  }
+},
+  "dockerTplValidate": "Validate on server",
+  "dockerTplImport": "Import local Compose file",
+  "dockerTplExport": "Export Compose file",
+  "dockerTplExportEnv": "Export .env file",
+  "dockerTplNoEnv": "This template has no .env content.",
+  "dockerTplScan": "Scan server folder",
+  "dockerTplRecursive": "Include subfolders",
+  "dockerTplScanRun": "Scan",
+  "dockerTplScanEmpty": "No Compose YAML files found.",
+  "dockerTplRegister": "Also register files as projects",
+  "dockerTplDelete": "Delete templates",
+  "dockerTplDeleteConfirm": "Delete the selected local templates? Projects created from them keep their files.",
+  "dockerTplUsedBy": "Projects using these templates",
+  "dockerTplInvalid": "Check the template name and Compose YAML. Both files must be UTF-8 and at most 1 MiB each.",
+  "dockerTplServices": "{count, plural, one {# service} other {# services}}",
+  "@dockerTplServices": {
+  "placeholders": {
+    "count": {
+      "type": "int"
+    }
+  }
+},
+  "dockerTplPicked": "{count, plural, one {# template selected} other {# templates selected}}",
+  "@dockerTplPicked": {
+  "placeholders": {
+    "count": {
+      "type": "int"
+    }
+  }
+},
+  "dockerTplUpdated": "Updated",
+  "dockerTplServiceColumn": "Services",
+  "dockerTplFileType": "Compose YAML",
+  "dockerTplChoose": "Choose a template",
+  "dockerTplExists": "A template already uses this name.",
+  "dockerComposeXSource": "Project source",
+  "dockerComposeXBlank": "Write YAML",
+  "dockerComposeXFolder": "Existing server folder",
+  "dockerComposeXRemote": "Server Compose file",
+  "dockerComposeXLocal": "Local Compose file",
+  "dockerComposeXLoad": "Load file",
+  "dockerComposeXChoose": "Choose file",
+  "dockerComposeXChooseFolder": "Choose folder",
+  "dockerComposeXBrowse": "Browse server",
+  "dockerComposeXPath": "Absolute server path",
+  "dockerComposeXInvalidPath": "Enter a valid absolute server path.",
+  "dockerComposeXSaveTemplate": "Also save as a template",
+  "dockerComposeXTemplateName": "Template name",
+  "dockerComposeXProjectSearch": "Search projects",
+  "dockerComposeXNote": "Project note",
+  "dockerComposeXEditNote": "Edit project note",
+  "dockerComposeXConflict": "Container names or ports already in use",
+  "dockerComposeXPicked": "{count, plural, one {# project selected} other {# projects selected}}",
+  "@dockerComposeXPicked": {
+  "placeholders": {
+    "count": {
+      "type": "int"
+    }
+  }
+},
+  "dockerComposeXBulk": "Bulk actions",
+  "dockerComposeXBulkConfirm": "Run {action} on the projects below?",
+  "@dockerComposeXBulkConfirm": {
+  "placeholders": {
+    "action": {
+      "type": "String"
+    }
+  }
+},
+  "dockerComposeXBulkDone": "Succeeded",
+  "dockerComposeXBulkFailed": "Failed",
+  "dockerComposeXBulkVolumes": "This removes the Compose volumes of all selected projects.",
+  "dockerComposeXNoPorts": "No TCP ports available.",
+  "dockerComposeXContainer": "Container",
+  "dockerComposeXBackups": "Backups",
+  "dockerComposeXBackup": "Back up project",
+  "dockerComposeXBackupFolder": "Backup folder on server",
+  "dockerComposeXBackupStop": "Stop running services during backup",
+  "dockerComposeXBackupHelp": "Archive the project folder on the server. External bind mounts, named volumes and networks require their own backup.",
+  "dockerComposeXBackupSource": "From a backup",
+  "dockerComposeXBrowseBackups": "List backups",
+  "dockerComposeXArchivePath": "Server archive path",
+  "dockerComposeXRestore": "Restore project",
+  "dockerComposeXRestoreHelp": "Stop and remove project containers, replace the project folder from this archive, and deploy. The previous folder is kept beside it.",
+  "dockerComposeXRestoreCreate": "Extract this archive to a new project folder and optionally deploy it.",
+  "dockerComposeXDownload": "Download backup",
+  "dockerComposeXUpload": "Upload backup",
+  "dockerComposeXDeleteBackup": "Delete backup",
+  "dockerComposeXDeleteArchive": "Permanently delete this archive from the server?",
+  "dockerComposeXTar": "Compose backup archive",
+  "dockerComposeXNoBackups": "No backups found in this folder.",
+  "dockerComposeXInvalidArchive": "Choose a .tar.gz archive and an absolute server path.",
+  "dockerComposeXBackupDocker": "Project backups require Docker Compose v2.",
+  "dockerComposeXFolderHelp": "Register the Compose files in this folder in place. Existing files are used for deployment.",
+  "dockerComposeXFileLoaded": "Loaded {file}",
+  "@dockerComposeXFileLoaded": {
+  "placeholders": {
+    "file": {
+      "type": "String"
+    }
+  }
+},
+  "dockerComposeXLoadEnv": "Load .env",
+  "dockerComposeXNoProject": "No matching projects.",
   "dockerPageSystem": "System",
   "dockerPageOverview": "Overview",
   "dockerPageApps": "App Store",

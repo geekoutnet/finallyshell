@@ -55,6 +55,9 @@ instead.
 | `history/<host ID>.txt` | The command bar's history of each host, and `history/local.txt` of local terminals (see [Command history](#command-history)). |
 | `quickcommands.json` | The Commands tab's quick commands (see [quickcommands.json](#quickcommandsjson)). |
 | `quickcommands.json.broken-<date-time>` | A copy of a `quickcommands.json` that could not be read. |
+| `compose-templates.json` | The device's Compose template library, including YAML and optional `.env` text. Cloud sync includes `.env` only with saved password sync. |
+| `compose-templates.json.broken-<date-time>` | A preserved copy of a template library with invalid JSON. |
+| `compose-projects/<hash>.json` | Local project registrations by SSH host and account, including Compose file paths, notes, and source template IDs. |
 | `commandeditor.txt` | The text of the Commands tab's command editor (see [commandeditor.txt](#commandeditortxt)). |
 | `bulk-runs/` | Local metadata for the last 20 [bulk runs](features.md#run-on-many-hosts), one JSON file per run. Includes a script only when opted in, and never output. Not synced. |
 | `geo/` | IP location data, downloaded only when you agree: `ip2region_v4.xdb`, `ip2region_v6.xdb`, and `cache.json`, the online lookups' answers (see [IP locations](features.md#ip-locations)). |

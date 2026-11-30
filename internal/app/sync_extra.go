@@ -166,6 +166,9 @@ func (a *App) syncLists() map[string][]json.RawMessage {
 				item(map[string]any{"id": host + "/" + p.ID, "host": host, "profile": p}))
 		}
 	}
+	if templates, err := config.LoadComposeTemplates(); err == nil {
+		lists[cloudsync.ListComposeTemplates] = composeTemplateListItems(templates)
+	}
 	// The trusted host keys, a line each.
 	data, err := os.ReadFile(knownHostsPath())
 	if err != nil && !os.IsNotExist(err) {
@@ -226,6 +229,9 @@ func (a *App) applySyncLists(lists, before map[string][]json.RawMessage) error {
 		return nil
 	}
 	var errs []error
+	if items, ok := lists[cloudsync.ListComposeTemplates]; ok {
+		errs = append(errs, applyComposeTemplateList(items))
+	}
 	// The databases.
 	next := dbProfiles{}
 	for _, raw := range lists[cloudsync.ListDatabases] {
@@ -367,6 +373,11 @@ func writeFileAtomic(path string, data []byte) error {
 // private key files under ~/.ssh.
 func (a *App) extraSecretKeys() []string {
 	var keys []string
+	if templates, err := config.LoadComposeTemplates(); err == nil {
+		for _, entry := range templates {
+			keys = append(keys, composeTemplateEnvKey(entry.ID))
+		}
+	}
 	for _, p := range a.aiSettings().Providers {
 		keys = append(keys, aiProviderSecrets(p)...)
 	}
@@ -441,6 +452,9 @@ func fileSecret(key string) string {
 // secretGet reads a secret for a sync: a private key from its file, the
 // others from the credential store.
 func (a *App) secretGet(key string) (string, bool, error) {
+	if id, ok := composeTemplateEnvID(key); ok {
+		return composeTemplateEnv(id)
+	}
 	path := fileSecret(key)
 	if path == "" {
 		return a.plat.SecretGet(key)
@@ -465,6 +479,9 @@ func (a *App) secretGet(key string) (string, bool, error) {
 // never over one that is there, the others in the credential store. A
 // private key is never deleted.
 func (a *App) secretSet(key, value string, del bool) error {
+	if id, ok := composeTemplateEnvID(key); ok {
+		return setComposeTemplateEnv(id, value)
+	}
 	path := fileSecret(key)
 	switch {
 	case path == "":

@@ -97,6 +97,9 @@ func (a *App) openDockerPage(s *Session, section int) {
 func (a *App) dockerPanel(c *ui.Context) {
 	s := a.connSession()
 	ui.Column(c.Key("docker-page")).Grow(1).MinHeight(0).FillWidth().Background(colors.overviewPage).Children(func() {
+		if a.dockerTemplatesOffline(c, s) {
+			return
+		}
 		switch {
 		case s == nil || s.isNewTab():
 			overviewMessage(c, "unplug", locales.NotConnected(), nil)

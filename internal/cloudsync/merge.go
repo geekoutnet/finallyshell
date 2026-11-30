@@ -52,6 +52,8 @@ const (
 	// ListDatabases are the Database tab's connections, as
 	// {"id": "<host ID>/<connection ID>", "host": ..., "profile": {...}}.
 	ListDatabases = "databases"
+	// ListComposeTemplates holds reusable Compose files by template ID.
+	ListComposeTemplates = "composeTemplates"
 	// ListKnownHosts are the trusted host keys, {"id": "<line>"}, a line
 	// of known_hosts each.
 	ListKnownHosts = "knownHosts"
@@ -100,6 +102,11 @@ func Equal(a, b *Payload) bool {
 // equalLists says whether two Lists hold the same lists: nil is no
 // lists, an empty list none.
 func equalLists(a, b map[string][]json.RawMessage) bool {
+	_, left := a[ListComposeTemplates]
+	_, right := b[ListComposeTemplates]
+	if left != right {
+		return false
+	}
 	for k, v := range a {
 		if len(v) > 0 && !sameItems(v, b[k]) {
 			return false
@@ -133,9 +140,22 @@ func mergeLists(base, local, remote map[string][]json.RawMessage) (map[string][]
 	}
 	out, conflicts := NewLists(), 0
 	for k := range keys {
-		merged, n := mergeItems(base[k], local[k], remote[k])
+		left, right := local[k], remote[k]
+		if k == ListComposeTemplates {
+			// Older builds already have Lists but do not know this library.
+			if _, ok := local[k]; !ok {
+				left = base[k]
+			}
+			if _, ok := remote[k]; !ok {
+				right = base[k]
+			}
+		}
+		merged, n := mergeItems(base[k], left, right)
 		conflicts += n
-		if len(merged) > 0 {
+		if k == ListComposeTemplates && len(merged) == 0 {
+			merged = []json.RawMessage{}
+		}
+		if len(merged) > 0 || k == ListComposeTemplates {
 			out[k] = merged
 		}
 	}

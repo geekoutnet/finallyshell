@@ -33296,6 +33296,790 @@ func (msgs Messages) DockerPageCompose() string {
 	return Catalog.Format(msgs.locale, "dockerPageCompose", nil)
 }
 
+// DockerTplTitle says "Templates"
+// in the language the app shows.
+func DockerTplTitle() string { return In(i18n.Locale()).DockerTplTitle() }
+
+// DockerTplTitle says "Templates"
+// in the language of msgs.
+func (msgs Messages) DockerTplTitle() string {
+	return Catalog.Format(msgs.locale, "dockerTplTitle", nil)
+}
+
+// DockerTplSearch says "Search templates"
+// in the language the app shows.
+func DockerTplSearch() string { return In(i18n.Locale()).DockerTplSearch() }
+
+// DockerTplSearch says "Search templates"
+// in the language of msgs.
+func (msgs Messages) DockerTplSearch() string {
+	return Catalog.Format(msgs.locale, "dockerTplSearch", nil)
+}
+
+// DockerTplEmpty says "No templates found."
+// in the language the app shows.
+func DockerTplEmpty() string { return In(i18n.Locale()).DockerTplEmpty() }
+
+// DockerTplEmpty says "No templates found."
+// in the language of msgs.
+func (msgs Messages) DockerTplEmpty() string {
+	return Catalog.Format(msgs.locale, "dockerTplEmpty", nil)
+}
+
+// DockerTplNew says "New template"
+// in the language the app shows.
+func DockerTplNew() string { return In(i18n.Locale()).DockerTplNew() }
+
+// DockerTplNew says "New template"
+// in the language of msgs.
+func (msgs Messages) DockerTplNew() string {
+	return Catalog.Format(msgs.locale, "dockerTplNew", nil)
+}
+
+// DockerTplEdit says "Edit template"
+// in the language the app shows.
+func DockerTplEdit() string { return In(i18n.Locale()).DockerTplEdit() }
+
+// DockerTplEdit says "Edit template"
+// in the language of msgs.
+func (msgs Messages) DockerTplEdit() string {
+	return Catalog.Format(msgs.locale, "dockerTplEdit", nil)
+}
+
+// DockerTplDuplicate says "Duplicate template"
+// in the language the app shows.
+func DockerTplDuplicate() string { return In(i18n.Locale()).DockerTplDuplicate() }
+
+// DockerTplDuplicate says "Duplicate template"
+// in the language of msgs.
+func (msgs Messages) DockerTplDuplicate() string {
+	return Catalog.Format(msgs.locale, "dockerTplDuplicate", nil)
+}
+
+// DockerTplUse says "Create project from template"
+// in the language the app shows.
+func DockerTplUse() string { return In(i18n.Locale()).DockerTplUse() }
+
+// DockerTplUse says "Create project from template"
+// in the language of msgs.
+func (msgs Messages) DockerTplUse() string {
+	return Catalog.Format(msgs.locale, "dockerTplUse", nil)
+}
+
+// DockerTplPull says "Pull template images"
+// in the language the app shows.
+func DockerTplPull() string { return In(i18n.Locale()).DockerTplPull() }
+
+// DockerTplPull says "Pull template images"
+// in the language of msgs.
+func (msgs Messages) DockerTplPull() string {
+	return Catalog.Format(msgs.locale, "dockerTplPull", nil)
+}
+
+// DockerTplPullConfirm says "Pull all images referenced by {name} on this server using its saved registry credentials?"
+// in the language the app shows.
+func DockerTplPullConfirm(name string) string { return In(i18n.Locale()).DockerTplPullConfirm(name) }
+
+// DockerTplPullConfirm says "Pull all images referenced by {name} on this server using its saved registry credentials?"
+// in the language of msgs.
+func (msgs Messages) DockerTplPullConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "dockerTplPullConfirm", map[string]any{"name": name})
+}
+
+// DockerTplValidate says "Validate on server"
+// in the language the app shows.
+func DockerTplValidate() string { return In(i18n.Locale()).DockerTplValidate() }
+
+// DockerTplValidate says "Validate on server"
+// in the language of msgs.
+func (msgs Messages) DockerTplValidate() string {
+	return Catalog.Format(msgs.locale, "dockerTplValidate", nil)
+}
+
+// DockerTplImport says "Import local Compose file"
+// in the language the app shows.
+func DockerTplImport() string { return In(i18n.Locale()).DockerTplImport() }
+
+// DockerTplImport says "Import local Compose file"
+// in the language of msgs.
+func (msgs Messages) DockerTplImport() string {
+	return Catalog.Format(msgs.locale, "dockerTplImport", nil)
+}
+
+// DockerTplExport says "Export Compose file"
+// in the language the app shows.
+func DockerTplExport() string { return In(i18n.Locale()).DockerTplExport() }
+
+// DockerTplExport says "Export Compose file"
+// in the language of msgs.
+func (msgs Messages) DockerTplExport() string {
+	return Catalog.Format(msgs.locale, "dockerTplExport", nil)
+}
+
+// DockerTplExportEnv says "Export .env file"
+// in the language the app shows.
+func DockerTplExportEnv() string { return In(i18n.Locale()).DockerTplExportEnv() }
+
+// DockerTplExportEnv says "Export .env file"
+// in the language of msgs.
+func (msgs Messages) DockerTplExportEnv() string {
+	return Catalog.Format(msgs.locale, "dockerTplExportEnv", nil)
+}
+
+// DockerTplNoEnv says "This template has no .env content."
+// in the language the app shows.
+func DockerTplNoEnv() string { return In(i18n.Locale()).DockerTplNoEnv() }
+
+// DockerTplNoEnv says "This template has no .env content."
+// in the language of msgs.
+func (msgs Messages) DockerTplNoEnv() string {
+	return Catalog.Format(msgs.locale, "dockerTplNoEnv", nil)
+}
+
+// DockerTplScan says "Scan server folder"
+// in the language the app shows.
+func DockerTplScan() string { return In(i18n.Locale()).DockerTplScan() }
+
+// DockerTplScan says "Scan server folder"
+// in the language of msgs.
+func (msgs Messages) DockerTplScan() string {
+	return Catalog.Format(msgs.locale, "dockerTplScan", nil)
+}
+
+// DockerTplRecursive says "Include subfolders"
+// in the language the app shows.
+func DockerTplRecursive() string { return In(i18n.Locale()).DockerTplRecursive() }
+
+// DockerTplRecursive says "Include subfolders"
+// in the language of msgs.
+func (msgs Messages) DockerTplRecursive() string {
+	return Catalog.Format(msgs.locale, "dockerTplRecursive", nil)
+}
+
+// DockerTplScanRun says "Scan"
+// in the language the app shows.
+func DockerTplScanRun() string { return In(i18n.Locale()).DockerTplScanRun() }
+
+// DockerTplScanRun says "Scan"
+// in the language of msgs.
+func (msgs Messages) DockerTplScanRun() string {
+	return Catalog.Format(msgs.locale, "dockerTplScanRun", nil)
+}
+
+// DockerTplScanEmpty says "No Compose YAML files found."
+// in the language the app shows.
+func DockerTplScanEmpty() string { return In(i18n.Locale()).DockerTplScanEmpty() }
+
+// DockerTplScanEmpty says "No Compose YAML files found."
+// in the language of msgs.
+func (msgs Messages) DockerTplScanEmpty() string {
+	return Catalog.Format(msgs.locale, "dockerTplScanEmpty", nil)
+}
+
+// DockerTplRegister says "Also register files as projects"
+// in the language the app shows.
+func DockerTplRegister() string { return In(i18n.Locale()).DockerTplRegister() }
+
+// DockerTplRegister says "Also register files as projects"
+// in the language of msgs.
+func (msgs Messages) DockerTplRegister() string {
+	return Catalog.Format(msgs.locale, "dockerTplRegister", nil)
+}
+
+// DockerTplDelete says "Delete templates"
+// in the language the app shows.
+func DockerTplDelete() string { return In(i18n.Locale()).DockerTplDelete() }
+
+// DockerTplDelete says "Delete templates"
+// in the language of msgs.
+func (msgs Messages) DockerTplDelete() string {
+	return Catalog.Format(msgs.locale, "dockerTplDelete", nil)
+}
+
+// DockerTplDeleteConfirm says "Delete the selected local templates? Projects created from them keep their files."
+// in the language the app shows.
+func DockerTplDeleteConfirm() string { return In(i18n.Locale()).DockerTplDeleteConfirm() }
+
+// DockerTplDeleteConfirm says "Delete the selected local templates? Projects created from them keep their files."
+// in the language of msgs.
+func (msgs Messages) DockerTplDeleteConfirm() string {
+	return Catalog.Format(msgs.locale, "dockerTplDeleteConfirm", nil)
+}
+
+// DockerTplUsedBy says "Projects using these templates"
+// in the language the app shows.
+func DockerTplUsedBy() string { return In(i18n.Locale()).DockerTplUsedBy() }
+
+// DockerTplUsedBy says "Projects using these templates"
+// in the language of msgs.
+func (msgs Messages) DockerTplUsedBy() string {
+	return Catalog.Format(msgs.locale, "dockerTplUsedBy", nil)
+}
+
+// DockerTplInvalid says "Check the template name and Compose YAML. Both files must be UTF-8 and at most 1 MiB each."
+// in the language the app shows.
+func DockerTplInvalid() string { return In(i18n.Locale()).DockerTplInvalid() }
+
+// DockerTplInvalid says "Check the template name and Compose YAML. Both files must be UTF-8 and at most 1 MiB each."
+// in the language of msgs.
+func (msgs Messages) DockerTplInvalid() string {
+	return Catalog.Format(msgs.locale, "dockerTplInvalid", nil)
+}
+
+// DockerTplServices says "{count, plural, one {# service} other {# services}}"
+// in the language the app shows.
+func DockerTplServices(count int) string { return In(i18n.Locale()).DockerTplServices(count) }
+
+// DockerTplServices says "{count, plural, one {# service} other {# services}}"
+// in the language of msgs.
+func (msgs Messages) DockerTplServices(count int) string {
+	return Catalog.Format(msgs.locale, "dockerTplServices", map[string]any{"count": count})
+}
+
+// DockerTplPicked says "{count, plural, one {# template selected} other {# templates selected}}"
+// in the language the app shows.
+func DockerTplPicked(count int) string { return In(i18n.Locale()).DockerTplPicked(count) }
+
+// DockerTplPicked says "{count, plural, one {# template selected} other {# templates selected}}"
+// in the language of msgs.
+func (msgs Messages) DockerTplPicked(count int) string {
+	return Catalog.Format(msgs.locale, "dockerTplPicked", map[string]any{"count": count})
+}
+
+// DockerTplUpdated says "Updated"
+// in the language the app shows.
+func DockerTplUpdated() string { return In(i18n.Locale()).DockerTplUpdated() }
+
+// DockerTplUpdated says "Updated"
+// in the language of msgs.
+func (msgs Messages) DockerTplUpdated() string {
+	return Catalog.Format(msgs.locale, "dockerTplUpdated", nil)
+}
+
+// DockerTplServiceColumn says "Services"
+// in the language the app shows.
+func DockerTplServiceColumn() string { return In(i18n.Locale()).DockerTplServiceColumn() }
+
+// DockerTplServiceColumn says "Services"
+// in the language of msgs.
+func (msgs Messages) DockerTplServiceColumn() string {
+	return Catalog.Format(msgs.locale, "dockerTplServiceColumn", nil)
+}
+
+// DockerTplFileType says "Compose YAML"
+// in the language the app shows.
+func DockerTplFileType() string { return In(i18n.Locale()).DockerTplFileType() }
+
+// DockerTplFileType says "Compose YAML"
+// in the language of msgs.
+func (msgs Messages) DockerTplFileType() string {
+	return Catalog.Format(msgs.locale, "dockerTplFileType", nil)
+}
+
+// DockerTplChoose says "Choose a template"
+// in the language the app shows.
+func DockerTplChoose() string { return In(i18n.Locale()).DockerTplChoose() }
+
+// DockerTplChoose says "Choose a template"
+// in the language of msgs.
+func (msgs Messages) DockerTplChoose() string {
+	return Catalog.Format(msgs.locale, "dockerTplChoose", nil)
+}
+
+// DockerTplExists says "A template already uses this name."
+// in the language the app shows.
+func DockerTplExists() string { return In(i18n.Locale()).DockerTplExists() }
+
+// DockerTplExists says "A template already uses this name."
+// in the language of msgs.
+func (msgs Messages) DockerTplExists() string {
+	return Catalog.Format(msgs.locale, "dockerTplExists", nil)
+}
+
+// DockerComposeXSource says "Project source"
+// in the language the app shows.
+func DockerComposeXSource() string { return In(i18n.Locale()).DockerComposeXSource() }
+
+// DockerComposeXSource says "Project source"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXSource() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXSource", nil)
+}
+
+// DockerComposeXBlank says "Write YAML"
+// in the language the app shows.
+func DockerComposeXBlank() string { return In(i18n.Locale()).DockerComposeXBlank() }
+
+// DockerComposeXBlank says "Write YAML"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBlank() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBlank", nil)
+}
+
+// DockerComposeXFolder says "Existing server folder"
+// in the language the app shows.
+func DockerComposeXFolder() string { return In(i18n.Locale()).DockerComposeXFolder() }
+
+// DockerComposeXFolder says "Existing server folder"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXFolder() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXFolder", nil)
+}
+
+// DockerComposeXRemote says "Server Compose file"
+// in the language the app shows.
+func DockerComposeXRemote() string { return In(i18n.Locale()).DockerComposeXRemote() }
+
+// DockerComposeXRemote says "Server Compose file"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXRemote() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXRemote", nil)
+}
+
+// DockerComposeXLocal says "Local Compose file"
+// in the language the app shows.
+func DockerComposeXLocal() string { return In(i18n.Locale()).DockerComposeXLocal() }
+
+// DockerComposeXLocal says "Local Compose file"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXLocal() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXLocal", nil)
+}
+
+// DockerComposeXLoad says "Load file"
+// in the language the app shows.
+func DockerComposeXLoad() string { return In(i18n.Locale()).DockerComposeXLoad() }
+
+// DockerComposeXLoad says "Load file"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXLoad() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXLoad", nil)
+}
+
+// DockerComposeXChoose says "Choose file"
+// in the language the app shows.
+func DockerComposeXChoose() string { return In(i18n.Locale()).DockerComposeXChoose() }
+
+// DockerComposeXChoose says "Choose file"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXChoose() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXChoose", nil)
+}
+
+// DockerComposeXChooseFolder says "Choose folder"
+// in the language the app shows.
+func DockerComposeXChooseFolder() string { return In(i18n.Locale()).DockerComposeXChooseFolder() }
+
+// DockerComposeXChooseFolder says "Choose folder"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXChooseFolder() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXChooseFolder", nil)
+}
+
+// DockerComposeXBrowse says "Browse server"
+// in the language the app shows.
+func DockerComposeXBrowse() string { return In(i18n.Locale()).DockerComposeXBrowse() }
+
+// DockerComposeXBrowse says "Browse server"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBrowse() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBrowse", nil)
+}
+
+// DockerComposeXPath says "Absolute server path"
+// in the language the app shows.
+func DockerComposeXPath() string { return In(i18n.Locale()).DockerComposeXPath() }
+
+// DockerComposeXPath says "Absolute server path"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXPath() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXPath", nil)
+}
+
+// DockerComposeXInvalidPath says "Enter a valid absolute server path."
+// in the language the app shows.
+func DockerComposeXInvalidPath() string { return In(i18n.Locale()).DockerComposeXInvalidPath() }
+
+// DockerComposeXInvalidPath says "Enter a valid absolute server path."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXInvalidPath() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXInvalidPath", nil)
+}
+
+// DockerComposeXSaveTemplate says "Also save as a template"
+// in the language the app shows.
+func DockerComposeXSaveTemplate() string { return In(i18n.Locale()).DockerComposeXSaveTemplate() }
+
+// DockerComposeXSaveTemplate says "Also save as a template"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXSaveTemplate() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXSaveTemplate", nil)
+}
+
+// DockerComposeXTemplateName says "Template name"
+// in the language the app shows.
+func DockerComposeXTemplateName() string { return In(i18n.Locale()).DockerComposeXTemplateName() }
+
+// DockerComposeXTemplateName says "Template name"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXTemplateName() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXTemplateName", nil)
+}
+
+// DockerComposeXProjectSearch says "Search projects"
+// in the language the app shows.
+func DockerComposeXProjectSearch() string { return In(i18n.Locale()).DockerComposeXProjectSearch() }
+
+// DockerComposeXProjectSearch says "Search projects"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXProjectSearch() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXProjectSearch", nil)
+}
+
+// DockerComposeXNote says "Project note"
+// in the language the app shows.
+func DockerComposeXNote() string { return In(i18n.Locale()).DockerComposeXNote() }
+
+// DockerComposeXNote says "Project note"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXNote() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXNote", nil)
+}
+
+// DockerComposeXEditNote says "Edit project note"
+// in the language the app shows.
+func DockerComposeXEditNote() string { return In(i18n.Locale()).DockerComposeXEditNote() }
+
+// DockerComposeXEditNote says "Edit project note"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXEditNote() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXEditNote", nil)
+}
+
+// DockerComposeXConflict says "Container names or ports already in use"
+// in the language the app shows.
+func DockerComposeXConflict() string { return In(i18n.Locale()).DockerComposeXConflict() }
+
+// DockerComposeXConflict says "Container names or ports already in use"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXConflict() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXConflict", nil)
+}
+
+// DockerComposeXPicked says "{count, plural, one {# project selected} other {# projects selected}}"
+// in the language the app shows.
+func DockerComposeXPicked(count int) string { return In(i18n.Locale()).DockerComposeXPicked(count) }
+
+// DockerComposeXPicked says "{count, plural, one {# project selected} other {# projects selected}}"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXPicked(count int) string {
+	return Catalog.Format(msgs.locale, "dockerComposeXPicked", map[string]any{"count": count})
+}
+
+// DockerComposeXBulk says "Bulk actions"
+// in the language the app shows.
+func DockerComposeXBulk() string { return In(i18n.Locale()).DockerComposeXBulk() }
+
+// DockerComposeXBulk says "Bulk actions"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBulk() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBulk", nil)
+}
+
+// DockerComposeXBulkConfirm says "Run {action} on the projects below?"
+// in the language the app shows.
+func DockerComposeXBulkConfirm(action string) string {
+	return In(i18n.Locale()).DockerComposeXBulkConfirm(action)
+}
+
+// DockerComposeXBulkConfirm says "Run {action} on the projects below?"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBulkConfirm(action string) string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBulkConfirm", map[string]any{"action": action})
+}
+
+// DockerComposeXBulkDone says "Succeeded"
+// in the language the app shows.
+func DockerComposeXBulkDone() string { return In(i18n.Locale()).DockerComposeXBulkDone() }
+
+// DockerComposeXBulkDone says "Succeeded"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBulkDone() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBulkDone", nil)
+}
+
+// DockerComposeXBulkFailed says "Failed"
+// in the language the app shows.
+func DockerComposeXBulkFailed() string { return In(i18n.Locale()).DockerComposeXBulkFailed() }
+
+// DockerComposeXBulkFailed says "Failed"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBulkFailed() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBulkFailed", nil)
+}
+
+// DockerComposeXBulkVolumes says "This removes the Compose volumes of all selected projects."
+// in the language the app shows.
+func DockerComposeXBulkVolumes() string { return In(i18n.Locale()).DockerComposeXBulkVolumes() }
+
+// DockerComposeXBulkVolumes says "This removes the Compose volumes of all selected projects."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBulkVolumes() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBulkVolumes", nil)
+}
+
+// DockerComposeXNoPorts says "No TCP ports available."
+// in the language the app shows.
+func DockerComposeXNoPorts() string { return In(i18n.Locale()).DockerComposeXNoPorts() }
+
+// DockerComposeXNoPorts says "No TCP ports available."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXNoPorts() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXNoPorts", nil)
+}
+
+// DockerComposeXContainer says "Container"
+// in the language the app shows.
+func DockerComposeXContainer() string { return In(i18n.Locale()).DockerComposeXContainer() }
+
+// DockerComposeXContainer says "Container"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXContainer() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXContainer", nil)
+}
+
+// DockerComposeXBackups says "Backups"
+// in the language the app shows.
+func DockerComposeXBackups() string { return In(i18n.Locale()).DockerComposeXBackups() }
+
+// DockerComposeXBackups says "Backups"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBackups() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBackups", nil)
+}
+
+// DockerComposeXBackup says "Back up project"
+// in the language the app shows.
+func DockerComposeXBackup() string { return In(i18n.Locale()).DockerComposeXBackup() }
+
+// DockerComposeXBackup says "Back up project"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBackup() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBackup", nil)
+}
+
+// DockerComposeXBackupFolder says "Backup folder on server"
+// in the language the app shows.
+func DockerComposeXBackupFolder() string { return In(i18n.Locale()).DockerComposeXBackupFolder() }
+
+// DockerComposeXBackupFolder says "Backup folder on server"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBackupFolder() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBackupFolder", nil)
+}
+
+// DockerComposeXBackupStop says "Stop running services during backup"
+// in the language the app shows.
+func DockerComposeXBackupStop() string { return In(i18n.Locale()).DockerComposeXBackupStop() }
+
+// DockerComposeXBackupStop says "Stop running services during backup"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBackupStop() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBackupStop", nil)
+}
+
+// DockerComposeXBackupHelp says "Archive the project folder on the server. External bind mounts, named volumes and networks require their own backup."
+// in the language the app shows.
+func DockerComposeXBackupHelp() string { return In(i18n.Locale()).DockerComposeXBackupHelp() }
+
+// DockerComposeXBackupHelp says "Archive the project folder on the server. External bind mounts, named volumes and networks require their own backup."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBackupHelp() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBackupHelp", nil)
+}
+
+// DockerComposeXBackupSource says "From a backup"
+// in the language the app shows.
+func DockerComposeXBackupSource() string { return In(i18n.Locale()).DockerComposeXBackupSource() }
+
+// DockerComposeXBackupSource says "From a backup"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBackupSource() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBackupSource", nil)
+}
+
+// DockerComposeXBrowseBackups says "List backups"
+// in the language the app shows.
+func DockerComposeXBrowseBackups() string { return In(i18n.Locale()).DockerComposeXBrowseBackups() }
+
+// DockerComposeXBrowseBackups says "List backups"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBrowseBackups() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBrowseBackups", nil)
+}
+
+// DockerComposeXArchivePath says "Server archive path"
+// in the language the app shows.
+func DockerComposeXArchivePath() string { return In(i18n.Locale()).DockerComposeXArchivePath() }
+
+// DockerComposeXArchivePath says "Server archive path"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXArchivePath() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXArchivePath", nil)
+}
+
+// DockerComposeXRestore says "Restore project"
+// in the language the app shows.
+func DockerComposeXRestore() string { return In(i18n.Locale()).DockerComposeXRestore() }
+
+// DockerComposeXRestore says "Restore project"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXRestore() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXRestore", nil)
+}
+
+// DockerComposeXRestoreHelp says "Stop and remove project containers, replace the project folder from this archive, and deploy. The previous folder is …"
+// in the language the app shows.
+func DockerComposeXRestoreHelp() string { return In(i18n.Locale()).DockerComposeXRestoreHelp() }
+
+// DockerComposeXRestoreHelp says "Stop and remove project containers, replace the project folder from this archive, and deploy. The previous folder is …"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXRestoreHelp() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXRestoreHelp", nil)
+}
+
+// DockerComposeXRestoreCreate says "Extract this archive to a new project folder and optionally deploy it."
+// in the language the app shows.
+func DockerComposeXRestoreCreate() string { return In(i18n.Locale()).DockerComposeXRestoreCreate() }
+
+// DockerComposeXRestoreCreate says "Extract this archive to a new project folder and optionally deploy it."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXRestoreCreate() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXRestoreCreate", nil)
+}
+
+// DockerComposeXDownload says "Download backup"
+// in the language the app shows.
+func DockerComposeXDownload() string { return In(i18n.Locale()).DockerComposeXDownload() }
+
+// DockerComposeXDownload says "Download backup"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXDownload() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXDownload", nil)
+}
+
+// DockerComposeXUpload says "Upload backup"
+// in the language the app shows.
+func DockerComposeXUpload() string { return In(i18n.Locale()).DockerComposeXUpload() }
+
+// DockerComposeXUpload says "Upload backup"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXUpload() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXUpload", nil)
+}
+
+// DockerComposeXDeleteBackup says "Delete backup"
+// in the language the app shows.
+func DockerComposeXDeleteBackup() string { return In(i18n.Locale()).DockerComposeXDeleteBackup() }
+
+// DockerComposeXDeleteBackup says "Delete backup"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXDeleteBackup() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXDeleteBackup", nil)
+}
+
+// DockerComposeXDeleteArchive says "Permanently delete this archive from the server?"
+// in the language the app shows.
+func DockerComposeXDeleteArchive() string { return In(i18n.Locale()).DockerComposeXDeleteArchive() }
+
+// DockerComposeXDeleteArchive says "Permanently delete this archive from the server?"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXDeleteArchive() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXDeleteArchive", nil)
+}
+
+// DockerComposeXTar says "Compose backup archive"
+// in the language the app shows.
+func DockerComposeXTar() string { return In(i18n.Locale()).DockerComposeXTar() }
+
+// DockerComposeXTar says "Compose backup archive"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXTar() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXTar", nil)
+}
+
+// DockerComposeXNoBackups says "No backups found in this folder."
+// in the language the app shows.
+func DockerComposeXNoBackups() string { return In(i18n.Locale()).DockerComposeXNoBackups() }
+
+// DockerComposeXNoBackups says "No backups found in this folder."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXNoBackups() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXNoBackups", nil)
+}
+
+// DockerComposeXInvalidArchive says "Choose a .tar.gz archive and an absolute server path."
+// in the language the app shows.
+func DockerComposeXInvalidArchive() string { return In(i18n.Locale()).DockerComposeXInvalidArchive() }
+
+// DockerComposeXInvalidArchive says "Choose a .tar.gz archive and an absolute server path."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXInvalidArchive() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXInvalidArchive", nil)
+}
+
+// DockerComposeXBackupDocker says "Project backups require Docker Compose v2."
+// in the language the app shows.
+func DockerComposeXBackupDocker() string { return In(i18n.Locale()).DockerComposeXBackupDocker() }
+
+// DockerComposeXBackupDocker says "Project backups require Docker Compose v2."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXBackupDocker() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXBackupDocker", nil)
+}
+
+// DockerComposeXFolderHelp says "Register the Compose files in this folder in place. Existing files are used for deployment."
+// in the language the app shows.
+func DockerComposeXFolderHelp() string { return In(i18n.Locale()).DockerComposeXFolderHelp() }
+
+// DockerComposeXFolderHelp says "Register the Compose files in this folder in place. Existing files are used for deployment."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXFolderHelp() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXFolderHelp", nil)
+}
+
+// DockerComposeXFileLoaded says "Loaded {file}"
+// in the language the app shows.
+func DockerComposeXFileLoaded(file string) string {
+	return In(i18n.Locale()).DockerComposeXFileLoaded(file)
+}
+
+// DockerComposeXFileLoaded says "Loaded {file}"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXFileLoaded(file string) string {
+	return Catalog.Format(msgs.locale, "dockerComposeXFileLoaded", map[string]any{"file": file})
+}
+
+// DockerComposeXLoadEnv says "Load .env"
+// in the language the app shows.
+func DockerComposeXLoadEnv() string { return In(i18n.Locale()).DockerComposeXLoadEnv() }
+
+// DockerComposeXLoadEnv says "Load .env"
+// in the language of msgs.
+func (msgs Messages) DockerComposeXLoadEnv() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXLoadEnv", nil)
+}
+
+// DockerComposeXNoProject says "No matching projects."
+// in the language the app shows.
+func DockerComposeXNoProject() string { return In(i18n.Locale()).DockerComposeXNoProject() }
+
+// DockerComposeXNoProject says "No matching projects."
+// in the language of msgs.
+func (msgs Messages) DockerComposeXNoProject() string {
+	return Catalog.Format(msgs.locale, "dockerComposeXNoProject", nil)
+}
+
 // DockerPageSystem says "System"
 // in the language the app shows.
 func DockerPageSystem() string { return In(i18n.Locale()).DockerPageSystem() }

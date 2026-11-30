@@ -1,0 +1,149 @@
+{
+  "id": "wordpress",
+  "name": "WordPress",
+  "category": "web",
+  "description": {
+    "en": "Publishing and website management with themes and plugins.",
+    "zh-Hans": "支持主题和插件的内容发布与网站管理系统。"
+  },
+  "homepage": "https://wordpress.org/",
+  "license": "GPL-2.0-or-later",
+  "icon": {
+    "lucide": "file-text",
+    "color": "#21759B"
+  },
+  "versions": [
+    {
+      "tag": "6-php8.3-apache",
+      "default": true
+    },
+    {
+      "tag": "6-php8.4-apache"
+    }
+  ],
+  "minMemoryMB": 512,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8080,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "DB_ROOT_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Bundled database root password",
+        "zh-Hans": "内置数据库根用户密码"
+      },
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_HOST",
+      "type": "string",
+      "default": "db",
+      "label": {
+        "en": "Database host",
+        "zh-Hans": "数据库主机"
+      },
+      "advanced": true
+    },
+    {
+      "key": "DB_PORT",
+      "type": "int",
+      "default": 3306,
+      "label": {
+        "en": "Database port",
+        "zh-Hans": "数据库端口"
+      },
+      "min": 1,
+      "max": 65535,
+      "advanced": true
+    },
+    {
+      "key": "DB_NAME",
+      "type": "string",
+      "default": "wordpress",
+      "label": {
+        "en": "Database name",
+        "zh-Hans": "数据库名"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_USER",
+      "type": "string",
+      "default": "wordpress",
+      "label": {
+        "en": "Database user",
+        "zh-Hans": "数据库用户"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Database password",
+        "zh-Hans": "数据库密码"
+      },
+      "required": true
+    },
+    {
+      "key": "TABLE_PREFIX",
+      "type": "string",
+      "default": "wp_",
+      "label": {
+        "en": "Table prefix",
+        "zh-Hans": "表名前缀"
+      },
+      "pattern": "^[a-zA-Z0-9_]+$"
+    },
+    {
+      "key": "UPLOAD_MAX",
+      "type": "string",
+      "default": "64M",
+      "label": {
+        "en": "Upload size limit",
+        "zh-Hans": "上传大小上限"
+      },
+      "pattern": "^[1-9][0-9]*[KMG]$"
+    }
+  ],
+  "notes": [
+    {
+      "en": "Complete site and administrator setup on the first visit. Set the final domain before publishing.",
+      "zh-Hans": "首次访问时完成站点和管理员设置。发布前请设定网站的最终域名。"
+    }
+  ],
+  "secrets": [
+    "DB_ROOT_PASSWORD",
+    "DB_PASSWORD"
+  ],
+  "uses": [
+    {
+      "kind": "mysql",
+      "host": "DB_HOST",
+      "port": "DB_PORT",
+      "user": "DB_USER",
+      "password": "DB_PASSWORD",
+      "database": "DB_NAME",
+      "drop": [
+        "db"
+      ]
+    }
+  ]
+}

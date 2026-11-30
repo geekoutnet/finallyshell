@@ -1,0 +1,29 @@
+services:
+  ollama:
+    image: ollama/ollama:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${API_PORT}:11434"
+    volumes:
+      - "./data:/root/.ollama"
+    environment:
+      TZ: "${TZ}"
+      OLLAMA_KEEP_ALIVE: "${OLLAMA_KEEP_ALIVE}"
+      OLLAMA_NUM_PARALLEL: "${OLLAMA_NUM_PARALLEL}"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "15s"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: ollama
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

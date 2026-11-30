@@ -1,0 +1,87 @@
+{
+  "id": "mongo",
+  "name": "MongoDB",
+  "category": "database",
+  "description": {
+    "en": "Document database for BSON data and flexible schemas.",
+    "zh-Hans": "支持 BSON 数据和灵活模式的文档数据库。"
+  },
+  "homepage": "https://www.mongodb.com/",
+  "license": "SSPL-1.0",
+  "icon": {
+    "lucide": "database",
+    "color": "#138C49"
+  },
+  "versions": [
+    {
+      "tag": "8.0",
+      "default": true,
+      "upgrade": "manual"
+    },
+    {
+      "tag": "7.0",
+      "upgrade": "manual"
+    }
+  ],
+  "minMemoryMB": 512,
+  "multiInstance": true,
+  "params": [
+    {
+      "key": "MONGO_PORT",
+      "type": "port",
+      "default": 27017,
+      "label": {
+        "en": "Database port",
+        "zh-Hans": "数据库端口"
+      }
+    },
+    {
+      "key": "MONGO_INITDB_ROOT_USERNAME",
+      "type": "string",
+      "default": "root",
+      "label": {
+        "en": "Database user",
+        "zh-Hans": "数据库用户"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true
+    },
+    {
+      "key": "MONGO_INITDB_ROOT_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Root password",
+        "zh-Hans": "根用户密码"
+      },
+      "required": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Use a logical export and restore when changing the database release series. Initialization settings apply to a new data directory.",
+      "zh-Hans": "切换数据库发行系列时，请先逻辑导出再恢复。初始化参数只在数据目录为空时生效。"
+    },
+    {
+      "en": "On x86-64, the host CPU must support AVX. Select the admin authentication database when connecting as root.",
+      "zh-Hans": "在 x86-64 主机上需要 CPU 支持 AVX。使用根用户连接时请选择 admin 认证数据库。"
+    }
+  ],
+  "secrets": [
+    "MONGO_INITDB_ROOT_PASSWORD"
+  ],
+  "provides": "mongo",
+  "dump": {
+    "service": "mongo",
+    "exec": [
+      "sh",
+      "-ec",
+      "umask 077\ncfg=$(mktemp)\ntrap 'rm -f -- \"$cfg\"' EXIT\njq -n '{password: env.MONGO_INITDB_ROOT_PASSWORD}' > \"$cfg\"\nmongodump --config \"$cfg\" --username \"$MONGO_INITDB_ROOT_USERNAME\" --authenticationDatabase admin --archive"
+    ],
+    "ext": "archive",
+    "restore": [
+      "sh",
+      "-ec",
+      "umask 077\ncfg=$(mktemp)\ntrap 'rm -f -- \"$cfg\"' EXIT\njq -n '{password: env.MONGO_INITDB_ROOT_PASSWORD}' > \"$cfg\"\nmongorestore --config \"$cfg\" --username \"$MONGO_INITDB_ROOT_USERNAME\" --authenticationDatabase admin --archive"
+    ]
+  }
+}

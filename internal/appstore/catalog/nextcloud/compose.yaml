@@ -1,0 +1,83 @@
+services:
+  nextcloud:
+    image: nextcloud:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:80"
+    volumes:
+      - "./data/nextcloud:/var/www/html"
+      - "${DATA_DIR:-./data/userdata}:/var/www/html/data"
+    environment:
+      TZ: "${TZ}"
+      NEXTCLOUD_ADMIN_USER: "${NEXTCLOUD_ADMIN_USER}"
+      NEXTCLOUD_ADMIN_PASSWORD: "${NEXTCLOUD_ADMIN_PASSWORD}"
+      REDIS_HOST: "${REDIS_HOST}"
+      REDIS_HOST_PORT: "${REDIS_HOST_PORT}"
+      PHP_UPLOAD_LIMIT: "${PHP_UPLOAD_LIMIT}"
+      NEXTCLOUD_TRUSTED_DOMAINS: "${TRUSTED_DOMAINS}"
+      REDIS_HOST_PASSWORD: "${REDIS_PASSWORD}"
+      MYSQL_HOST: "${DB_HOST}:${DB_PORT}"
+      MYSQL_DATABASE: "${DB_NAME}"
+      MYSQL_USER: "${DB_USER}"
+      MYSQL_PASSWORD: "${DB_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: nextcloud
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      MARIADB_DATABASE: "${DB_NAME}"
+      MARIADB_USER: "${DB_USER}"
+      MARIADB_PASSWORD: "${DB_PASSWORD}"
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD}"
+    volumes:
+      - "./data/db:/var/lib/mysql"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "35s"
+    labels:
+      com.finallyshell.app: nextcloud
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default"]
+  cache:
+    image: redis:7.4-bookworm
+    restart: unless-stopped
+    entrypoint: ["sh", "/etc/finallyshell/redis-start.sh"]
+    user: "999:999"
+    volumes:
+      - "./data/cache:/data"
+      - "./files/redis.conf:/etc/finallyshell/redis.conf:ro"
+      - "./files/redis-start.sh:/etc/finallyshell/redis-start.sh:ro"
+    environment:
+      TZ: "${TZ}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD}"
+      MAXMEMORY: "0"
+      APPENDONLY: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "15s"
+    labels:
+      com.finallyshell.app: nextcloud
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

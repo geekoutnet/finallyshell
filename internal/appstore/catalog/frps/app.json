@@ -1,0 +1,100 @@
+{
+  "id": "frps",
+  "name": "frp Server",
+  "category": "tools",
+  "description": {
+    "en": "Authenticated reverse proxy server for frp clients.",
+    "zh-Hans": "为 frp 客户端提供带认证的反向代理服务。"
+  },
+  "homepage": "https://gofrp.org/",
+  "license": "Apache-2.0",
+  "icon": {
+    "lucide": "route",
+    "color": "#457497"
+  },
+  "versions": [
+    {
+      "tag": "v0.72.0",
+      "default": true
+    },
+    {
+      "tag": "v0.71.1"
+    }
+  ],
+  "minMemoryMB": 64,
+  "multiInstance": true,
+  "web": {
+    "param": "DASHBOARD_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "BIND_PORT",
+      "type": "port",
+      "default": 7000,
+      "label": {
+        "en": "Client port",
+        "zh-Hans": "客户端连接端口"
+      }
+    },
+    {
+      "key": "AUTH_TOKEN",
+      "type": "password",
+      "label": {
+        "en": "Client authentication token",
+        "zh-Hans": "客户端认证令牌"
+      },
+      "required": true
+    },
+    {
+      "key": "DASHBOARD_PORT",
+      "type": "port",
+      "default": 7500,
+      "label": {
+        "en": "Dashboard port",
+        "zh-Hans": "仪表板端口"
+      }
+    },
+    {
+      "key": "DASHBOARD_USER",
+      "type": "string",
+      "default": "admin",
+      "label": {
+        "en": "Dashboard user",
+        "zh-Hans": "仪表板用户"
+      },
+      "required": true
+    },
+    {
+      "key": "DASHBOARD_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Dashboard password",
+        "zh-Hans": "仪表板密码"
+      },
+      "required": true
+    },
+    {
+      "key": "VHOST_HTTP_PORT",
+      "type": "int",
+      "default": 0,
+      "label": {
+        "en": "Internal HTTP virtual host port",
+        "zh-Hans": "容器内 HTTP 虚拟主机端口"
+      },
+      "min": 0,
+      "max": 65535,
+      "advanced": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Use the token in frpc and the dashboard account for web access. To publish a virtual host or TCP relay, add its port mapping to Compose.",
+      "zh-Hans": "请在 frpc 中配置令牌，并使用仪表板账号登录网页。对外发布虚拟主机或 TCP 中继时，请在 Compose 中添加相应端口映射。"
+    }
+  ],
+  "secrets": [
+    "AUTH_TOKEN",
+    "DASHBOARD_PASSWORD"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "memos",
+  "name": "Memos",
+  "category": "tools",
+  "description": {
+    "en": "Personal note-taking and publishing with Markdown.",
+    "zh-Hans": "支持 Markdown 的个人笔记和内容发布服务。"
+  },
+  "homepage": "https://usememos.com/",
+  "license": "MIT",
+  "icon": {
+    "lucide": "sticky-note",
+    "color": "#37814B"
+  },
+  "versions": [
+    {
+      "tag": "26.11.3",
+      "default": true
+    },
+    {
+      "tag": "26.11.2"
+    }
+  ],
+  "minMemoryMB": 96,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 5230,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Create the first administrator account after opening the web page.",
+      "zh-Hans": "打开网页后，请创建首个管理员账号。"
+    }
+  ]
+}

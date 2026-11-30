@@ -1,0 +1,128 @@
+{
+  "id": "halo",
+  "name": "Halo",
+  "category": "web",
+  "description": {
+    "en": "Content management system with themes and extensions.",
+    "zh-Hans": "支持主题和扩展的内容管理系统。"
+  },
+  "homepage": "https://www.halo.run/",
+  "license": "GPL-3.0-only",
+  "icon": {
+    "lucide": "house",
+    "color": "#6058D7"
+  },
+  "versions": [
+    {
+      "tag": "2.21",
+      "default": true
+    },
+    {
+      "tag": "2.20"
+    }
+  ],
+  "minMemoryMB": 1024,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8090,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "EXTERNAL_URL",
+      "type": "url",
+      "default": "",
+      "label": {
+        "en": "Public URL",
+        "zh-Hans": "公开访问地址"
+      },
+      "required": true
+    },
+    {
+      "key": "DB_HOST",
+      "type": "string",
+      "default": "db",
+      "label": {
+        "en": "Database host",
+        "zh-Hans": "数据库主机"
+      },
+      "advanced": true
+    },
+    {
+      "key": "DB_PORT",
+      "type": "int",
+      "default": 5432,
+      "label": {
+        "en": "Database port",
+        "zh-Hans": "数据库端口"
+      },
+      "min": 1,
+      "max": 65535,
+      "advanced": true
+    },
+    {
+      "key": "DB_NAME",
+      "type": "string",
+      "default": "halo",
+      "label": {
+        "en": "Database name",
+        "zh-Hans": "数据库名"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_USER",
+      "type": "string",
+      "default": "halo",
+      "label": {
+        "en": "Database user",
+        "zh-Hans": "数据库用户"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Database password",
+        "zh-Hans": "数据库密码"
+      },
+      "required": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Create the administrator in Halo’s setup page on the first visit.",
+      "zh-Hans": "首次访问时，请在 Halo 设置页创建管理员。"
+    }
+  ],
+  "secrets": [
+    "DB_PASSWORD"
+  ],
+  "uses": [
+    {
+      "kind": "postgres",
+      "host": "DB_HOST",
+      "port": "DB_PORT",
+      "user": "DB_USER",
+      "password": "DB_PASSWORD",
+      "database": "DB_NAME",
+      "drop": [
+        "db"
+      ]
+    }
+  ]
+}

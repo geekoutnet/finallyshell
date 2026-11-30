@@ -1,0 +1,66 @@
+{
+  "id": "phpmyadmin",
+  "name": "phpMyAdmin",
+  "category": "database",
+  "description": {
+    "en": "Browser administration for MySQL and MariaDB.",
+    "zh-Hans": "在浏览器中管理 MySQL 和 MariaDB。"
+  },
+  "homepage": "https://www.phpmyadmin.net/",
+  "license": "GPL-2.0-only",
+  "icon": {
+    "lucide": "database",
+    "color": "#6E7DA3"
+  },
+  "versions": [
+    {
+      "tag": "5.2",
+      "default": true
+    },
+    {
+      "tag": "5.2.2"
+    }
+  ],
+  "minMemoryMB": 128,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8080,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "PMA_HOST",
+      "type": "string",
+      "default": "",
+      "label": {
+        "en": "Database host",
+        "zh-Hans": "数据库主机"
+      }
+    },
+    {
+      "key": "UPLOAD_LIMIT",
+      "type": "string",
+      "default": "64M",
+      "label": {
+        "en": "Upload limit",
+        "zh-Hans": "上传大小上限"
+      },
+      "pattern": "^[1-9][0-9]*[KMG]$"
+    }
+  ],
+  "notes": [
+    {
+      "en": "Sign in with a database account. Leaving the host empty lets you select a server on the login page.",
+      "zh-Hans": "使用数据库账号登录。数据库主机留空时，可在登录页选择服务器。"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+services:
+  php:
+    image: ${APP_NAME}-php:${VERSION}
+    pull_policy: build
+    build:
+      context: ./files
+      args:
+        VERSION: ${VERSION}
+        PHP_EXTENSIONS: ${PHP_EXTENSIONS}

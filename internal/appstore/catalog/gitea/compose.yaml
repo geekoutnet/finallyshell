@@ -1,0 +1,58 @@
+services:
+  gitea:
+    image: gitea/gitea:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:3000"
+      - "${BIND_IP}:${SSH_PORT}:2222"
+    environment:
+      TZ: "${TZ}"
+      GITEA__server__ROOT_URL: "${ROOT_URL}"
+      GITEA__server__SSH_PORT: "${SSH_PORT}"
+      GITEA__server__START_SSH_SERVER: "true"
+      GITEA__server__SSH_LISTEN_PORT: "2222"
+      GITEA__database__DB_TYPE: "${COMPOSE_PROFILES}"
+      GITEA__database__HOST: "${DB_HOST}:${DB_PORT}"
+      GITEA__database__NAME: "${DB_NAME}"
+      GITEA__database__USER: "${DB_USER}"
+      GITEA__database__PASSWD: "${DB_PASSWORD}"
+      GITEA__service__DISABLE_REGISTRATION: "${DISABLE_REGISTRATION}"
+    volumes:
+      - "./data/gitea:/var/lib/gitea"
+      - "./data/config:/etc/gitea"
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: gitea
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+  db:
+    image: postgres:16
+    profiles: [postgres]
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      POSTGRES_DB: "${DB_NAME}"
+      POSTGRES_USER: "${DB_USER}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+    volumes:
+      - "./data/db:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "35s"
+    labels:
+      com.finallyshell.app: gitea
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

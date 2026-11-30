@@ -1,0 +1,32 @@
+services:
+  prometheus:
+    image: prom/prometheus:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    entrypoint: ["/bin/sh", "/etc/finallyshell/start.sh"]
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:9090"
+    volumes:
+      - "./data:/prometheus"
+      - "./files/prometheus.yml:/etc/finallyshell/prometheus.yml:ro"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    environment:
+      TZ: "${TZ}"
+      SCRAPE_INTERVAL: "${SCRAPE_INTERVAL}"
+      RETENTION: "${RETENTION}"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "15s"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: prometheus
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

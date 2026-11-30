@@ -1,0 +1,168 @@
+{
+  "id": "gitea",
+  "name": "Gitea",
+  "category": "devops",
+  "description": {
+    "en": "Git hosting with reviews, issues and automation.",
+    "zh-Hans": "支持代码审查、问题跟踪和自动化的 Git 托管服务。"
+  },
+  "homepage": "https://about.gitea.com/",
+  "license": "MIT",
+  "icon": {
+    "lucide": "file-code",
+    "color": "#4C7522"
+  },
+  "versions": [
+    {
+      "tag": "1.27.3-rootless",
+      "default": true
+    },
+    {
+      "tag": "1.26.3-rootless"
+    }
+  ],
+  "minMemoryMB": 384,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 3000,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "SSH_PORT",
+      "type": "port",
+      "default": 2222,
+      "label": {
+        "en": "Git SSH port",
+        "zh-Hans": "Git SSH 端口"
+      }
+    },
+    {
+      "key": "ROOT_URL",
+      "type": "url",
+      "default": "",
+      "label": {
+        "en": "Public HTTP(S) address",
+        "zh-Hans": "公开 HTTP(S) 地址"
+      },
+      "required": true
+    },
+    {
+      "key": "COMPOSE_PROFILES",
+      "type": "select",
+      "default": "postgres",
+      "label": {
+        "en": "Database type",
+        "zh-Hans": "数据库类型"
+      },
+      "options": [
+        "postgres",
+        "sqlite3"
+      ],
+      "help": {
+        "en": "PostgreSQL starts a bundled database unless you choose an installed PostgreSQL application. SQLite stores data in the Gitea directory.",
+        "zh-Hans": "选择 PostgreSQL 时默认启动内置数据库，也可选择已安装的 PostgreSQL 应用。SQLite 将数据保存在 Gitea 目录中。"
+      },
+      "advanced": true
+    },
+    {
+      "key": "DB_HOST",
+      "type": "string",
+      "default": "db",
+      "label": {
+        "en": "Database host",
+        "zh-Hans": "数据库主机"
+      },
+      "advanced": true
+    },
+    {
+      "key": "DB_PORT",
+      "type": "int",
+      "default": 5432,
+      "label": {
+        "en": "Database port",
+        "zh-Hans": "数据库端口"
+      },
+      "min": 1,
+      "max": 65535,
+      "advanced": true
+    },
+    {
+      "key": "DB_NAME",
+      "type": "string",
+      "default": "gitea",
+      "label": {
+        "en": "Database name",
+        "zh-Hans": "数据库名"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_USER",
+      "type": "string",
+      "default": "gitea",
+      "label": {
+        "en": "Database user",
+        "zh-Hans": "数据库用户"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true,
+      "advanced": true
+    },
+    {
+      "key": "DB_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Database password",
+        "zh-Hans": "数据库密码"
+      },
+      "required": true
+    },
+    {
+      "key": "DISABLE_REGISTRATION",
+      "type": "bool",
+      "default": true,
+      "label": {
+        "en": "Disable self-registration",
+        "zh-Hans": "关闭开放注册"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Create an administrator in the initial setup. Set the public URL and permit inbound access to the separate SSH port if users clone over SSH.",
+      "zh-Hans": "请在初始安装页创建管理员。使用 SSH 克隆时，请设置公网地址并放行单独的 SSH 端口。"
+    }
+  ],
+  "secrets": [
+    "DB_PASSWORD"
+  ],
+  "uses": [
+    {
+      "kind": "postgres",
+      "host": "DB_HOST",
+      "port": "DB_PORT",
+      "user": "DB_USER",
+      "password": "DB_PASSWORD",
+      "database": "DB_NAME",
+      "drop": [
+        "db"
+      ]
+    }
+  ],
+  "chown": {
+    "data/gitea": "1000:1000",
+    "data/config": "1000:1000"
+  }
+}

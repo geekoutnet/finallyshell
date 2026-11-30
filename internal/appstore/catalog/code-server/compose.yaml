@@ -1,0 +1,24 @@
+services:
+  code-server:
+    image: codercom/code-server:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:8080"
+    volumes:
+      - "${WORKSPACE}:/home/coder/project"
+      - "./data/config:/home/coder/.config"
+      - "./data/share:/home/coder/.local/share"
+    environment:
+      TZ: "${TZ}"
+      PASSWORD: "${PASSWORD}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: code-server
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

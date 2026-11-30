@@ -1,0 +1,23 @@
+services:
+  portainer:
+    image: portainer/portainer-ce:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTPS_PORT}:9443"
+      - "${BIND_IP}:${HTTP_PORT}:9000"
+    volumes:
+      - "${ENGINE_SOCKET}:/var/run/docker.sock"
+      - "./data:/data"
+    environment:
+      TZ: "${TZ}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: portainer
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

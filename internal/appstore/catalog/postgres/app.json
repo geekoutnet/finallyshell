@@ -1,0 +1,98 @@
+{
+  "id": "postgres",
+  "name": "PostgreSQL",
+  "category": "database",
+  "description": {
+    "en": "SQL database with extensible types and indexing.",
+    "zh-Hans": "支持扩展数据类型和索引的 SQL 数据库。"
+  },
+  "homepage": "https://www.postgresql.org/",
+  "license": "PostgreSQL",
+  "icon": {
+    "lucide": "database",
+    "color": "#4169A1"
+  },
+  "versions": [
+    {
+      "tag": "17",
+      "default": true,
+      "upgrade": "manual"
+    },
+    {
+      "tag": "16",
+      "upgrade": "manual"
+    },
+    {
+      "tag": "15",
+      "upgrade": "manual"
+    }
+  ],
+  "minMemoryMB": 256,
+  "multiInstance": true,
+  "params": [
+    {
+      "key": "PG_PORT",
+      "type": "port",
+      "default": 5432,
+      "label": {
+        "en": "Database port",
+        "zh-Hans": "数据库端口"
+      }
+    },
+    {
+      "key": "POSTGRES_USER",
+      "type": "string",
+      "default": "postgres",
+      "label": {
+        "en": "Database user",
+        "zh-Hans": "数据库用户"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true
+    },
+    {
+      "key": "POSTGRES_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "zh-Hans": "密码"
+      },
+      "required": true
+    },
+    {
+      "key": "POSTGRES_DB",
+      "type": "string",
+      "default": "postgres",
+      "label": {
+        "en": "Database name",
+        "zh-Hans": "数据库名"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$",
+      "required": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Use a logical export and restore when changing the database release series. Initialization settings apply to a new data directory.",
+      "zh-Hans": "切换数据库发行系列时，请先逻辑导出再恢复。初始化参数只在数据目录为空时生效。"
+    }
+  ],
+  "secrets": [
+    "POSTGRES_PASSWORD"
+  ],
+  "provides": "postgres",
+  "dump": {
+    "service": "postgres",
+    "exec": [
+      "sh",
+      "-ec",
+      "export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec pg_dumpall -U \"$POSTGRES_USER\" -l \"$POSTGRES_DB\" --clean --if-exists"
+    ],
+    "ext": "sql",
+    "restore": [
+      "sh",
+      "-ec",
+      "export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec psql -X -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""
+    ]
+  }
+}

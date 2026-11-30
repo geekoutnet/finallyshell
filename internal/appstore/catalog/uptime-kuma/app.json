@@ -1,0 +1,66 @@
+{
+  "id": "uptime-kuma",
+  "name": "Uptime Kuma",
+  "category": "monitoring",
+  "description": {
+    "en": "Self-hosted uptime checks and status pages.",
+    "zh-Hans": "可自托管的可用性监测和状态页。"
+  },
+  "homepage": "https://uptime.kuma.pet/",
+  "license": "MIT",
+  "icon": {
+    "lucide": "activity",
+    "color": "#20976A"
+  },
+  "versions": [
+    {
+      "tag": "2",
+      "default": true
+    },
+    {
+      "tag": "1"
+    }
+  ],
+  "minMemoryMB": 256,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/",
+    "websocket": true
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 3001,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "MOUNT_DOCKER_SOCK",
+      "type": "select",
+      "default": "/dev/null",
+      "label": {
+        "en": "Monitor Docker containers",
+        "zh-Hans": "监控 Docker 容器"
+      },
+      "options": [
+        "/dev/null",
+        "/var/run/docker.sock"
+      ],
+      "advanced": true,
+      "warning": {
+        "en": "A container with this socket can control the engine and gain root-level access on the host.",
+        "zh-Hans": "容器可通过此套接字控制引擎，并可能取得宿主机根权限。"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Create the administrator on the first visit. Select /var/run/docker.sock only if you need Docker monitoring.",
+      "zh-Hans": "首次访问时请创建管理员。需要监控 Docker 容器时才选择 /var/run/docker.sock。"
+    }
+  ]
+}

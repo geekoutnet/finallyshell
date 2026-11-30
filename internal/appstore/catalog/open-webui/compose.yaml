@@ -1,0 +1,24 @@
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:${VERSION}-slim
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:8080"
+    volumes:
+      - "./data:/app/backend/data"
+    environment:
+      TZ: "${TZ}"
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL}"
+      WEBUI_SECRET_KEY: "${WEBUI_SECRET_KEY}"
+      ENABLE_SIGNUP: "${ENABLE_SIGNUP}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: open-webui
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

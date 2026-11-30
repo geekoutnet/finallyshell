@@ -1,0 +1,21 @@
+{
+  "id": "node-app",
+  "name": "Node.js",
+  "category": "runtime",
+  "description": {"en": "Run an existing Node.js project with npm, pnpm or Yarn.", "zh-Hans": "使用 npm、pnpm 或 Yarn 运行已有 Node.js 项目。"},
+  "homepage": "https://nodejs.org/",
+  "license": "MIT",
+  "icon": {"lucide": "terminal", "color": "#438040"},
+  "versions": [{"tag": "24", "default": true}, {"tag": "22"}],
+  "minMemoryMB": 256,
+  "multiInstance": true,
+  "web": {"param": "HTTP_PORT", "path": "/", "websocket": true},
+  "params": [
+    {"key": "PROJECT_DIR", "type": "path", "required": true, "label": {"en": "Project directory", "zh-Hans": "项目目录"}},
+    {"key": "START_COMMAND", "type": "string", "default": "node server.js", "required": true, "label": {"en": "Start command", "zh-Hans": "启动命令"}},
+    {"key": "PACKAGE_MANAGER", "type": "select", "default": "npm", "options": ["npm", "pnpm", "yarn"], "label": {"en": "Package manager", "zh-Hans": "包管理器"}},
+    {"key": "NPM_REGISTRY", "type": "url", "default": "https://registry.npmjs.org", "advanced": true, "label": {"en": "npm registry", "zh-Hans": "npm 镜像源"}},
+    {"key": "HTTP_PORT", "type": "port", "default": 3000, "label": {"en": "Web port", "zh-Hans": "网页端口"}}
+  ],
+  "notes": [{"en": "Start your application on 0.0.0.0:3000 inside the container. The start command runs in the project directory and can call the selected package manager.", "zh-Hans": "请让应用在容器内监听 0.0.0.0:3000。启动命令在项目目录中执行，可直接调用所选的包管理器。"}]
+}

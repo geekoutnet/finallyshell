@@ -1,0 +1,28 @@
+services:
+  php:
+    image: php:${VERSION}-fpm
+    container_name: ${APP_NAME}
+    restart: unless-stopped
+    working_dir: ${SITE_DIR}
+    ports:
+      - "${BIND_IP}:${FPM_PORT}:9000"
+    volumes:
+      - "${SITE_DIR}:${SITE_DIR}:ro"
+    environment:
+      TZ: ${TZ}
+      PHP_EXTENSIONS: ${PHP_EXTENSIONS}
+    cpus: ${CPUS}
+    mem_limit: ${MEM_LIMIT}
+    healthcheck:
+      test: ["CMD", "php-fpm", "-t"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    labels:
+      com.finallyshell.app: php-fpm
+      com.finallyshell.app.version: ${VERSION}
+    networks: [default, apps]
+networks:
+  apps:
+    external: true
+    name: ${APP_NETWORK}

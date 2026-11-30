@@ -1,0 +1,53 @@
+services:
+  wordpress:
+    image: wordpress:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    entrypoint: ["sh", "/etc/finallyshell/start.sh"]
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:80"
+    volumes:
+      - "./data/wordpress:/var/www/html"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    environment:
+      TZ: "${TZ}"
+      WORDPRESS_DB_HOST: "${DB_HOST}:${DB_PORT}"
+      WORDPRESS_DB_NAME: "${DB_NAME}"
+      WORDPRESS_DB_USER: "${DB_USER}"
+      WORDPRESS_DB_PASSWORD: "${DB_PASSWORD}"
+      WORDPRESS_TABLE_PREFIX: "${TABLE_PREFIX}"
+      UPLOAD_MAX: "${UPLOAD_MAX}"
+    depends_on:
+      db:
+        condition: service_healthy
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: wordpress
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      MARIADB_DATABASE: "${DB_NAME}"
+      MARIADB_USER: "${DB_USER}"
+      MARIADB_PASSWORD: "${DB_PASSWORD}"
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD}"
+    volumes:
+      - "./data/db:/var/lib/mysql"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "35s"
+    labels:
+      com.finallyshell.app: wordpress
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

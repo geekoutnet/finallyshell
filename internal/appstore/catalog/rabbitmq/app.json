@@ -1,0 +1,80 @@
+{
+  "id": "rabbitmq",
+  "name": "RabbitMQ",
+  "category": "middleware",
+  "description": {
+    "en": "Message broker with AMQP and a browser administration console.",
+    "zh-Hans": "支持 AMQP 和网页管理控制台的消息代理。"
+  },
+  "homepage": "https://www.rabbitmq.com/",
+  "license": "MPL-2.0",
+  "icon": {
+    "lucide": "boxes",
+    "color": "#BD570D"
+  },
+  "versions": [
+    {
+      "tag": "4-management",
+      "default": true,
+      "upgrade": "manual"
+    },
+    {
+      "tag": "3.13-management",
+      "upgrade": "manual"
+    }
+  ],
+  "minMemoryMB": 384,
+  "multiInstance": true,
+  "web": {
+    "param": "MGMT_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "AMQP_PORT",
+      "type": "port",
+      "default": 5672,
+      "label": {
+        "en": "AMQP port",
+        "zh-Hans": "AMQP 端口"
+      }
+    },
+    {
+      "key": "MGMT_PORT",
+      "type": "port",
+      "default": 15672,
+      "label": {
+        "en": "Management console port",
+        "zh-Hans": "管理控制台端口"
+      }
+    },
+    {
+      "key": "RABBITMQ_DEFAULT_USER",
+      "type": "string",
+      "default": "admin",
+      "label": {
+        "en": "Administrator",
+        "zh-Hans": "管理员用户名"
+      },
+      "required": true
+    },
+    {
+      "key": "RABBITMQ_DEFAULT_PASS",
+      "type": "password",
+      "label": {
+        "en": "Administrator password",
+        "zh-Hans": "管理员密码"
+      },
+      "required": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Use the administrator account for the management console and the separate AMQP port in clients.",
+      "zh-Hans": "使用管理员账号登录管理控制台。客户端请连接单独的 AMQP 端口。"
+    }
+  ],
+  "secrets": [
+    "RABBITMQ_DEFAULT_PASS"
+  ]
+}

@@ -1,0 +1,27 @@
+services:
+  go:
+    image: golang:${VERSION}
+    container_name: ${APP_NAME}
+    restart: unless-stopped
+    entrypoint: ["sh", "-ec", "exec sh -ec \"$$START_COMMAND\""]
+    working_dir: /app
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:8080"
+    volumes:
+      - "${PROJECT_DIR}:/app"
+      - "./data/modules:/go/pkg/mod"
+    environment:
+      TZ: ${TZ}
+      START_COMMAND: ${START_COMMAND}
+      GOPROXY: ${GOPROXY}
+      PORT: "8080"
+    cpus: ${CPUS}
+    mem_limit: ${MEM_LIMIT}
+    labels:
+      com.finallyshell.app: go-app
+      com.finallyshell.app.version: ${VERSION}
+    networks: [default, apps]
+networks:
+  apps:
+    external: true
+    name: ${APP_NETWORK}

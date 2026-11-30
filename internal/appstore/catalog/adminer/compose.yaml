@@ -1,0 +1,20 @@
+services:
+  adminer:
+    image: adminer:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:8080"
+    environment:
+      TZ: "${TZ}"
+      ADMINER_DEFAULT_SERVER: "${ADMINER_DEFAULT_SERVER}"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: adminer
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

@@ -1,0 +1,85 @@
+{
+  "id": "vaultwarden",
+  "name": "Vaultwarden",
+  "category": "tools",
+  "description": {
+    "en": "Lightweight self-hosted server compatible with Bitwarden clients.",
+    "zh-Hans": "兼容 Bitwarden 客户端的轻量自托管服务。"
+  },
+  "homepage": "https://github.com/dani-garcia/vaultwarden",
+  "license": "AGPL-3.0-only",
+  "icon": {
+    "lucide": "lock",
+    "color": "#474A89"
+  },
+  "versions": [
+    {
+      "tag": "1.37.5",
+      "default": true
+    },
+    {
+      "tag": "1.37.4"
+    }
+  ],
+  "minMemoryMB": 128,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/",
+    "websocket": true
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8080,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "DOMAIN",
+      "type": "url",
+      "default": "",
+      "label": {
+        "en": "HTTPS site URL",
+        "zh-Hans": "HTTPS 站点地址"
+      },
+      "pattern": "^https://[^\\s]+$",
+      "required": true
+    },
+    {
+      "key": "SIGNUPS_ALLOWED",
+      "type": "bool",
+      "default": false,
+      "label": {
+        "en": "Permit account registration",
+        "zh-Hans": "允许账号注册"
+      }
+    },
+    {
+      "key": "ADMIN_TOKEN",
+      "type": "password",
+      "label": {
+        "en": "Optional Argon2 admin token hash",
+        "zh-Hans": "管理令牌的 Argon2 哈希（可选）"
+      },
+      "advanced": true,
+      "pattern": "^(?:\\$argon2id\\$[^\\r\\n]+)?$",
+      "help": {
+        "en": "Run vaultwarden hash to generate a hash and paste the resulting PHC string. Leave empty to disable the admin page.",
+        "zh-Hans": "运行 vaultwarden hash 生成哈希并粘贴 PHC 字符串。留空会关闭管理页。"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Publish through an HTTPS reverse proxy. Temporarily allow registration while creating your account, or invite it through the admin page when enabled.",
+      "zh-Hans": "请通过 HTTPS 反向代理访问。创建账号时可临时开启注册，也可启用管理页后发送邀请。"
+    }
+  ],
+  "secrets": [
+    "ADMIN_TOKEN"
+  ]
+}

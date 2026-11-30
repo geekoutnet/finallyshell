@@ -1,0 +1,105 @@
+{
+  "id": "mariadb",
+  "name": "MariaDB",
+  "category": "database",
+  "description": {
+    "en": "Relational database with SQL and transactions.",
+    "zh-Hans": "支持 SQL 和事务的关系型数据库。"
+  },
+  "homepage": "https://mariadb.org/",
+  "license": "GPL-2.0-only",
+  "icon": {
+    "lucide": "database",
+    "color": "#795548"
+  },
+  "versions": [
+    {
+      "tag": "11.4",
+      "default": true,
+      "upgrade": "manual"
+    },
+    {
+      "tag": "10.11",
+      "upgrade": "manual"
+    }
+  ],
+  "minMemoryMB": 512,
+  "multiInstance": true,
+  "params": [
+    {
+      "key": "MARIADB_PORT",
+      "type": "port",
+      "default": 3306,
+      "label": {
+        "en": "Database port",
+        "zh-Hans": "数据库端口"
+      }
+    },
+    {
+      "key": "MARIADB_ROOT_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Root password",
+        "zh-Hans": "根用户密码"
+      },
+      "required": true
+    },
+    {
+      "key": "MARIADB_DATABASE",
+      "type": "string",
+      "default": "",
+      "label": {
+        "en": "Database name",
+        "zh-Hans": "数据库名"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$"
+    },
+    {
+      "key": "MARIADB_USER",
+      "type": "string",
+      "default": "",
+      "label": {
+        "en": "Database user",
+        "zh-Hans": "数据库用户"
+      },
+      "pattern": "^(?:[a-zA-Z_][a-zA-Z0-9_]{0,31})?$"
+    },
+    {
+      "key": "MARIADB_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Database user password",
+        "zh-Hans": "数据库用户密码"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Use a logical export and restore when changing the database release series. Initialization settings apply to a new data directory.",
+      "zh-Hans": "切换数据库发行系列时，请先逻辑导出再恢复。初始化参数只在数据目录为空时生效。"
+    },
+    {
+      "en": "To create an optional database user, supply the database name, user and password together.",
+      "zh-Hans": "如需创建应用用户，请同时填写数据库名、用户名和密码。"
+    }
+  ],
+  "secrets": [
+    "MARIADB_ROOT_PASSWORD",
+    "MARIADB_PASSWORD"
+  ],
+  "provides": "mysql",
+  "dump": {
+    "service": "mariadb",
+    "exec": [
+      "sh",
+      "-ec",
+      "export MYSQL_PWD=\"$MARIADB_ROOT_PASSWORD\"; exec mariadb-dump -uroot --all-databases --single-transaction --routines --events --no-tablespaces"
+    ],
+    "ext": "sql",
+    "restore": [
+      "sh",
+      "-ec",
+      "export MYSQL_PWD=\"$MARIADB_ROOT_PASSWORD\"; exec mariadb -uroot"
+    ]
+  }
+}

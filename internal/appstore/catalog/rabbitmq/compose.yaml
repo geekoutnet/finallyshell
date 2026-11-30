@@ -1,0 +1,31 @@
+services:
+  rabbitmq:
+    image: rabbitmq:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    hostname: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${AMQP_PORT}:5672"
+      - "${BIND_IP}:${MGMT_PORT}:15672"
+    volumes:
+      - "./data:/var/lib/rabbitmq"
+    environment:
+      TZ: "${TZ}"
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_DEFAULT_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_DEFAULT_PASS}"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "30s"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: rabbitmq
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

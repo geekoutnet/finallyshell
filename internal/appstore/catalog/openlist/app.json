@@ -1,0 +1,76 @@
+{
+  "id": "openlist",
+  "name": "OpenList",
+  "category": "storage",
+  "description": {
+    "en": "Community file listing and WebDAV for multiple storage backends.",
+    "zh-Hans": "可接入多种存储的社区文件列表和 WebDAV 服务。"
+  },
+  "homepage": "https://doc.oplist.org/",
+  "license": "AGPL-3.0-only",
+  "icon": {
+    "lucide": "list-tree",
+    "color": "#5E60CE"
+  },
+  "versions": [
+    {
+      "tag": "v4.2.10",
+      "default": true
+    },
+    {
+      "tag": "v4.2.9"
+    }
+  ],
+  "minMemoryMB": 128,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 5244,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "ADMIN_PASSWORD",
+      "type": "password",
+      "label": {
+        "en": "Administrator password",
+        "zh-Hans": "管理员密码"
+      },
+      "required": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "After the app is running, use Set administrator password in Details, then sign in as admin with the password from this form.",
+      "zh-Hans": "应用启动后，在详情中选择设置管理员密码，再使用 admin 和表单密码登录。"
+    }
+  ],
+  "secrets": [
+    "ADMIN_PASSWORD"
+  ],
+  "post": [
+    {
+      "label": {
+        "en": "Set administrator password",
+        "zh-Hans": "设置管理员密码"
+      },
+      "service": "openlist",
+      "exec": [
+        "sh",
+        "-ec",
+        "./openlist admin set \"$ADMIN_PASSWORD\" >/dev/null; printf \"OK\\n\""
+      ]
+    }
+  ],
+  "chown": {
+    "data": "1001:1001"
+  }
+}

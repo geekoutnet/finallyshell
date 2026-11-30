@@ -1,0 +1,47 @@
+{
+  "id": "it-tools",
+  "name": "IT-Tools",
+  "category": "tools",
+  "description": {
+    "en": "Browser utilities for developers, converters and generators.",
+    "zh-Hans": "在浏览器中使用转换器、生成器等开发工具。"
+  },
+  "homepage": "https://it-tools.tech/",
+  "license": "GPL-3.0-only",
+  "icon": {
+    "lucide": "grid-3x3",
+    "color": "#34786F"
+  },
+  "versions": [
+    {
+      "tag": "2024.10.22-7ca5933",
+      "default": true
+    },
+    {
+      "tag": "2024.5.13-a0bc346"
+    }
+  ],
+  "minMemoryMB": 64,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8080,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "en": "Open the web page to use the tools. No setup or account is required.",
+      "zh-Hans": "打开网页即可使用各项工具，无需设置或创建账号。"
+    }
+  ]
+}

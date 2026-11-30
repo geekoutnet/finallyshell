@@ -1,0 +1,55 @@
+services:
+  halo:
+    image: halohub/halo:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:8090"
+    volumes:
+      - "./data/halo:/root/.halo2"
+    environment:
+      TZ: "${TZ}"
+      SPRING_R2DBC_URL: r2dbc:pool:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+      SPRING_R2DBC_USERNAME: "${DB_USER}"
+      SPRING_R2DBC_PASSWORD: "${DB_PASSWORD}"
+      SPRING_SQL_INIT_PLATFORM: postgresql
+      HALO_EXTERNAL_URL: "${EXTERNAL_URL}"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8090/actuator/health/readiness"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "40s"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: halo
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      POSTGRES_DB: "${DB_NAME}"
+      POSTGRES_USER: "${DB_USER}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+    volumes:
+      - "./data/db:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "35s"
+    labels:
+      com.finallyshell.app: halo
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

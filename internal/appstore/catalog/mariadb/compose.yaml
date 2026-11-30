@@ -1,0 +1,31 @@
+services:
+  mariadb:
+    image: mariadb:${VERSION}
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD}"
+      MARIADB_DATABASE: "${MARIADB_DATABASE}"
+      MARIADB_USER: "${MARIADB_USER}"
+      MARIADB_PASSWORD: "${MARIADB_PASSWORD}"
+    volumes:
+      - "./data/db:/var/lib/mysql"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "35s"
+    container_name: "${APP_NAME}"
+    ports:
+      - "${BIND_IP}:${MARIADB_PORT}:3306"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: mariadb
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

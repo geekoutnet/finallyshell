@@ -1,0 +1,30 @@
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    entrypoint: ["sh", "/etc/finallyshell/start.sh"]
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:80"
+    volumes:
+      - "${ROOT_DIR}:/srv:${READ_ONLY}"
+      - "./data:/database"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    environment:
+      TZ: "${TZ}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: file-browser
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

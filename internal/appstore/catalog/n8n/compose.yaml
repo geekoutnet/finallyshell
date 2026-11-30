@@ -1,0 +1,33 @@
+services:
+  n8n:
+    image: n8nio/n8n:${VERSION}
+    restart: unless-stopped
+    container_name: "${APP_NAME}"
+    entrypoint: ["tini", "--", "sh", "/etc/finallyshell/start.sh"]
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:5678"
+    volumes:
+      - "./data:/home/node/.n8n"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    environment:
+      TZ: "${TZ}"
+      N8N_HOST: "${N8N_HOST}"
+      WEBHOOK_URL: "${WEBHOOK_URL}"
+      N8N_ENCRYPTION_KEY: "${N8N_ENCRYPTION_KEY}"
+      N8N_PROXY_HOPS: "1"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:5678/healthz"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "15s"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
+    labels:
+      com.finallyshell.app: n8n
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
+networks:
+  apps:
+    external: true
+    name: "${APP_NETWORK}"

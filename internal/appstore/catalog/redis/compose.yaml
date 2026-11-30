@@ -1,21 +1,34 @@
 services:
   redis:
     image: redis:${VERSION}
-    container_name: ${APP_NAME}
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    container_name: "${APP_NAME}"
+    entrypoint: ["sh", "/etc/finallyshell/redis-start.sh"]
+    user: "999:999"
     ports:
       - "${BIND_IP}:${REDIS_PORT}:6379"
     volumes:
-      - ./data:/data
+      - "./data:/data"
+      - "./files/redis.conf:/etc/finallyshell/redis.conf:ro"
+      - "./files/redis-start.sh:/etc/finallyshell/redis-start.sh:ro"
     environment:
-      TZ: ${TZ}
-    cpus: ${CPUS}
-    mem_limit: ${MEM_LIMIT}
+      TZ: "${TZ}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD}"
+      MAXMEMORY: "${MAXMEMORY}"
+      APPENDONLY: "${APPENDONLY}"
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
+      interval: "5s"
+      timeout: "5s"
+      retries: 20
+      start_period: "15s"
+    cpus: "${CPUS}"
+    mem_limit: "${MEM_LIMIT}"
     labels:
       com.finallyshell.app: redis
-    networks: [default, apps]
+      com.finallyshell.app.version: "${VERSION}"
+    networks: ["default", "apps"]
 networks:
   apps:
     external: true
-    name: ${APP_NETWORK}
+    name: "${APP_NETWORK}"

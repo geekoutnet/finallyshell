@@ -1,0 +1,28 @@
+services:
+  python:
+    image: python:${VERSION}-slim
+    container_name: ${APP_NAME}
+    restart: unless-stopped
+    entrypoint: ["sh", "/etc/finallyshell/start.sh"]
+    working_dir: /app
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:8000"
+    volumes:
+      - "${PROJECT_DIR}:/app"
+      - "./files/start.sh:/etc/finallyshell/start.sh:ro"
+    environment:
+      TZ: ${TZ}
+      START_COMMAND: ${START_COMMAND}
+      INSTALL_REQUIREMENTS: ${INSTALL_REQUIREMENTS}
+      PIP_INDEX_URL: ${PIP_INDEX_URL}
+      PORT: "8000"
+    cpus: ${CPUS}
+    mem_limit: ${MEM_LIMIT}
+    labels:
+      com.finallyshell.app: python-app
+      com.finallyshell.app.version: ${VERSION}
+    networks: [default, apps]
+networks:
+  apps:
+    external: true
+    name: ${APP_NETWORK}

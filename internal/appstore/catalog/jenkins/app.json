@@ -1,0 +1,83 @@
+{
+  "id": "jenkins",
+  "name": "Jenkins",
+  "category": "devops",
+  "description": {
+    "en": "Automation server for building, testing and releasing software.",
+    "zh-Hans": "自动执行软件构建、测试和发布的服务。"
+  },
+  "homepage": "https://www.jenkins.io/",
+  "license": "MIT",
+  "icon": {
+    "lucide": "waypoints",
+    "color": "#B5303E"
+  },
+  "versions": [
+    {
+      "tag": "lts-jdk21",
+      "default": true
+    },
+    {
+      "tag": "lts-jdk25"
+    }
+  ],
+  "minMemoryMB": 1536,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/login",
+    "websocket": true
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 8080,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "AGENT_PORT",
+      "type": "port",
+      "default": 50000,
+      "label": {
+        "en": "Inbound agent port",
+        "zh-Hans": "入站代理端口"
+      }
+    },
+    {
+      "key": "JAVA_OPTS",
+      "type": "string",
+      "default": "",
+      "label": {
+        "en": "JVM options",
+        "zh-Hans": "JVM 参数"
+      },
+      "advanced": true
+    }
+  ],
+  "notes": [
+    {
+      "en": "Unlock Jenkins with the initial password in Details, then finish the setup wizard.",
+      "zh-Hans": "请在详情中读取初始密码，解锁 Jenkins 并完成设置向导。"
+    }
+  ],
+  "post": [
+    {
+      "label": {
+        "en": "Read initial administrator password",
+        "zh-Hans": "读取初始管理员密码"
+      },
+      "service": "jenkins",
+      "exec": [
+        "cat",
+        "/var/jenkins_home/secrets/initialAdminPassword"
+      ]
+    }
+  ],
+  "chown": {
+    "data": "1000:1000"
+  }
+}

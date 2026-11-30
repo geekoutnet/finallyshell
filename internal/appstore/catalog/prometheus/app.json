@@ -1,0 +1,70 @@
+{
+  "id": "prometheus",
+  "name": "Prometheus",
+  "category": "monitoring",
+  "description": {
+    "en": "Time-series metrics collection, storage and queries.",
+    "zh-Hans": "采集、存储和查询时序指标。"
+  },
+  "homepage": "https://prometheus.io/",
+  "license": "Apache-2.0",
+  "icon": {
+    "lucide": "activity",
+    "color": "#C35834"
+  },
+  "versions": [
+    {
+      "tag": "v3.16.0",
+      "default": true
+    },
+    {
+      "tag": "v3.15.1"
+    }
+  ],
+  "minMemoryMB": 256,
+  "multiInstance": true,
+  "web": {
+    "param": "HTTP_PORT",
+    "path": "/"
+  },
+  "params": [
+    {
+      "key": "HTTP_PORT",
+      "type": "port",
+      "default": 9090,
+      "label": {
+        "en": "Web port",
+        "zh-Hans": "网页端口"
+      }
+    },
+    {
+      "key": "RETENTION",
+      "type": "string",
+      "default": "15d",
+      "label": {
+        "en": "Metric retention",
+        "zh-Hans": "指标保留时长"
+      },
+      "pattern": "^[1-9][0-9]*[smhdwy]$"
+    },
+    {
+      "key": "SCRAPE_INTERVAL",
+      "type": "string",
+      "default": "15s",
+      "label": {
+        "en": "Scrape interval",
+        "zh-Hans": "抓取间隔"
+      },
+      "pattern": "^[1-9][0-9]*[smhdwy]$"
+    }
+  ],
+  "notes": [
+    {
+      "en": "The starter configuration scrapes Prometheus itself. Restrict access or add authentication at the reverse proxy before exposing it.",
+      "zh-Hans": "初始配置会抓取 Prometheus 自身的指标。对外开放前，请限制访问范围或在反向代理中配置认证。"
+    }
+  ],
+  "chown": {
+    "data": "65534:65534"
+  }
+}

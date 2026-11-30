@@ -97,7 +97,7 @@ func TestDockerLiveTester(t *testing.T) {
 		}
 		return false
 	})
-	resources.system.mode = dockerSystemRegistries
+	app.openDockerPage(session, dockerSecRegistry)
 	tester.Frame()
 	platform.until(t, "privileged events stopped", func() bool { return events.poll.run == nil })
 	if app.windowOpen(window) {

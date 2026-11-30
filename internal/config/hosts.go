@@ -127,7 +127,18 @@ type Host struct {
 	// DesktopHost.LastMode) or EntryDesktop.
 	EntryMode EntryMode `json:"entryMode,omitempty"`
 
+	DockerRegistries      []DockerRegistry `json:"dockerRegistries,omitempty"`
+	DockerDefaultRegistry string           `json:"dockerDefaultRegistry,omitempty"`
+
 	extra extras
+}
+
+// DockerRegistry is a bookmark. Docker on the server manages credentials.
+type DockerRegistry struct {
+	Address   string `json:"address"`
+	Name      string `json:"name,omitempty"`
+	Namespace string `json:"namespace,omitempty"`
+	Note      string `json:"note,omitempty"`
 }
 
 // EntryMode is what a session shows when it opens: see Host.EntryMode.
@@ -243,6 +254,7 @@ func (h *Host) Clone() *Host {
 		c.Serial = &options
 	}
 	c.Tunnels = slices.Clone(h.Tunnels)
+	c.DockerRegistries = slices.Clone(h.DockerRegistries)
 	c.MonitorIfaces = slices.Clone(h.MonitorIfaces)
 	for i := range c.Tunnels {
 		c.Tunnels[i].extra = maps.Clone(h.Tunnels[i].extra)

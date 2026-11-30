@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -72,7 +73,7 @@ func resourceTestApp(t *testing.T) (*App, *fakePlatform, *Session, *ui.Tester, *
 		case strings.Contains(script, "'network' 'ls'"):
 			return "{\"ID\":\"abcd\",\"Name\":\"docs-net\"}\n{\"ID\":\"aa\",\"Name\":\"bridge\"}\n{\"ID\":\"bb\",\"Name\":\"retired\"}", nil
 		case strings.Contains(script, "'network' 'inspect'"):
-			return `[{"Name":"docs-net","Id":"abcd","Created":"2026-01-02T03:04:05Z","Scope":"local","Driver":"bridge","IPAM":{"Driver":"default","Config":[{"Subnet":"192.0.2.0/24","Gateway":"192.0.2.1"}]},"Containers":{"a1":{"Name":"docs","IPv4Address":"192.0.2.2/24","MacAddress":"02:42:c0:00:02:02"}}},{"Name":"bridge","Id":"aa","Scope":"local","Driver":"bridge"},{"Name":"retired","Id":"bb","Scope":"local","Driver":"bridge","Internal":true}]`, nil
+			return `[{"Name":"docs-net","Id":"abcd","Created":"2026-01-02T03:04:05Z","Scope":"local","Driver":"bridge","Labels":{"team":"docs"},"IPAM":{"Driver":"default","Config":[{"Subnet":"192.0.2.0/24","Gateway":"192.0.2.1"}]},"Containers":{"a1":{"Name":"docs","IPv4Address":"192.0.2.2/24","MacAddress":"02:42:c0:00:02:02"}}},{"Name":"bridge","Id":"aa","Scope":"local","Driver":"bridge"},{"Name":"retired","Id":"bb","Scope":"local","Driver":"bridge","Internal":true}]`, nil
 		case strings.Contains(script, "'volume' 'ls' '--filter'"):
 			return `{"Name":"scratch"}`, nil
 		case strings.Contains(script, "'volume' 'ls'"):
@@ -196,6 +197,10 @@ func TestDockerResourcesActions(t *testing.T) {
 	a, p, s, tt, page, calls := resourceTestApp(t)
 	resourceCall(t, calls, "'network' 'inspect' 'abcd' 'aa' 'bb'")
 	cols := networkCols()
+	labels := slices.IndexFunc(cols, func(column ui.TableColumn) bool { return column.ID == "labels" })
+	if rows := networkRows(page.networks.rows, &s.overview.docker.d); labels < 0 || !slices.ContainsFunc(rows, func(row dockerResourceRow) bool { return row.name == "docs-net" && row.values[labels] == "team=docs" }) {
+		t.Fatal("network table did not expose its labels")
+	}
 	page.networks.table.sort = ui.SortOrder{Column: "name", Descending: true}
 	if rows := page.networks.table.shown(networkRows(page.networks.rows, &s.overview.docker.d), cols); len(rows) != 3 || rows[0].name != "retired" {
 		t.Fatalf("unexpected sort: %+v", rows)
@@ -364,9 +369,9 @@ func TestDockerSystemControls(t *testing.T) {
 	tt.Frame()
 	resourceCall(t, calls, "events stopped")
 	s.docker.section = dockerSecSystem
-	page.system.mode = dockerSystemRegistries
+	s.docker.section = dockerSecRegistry
 	tt.Frame()
-	p.until(t, "registry metadata", func() bool { return page.system.registries.read })
+	p.until(t, "registry metadata", func() bool { return s.docker.registry.load.read })
 	a.openDockerLogin(s, page)
 	tt.Frame()
 	resourceType(t, tt, locales.FieldUser(), "reader")
@@ -497,9 +502,9 @@ func TestDockerResourcesScreenshots(t *testing.T) {
 				tt.Frame()
 				p.until(t, "event rows", func() bool { return len(page.system.events.rows) == 2 })
 				shot("events")
-				page.system.mode = dockerSystemRegistries
+				s.docker.section = dockerSecRegistry
 				tt.Frame()
-				p.until(t, "registry rows", func() bool { return page.system.registries.read })
+				p.until(t, "registry rows", func() bool { return s.docker.registry.load.read })
 				shot("registries")
 				a.openDockerLogin(s, page)
 				shot("login")

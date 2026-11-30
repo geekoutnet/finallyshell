@@ -33336,6 +33336,728 @@ func (msgs Messages) DockerPageRegistry() string {
 	return Catalog.Format(msgs.locale, "dockerPageRegistry", nil)
 }
 
+// DockerImgXLocal says "Local"
+// in the language the app shows.
+func DockerImgXLocal() string { return In(i18n.Locale()).DockerImgXLocal() }
+
+// DockerImgXLocal says "Local"
+// in the language of msgs.
+func (msgs Messages) DockerImgXLocal() string {
+	return Catalog.Format(msgs.locale, "dockerImgXLocal", nil)
+}
+
+// DockerImgXOnline says "Online"
+// in the language the app shows.
+func DockerImgXOnline() string { return In(i18n.Locale()).DockerImgXOnline() }
+
+// DockerImgXOnline says "Online"
+// in the language of msgs.
+func (msgs Messages) DockerImgXOnline() string {
+	return Catalog.Format(msgs.locale, "dockerImgXOnline", nil)
+}
+
+// DockerImgXHubConsent says "Online images use Docker Hub. Finallyshell sends your search terms, repository names and tag filters from this computer."
+// in the language the app shows.
+func DockerImgXHubConsent() string { return In(i18n.Locale()).DockerImgXHubConsent() }
+
+// DockerImgXHubConsent says "Online images use Docker Hub. Finallyshell sends your search terms, repository names and tag filters from this computer."
+// in the language of msgs.
+func (msgs Messages) DockerImgXHubConsent() string {
+	return Catalog.Format(msgs.locale, "dockerImgXHubConsent", nil)
+}
+
+// DockerImgXEnableHub says "Enable Docker Hub search"
+// in the language the app shows.
+func DockerImgXEnableHub() string { return In(i18n.Locale()).DockerImgXEnableHub() }
+
+// DockerImgXEnableHub says "Enable Docker Hub search"
+// in the language of msgs.
+func (msgs Messages) DockerImgXEnableHub() string {
+	return Catalog.Format(msgs.locale, "dockerImgXEnableHub", nil)
+}
+
+// DockerImgXDisableHub says "Disable search"
+// in the language the app shows.
+func DockerImgXDisableHub() string { return In(i18n.Locale()).DockerImgXDisableHub() }
+
+// DockerImgXDisableHub says "Disable search"
+// in the language of msgs.
+func (msgs Messages) DockerImgXDisableHub() string {
+	return Catalog.Format(msgs.locale, "dockerImgXDisableHub", nil)
+}
+
+// DockerImgXSearch says "Search"
+// in the language the app shows.
+func DockerImgXSearch() string { return In(i18n.Locale()).DockerImgXSearch() }
+
+// DockerImgXSearch says "Search"
+// in the language of msgs.
+func (msgs Messages) DockerImgXSearch() string {
+	return Catalog.Format(msgs.locale, "dockerImgXSearch", nil)
+}
+
+// DockerImgXWebSearch says "Search on Docker Hub website"
+// in the language the app shows.
+func DockerImgXWebSearch() string { return In(i18n.Locale()).DockerImgXWebSearch() }
+
+// DockerImgXWebSearch says "Search on Docker Hub website"
+// in the language of msgs.
+func (msgs Messages) DockerImgXWebSearch() string {
+	return Catalog.Format(msgs.locale, "dockerImgXWebSearch", nil)
+}
+
+// DockerImgXRecommended says "Recommended on Docker Hub"
+// in the language the app shows.
+func DockerImgXRecommended() string { return In(i18n.Locale()).DockerImgXRecommended() }
+
+// DockerImgXRecommended says "Recommended on Docker Hub"
+// in the language of msgs.
+func (msgs Messages) DockerImgXRecommended() string {
+	return Catalog.Format(msgs.locale, "dockerImgXRecommended", nil)
+}
+
+// DockerImgXResults says "Results for {query}"
+// in the language the app shows.
+func DockerImgXResults(query string) string { return In(i18n.Locale()).DockerImgXResults(query) }
+
+// DockerImgXResults says "Results for {query}"
+// in the language of msgs.
+func (msgs Messages) DockerImgXResults(query string) string {
+	return Catalog.Format(msgs.locale, "dockerImgXResults", map[string]any{"query": query})
+}
+
+// DockerImgXHubError says "Could not load Docker Hub results."
+// in the language the app shows.
+func DockerImgXHubError() string { return In(i18n.Locale()).DockerImgXHubError() }
+
+// DockerImgXHubError says "Could not load Docker Hub results."
+// in the language of msgs.
+func (msgs Messages) DockerImgXHubError() string {
+	return Catalog.Format(msgs.locale, "dockerImgXHubError", nil)
+}
+
+// DockerImgXRepository says "Repository"
+// in the language the app shows.
+func DockerImgXRepository() string { return In(i18n.Locale()).DockerImgXRepository() }
+
+// DockerImgXRepository says "Repository"
+// in the language of msgs.
+func (msgs Messages) DockerImgXRepository() string {
+	return Catalog.Format(msgs.locale, "dockerImgXRepository", nil)
+}
+
+// DockerImgXStars says "Stars"
+// in the language the app shows.
+func DockerImgXStars() string { return In(i18n.Locale()).DockerImgXStars() }
+
+// DockerImgXStars says "Stars"
+// in the language of msgs.
+func (msgs Messages) DockerImgXStars() string {
+	return Catalog.Format(msgs.locale, "dockerImgXStars", nil)
+}
+
+// DockerImgXPulls says "Pulls"
+// in the language the app shows.
+func DockerImgXPulls() string { return In(i18n.Locale()).DockerImgXPulls() }
+
+// DockerImgXPulls says "Pulls"
+// in the language of msgs.
+func (msgs Messages) DockerImgXPulls() string {
+	return Catalog.Format(msgs.locale, "dockerImgXPulls", nil)
+}
+
+// DockerImgXOrigin says "Source"
+// in the language the app shows.
+func DockerImgXOrigin() string { return In(i18n.Locale()).DockerImgXOrigin() }
+
+// DockerImgXOrigin says "Source"
+// in the language of msgs.
+func (msgs Messages) DockerImgXOrigin() string {
+	return Catalog.Format(msgs.locale, "dockerImgXOrigin", nil)
+}
+
+// DockerImgXDescription says "Description"
+// in the language the app shows.
+func DockerImgXDescription() string { return In(i18n.Locale()).DockerImgXDescription() }
+
+// DockerImgXDescription says "Description"
+// in the language of msgs.
+func (msgs Messages) DockerImgXDescription() string {
+	return Catalog.Format(msgs.locale, "dockerImgXDescription", nil)
+}
+
+// DockerImgXOfficial says "Official"
+// in the language the app shows.
+func DockerImgXOfficial() string { return In(i18n.Locale()).DockerImgXOfficial() }
+
+// DockerImgXOfficial says "Official"
+// in the language of msgs.
+func (msgs Messages) DockerImgXOfficial() string {
+	return Catalog.Format(msgs.locale, "dockerImgXOfficial", nil)
+}
+
+// DockerImgXCommunity says "Community"
+// in the language the app shows.
+func DockerImgXCommunity() string { return In(i18n.Locale()).DockerImgXCommunity() }
+
+// DockerImgXCommunity says "Community"
+// in the language of msgs.
+func (msgs Messages) DockerImgXCommunity() string {
+	return Catalog.Format(msgs.locale, "dockerImgXCommunity", nil)
+}
+
+// DockerImgXLocalTags says "{count, plural, =0 {No tags} one {# tag} other {# tags}}"
+// in the language the app shows.
+func DockerImgXLocalTags(count int) string { return In(i18n.Locale()).DockerImgXLocalTags(count) }
+
+// DockerImgXLocalTags says "{count, plural, =0 {No tags} one {# tag} other {# tags}}"
+// in the language of msgs.
+func (msgs Messages) DockerImgXLocalTags(count int) string {
+	return Catalog.Format(msgs.locale, "dockerImgXLocalTags", map[string]any{"count": count})
+}
+
+// DockerImgXNotLocal says "There are no local tags for this repository."
+// in the language the app shows.
+func DockerImgXNotLocal() string { return In(i18n.Locale()).DockerImgXNotLocal() }
+
+// DockerImgXNotLocal says "There are no local tags for this repository."
+// in the language of msgs.
+func (msgs Messages) DockerImgXNotLocal() string {
+	return Catalog.Format(msgs.locale, "dockerImgXNotLocal", nil)
+}
+
+// DockerImgXChooseTag says "Choose a tag…"
+// in the language the app shows.
+func DockerImgXChooseTag() string { return In(i18n.Locale()).DockerImgXChooseTag() }
+
+// DockerImgXChooseTag says "Choose a tag…"
+// in the language of msgs.
+func (msgs Messages) DockerImgXChooseTag() string {
+	return Catalog.Format(msgs.locale, "dockerImgXChooseTag", nil)
+}
+
+// DockerImgXUseTag says "Continue to pull"
+// in the language the app shows.
+func DockerImgXUseTag() string { return In(i18n.Locale()).DockerImgXUseTag() }
+
+// DockerImgXUseTag says "Continue to pull"
+// in the language of msgs.
+func (msgs Messages) DockerImgXUseTag() string {
+	return Catalog.Format(msgs.locale, "dockerImgXUseTag", nil)
+}
+
+// DockerImgXHubPage says "Open on Docker Hub"
+// in the language the app shows.
+func DockerImgXHubPage() string { return In(i18n.Locale()).DockerImgXHubPage() }
+
+// DockerImgXHubPage says "Open on Docker Hub"
+// in the language of msgs.
+func (msgs Messages) DockerImgXHubPage() string {
+	return Catalog.Format(msgs.locale, "dockerImgXHubPage", nil)
+}
+
+// DockerImgXRemoveLocal says "Remove local tags…"
+// in the language the app shows.
+func DockerImgXRemoveLocal() string { return In(i18n.Locale()).DockerImgXRemoveLocal() }
+
+// DockerImgXRemoveLocal says "Remove local tags…"
+// in the language of msgs.
+func (msgs Messages) DockerImgXRemoveLocal() string {
+	return Catalog.Format(msgs.locale, "dockerImgXRemoveLocal", nil)
+}
+
+// DockerImgXSelectImage says "Select an image first."
+// in the language the app shows.
+func DockerImgXSelectImage() string { return In(i18n.Locale()).DockerImgXSelectImage() }
+
+// DockerImgXSelectImage says "Select an image first."
+// in the language of msgs.
+func (msgs Messages) DockerImgXSelectImage() string {
+	return Catalog.Format(msgs.locale, "dockerImgXSelectImage", nil)
+}
+
+// DockerImgXPrevious says "Previous"
+// in the language the app shows.
+func DockerImgXPrevious() string { return In(i18n.Locale()).DockerImgXPrevious() }
+
+// DockerImgXPrevious says "Previous"
+// in the language of msgs.
+func (msgs Messages) DockerImgXPrevious() string {
+	return Catalog.Format(msgs.locale, "dockerImgXPrevious", nil)
+}
+
+// DockerImgXNext says "Next"
+// in the language the app shows.
+func DockerImgXNext() string { return In(i18n.Locale()).DockerImgXNext() }
+
+// DockerImgXNext says "Next"
+// in the language of msgs.
+func (msgs Messages) DockerImgXNext() string {
+	return Catalog.Format(msgs.locale, "dockerImgXNext", nil)
+}
+
+// DockerImgXRepoMeta says "{origin} on Docker Hub · {stars} stars · {pulls} pulls"
+// in the language the app shows.
+func DockerImgXRepoMeta(origin string, stars string, pulls string) string {
+	return In(i18n.Locale()).DockerImgXRepoMeta(origin, stars, pulls)
+}
+
+// DockerImgXRepoMeta says "{origin} on Docker Hub · {stars} stars · {pulls} pulls"
+// in the language of msgs.
+func (msgs Messages) DockerImgXRepoMeta(origin string, stars string, pulls string) string {
+	return Catalog.Format(msgs.locale, "dockerImgXRepoMeta", map[string]any{"origin": origin, "stars": stars, "pulls": pulls})
+}
+
+// DockerImgXRepositoryUpdated says "Last updated {date}"
+// in the language the app shows.
+func DockerImgXRepositoryUpdated(date string) string {
+	return In(i18n.Locale()).DockerImgXRepositoryUpdated(date)
+}
+
+// DockerImgXRepositoryUpdated says "Last updated {date}"
+// in the language of msgs.
+func (msgs Messages) DockerImgXRepositoryUpdated(date string) string {
+	return Catalog.Format(msgs.locale, "dockerImgXRepositoryUpdated", map[string]any{"date": date})
+}
+
+// DockerImgXUpdated says "Updated"
+// in the language the app shows.
+func DockerImgXUpdated() string { return In(i18n.Locale()).DockerImgXUpdated() }
+
+// DockerImgXUpdated says "Updated"
+// in the language of msgs.
+func (msgs Messages) DockerImgXUpdated() string {
+	return Catalog.Format(msgs.locale, "dockerImgXUpdated", nil)
+}
+
+// DockerImgXTag says "Tag"
+// in the language the app shows.
+func DockerImgXTag() string { return In(i18n.Locale()).DockerImgXTag() }
+
+// DockerImgXTag says "Tag"
+// in the language of msgs.
+func (msgs Messages) DockerImgXTag() string {
+	return Catalog.Format(msgs.locale, "dockerImgXTag", nil)
+}
+
+// DockerImgXSelectTag says "Select a tag first."
+// in the language the app shows.
+func DockerImgXSelectTag() string { return In(i18n.Locale()).DockerImgXSelectTag() }
+
+// DockerImgXSelectTag says "Select a tag first."
+// in the language of msgs.
+func (msgs Messages) DockerImgXSelectTag() string {
+	return Catalog.Format(msgs.locale, "dockerImgXSelectTag", nil)
+}
+
+// DockerImgXFindTag says "Find a tag"
+// in the language the app shows.
+func DockerImgXFindTag() string { return In(i18n.Locale()).DockerImgXFindTag() }
+
+// DockerImgXFindTag says "Find a tag"
+// in the language of msgs.
+func (msgs Messages) DockerImgXFindTag() string {
+	return Catalog.Format(msgs.locale, "dockerImgXFindTag", nil)
+}
+
+// DockerImgXTagPlatforms says "Platforms"
+// in the language the app shows.
+func DockerImgXTagPlatforms() string { return In(i18n.Locale()).DockerImgXTagPlatforms() }
+
+// DockerImgXTagPlatforms says "Platforms"
+// in the language of msgs.
+func (msgs Messages) DockerImgXTagPlatforms() string {
+	return Catalog.Format(msgs.locale, "dockerImgXTagPlatforms", nil)
+}
+
+// DockerImgXAutoPlatform says "Engine default"
+// in the language the app shows.
+func DockerImgXAutoPlatform() string { return In(i18n.Locale()).DockerImgXAutoPlatform() }
+
+// DockerImgXAutoPlatform says "Engine default"
+// in the language of msgs.
+func (msgs Messages) DockerImgXAutoPlatform() string {
+	return Catalog.Format(msgs.locale, "dockerImgXAutoPlatform", nil)
+}
+
+// DockerImgXUseRefRegistry says "From the image reference"
+// in the language the app shows.
+func DockerImgXUseRefRegistry() string { return In(i18n.Locale()).DockerImgXUseRefRegistry() }
+
+// DockerImgXUseRefRegistry says "From the image reference"
+// in the language of msgs.
+func (msgs Messages) DockerImgXUseRefRegistry() string {
+	return Catalog.Format(msgs.locale, "dockerImgXUseRefRegistry", nil)
+}
+
+// DockerImgXPushExisting says "Push the current tag"
+// in the language the app shows.
+func DockerImgXPushExisting() string { return In(i18n.Locale()).DockerImgXPushExisting() }
+
+// DockerImgXPushExisting says "Push the current tag"
+// in the language of msgs.
+func (msgs Messages) DockerImgXPushExisting() string {
+	return Catalog.Format(msgs.locale, "dockerImgXPushExisting", nil)
+}
+
+// DockerImgXTarget says "Target · {target}"
+// in the language the app shows.
+func DockerImgXTarget(target string) string { return In(i18n.Locale()).DockerImgXTarget(target) }
+
+// DockerImgXTarget says "Target · {target}"
+// in the language of msgs.
+func (msgs Messages) DockerImgXTarget(target string) string {
+	return Catalog.Format(msgs.locale, "dockerImgXTarget", map[string]any{"target": target})
+}
+
+// DockerImgXCleanTag says "Remove the temporary local tag after pushing"
+// in the language the app shows.
+func DockerImgXCleanTag() string { return In(i18n.Locale()).DockerImgXCleanTag() }
+
+// DockerImgXCleanTag says "Remove the temporary local tag after pushing"
+// in the language of msgs.
+func (msgs Messages) DockerImgXCleanTag() string {
+	return Catalog.Format(msgs.locale, "dockerImgXCleanTag", nil)
+}
+
+// DockerImgXMirrorOptions says "Use a mirror…"
+// in the language the app shows.
+func DockerImgXMirrorOptions() string { return In(i18n.Locale()).DockerImgXMirrorOptions() }
+
+// DockerImgXMirrorOptions says "Use a mirror…"
+// in the language of msgs.
+func (msgs Messages) DockerImgXMirrorOptions() string {
+	return Catalog.Format(msgs.locale, "dockerImgXMirrorOptions", nil)
+}
+
+// DockerImgXMirror says "Mirror registry (optional)"
+// in the language the app shows.
+func DockerImgXMirror() string { return In(i18n.Locale()).DockerImgXMirror() }
+
+// DockerImgXMirror says "Mirror registry (optional)"
+// in the language of msgs.
+func (msgs Messages) DockerImgXMirror() string {
+	return Catalog.Format(msgs.locale, "dockerImgXMirror", nil)
+}
+
+// DockerImgXMirrorPlan says "Pull {source}, update the local tag {target}, then remove the temporary mirror tag."
+// in the language the app shows.
+func DockerImgXMirrorPlan(source string, target string) string {
+	return In(i18n.Locale()).DockerImgXMirrorPlan(source, target)
+}
+
+// DockerImgXMirrorPlan says "Pull {source}, update the local tag {target}, then remove the temporary mirror tag."
+// in the language of msgs.
+func (msgs Messages) DockerImgXMirrorPlan(source string, target string) string {
+	return Catalog.Format(msgs.locale, "dockerImgXMirrorPlan", map[string]any{"source": source, "target": target})
+}
+
+// DockerImgXBuildFile says "File"
+// in the language the app shows.
+func DockerImgXBuildFile() string { return In(i18n.Locale()).DockerImgXBuildFile() }
+
+// DockerImgXBuildFile says "File"
+// in the language of msgs.
+func (msgs Messages) DockerImgXBuildFile() string {
+	return Catalog.Format(msgs.locale, "dockerImgXBuildFile", nil)
+}
+
+// DockerImgXBuildContent says "Edit contents"
+// in the language the app shows.
+func DockerImgXBuildContent() string { return In(i18n.Locale()).DockerImgXBuildContent() }
+
+// DockerImgXBuildContent says "Edit contents"
+// in the language of msgs.
+func (msgs Messages) DockerImgXBuildContent() string {
+	return Catalog.Format(msgs.locale, "dockerImgXBuildContent", nil)
+}
+
+// DockerImgXDockerfileContent says "Dockerfile contents"
+// in the language the app shows.
+func DockerImgXDockerfileContent() string { return In(i18n.Locale()).DockerImgXDockerfileContent() }
+
+// DockerImgXDockerfileContent says "Dockerfile contents"
+// in the language of msgs.
+func (msgs Messages) DockerImgXDockerfileContent() string {
+	return Catalog.Format(msgs.locale, "dockerImgXDockerfileContent", nil)
+}
+
+// DockerImgXBuildContext says "Leave the context directory blank to build with an empty temporary context."
+// in the language the app shows.
+func DockerImgXBuildContext() string { return In(i18n.Locale()).DockerImgXBuildContext() }
+
+// DockerImgXBuildContext says "Leave the context directory blank to build with an empty temporary context."
+// in the language of msgs.
+func (msgs Messages) DockerImgXBuildContext() string {
+	return Catalog.Format(msgs.locale, "dockerImgXBuildContext", nil)
+}
+
+// DockerImgXContainers says "Containers using this image"
+// in the language the app shows.
+func DockerImgXContainers() string { return In(i18n.Locale()).DockerImgXContainers() }
+
+// DockerImgXContainers says "Containers using this image"
+// in the language of msgs.
+func (msgs Messages) DockerImgXContainers() string {
+	return Catalog.Format(msgs.locale, "dockerImgXContainers", nil)
+}
+
+// DockerImgXNoContainers says "No containers use this image."
+// in the language the app shows.
+func DockerImgXNoContainers() string { return In(i18n.Locale()).DockerImgXNoContainers() }
+
+// DockerImgXNoContainers says "No containers use this image."
+// in the language of msgs.
+func (msgs Messages) DockerImgXNoContainers() string {
+	return Catalog.Format(msgs.locale, "dockerImgXNoContainers", nil)
+}
+
+// DockerImgXVolumeName says "A volume name must have at least two characters."
+// in the language the app shows.
+func DockerImgXVolumeName() string { return In(i18n.Locale()).DockerImgXVolumeName() }
+
+// DockerImgXVolumeName says "A volume name must have at least two characters."
+// in the language of msgs.
+func (msgs Messages) DockerImgXVolumeName() string {
+	return Catalog.Format(msgs.locale, "dockerImgXVolumeName", nil)
+}
+
+// DockerRegDockerOnly says "Registry login and saved registry choices use Docker CLI configuration."
+// in the language the app shows.
+func DockerRegDockerOnly() string { return In(i18n.Locale()).DockerRegDockerOnly() }
+
+// DockerRegDockerOnly says "Registry login and saved registry choices use Docker CLI configuration."
+// in the language of msgs.
+func (msgs Messages) DockerRegDockerOnly() string {
+	return Catalog.Format(msgs.locale, "dockerRegDockerOnly", nil)
+}
+
+// DockerRegHelper says "Helper"
+// in the language the app shows.
+func DockerRegHelper() string { return In(i18n.Locale()).DockerRegHelper() }
+
+// DockerRegHelper says "Helper"
+// in the language of msgs.
+func (msgs Messages) DockerRegHelper() string {
+	return Catalog.Format(msgs.locale, "dockerRegHelper", nil)
+}
+
+// DockerRegNamespace says "Namespace"
+// in the language the app shows.
+func DockerRegNamespace() string { return In(i18n.Locale()).DockerRegNamespace() }
+
+// DockerRegNamespace says "Namespace"
+// in the language of msgs.
+func (msgs Messages) DockerRegNamespace() string {
+	return Catalog.Format(msgs.locale, "dockerRegNamespace", nil)
+}
+
+// DockerRegNote says "Note"
+// in the language the app shows.
+func DockerRegNote() string { return In(i18n.Locale()).DockerRegNote() }
+
+// DockerRegNote says "Note"
+// in the language of msgs.
+func (msgs Messages) DockerRegNote() string {
+	return Catalog.Format(msgs.locale, "dockerRegNote", nil)
+}
+
+// DockerRegDefault says "Default"
+// in the language the app shows.
+func DockerRegDefault() string { return In(i18n.Locale()).DockerRegDefault() }
+
+// DockerRegDefault says "Default"
+// in the language of msgs.
+func (msgs Messages) DockerRegDefault() string {
+	return Catalog.Format(msgs.locale, "dockerRegDefault", nil)
+}
+
+// DockerRegAdd says "Add registry"
+// in the language the app shows.
+func DockerRegAdd() string { return In(i18n.Locale()).DockerRegAdd() }
+
+// DockerRegAdd says "Add registry"
+// in the language of msgs.
+func (msgs Messages) DockerRegAdd() string {
+	return Catalog.Format(msgs.locale, "dockerRegAdd", nil)
+}
+
+// DockerRegEdit says "Edit registry…"
+// in the language the app shows.
+func DockerRegEdit() string { return In(i18n.Locale()).DockerRegEdit() }
+
+// DockerRegEdit says "Edit registry…"
+// in the language of msgs.
+func (msgs Messages) DockerRegEdit() string {
+	return Catalog.Format(msgs.locale, "dockerRegEdit", nil)
+}
+
+// DockerRegRemove says "Remove bookmark…"
+// in the language the app shows.
+func DockerRegRemove() string { return In(i18n.Locale()).DockerRegRemove() }
+
+// DockerRegRemove says "Remove bookmark…"
+// in the language of msgs.
+func (msgs Messages) DockerRegRemove() string {
+	return Catalog.Format(msgs.locale, "dockerRegRemove", nil)
+}
+
+// DockerRegSetDefault says "Set as default…"
+// in the language the app shows.
+func DockerRegSetDefault() string { return In(i18n.Locale()).DockerRegSetDefault() }
+
+// DockerRegSetDefault says "Set as default…"
+// in the language of msgs.
+func (msgs Messages) DockerRegSetDefault() string {
+	return Catalog.Format(msgs.locale, "dockerRegSetDefault", nil)
+}
+
+// DockerRegClearDefault says "Clear default…"
+// in the language the app shows.
+func DockerRegClearDefault() string { return In(i18n.Locale()).DockerRegClearDefault() }
+
+// DockerRegClearDefault says "Clear default…"
+// in the language of msgs.
+func (msgs Messages) DockerRegClearDefault() string {
+	return Catalog.Format(msgs.locale, "dockerRegClearDefault", nil)
+}
+
+// DockerRegDefaultHint says "Preselect {address} for pull and push on this host. A fully qualified pull reference still uses its own registry."
+// in the language the app shows.
+func DockerRegDefaultHint(address string) string {
+	return In(i18n.Locale()).DockerRegDefaultHint(address)
+}
+
+// DockerRegDefaultHint says "Preselect {address} for pull and push on this host. A fully qualified pull reference still uses its own registry."
+// in the language of msgs.
+func (msgs Messages) DockerRegDefaultHint(address string) string {
+	return Catalog.Format(msgs.locale, "dockerRegDefaultHint", map[string]any{"address": address})
+}
+
+// DockerRegClearHint says "Clear the default registry for pull and push on this host."
+// in the language the app shows.
+func DockerRegClearHint() string { return In(i18n.Locale()).DockerRegClearHint() }
+
+// DockerRegClearHint says "Clear the default registry for pull and push on this host."
+// in the language of msgs.
+func (msgs Messages) DockerRegClearHint() string {
+	return Catalog.Format(msgs.locale, "dockerRegClearHint", nil)
+}
+
+// DockerRegRemoveHint says "Remove the bookmark for {address} from this host. To remove saved credentials, use Log out."
+// in the language the app shows.
+func DockerRegRemoveHint(address string) string {
+	return In(i18n.Locale()).DockerRegRemoveHint(address)
+}
+
+// DockerRegRemoveHint says "Remove the bookmark for {address} from this host. To remove saved credentials, use Log out."
+// in the language of msgs.
+func (msgs Messages) DockerRegRemoveHint(address string) string {
+	return Catalog.Format(msgs.locale, "dockerRegRemoveHint", map[string]any{"address": address})
+}
+
+// DockerRegTest says "Test login"
+// in the language the app shows.
+func DockerRegTest() string { return In(i18n.Locale()).DockerRegTest() }
+
+// DockerRegTest says "Test login"
+// in the language of msgs.
+func (msgs Messages) DockerRegTest() string {
+	return Catalog.Format(msgs.locale, "dockerRegTest", nil)
+}
+
+// DockerRegTestHint says "Test the supplied credentials for {address} using a temporary Docker configuration."
+// in the language the app shows.
+func DockerRegTestHint(address string) string { return In(i18n.Locale()).DockerRegTestHint(address) }
+
+// DockerRegTestHint says "Test the supplied credentials for {address} using a temporary Docker configuration."
+// in the language of msgs.
+func (msgs Messages) DockerRegTestHint(address string) string {
+	return Catalog.Format(msgs.locale, "dockerRegTestHint", map[string]any{"address": address})
+}
+
+// DockerRegLoginWarning says "Sign in to {address}. Docker stores credentials base64-encoded on the server unless a credential helper is configured."
+// in the language the app shows.
+func DockerRegLoginWarning(address string) string {
+	return In(i18n.Locale()).DockerRegLoginWarning(address)
+}
+
+// DockerRegLoginWarning says "Sign in to {address}. Docker stores credentials base64-encoded on the server unless a credential helper is configured."
+// in the language of msgs.
+func (msgs Messages) DockerRegLoginWarning(address string) string {
+	return Catalog.Format(msgs.locale, "dockerRegLoginWarning", map[string]any{"address": address})
+}
+
+// DockerRegAuthFailure says "Docker could not sign in. Check the registry address, username, credentials and server connectivity."
+// in the language the app shows.
+func DockerRegAuthFailure() string { return In(i18n.Locale()).DockerRegAuthFailure() }
+
+// DockerRegAuthFailure says "Docker could not sign in. Check the registry address, username, credentials and server connectivity."
+// in the language of msgs.
+func (msgs Messages) DockerRegAuthFailure() string {
+	return Catalog.Format(msgs.locale, "dockerRegAuthFailure", nil)
+}
+
+// DockerRegHint says "Shows the SSH user’s Docker credential metadata and this host’s registry bookmarks."
+// in the language the app shows.
+func DockerRegHint() string { return In(i18n.Locale()).DockerRegHint() }
+
+// DockerRegHint says "Shows the SSH user’s Docker credential metadata and this host’s registry bookmarks."
+// in the language of msgs.
+func (msgs Messages) DockerRegHint() string {
+	return Catalog.Format(msgs.locale, "dockerRegHint", nil)
+}
+
+// DockerRegRootHint says "Shows root’s Docker credential metadata and this host’s registry bookmarks."
+// in the language the app shows.
+func DockerRegRootHint() string { return In(i18n.Locale()).DockerRegRootHint() }
+
+// DockerRegRootHint says "Shows root’s Docker credential metadata and this host’s registry bookmarks."
+// in the language of msgs.
+func (msgs Messages) DockerRegRootHint() string {
+	return Catalog.Format(msgs.locale, "dockerRegRootHint", nil)
+}
+
+// DockerRegSaveHost says "Save this connection to manage registry bookmarks."
+// in the language the app shows.
+func DockerRegSaveHost() string { return In(i18n.Locale()).DockerRegSaveHost() }
+
+// DockerRegSaveHost says "Save this connection to manage registry bookmarks."
+// in the language of msgs.
+func (msgs Messages) DockerRegSaveHost() string {
+	return Catalog.Format(msgs.locale, "dockerRegSaveHost", nil)
+}
+
+// DockerRegInvalid says "Enter a registry hostname with an optional port and a valid namespace."
+// in the language the app shows.
+func DockerRegInvalid() string { return In(i18n.Locale()).DockerRegInvalid() }
+
+// DockerRegInvalid says "Enter a registry hostname with an optional port and a valid namespace."
+// in the language of msgs.
+func (msgs Messages) DockerRegInvalid() string {
+	return Catalog.Format(msgs.locale, "dockerRegInvalid", nil)
+}
+
+// DockerRegDuplicate says "This registry is already bookmarked."
+// in the language the app shows.
+func DockerRegDuplicate() string { return In(i18n.Locale()).DockerRegDuplicate() }
+
+// DockerRegDuplicate says "This registry is already bookmarked."
+// in the language of msgs.
+func (msgs Messages) DockerRegDuplicate() string {
+	return Catalog.Format(msgs.locale, "dockerRegDuplicate", nil)
+}
+
+// DockerRegSelect says "Select a registry first."
+// in the language the app shows.
+func DockerRegSelect() string { return In(i18n.Locale()).DockerRegSelect() }
+
+// DockerRegSelect says "Select a registry first."
+// in the language of msgs.
+func (msgs Messages) DockerRegSelect() string {
+	return Catalog.Format(msgs.locale, "dockerRegSelect", nil)
+}
+
 // DockerPageSettings says "Settings"
 // in the language the app shows.
 func DockerPageSettings() string { return In(i18n.Locale()).DockerPageSettings() }
@@ -41380,11 +42102,11 @@ func (msgs Messages) DockerSysLogout() string {
 	return Catalog.Format(msgs.locale, "dockerSysLogout", nil)
 }
 
-// DockerSysLoginHint says "Requires a configured and installed Docker credential helper for this registry. The password is sent only on standard…"
+// DockerSysLoginHint says "Docker receives the password through standard input. Credentials are stored by the Docker CLI on the server."
 // in the language the app shows.
 func DockerSysLoginHint() string { return In(i18n.Locale()).DockerSysLoginHint() }
 
-// DockerSysLoginHint says "Requires a configured and installed Docker credential helper for this registry. The password is sent only on standard…"
+// DockerSysLoginHint says "Docker receives the password through standard input. Credentials are stored by the Docker CLI on the server."
 // in the language of msgs.
 func (msgs Messages) DockerSysLoginHint() string {
 	return Catalog.Format(msgs.locale, "dockerSysLoginHint", nil)
@@ -42466,11 +43188,11 @@ func (msgs Messages) DockerImgStopped() string {
 	return Catalog.Format(msgs.locale, "dockerImgStopped", nil)
 }
 
-// DockerImgPushAuth says "The registry denied this push. Check your permissions and sign in under Docker › System before retrying."
+// DockerImgPushAuth says "The registry denied this push. Check your permissions and sign in under Docker › Registries before retrying."
 // in the language the app shows.
 func DockerImgPushAuth() string { return In(i18n.Locale()).DockerImgPushAuth() }
 
-// DockerImgPushAuth says "The registry denied this push. Check your permissions and sign in under Docker › System before retrying."
+// DockerImgPushAuth says "The registry denied this push. Check your permissions and sign in under Docker › Registries before retrying."
 // in the language of msgs.
 func (msgs Messages) DockerImgPushAuth() string {
 	return Catalog.Format(msgs.locale, "dockerImgPushAuth", nil)

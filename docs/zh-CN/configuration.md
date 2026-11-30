@@ -113,6 +113,8 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 - Telnet 使用 `addr`、`port`（缺省为 23）、`user`、`termType`、`encoding`、`backspace` 和 `delete`。`telnet` 对象包含 `autoLogin`、`loginPrompt`、`passwordPrompt` 和 `keepAlive`。密码不写入 `hosts.json`；记住的密码保存在系统凭据库的 `host/<id>/telnet-password`，与 SSH 凭据分开，不参与同步。
 - 串口以 `addr` 保存本机设备名，没有网络端口。`serial` 对象包含 `baud`、`dataBits`、`parity`（`none`、`odd`、`even`）、`stopBits`（1 或 2；Windows 上用 5 数据位时可选 1.5）、`flow`（`none`、`rtscts`、`xonxoff`）、`localEcho` 和 `lineEnding`（`cr`、`lf`、`crlf`）。字符编码和按键行为使用通用的 `encoding`、`backspace` 和 `delete` 字段。
 
+`dockerRegistries` 保存每台主机的仓库地址 `address`，以及可选的 `name`（显示名）、`namespace`（命名空间）和 `note`（备注）。`dockerDefaultRegistry` 保存拉取或推送时预选的仓库地址。这些键随主机同步。Docker 自行将登录凭据保存在服务器 Docker CLI 的 `config.json`（通常为 `~/.docker/config.json`，或 `DOCKER_CONFIG` 指定的目录）或已配置的凭据助手中。
+
 ### 隧道
 
 `hosts.json` 的 `tunnels` 保存每台主机的隧道。每条隧道有稳定的 `id`（旧条目再次保存时自动分配）、可选的 `name` 和 `description`，以及 `kind`：`local`、`remote`、`dynamic`、`http`、`remoteDynamic` 或 `remoteHTTP`。未知字段会原样保留。
@@ -220,6 +222,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `geoLocations` | `on` 用下载的 ip2region 数据显示 IP 归属地；`off` 不显示（“不再询问”也是它）。 | 还没问过：网络页会询问。 |
 | `geoLocationsV6` | IPv6 数据的同样设置。 | 第一次出现 IPv6 对端时询问。 |
 | `geoOnline` | `true` 在线查询（ip-api.com）数据中没有城市或运营商的地址。 | 关闭。 |
+| `dockerHubSearch` | 允许本机向 Docker Hub 发送公开仓库搜索词和标签筛选词。 | 关闭。 |
 | `rdpUseOpenH264` | 允许 macOS 和 Linux 的内置远程桌面客户端使用本机缓存的、经过校验的 Cisco OpenH264 解码器。这个选项只保存在本机，不触发后台下载。 | 关闭。 |
 | `sidebarWidth`、`treeWidth` | 左边栏和文件面板目录树的宽度，最后一次拖动的结果。 | 程序的默认值。 |
 | `monitorPercent`、`terminalPercent` | 服务器监控占左边栏的比例、终端占主区域的比例，单位是百分比。 | 程序的默认值。 |
@@ -337,7 +340,7 @@ Caddy 页不添加主机或应用设置。它使用远程服务器上检测到�
 | `historyAllDays`、`historyDailyDays`、`historyWeeklyWeeks`、`historyMax` | WebDAV 和 S3 的版本保留时间与目标上限。 | 7 天、30 天、26 周、200 份。 |
 | `localBackupCount`、`localBackupDays` | 本机备份的数量和保存天数上限。 | 50 份、90 天。 |
 
-`settings.json` 的每个键要么同步，要么留在各自的电脑上，两个列表是 `internal/config/sync.go` 里的 `syncedSettings` 和 `localSettings`。留在本机的有：`sidebarWidth`、`monitorPercent`、`terminalPercent`、`treeWidth`、`procListPercent`、`procFieldsPercent`、`netListPercent`、`monitorHidden`、`bottomPanelHidden`、`sidebarHidden`、`bottomPanelSide`、`rightPanelWidth`、`monitorSide`、`rightMonitorPercent`、`commandEditorShown`、`commandEditorWidth`、`commandEditorPercent`、`commandEditorNoEnter`、`commandEditorClear`、`termBackground`、`localShell`、`sshAgent`、`x11Display`、`downloadDir`、`askDownloadDir`、`terminalRecording`、`tunnelManager`、`lockEnabled`、`lockIdleMinutes`、`lockOnMinimize`、`sync`、`account`、`geoLocations`、`geoLocationsV6`、`geoOnline`、`leftPanelPage`、`connectionTreeExpanded` 和 `managerTreeExpanded`（左侧面板显示哪一页、展开了哪些文件夹，是这台电脑上窗口留下的样子，和窗格大小一样），以及从 VSIX 安装或在编辑器扩展里找到的 `fileIconTheme`。
+`settings.json` 的每个键要么同步，要么留在各自的电脑上，两个列表是 `internal/config/sync.go` 里的 `syncedSettings` 和 `localSettings`。留在本机的有：`sidebarWidth`、`monitorPercent`、`terminalPercent`、`treeWidth`、`procListPercent`、`procFieldsPercent`、`netListPercent`、`monitorHidden`、`bottomPanelHidden`、`sidebarHidden`、`bottomPanelSide`、`rightPanelWidth`、`monitorSide`、`rightMonitorPercent`、`commandEditorShown`、`commandEditorWidth`、`commandEditorPercent`、`commandEditorNoEnter`、`commandEditorClear`、`termBackground`、`localShell`、`sshAgent`、`x11Display`、`downloadDir`、`askDownloadDir`、`terminalRecording`、`tunnelManager`、`lockEnabled`、`lockIdleMinutes`、`lockOnMinimize`、`sync`、`account`、`geoLocations`、`geoLocationsV6`、`geoOnline`、`dockerHubSearch`、`leftPanelPage`、`connectionTreeExpanded` 和 `managerTreeExpanded`（左侧面板显示哪一页、展开了哪些文件夹，是这台电脑上窗口留下的样子，和窗格大小一样），以及从 VSIX 安装或在编辑器扩展里找到的 `fileIconTheme`。
 
 同步和备份数据与 `hosts.json` 放在一起：
 

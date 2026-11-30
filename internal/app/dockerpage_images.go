@@ -39,6 +39,8 @@ type dockerImagesPage struct {
 	rowIndex                 int
 	rowKey                   [2]string
 	dialog                   *dockerImgDialog
+	mode                     int
+	hub                      dockerHubView
 }
 
 func dockerImgTarget(s *Session) dockerTarget { return dockerTarget{session: s, client: s.client} }
@@ -258,6 +260,11 @@ func (a *App) dockerImagesSection(c *ui.Context, s *Session) {
 	users := page.usage(engine)
 	rows := page.shown(users)
 	ui.Column(c.Key(s.ID)).Grow(1).MinHeight(0).FillWidth().Children(func() {
+		if page.mode == 1 {
+			a.dockerImgHub(c.Key("hub"), s)
+			a.dockerImgDialogView(c, s)
+			return
+		}
 		a.dockerImgToolbar(c, s, rows)
 		switch {
 		case !page.loaded && page.loading:
@@ -279,10 +286,15 @@ func (a *App) dockerImagesSection(c *ui.Context, s *Session) {
 	})
 }
 
+func dockerImgModes(c *ui.Context, page *dockerImagesPage) {
+	ui.Segmented(c, &page.mode, locales.DockerImgXLocal(), locales.DockerImgXOnline()).Label(locales.DockerImages()).Shrink(0)
+}
+
 func (a *App) dockerImgToolbar(c *ui.Context, s *Session, rows []monitor.ImageRow) {
 	page := &s.docker.images
 	selected := dockerImgSelected(page, rows)
 	ui.Row(c.Key("images-tools")).FillWidth().Padding(4, 8).Gap(6).AlignItems(ui.Center).Wrap().BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
+		dockerImgModes(c, page)
 		ui.SearchField(c, &page.filter).Placeholder(locales.DockerImgFilter()).Label(locales.DockerImgFilter()).Width(190).MinWidth(108).Shrink(1)
 		ui.Row(c.Key("image-filters")).Gap(4).Shrink(0).AlignItems(ui.Center).Children(func() {
 			dangling := ui.Checkbox(c, &page.danglingOnly, locales.DockerImgDanglingOnly()).Disabled(!page.danglingKnown)
@@ -347,16 +359,7 @@ func (a *App) dockerImgTable(c *ui.Context, s *Session, rows []monitor.ImageRow,
 		{ID: "used", Title: locales.DockerImgUsed(), Width: 96, Align: ui.End, Sortable: true},
 		{ID: "platform", Title: locales.DockerImgPlatform(), Width: 108, Sortable: true},
 	}
-	width, _ := c.Size()
-	if !a.current().isPanelTab() && a.panelOnRight() {
-		width = a.rightWidth
-	} else {
-		width -= a.sideWidth
-		if a.monitorOnRight() {
-			width -= a.rightWidth
-		}
-	}
-	compact := width < 600
+	compact := a.dockerImgPanelWidth(c) < 600
 	if compact {
 		columns[0].Title, columns[0].MinWidth = locales.DockerImgReferenceShort(), 96
 		columns[1].Width, columns[2].Width, columns[3].Width = 82, 67, 78
@@ -448,4 +451,16 @@ func (a *App) dockerImgTable(c *ui.Context, s *Session, rows []monitor.ImageRow,
 			a.openDockerImgDialog(s, imgDetails, []monitor.ImageRow{row})
 		}
 	}
+}
+
+func (a *App) dockerImgPanelWidth(c *ui.Context) float32 {
+	width, _ := c.Size()
+	if !a.current().isPanelTab() && a.panelOnRight() {
+		return a.rightWidth
+	}
+	width -= a.sideWidth
+	if a.monitorOnRight() {
+		width -= a.rightWidth
+	}
+	return width
 }

@@ -194,16 +194,18 @@ func fullHost() *Host {
 			{Kind: TunnelDynamic, ListenPort: 1080},
 		},
 
-		NoRememberPassword: true,
-		CreatedAt:          time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC),
-		MonitorIfaces:      []string{"eth0", "wg0"},
-		ForwardAgent:       true,
-		X11Forward:         "trusted",
-		Telnet:             &TelnetConfig{AutoLogin: true, LoginPrompt: "user:", PasswordPrompt: "pass:", KeepAlive: true},
-		Serial:             &SerialConfig{Baud: 115200, DataBits: 7, Parity: "even", StopBits: 2, Flow: "rtscts", LocalEcho: true, LineEnding: "crlf"},
-		EntryMode:          EntryLast,
-		Kind:               KindRDP,
-		RDP:                fullRDP(),
+		NoRememberPassword:    true,
+		CreatedAt:             time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC),
+		MonitorIfaces:         []string{"eth0", "wg0"},
+		ForwardAgent:          true,
+		X11Forward:            "trusted",
+		Telnet:                &TelnetConfig{AutoLogin: true, LoginPrompt: "user:", PasswordPrompt: "pass:", KeepAlive: true},
+		Serial:                &SerialConfig{Baud: 115200, DataBits: 7, Parity: "even", StopBits: 2, Flow: "rtscts", LocalEcho: true, LineEnding: "crlf"},
+		EntryMode:             EntryLast,
+		Kind:                  KindRDP,
+		RDP:                   fullRDP(),
+		DockerRegistries:      []DockerRegistry{{Address: "registry.example", Name: "Team", Namespace: "dev", Note: "Builds"}},
+		DockerDefaultRegistry: "registry.example",
 	}
 }
 

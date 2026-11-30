@@ -451,7 +451,7 @@ func (a *App) runDockerResource(s *Session, page *dockerResourcesPage, dialog *d
 		root = a.dockerExec(s, monitor.RunDockerProgress, page.input, true)
 	}
 	tool := page.tool
-	privateFailure := locales.DockerSysLoginHint()
+	privateFailure := locales.DockerRegAuthFailure()
 	section := s.docker.section
 	go func() {
 		defer cancel()
@@ -548,7 +548,7 @@ func (a *App) refreshResourceAfterAction(s *Session, page *dockerResourcesPage, 
 	if systemRefreshed {
 		a.loadDockerSystem(s, page, true)
 	}
-	if page.system.registries.read && (!systemRefreshed || page.system.mode != dockerSystemRegistries) {
+	if section == dockerSecRegistry {
 		a.loadDockerRegistries(s, page, true)
 	}
 }

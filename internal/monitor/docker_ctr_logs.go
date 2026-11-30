@@ -2,6 +2,7 @@ package monitor
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"strconv"
 	"strings"
@@ -41,9 +42,22 @@ type CtrLogSize struct {
 	Known  bool
 }
 
-const ctrLogInspect = `{{.Id}}{{printf "\t"}}{{.HostConfig.LogConfig.Type}}{{printf "\t"}}{{.LogPath}}`
+//go:embed docker_ctr_log_sizes.py
+var ctrLogSizeProgram string
 
-var errCtrLogFilesDockerOnly = errors.New("container log files require Docker")
+var (
+	errCtrLogFilesDockerOnly = errors.New("container log files require Docker")
+
+	// ErrCtrLogClearDisabled means Docker has no safe operation for clearing its active log.
+	ErrCtrLogClearDisabled = errors.New("clearing is disabled because the active Docker log cannot be safely truncated during rotation")
+)
+
+// Exit statuses from the log size script, including the embedded helper.
+const (
+	CtrLogEngineUnverified = 67
+	CtrLogHelperMissing    = 68
+	CtrLogDataUnverified   = 69
+)
 
 func (cmd DockerCmd) CtrLogSizesScript(ids ...string) (string, error) {
 	if err := checkRefs(ids); err != nil {
@@ -52,19 +66,8 @@ func (cmd DockerCmd) CtrLogSizesScript(ids ...string) (string, error) {
 	if cmd.Tool == "podman" {
 		return "", errCtrLogFilesDockerOnly
 	}
-	inspect := cmd.Line(append([]string{"container", "inspect", "--format", ctrLogInspect, "--"}, ids...)...)
-	return scriptHead + "rows=$(" + inspect + `) || { printf '%s\n' "$rows"; exit 1; }
-while IFS="$(printf '\t')" read -r id driver log; do
-  [ -n "$id" ] || continue
-  size=-
-  case "$log" in
-    /*) if [ -f "$log" ] && [ ! -L "$log" ]; then size=$(stat -c %s -- "$log" 2>/dev/null) || size=-; fi ;;
-  esac
-  printf '%s\t%s\t%s\n' "$id" "$driver" "$size"
-done <<FS_DOCKER_LOGS
-$rows
-FS_DOCKER_LOGS
-`, nil
+	return scriptHead + "command -v python3 >/dev/null 2>&1 || exit " + strconv.Itoa(CtrLogHelperMissing) + "\n" +
+		"exec python3 -I -c " + dockerQuote(ctrLogSizeProgram) + " " + cmd.Line(append([]string{"--"}, ids...)...) + "\n", nil
 }
 
 func ParseCtrLogSizes(output string) map[string]CtrLogSize {
@@ -80,8 +83,7 @@ func ParseCtrLogSizes(output string) map[string]CtrLogSize {
 	return sizes
 }
 
-// CtrClearLogScript rechecks the current driver and path on the server.
-// Only the active json-file log is truncated, even if Docker rotates it.
+// CtrClearLogScript refuses to modify files owned and rotated by Docker.
 func (cmd DockerCmd) CtrClearLogScript(id string) (string, error) {
 	if err := checkRefs([]string{id}); err != nil {
 		return "", err
@@ -89,15 +91,5 @@ func (cmd DockerCmd) CtrClearLogScript(id string) (string, error) {
 	if cmd.Tool == "podman" {
 		return "", errCtrLogFilesDockerOnly
 	}
-	return scriptHead + "row=$(" + cmd.Line("container", "inspect", "--format", ctrLogInspect, "--", id) + `) || { printf '%s\n' "$row"; exit 1; }
-IFS="$(printf '\t')" read -r id driver log <<FS_DOCKER_LOG
-$row
-FS_DOCKER_LOG
-[ "$driver" = json-file ] || exit 65
-case "$id" in ''|*[!0-9a-f]*) exit 66 ;; esac
-[ "${#id}" -eq 64 ] || exit 66
-case "$log" in /*/"$id"/"$id"-json.log) ;; *) exit 66 ;; esac
-[ -f "$log" ] && [ ! -L "$log" ] || exit 66
-exec truncate -s 0 -- "$log"
-`, nil
+	return "", ErrCtrLogClearDisabled
 }

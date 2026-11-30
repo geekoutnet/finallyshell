@@ -4774,17 +4774,8 @@
   "dockerCtrLLogManager": "Log manager",
   "dockerCtrLLogSize": "Log size",
   "dockerCtrLReadSizes": "Read sizes as root",
-  "dockerCtrLLogDockerOnly": "Only Docker supports reading log file sizes and clearing logs.",
-  "dockerCtrLJSONOnly": "Only the json-file log driver supports clearing logs.",
+  "dockerCtrLLogDockerOnly": "Reading log file sizes requires Docker.",
   "dockerCtrLClear": "Clear log",
-  "dockerCtrLClearWarning": "Permanently clear the active log file for {name}? Rotated log files are kept.",
-  "@dockerCtrLClearWarning": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "dockerCtrLDownload": "Download logs…",
   "dockerCtrLDownloading": "Downloading logs…",
   "dockerCtrLDownloaded": "Logs saved locally.",
@@ -4807,8 +4798,10 @@
   "dockerCtrLAllWarning": "Reading a large log can take time. The preview is bounded. A download includes the entire log.",
   "dockerCtrLMemoryLimit": "Memory limit",
   "dockerCtrLTraffic": "Total traffic",
-  "dockerCtrLClearChanged": "The container no longer uses json-file logging.",
-  "dockerCtrLClearMissing": "The active json-file log could not be verified on the server.",
+  "dockerCtrLClearDisabled": "Clearing is disabled because the active Docker log cannot be safely truncated during rotation.",
+  "dockerCtrLSizeEngineUnverified": "Could not verify that the selected Docker engine is on the SSH host.",
+  "dockerCtrLSizeHelperMissing": "Reading verified Docker log sizes requires Python 3 on the SSH host.",
+  "dockerCtrLSizeDataUnverified": "Could not verify the Docker data directory and container log metadata.",
   "dockerCtrLShowCache": "Show memory cache",
   "dockerCtrLCacheHint": "Requires access to the Docker Unix socket and curl.",
   "dockerCtrLCache": "Cache",

@@ -47,7 +47,7 @@ func (a *App) readCtrLogSizes(target dockerTarget, data *ctrLogInventory, root b
 				return
 			}
 			if err != nil {
-				data.err = ctrReadError(err, out)
+				data.rows, data.err = nil, ctrLogSizeError(err, out)
 				return
 			}
 			data.rows = rows
@@ -55,72 +55,38 @@ func (a *App) readCtrLogSizes(target dockerTarget, data *ctrLogInventory, root b
 	}()
 }
 
+func ctrLogSizeError(err error, output string) string {
+	var exit *monitor.DockerExit
+	if errors.As(err, &exit) {
+		switch exit.Status {
+		case monitor.CtrLogEngineUnverified:
+			return locales.DockerCtrLSizeEngineUnverified()
+		case monitor.CtrLogHelperMissing:
+			return locales.DockerCtrLSizeHelperMissing()
+		case monitor.CtrLogDataUnverified:
+			return locales.DockerCtrLSizeDataUnverified()
+		}
+	}
+	return ctrReadError(err, output)
+}
+
 func ctrClearLogReason(target dockerTarget) string {
 	if !target.available() || !monitor.ValidName(target.id) {
 		return locales.DockerUnavailable()
 	}
-	state := &target.session.overview.docker
-	if state.d.Tool == "podman" {
+	if target.session.overview.docker.d.Tool == "podman" {
 		return locales.DockerCtrLLogDockerOnly()
 	}
-	if state.work != nil {
+	if dockerContainer(target.session, target.id) == nil {
 		return locales.DockerUnavailable()
 	}
-	ct := dockerContainer(target.session, target.id)
-	if ct == nil {
-		return locales.DockerUnavailable()
-	}
-	if ct.LogDriver != "json-file" {
-		return locales.DockerCtrLJSONOnly()
-	}
-	return ""
-}
-
-func (a *App) clearCtrLog(target dockerTarget, slot **dockerWork, done func()) {
-	if ctrClearLogReason(target) != "" {
-		return
-	}
-	state := &target.session.overview.docker
-	script, err := monitor.CmdOf(&state.d).CtrClearLogScript(target.id)
-	if err != nil {
-		*slot = &dockerWork{target: target, done: true, err: err}
-		return
-	}
-	ctx, cancel := context.WithTimeout(resourceContext(target.session), 5*time.Minute)
-	work := &dockerWork{target: target, label: locales.DockerCtrLClear(), cancel: cancel}
-	*slot, state.work = work, work
-	run := a.dockerExec(target.session, monitor.RunDockerProgress, nil, true).command
-	report := a.dockerProgress(work)
-	go func() {
-		defer cancel()
-		out, err := run(ctx, target.client, script, report)
-		a.post(func() {
-			var exit *monitor.DockerExit
-			if errors.As(err, &exit) {
-				switch exit.Status {
-				case 65:
-					err = errors.New(locales.DockerCtrLClearChanged())
-				case 66:
-					err = errors.New(locales.DockerCtrLClearMissing())
-				}
-			}
-			work.done, work.cancel, work.output, work.err = true, nil, out, err
-			if state.work == work {
-				state.work = nil
-			}
-			if err == nil && target.available() {
-				done()
-			}
-		})
-	}()
+	return locales.DockerCtrLClearDisabled()
 }
 
 type ctrLogManager struct {
 	target dockerTarget
 	data   ctrLogInventory
 	sort   int // name, largest first, smallest first
-	clear  dockerTarget
-	work   *dockerWork
 }
 
 func (a *App) openCtrLogManager(target dockerTarget) {
@@ -150,18 +116,6 @@ func (a *App) ctrLogManagerView(c *ui.Context, dialog *containerDialog) {
 			w, h := c.Size()
 			ui.Column(c).Width(min(max(w-64, 300), 760)).Gap(10).Children(func() {
 				ui.Text(c, locales.DockerCtrLLogManager()).Bold().FontSize(16)
-				if d.work != nil {
-					show := true
-					dockerWorkView(c, d.work, h, &show)
-					if !show {
-						d.work = nil
-					}
-					return
-				}
-				if d.clear.id != "" {
-					a.ctrLogManagerConfirm(c, d)
-					return
-				}
 				a.ctrLogManagerTable(c, dialog, d, min(h-190, 460))
 				ctrCloseButton(c, &open)
 			})
@@ -171,26 +125,8 @@ func (a *App) ctrLogManagerView(c *ui.Context, dialog *containerDialog) {
 		if d.data.cancel != nil {
 			d.data.cancel()
 		}
-		if d.work != nil && d.work.cancel != nil {
-			d.work.cancel()
-		}
 		a.ctrDlg = nil
 	}
-}
-
-func (a *App) ctrLogManagerConfirm(c *ui.Context, d *ctrLogManager) {
-	ui.Text(c, locales.DockerCtrLClearWarning(d.clear.name)).FillWidth()
-	reason := ctrClearLogReason(d.clear)
-	ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
-		if ui.Button(c, locales.Cancel()).Clicked() {
-			d.clear = dockerTarget{}
-		}
-		if ui.PrimaryButton(c, locales.DockerCtrLClear()).Disabled(reason != "").Tooltip(reason).Clicked() {
-			target := d.clear
-			d.clear = dockerTarget{}
-			a.clearCtrLog(target, &d.work, func() { a.refreshCtrLogManager(d, true) })
-		}
-	})
 }
 
 func (a *App) ctrLogManagerTable(c *ui.Context, dialog *containerDialog, d *ctrLogManager, height float32) {
@@ -295,9 +231,7 @@ func (a *App) ctrLogManagerRow(c *ui.Context, dialog *containerDialog, d *ctrLog
 		if m.Item(locales.DockerLogs()).Disabled(viewReason != "").Subtitle(viewReason).Chosen() {
 			view()
 		}
-		if m.Item(locales.DockerCtrLClear()).Disabled(reason != "").Subtitle(reason).Chosen() {
-			d.clear = target
-		}
+		m.Item(locales.DockerCtrLClear()).Disabled(true).Subtitle(reason)
 	}
 	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Padding(3, 4).ContextMenu(menu).Role(ui.RoleGroup).Label(ct.Name).Children(func() {
 		ui.Text(c, ct.Name).Grow(1).MinWidth(0).SingleLine().Tooltip(ct.Name)

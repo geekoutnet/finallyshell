@@ -1,6 +1,9 @@
 package monitor
 
 import (
+	_ "embed"
+	"errors"
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -27,12 +30,34 @@ func TestCtrLogsCommands(t *testing.T) {
 		}
 	}
 	script, err := cmd.CtrClearLogScript("my-ctr")
-	if err != nil || !strings.Contains(script, "'--' 'my-ctr'") || !strings.Contains(script, "truncate -s 0 -- \"$log\"") {
+	if !errors.Is(err, ErrCtrLogClearDisabled) || script != "" {
 		t.Fatalf("clear = %q, %v", script, err)
 	}
 	sizes, err := cmd.CtrLogSizesScript("my-ctr", "another")
-	if err != nil || !strings.Contains(sizes, "'--' 'my-ctr' 'another'") || !strings.Contains(sizes, "stat -c %s -- \"$log\"") {
+	if err != nil || !strings.HasSuffix(sizes, " docker '--' 'my-ctr' 'another'\n") || !strings.Contains(sizes, "python3 -I") {
 		t.Fatalf("sizes = %q, %v", sizes, err)
+	}
+	sizes, err = (DockerCmd{Tool: "docker", Sudo: true}).CtrLogSizesScript("my-ctr")
+	if err != nil || !strings.HasSuffix(sizes, " sudo -n docker '--' 'my-ctr'\n") {
+		t.Fatalf("size probe lost the Docker execution prefix: %v", err)
+	}
+}
+
+//go:embed testdata/docker_ctr_log_sizes_fixture.py
+var ctrLogSizeFixture string
+
+func TestCtrLogSizesFailClosed(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil || strings.Contains(strings.ToLower(python), "microsoft\\windowsapps") {
+		python, err = exec.LookPath("python")
+	}
+	if err != nil {
+		t.Skip("Python 3 is required for this fixture")
+	}
+	cmd := exec.CommandContext(t.Context(), python, "-I", "-c", ctrLogSizeFixture)
+	cmd.Stdin = strings.NewReader(ctrLogSizeProgram)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("log size fixture: %v\n%s", err, output)
 	}
 }
 

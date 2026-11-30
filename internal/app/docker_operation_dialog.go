@@ -182,11 +182,10 @@ type dockerLogsDialog struct {
 	reload              bool
 	startDate, endDate  string
 	allConfirmed        bool
-	confirmAll, clear   bool
+	confirmAll          bool
 	expanded            bool
 	size                *ctrLogInventory
 	transfer            *ctrLogTransfer
-	clearWork           *dockerWork
 	returnTo            *containerDialog
 }
 
@@ -265,7 +264,7 @@ func (a *App) dockerLogsView(c *ui.Context, dialog *containerDialog) {
 			ui.Text(c, locales.DockerLogs()).FontSize(16).Bold()
 			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, d.target.name).Selectable().SingleLine().Tooltip(d.target.name).Grow(1).MinWidth(0)
-				if d.target.id != "" && d.clearWork == nil && !d.clear && !d.confirmAll {
+				if d.target.id != "" && !d.confirmAll {
 					label := locales.DockerCtrLExpand()
 					if d.expanded {
 						label = locales.DockerCtrLCollapse()
@@ -275,7 +274,7 @@ func (a *App) dockerLogsView(c *ui.Context, dialog *containerDialog) {
 					}
 				}
 			})
-			if d.target.id != "" && a.ctrLogSpecialView(c, d, height) {
+			if d.target.id != "" && a.ctrLogSpecialView(c, d) {
 				return
 			}
 			_, _, validRange := d.logRange(time.Now())
@@ -362,9 +361,6 @@ func (a *App) closeDockerLogs(dialog *containerDialog) {
 	}
 	if d.transfer != nil && d.transfer.cancel != nil {
 		d.transfer.cancel()
-	}
-	if d.clearWork != nil && d.clearWork.cancel != nil {
-		d.clearWork.cancel()
 	}
 	if a.ctrDlg == dialog {
 		a.ctrDlg = d.returnTo

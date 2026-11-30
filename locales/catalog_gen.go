@@ -39152,24 +39152,14 @@ func (msgs Messages) DockerCtrLReadSizes() string {
 	return Catalog.Format(msgs.locale, "dockerCtrLReadSizes", nil)
 }
 
-// DockerCtrLLogDockerOnly says "Only Docker supports reading log file sizes and clearing logs."
+// DockerCtrLLogDockerOnly says "Reading log file sizes requires Docker."
 // in the language the app shows.
 func DockerCtrLLogDockerOnly() string { return In(i18n.Locale()).DockerCtrLLogDockerOnly() }
 
-// DockerCtrLLogDockerOnly says "Only Docker supports reading log file sizes and clearing logs."
+// DockerCtrLLogDockerOnly says "Reading log file sizes requires Docker."
 // in the language of msgs.
 func (msgs Messages) DockerCtrLLogDockerOnly() string {
 	return Catalog.Format(msgs.locale, "dockerCtrLLogDockerOnly", nil)
-}
-
-// DockerCtrLJSONOnly says "Only the json-file log driver supports clearing logs."
-// in the language the app shows.
-func DockerCtrLJSONOnly() string { return In(i18n.Locale()).DockerCtrLJSONOnly() }
-
-// DockerCtrLJSONOnly says "Only the json-file log driver supports clearing logs."
-// in the language of msgs.
-func (msgs Messages) DockerCtrLJSONOnly() string {
-	return Catalog.Format(msgs.locale, "dockerCtrLJSONOnly", nil)
 }
 
 // DockerCtrLClear says "Clear log"
@@ -39180,18 +39170,6 @@ func DockerCtrLClear() string { return In(i18n.Locale()).DockerCtrLClear() }
 // in the language of msgs.
 func (msgs Messages) DockerCtrLClear() string {
 	return Catalog.Format(msgs.locale, "dockerCtrLClear", nil)
-}
-
-// DockerCtrLClearWarning says "Permanently clear the active log file for {name}? Rotated log files are kept."
-// in the language the app shows.
-func DockerCtrLClearWarning(name string) string {
-	return In(i18n.Locale()).DockerCtrLClearWarning(name)
-}
-
-// DockerCtrLClearWarning says "Permanently clear the active log file for {name}? Rotated log files are kept."
-// in the language of msgs.
-func (msgs Messages) DockerCtrLClearWarning(name string) string {
-	return Catalog.Format(msgs.locale, "dockerCtrLClearWarning", map[string]any{"name": name})
 }
 
 // DockerCtrLDownload says "Download logs…"
@@ -39346,24 +39324,46 @@ func (msgs Messages) DockerCtrLTraffic() string {
 	return Catalog.Format(msgs.locale, "dockerCtrLTraffic", nil)
 }
 
-// DockerCtrLClearChanged says "The container no longer uses json-file logging."
+// DockerCtrLClearDisabled says "Clearing is disabled because the active Docker log cannot be safely truncated during rotation."
 // in the language the app shows.
-func DockerCtrLClearChanged() string { return In(i18n.Locale()).DockerCtrLClearChanged() }
+func DockerCtrLClearDisabled() string { return In(i18n.Locale()).DockerCtrLClearDisabled() }
 
-// DockerCtrLClearChanged says "The container no longer uses json-file logging."
+// DockerCtrLClearDisabled says "Clearing is disabled because the active Docker log cannot be safely truncated during rotation."
 // in the language of msgs.
-func (msgs Messages) DockerCtrLClearChanged() string {
-	return Catalog.Format(msgs.locale, "dockerCtrLClearChanged", nil)
+func (msgs Messages) DockerCtrLClearDisabled() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLClearDisabled", nil)
 }
 
-// DockerCtrLClearMissing says "The active json-file log could not be verified on the server."
+// DockerCtrLSizeEngineUnverified says "Could not verify that the selected Docker engine is on the SSH host."
 // in the language the app shows.
-func DockerCtrLClearMissing() string { return In(i18n.Locale()).DockerCtrLClearMissing() }
+func DockerCtrLSizeEngineUnverified() string {
+	return In(i18n.Locale()).DockerCtrLSizeEngineUnverified()
+}
 
-// DockerCtrLClearMissing says "The active json-file log could not be verified on the server."
+// DockerCtrLSizeEngineUnverified says "Could not verify that the selected Docker engine is on the SSH host."
 // in the language of msgs.
-func (msgs Messages) DockerCtrLClearMissing() string {
-	return Catalog.Format(msgs.locale, "dockerCtrLClearMissing", nil)
+func (msgs Messages) DockerCtrLSizeEngineUnverified() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLSizeEngineUnverified", nil)
+}
+
+// DockerCtrLSizeHelperMissing says "Reading verified Docker log sizes requires Python 3 on the SSH host."
+// in the language the app shows.
+func DockerCtrLSizeHelperMissing() string { return In(i18n.Locale()).DockerCtrLSizeHelperMissing() }
+
+// DockerCtrLSizeHelperMissing says "Reading verified Docker log sizes requires Python 3 on the SSH host."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLSizeHelperMissing() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLSizeHelperMissing", nil)
+}
+
+// DockerCtrLSizeDataUnverified says "Could not verify the Docker data directory and container log metadata."
+// in the language the app shows.
+func DockerCtrLSizeDataUnverified() string { return In(i18n.Locale()).DockerCtrLSizeDataUnverified() }
+
+// DockerCtrLSizeDataUnverified says "Could not verify the Docker data directory and container log metadata."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLSizeDataUnverified() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLSizeDataUnverified", nil)
 }
 
 // DockerCtrLShowCache says "Show memory cache"

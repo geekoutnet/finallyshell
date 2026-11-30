@@ -40,43 +40,12 @@ func (d *dockerLogsDialog) logRange(now time.Time) (since, until int64, valid bo
 	return 0, 0, true
 }
 
-func (a *App) ctrLogSpecialView(c *ui.Context, d *dockerLogsDialog, height float32) bool {
+func (a *App) ctrLogSpecialView(c *ui.Context, d *dockerLogsDialog) bool {
 	if d.confirmAll {
 		ui.Text(c, locales.DockerCtrLAllWarning()).FillWidth()
 		if ctrLogConfirmButtons(c, locales.DockerCtrLAll(), &d.confirmAll) {
 			d.confirmAll, d.allConfirmed, d.rangeMode = false, true, ctrLogAll
 			a.refreshCtrLogs(d)
-		}
-		return true
-	}
-	if d.clear {
-		ui.Text(c, locales.DockerCtrLClearWarning(d.target.name)).FillWidth()
-		reason := ctrClearLogReason(d.target)
-		ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
-			if ui.Button(c, locales.Cancel()).Clicked() {
-				d.clear = false
-			}
-			if ui.PrimaryButton(c, locales.DockerCtrLClear()).Disabled(reason != "").Tooltip(reason).Clicked() {
-				d.clear = false
-				a.clearCtrLog(d.target, &d.clearWork, func() {
-					d.output = ""
-					a.refreshCtrLogs(d)
-					if d.size != nil {
-						a.readCtrLogSizes(d.target, d.size, true, []string{d.target.id})
-					}
-					if d.returnTo != nil && d.returnTo.logManager != nil {
-						a.refreshCtrLogManager(d.returnTo.logManager, true)
-					}
-				})
-			}
-		})
-		return true
-	}
-	if d.clearWork != nil {
-		show := true
-		dockerWorkView(c, d.clearWork, height, &show)
-		if !show {
-			d.clearWork = nil
 		}
 		return true
 	}
@@ -145,9 +114,7 @@ func (a *App) ctrLogButtons(c *ui.Context, d *dockerLogsDialog, validRange bool)
 		a.downloadCtrLogs(d)
 	}
 	reason := ctrClearLogReason(d.target)
-	if ui.Button(c, locales.DockerCtrLClear()).Disabled(reason != "").Tooltip(reason).Clicked() {
-		d.clear = true
-	}
+	ui.Button(c, locales.DockerCtrLClear()).Disabled(true).Tooltip(reason)
 }
 
 func (a *App) ctrLogSizeLine(c *ui.Context, d *dockerLogsDialog) {

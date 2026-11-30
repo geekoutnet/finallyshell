@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -107,22 +106,8 @@ func TestDockerCtrListLive(t *testing.T) {
 			t.Fatalf("download: %q, %v", data, err)
 		}
 	}
-	blocked, _ := cmd.CtrClearLogScript(other)
-	_, err = monitor.RunDocker(t.Context(), s.client, blocked)
-	var exit *monitor.DockerExit
-	if !errors.As(err, &exit) || exit.Status != 65 {
-		t.Fatalf("clearing local log returned %v", err)
-	}
-	clearScript, err := cmd.CtrClearLogScript(id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if out, err = monitor.RunDockerRoot(t.Context(), a.sessionPrivilege(s).runner.Run, clearScript, nil); err != nil {
-		t.Fatalf("clear: %v: %s", err, out)
-	}
-	size := monitor.ParseCtrLogSizes(run(cmd.CtrLogSizesScript(id)))[id]
-	if !size.Known || size.Bytes != 0 {
-		t.Fatalf("active log after clear: %s", strconv.FormatUint(size.Bytes, 10))
+	if script, err := cmd.CtrClearLogScript(id); script != "" || !errors.Is(err, monitor.ErrCtrLogClearDisabled) {
+		t.Fatalf("clear must be disabled: %q, %v", script, err)
 	}
 	if os.Getenv("FINALLYSHELL_TEST_CTR_PODMAN") == "1" {
 		t.Run("Podman", func(t *testing.T) {

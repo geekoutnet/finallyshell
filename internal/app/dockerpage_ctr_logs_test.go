@@ -14,7 +14,6 @@ import (
 	"finallyshell/internal/config"
 	"finallyshell/internal/monitor"
 	"finallyshell/locales"
-	"github.com/egoist/mygo/ui"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -196,55 +195,23 @@ func TestDockerCtrLogRangeAndDownload(t *testing.T) {
 	}
 }
 
-func TestDockerCtrLogManagerClear(t *testing.T) {
+func TestDockerCtrLogManagerClearDisabled(t *testing.T) {
 	a, p, tt, _, calls := ctrTestApp(t, true)
 	s := a.sessions[0]
 	ct := &s.overview.docker.d.Containers[3]
 	ct.LogDriver = "json-file"
-	s.overview.memory.privilegeRunner = func(ctx context.Context, request monitor.PrivilegeRequest) (monitor.PrivilegeResult, error) {
-		if request.Probe {
-			return monitor.PrivilegeResult{Stdout: "root"}, nil
-		}
-		out, err := s.overview.docker.run(ctx, nil, request.Action, request.ReportProgress)
-		return monitor.PrivilegeResult{Started: true, Stdout: out}, err
-	}
 	clickButton(t, tt, locales.DockerCtrLLogManager())
-	call := waitDockerAction(t, calls, "stat -c %s")
+	call := waitDockerAction(t, calls, "python3 -I")
 	call.reply <- ct.ID + "\tjson-file\t1024\n"
 	p.until(t, "log size", func() bool { return tt.HasText(dockerSize(1024)) })
-	for _, name := range []string{"cache", "gitea"} {
-		if name == "cache" {
-			cache := &s.overview.docker.d.Containers[5]
-			cache.LogDriver = "local"
-			tt.Frame()
-		}
-		clickNamed(t, tt, locales.DockerMore(name))
-		if name == "cache" {
-			if err := tt.ChooseMenuItem(locales.DockerCtrLClear()); err == nil || !strings.Contains(err.Error(), "disabled") {
-				t.Fatalf("clear should be disabled without json-file: %v; %v", err, tt.Menu())
-			}
-			cache := &s.overview.docker.d.Containers[5]
-			if ctrClearLogReason(dockerRowTarget(s, cache)) != locales.DockerCtrLJSONOnly() {
-				t.Fatal("missing json-file reason")
-			}
-			tt.Key(0, ui.KeyEscape)
-			continue
-		}
-		chooseDockerAction(t, tt, locales.DockerCtrLClear())
-	}
-	wantTexts(t, tt, "clear confirmation", locales.DockerCtrLClearWarning(ct.Name))
-	clickButton(t, tt, locales.Cancel())
-	ctrNothingRan(t, calls)
 	clickNamed(t, tt, locales.DockerMore("gitea"))
-	chooseDockerAction(t, tt, locales.DockerCtrLClear())
-	clickButton(t, tt, locales.DockerCtrLClear())
-	call = waitDockerAction(t, calls, "truncate -s 0 -- \"$log\"")
-	call.reply <- ""
-	p.until(t, "clear finished", func() bool { return tt.HasText(locales.DockerActionDone()) })
-	call = waitDockerAction(t, calls, "stat -c %s")
-	call.reply <- ct.ID + "\tjson-file\t0\n"
-	clickButton(t, tt, locales.Close())
-	p.until(t, "size refreshed", func() bool { return tt.HasText(dockerSize(0)) })
+	if err := tt.ChooseMenuItem(locales.DockerCtrLClear()); err == nil || !strings.Contains(err.Error(), "disabled") {
+		t.Fatalf("clear must be disabled: %v; %v", err, tt.Menu())
+	}
+	if ctrClearLogReason(dockerRowTarget(s, ct)) != locales.DockerCtrLClearDisabled() {
+		t.Fatal("missing disabled reason")
+	}
+	ctrNothingRan(t, calls)
 }
 
 func TestCtrLogDateAndTransferFailure(t *testing.T) {
@@ -313,8 +280,6 @@ func TestDockerCtrListScreenshots(t *testing.T) {
 						size:   &ctrLogInventory{rows: map[string]monitor.CtrLogSize{ct.ID: {Known: true, Bytes: 742609}}}}
 					a.ctrDlg = &containerDialog{s: s, logs: d}
 					shot("logs")
-					d.clear = true
-					shot("clear")
 					mgr := &ctrLogManager{target: target, sort: 1}
 					mgr.data.rows = d.size.rows
 					a.ctrDlg = &containerDialog{s: s, logManager: mgr}

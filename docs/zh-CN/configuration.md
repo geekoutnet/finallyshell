@@ -51,6 +51,8 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `bulk-runs/` | 最近 20 次[批量执行](features.md#批量执行)的本地记录，每次一个 JSON 文件。仅在勾选时保存脚本，从不保存输出，不参与同步。 |
 | `geo/` | IP 位置数据，只在你同意时下载：`ip2region_v4.xdb`、`ip2region_v6.xdb`，以及在线查询结果的缓存 `cache.json`（见 [IP 归属地](features.md#ip-归属地)）。 |
 | `certs/` | SSL 证书应用的证书、私钥和 Let's Encrypt 账户（见 [SSL 证书](#ssl-证书)），不参与同步。 |
+| `mihomo.json` | Mihomo 节点库：订阅和它们的节点（见 [mihomo.json](#mihomojson)）。不同步。 |
+| `mihomo/` | Mihomo 内核：`kernel/v1.19.34/` 下是可执行文件和 `kernel.json`；运行时有 `run/config.yaml`（权限 600），退出时删除。不同步。 |
 
 `mygo dev`、`go run` 和安装版用的是同一个目录，所以共用主机和设置。
 
@@ -136,6 +138,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 
 - `kind` 为 `socks5`、`http`、`https` 或 `socks4`，有 `addr`、`port`，代理需要认证时有 `user`（SOCKS4 是用户 ID）；有 `proxyId` 时，它是代理库中这个 ID 的代理的副本，修改代理库会一起更新；
 - 或者 `kind` 为 `jump`，`jumpHost` 是跳板机的主机 ID。
+- 或者 `kind` 为 `mihomo`，`nodeId` 是 [mihomo.json](#mihomojson) 中节点的 ID。不支持它的版本会拒绝连接。
 
 `proxies` 和 `hosts` 并列，是代理库：每个有 `id`、`name`、`kind`、`addr`、`port`、`user` 和 `note`。代理库的密码存在凭据库里，键为 `proxy/<id>/password`，随其他密码一起同步。不支持代理库的旧版本会原样保留这个键，并用各主机的副本连接；`https` 和 `socks4` 需要支持它们的版本。
 
@@ -402,6 +405,16 @@ WebDAV 将版本放在主文件旁的 `finallyshell-sync-history/` 中，S3 使�
 ## commandeditor.txt
 
 命令页里[命令编辑器](features.md#命令编辑器)的文本，原样保存，UTF-8 编码，换行是 `\n`：所有会话共用，不参与同步。停止输入一秒后、以及退出应用时写入，先写临时文件再改名替换；文件不存在时编辑器为空。如果文件读不出来，编辑器里会提示，并且在程序重新启动前不会写入它。
+
+## mihomo.json
+
+Mihomo 节点库（见 [Mihomo 节点](features.md#mihomo-节点)），只在本机：其中有节点的凭据，所以不同步。
+
+- `sources`：每个订阅、文件或粘贴文本，含 `id`、`name`、`kind`（`url`、`file` 或 `paste`）、`mode`（`all` 跟随整个订阅，`picked` 只跟随勾选的节点）、`autoRefresh` 和 `interval`（分钟）、`via`（`""` 直连、`system` 系统代理，或 `node` 加 `viaNode`）、`excluded`（手动删除的节点指纹），以及上次刷新的 `updatedAt`、`triedAt`、`error` 和 `usage`。
+- `nodes`：每个节点，含 `id`（主机保存的就是它）、`source`、`name`、`type`、`fingerprint`、`proxy`（mihomo 代理格式的节点），订阅里已经没有时有 `gone`。
+- `settings`：测速的 `testURL` 和 `testTimeout`（毫秒），以及 `localKernel`，代替下载版本使用的本机 mihomo。
+
+订阅地址里带着令牌：存在凭据库里，键为 `mihomo/source/<id>`，你同意下载的外部节点集合存为 `mihomo/providers/<id>`，都不写进文件。
 
 ## update-check.json
 

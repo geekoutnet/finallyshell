@@ -1228,6 +1228,46 @@ The library and its passwords sync with the hosts (see
 nothing of it.
   jump hosts.
 
+#### Mihomo nodes
+
+Mihomo, beside Proxies in the connection manager's toolbar, keeps proxy
+nodes imported from subscriptions, files and pasted text, and runs them
+with the app's own mihomo kernel (v1.19.34, downloaded on first use and
+checked against its SHA256, or a local mihomo of that version). On a
+host's Proxy page, Mihomo node picks one node for that host; each host
+picks its own, and they run side by side.
+
+- **Import**: a subscription URL, a file or pasted text: Clash / mihomo
+  YAML, Base64 or plain share links (ss, vmess, vless, trojan, hysteria2,
+  tuic) or Xray JSON outbounds. A preview lists every node, new, changed,
+  removed before or not importable (with the reason); pick some or all,
+  then Import selected. A Clash file's proxy providers are fetched only
+  after you agree. Importing a URL again merges into the same
+  subscription.
+- **Refresh**: Refresh updates a subscription now; auto refresh (off by
+  default) refreshes it at its interval while the app runs, through a
+  direct connection, the system proxy or a node. A subscription imported
+  whole adds the nodes it gains; one whose nodes were picked keeps to
+  them. A failed refresh keeps the nodes; a node the subscription no
+  longer has shows as removed and cannot be chosen, and its open sessions
+  go on.
+- **Test** measures each node's delay through the kernel (8 at a time);
+  Test SSH reachability on a host's Proxy page reads its SSH banner
+  through the node.
+- **Delete** a node or a whole subscription: the question says how many
+  open sessions end and how many saved hosts go back to no proxy. Those
+  sessions are disconnected and not reconnected; a node deleted by hand
+  is not added back by a refresh.
+
+The kernel listens on 127.0.0.1 only, on ports the system gives out,
+with a user and password of each run: a port for each node in use, closed
+a minute after its last connection, and the kernel stops when idle for 5
+minutes. It never changes the system proxy, DNS or routes and never turns
+on TUN, so it runs beside Clash Verge and the like, which may still route
+its traffic if their own TUN is on. A host whose node is not on this
+computer (nodes do not sync) or was removed fails to connect: it never
+connects directly.
+
 <a id="tunnels-page"></a>
 
 ### Tunnels

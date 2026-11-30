@@ -33316,6 +33316,446 @@ func (msgs Messages) DockerPageOverview() string {
 	return Catalog.Format(msgs.locale, "dockerPageOverview", nil)
 }
 
+// DockerOvEngine says "Container engine"
+// in the language the app shows.
+func DockerOvEngine() string { return In(i18n.Locale()).DockerOvEngine() }
+
+// DockerOvEngine says "Container engine"
+// in the language of msgs.
+func (msgs Messages) DockerOvEngine() string {
+	return Catalog.Format(msgs.locale, "dockerOvEngine", nil)
+}
+
+// DockerOvUsage says "Live container usage"
+// in the language the app shows.
+func DockerOvUsage() string { return In(i18n.Locale()).DockerOvUsage() }
+
+// DockerOvUsage says "Live container usage"
+// in the language of msgs.
+func (msgs Messages) DockerOvUsage() string {
+	return Catalog.Format(msgs.locale, "dockerOvUsage", nil)
+}
+
+// DockerOvCPU says "Total CPU"
+// in the language the app shows.
+func DockerOvCPU() string { return In(i18n.Locale()).DockerOvCPU() }
+
+// DockerOvCPU says "Total CPU"
+// in the language of msgs.
+func (msgs Messages) DockerOvCPU() string {
+	return Catalog.Format(msgs.locale, "dockerOvCPU", nil)
+}
+
+// DockerOvTopCPU says "Top by CPU"
+// in the language the app shows.
+func DockerOvTopCPU() string { return In(i18n.Locale()).DockerOvTopCPU() }
+
+// DockerOvTopCPU says "Top by CPU"
+// in the language of msgs.
+func (msgs Messages) DockerOvTopCPU() string {
+	return Catalog.Format(msgs.locale, "dockerOvTopCPU", nil)
+}
+
+// DockerOvTopMemory says "Top by memory"
+// in the language the app shows.
+func DockerOvTopMemory() string { return In(i18n.Locale()).DockerOvTopMemory() }
+
+// DockerOvTopMemory says "Top by memory"
+// in the language of msgs.
+func (msgs Messages) DockerOvTopMemory() string {
+	return Catalog.Format(msgs.locale, "dockerOvTopMemory", nil)
+}
+
+// DockerOvNoStats says "No running containers to sample."
+// in the language the app shows.
+func DockerOvNoStats() string { return In(i18n.Locale()).DockerOvNoStats() }
+
+// DockerOvNoStats says "No running containers to sample."
+// in the language of msgs.
+func (msgs Messages) DockerOvNoStats() string {
+	return Catalog.Format(msgs.locale, "dockerOvNoStats", nil)
+}
+
+// DockerOvNoDisk says "The engine has not reported disk usage."
+// in the language the app shows.
+func DockerOvNoDisk() string { return In(i18n.Locale()).DockerOvNoDisk() }
+
+// DockerOvNoDisk says "The engine has not reported disk usage."
+// in the language of msgs.
+func (msgs Messages) DockerOvNoDisk() string {
+	return Catalog.Format(msgs.locale, "dockerOvNoDisk", nil)
+}
+
+// DockerOvEvents says "Recent events"
+// in the language the app shows.
+func DockerOvEvents() string { return In(i18n.Locale()).DockerOvEvents() }
+
+// DockerOvEvents says "Recent events"
+// in the language of msgs.
+func (msgs Messages) DockerOvEvents() string {
+	return Catalog.Format(msgs.locale, "dockerOvEvents", nil)
+}
+
+// DockerOvNoEvents says "No events in the last 30 minutes."
+// in the language the app shows.
+func DockerOvNoEvents() string { return In(i18n.Locale()).DockerOvNoEvents() }
+
+// DockerOvNoEvents says "No events in the last 30 minutes."
+// in the language of msgs.
+func (msgs Messages) DockerOvNoEvents() string {
+	return Catalog.Format(msgs.locale, "dockerOvNoEvents", nil)
+}
+
+// DockerOvImagesUsed says "{count, plural, one {# in use} other {# in use}}"
+// in the language the app shows.
+func DockerOvImagesUsed(count int) string { return In(i18n.Locale()).DockerOvImagesUsed(count) }
+
+// DockerOvImagesUsed says "{count, plural, one {# in use} other {# in use}}"
+// in the language of msgs.
+func (msgs Messages) DockerOvImagesUsed(count int) string {
+	return Catalog.Format(msgs.locale, "dockerOvImagesUsed", map[string]any{"count": count})
+}
+
+// DockerOvRegistryDockerOnly says "Registry management is available for Docker only."
+// in the language the app shows.
+func DockerOvRegistryDockerOnly() string { return In(i18n.Locale()).DockerOvRegistryDockerOnly() }
+
+// DockerOvRegistryDockerOnly says "Registry management is available for Docker only."
+// in the language of msgs.
+func (msgs Messages) DockerOvRegistryDockerOnly() string {
+	return Catalog.Format(msgs.locale, "dockerOvRegistryDockerOnly", nil)
+}
+
+// DockerOvInvalidOutput says "The server returned data in an unexpected format."
+// in the language the app shows.
+func DockerOvInvalidOutput() string { return In(i18n.Locale()).DockerOvInvalidOutput() }
+
+// DockerOvInvalidOutput says "The server returned data in an unexpected format."
+// in the language of msgs.
+func (msgs Messages) DockerOvInvalidOutput() string {
+	return Catalog.Format(msgs.locale, "dockerOvInvalidOutput", nil)
+}
+
+// DockerGpuTitle says "NVIDIA GPUs"
+// in the language the app shows.
+func DockerGpuTitle() string { return In(i18n.Locale()).DockerGpuTitle() }
+
+// DockerGpuTitle says "NVIDIA GPUs"
+// in the language of msgs.
+func (msgs Messages) DockerGpuTitle() string {
+	return Catalog.Format(msgs.locale, "dockerGpuTitle", nil)
+}
+
+// DockerGpuDetails says "GPU details"
+// in the language the app shows.
+func DockerGpuDetails() string { return In(i18n.Locale()).DockerGpuDetails() }
+
+// DockerGpuDetails says "GPU details"
+// in the language of msgs.
+func (msgs Messages) DockerGpuDetails() string {
+	return Catalog.Format(msgs.locale, "dockerGpuDetails", nil)
+}
+
+// DockerGpuDevices says "Devices"
+// in the language the app shows.
+func DockerGpuDevices() string { return In(i18n.Locale()).DockerGpuDevices() }
+
+// DockerGpuDevices says "Devices"
+// in the language of msgs.
+func (msgs Messages) DockerGpuDevices() string {
+	return Catalog.Format(msgs.locale, "dockerGpuDevices", nil)
+}
+
+// DockerGpuProcesses says "Compute processes"
+// in the language the app shows.
+func DockerGpuProcesses() string { return In(i18n.Locale()).DockerGpuProcesses() }
+
+// DockerGpuProcesses says "Compute processes"
+// in the language of msgs.
+func (msgs Messages) DockerGpuProcesses() string {
+	return Catalog.Format(msgs.locale, "dockerGpuProcesses", nil)
+}
+
+// DockerGpuCount says "{count, plural, one {# GPU} other {# GPUs}}"
+// in the language the app shows.
+func DockerGpuCount(count int) string { return In(i18n.Locale()).DockerGpuCount(count) }
+
+// DockerGpuCount says "{count, plural, one {# GPU} other {# GPUs}}"
+// in the language of msgs.
+func (msgs Messages) DockerGpuCount(count int) string {
+	return Catalog.Format(msgs.locale, "dockerGpuCount", map[string]any{"count": count})
+}
+
+// DockerGpuEmpty says "No NVIDIA GPU detected. Check the driver and nvidia-smi if you expect one."
+// in the language the app shows.
+func DockerGpuEmpty() string { return In(i18n.Locale()).DockerGpuEmpty() }
+
+// DockerGpuEmpty says "No NVIDIA GPU detected. Check the driver and nvidia-smi if you expect one."
+// in the language of msgs.
+func (msgs Messages) DockerGpuEmpty() string {
+	return Catalog.Format(msgs.locale, "dockerGpuEmpty", nil)
+}
+
+// DockerGpuUnknown says "A dash means the driver or GPU did not report this value."
+// in the language the app shows.
+func DockerGpuUnknown() string { return In(i18n.Locale()).DockerGpuUnknown() }
+
+// DockerGpuUnknown says "A dash means the driver or GPU did not report this value."
+// in the language of msgs.
+func (msgs Messages) DockerGpuUnknown() string {
+	return Catalog.Format(msgs.locale, "dockerGpuUnknown", nil)
+}
+
+// DockerGpuNoProcesses says "No active GPU compute processes."
+// in the language the app shows.
+func DockerGpuNoProcesses() string { return In(i18n.Locale()).DockerGpuNoProcesses() }
+
+// DockerGpuNoProcesses says "No active GPU compute processes."
+// in the language of msgs.
+func (msgs Messages) DockerGpuNoProcesses() string {
+	return Catalog.Format(msgs.locale, "dockerGpuNoProcesses", nil)
+}
+
+// DockerGpuProcessName says "Process"
+// in the language the app shows.
+func DockerGpuProcessName() string { return In(i18n.Locale()).DockerGpuProcessName() }
+
+// DockerGpuProcessName says "Process"
+// in the language of msgs.
+func (msgs Messages) DockerGpuProcessName() string {
+	return Catalog.Format(msgs.locale, "dockerGpuProcessName", nil)
+}
+
+// DockerGpuDriver says "Driver version"
+// in the language the app shows.
+func DockerGpuDriver() string { return In(i18n.Locale()).DockerGpuDriver() }
+
+// DockerGpuDriver says "Driver version"
+// in the language of msgs.
+func (msgs Messages) DockerGpuDriver() string {
+	return Catalog.Format(msgs.locale, "dockerGpuDriver", nil)
+}
+
+// DockerGpuMemTotal says "Total VRAM"
+// in the language the app shows.
+func DockerGpuMemTotal() string { return In(i18n.Locale()).DockerGpuMemTotal() }
+
+// DockerGpuMemTotal says "Total VRAM"
+// in the language of msgs.
+func (msgs Messages) DockerGpuMemTotal() string {
+	return Catalog.Format(msgs.locale, "dockerGpuMemTotal", nil)
+}
+
+// DockerGpuMemUsed says "VRAM used"
+// in the language the app shows.
+func DockerGpuMemUsed() string { return In(i18n.Locale()).DockerGpuMemUsed() }
+
+// DockerGpuMemUsed says "VRAM used"
+// in the language of msgs.
+func (msgs Messages) DockerGpuMemUsed() string {
+	return Catalog.Format(msgs.locale, "dockerGpuMemUsed", nil)
+}
+
+// DockerGpuMemFree says "VRAM free"
+// in the language the app shows.
+func DockerGpuMemFree() string { return In(i18n.Locale()).DockerGpuMemFree() }
+
+// DockerGpuMemFree says "VRAM free"
+// in the language of msgs.
+func (msgs Messages) DockerGpuMemFree() string {
+	return Catalog.Format(msgs.locale, "dockerGpuMemFree", nil)
+}
+
+// DockerGpuGPUUtil says "GPU utilization"
+// in the language the app shows.
+func DockerGpuGPUUtil() string { return In(i18n.Locale()).DockerGpuGPUUtil() }
+
+// DockerGpuGPUUtil says "GPU utilization"
+// in the language of msgs.
+func (msgs Messages) DockerGpuGPUUtil() string {
+	return Catalog.Format(msgs.locale, "dockerGpuGPUUtil", nil)
+}
+
+// DockerGpuMemUtil says "Memory utilization"
+// in the language the app shows.
+func DockerGpuMemUtil() string { return In(i18n.Locale()).DockerGpuMemUtil() }
+
+// DockerGpuMemUtil says "Memory utilization"
+// in the language of msgs.
+func (msgs Messages) DockerGpuMemUtil() string {
+	return Catalog.Format(msgs.locale, "dockerGpuMemUtil", nil)
+}
+
+// DockerGpuTemperature says "Temperature"
+// in the language the app shows.
+func DockerGpuTemperature() string { return In(i18n.Locale()).DockerGpuTemperature() }
+
+// DockerGpuTemperature says "Temperature"
+// in the language of msgs.
+func (msgs Messages) DockerGpuTemperature() string {
+	return Catalog.Format(msgs.locale, "dockerGpuTemperature", nil)
+}
+
+// DockerGpuFan says "Fan speed"
+// in the language the app shows.
+func DockerGpuFan() string { return In(i18n.Locale()).DockerGpuFan() }
+
+// DockerGpuFan says "Fan speed"
+// in the language of msgs.
+func (msgs Messages) DockerGpuFan() string {
+	return Catalog.Format(msgs.locale, "dockerGpuFan", nil)
+}
+
+// DockerGpuPower says "Power draw"
+// in the language the app shows.
+func DockerGpuPower() string { return In(i18n.Locale()).DockerGpuPower() }
+
+// DockerGpuPower says "Power draw"
+// in the language of msgs.
+func (msgs Messages) DockerGpuPower() string {
+	return Catalog.Format(msgs.locale, "dockerGpuPower", nil)
+}
+
+// DockerGpuPowerLimit says "Power limit"
+// in the language the app shows.
+func DockerGpuPowerLimit() string { return In(i18n.Locale()).DockerGpuPowerLimit() }
+
+// DockerGpuPowerLimit says "Power limit"
+// in the language of msgs.
+func (msgs Messages) DockerGpuPowerLimit() string {
+	return Catalog.Format(msgs.locale, "dockerGpuPowerLimit", nil)
+}
+
+// DockerGpuCoreClock says "Graphics clock"
+// in the language the app shows.
+func DockerGpuCoreClock() string { return In(i18n.Locale()).DockerGpuCoreClock() }
+
+// DockerGpuCoreClock says "Graphics clock"
+// in the language of msgs.
+func (msgs Messages) DockerGpuCoreClock() string {
+	return Catalog.Format(msgs.locale, "dockerGpuCoreClock", nil)
+}
+
+// DockerGpuMemoryClock says "Memory clock"
+// in the language the app shows.
+func DockerGpuMemoryClock() string { return In(i18n.Locale()).DockerGpuMemoryClock() }
+
+// DockerGpuMemoryClock says "Memory clock"
+// in the language of msgs.
+func (msgs Messages) DockerGpuMemoryClock() string {
+	return Catalog.Format(msgs.locale, "dockerGpuMemoryClock", nil)
+}
+
+// DockerGpuToolkitReady says "Docker GPU support detected"
+// in the language the app shows.
+func DockerGpuToolkitReady() string { return In(i18n.Locale()).DockerGpuToolkitReady() }
+
+// DockerGpuToolkitReady says "Docker GPU support detected"
+// in the language of msgs.
+func (msgs Messages) DockerGpuToolkitReady() string {
+	return Catalog.Format(msgs.locale, "dockerGpuToolkitReady", nil)
+}
+
+// DockerGpuToolkitMissing says "NVIDIA Container Toolkit is not configured for Docker."
+// in the language the app shows.
+func DockerGpuToolkitMissing() string { return In(i18n.Locale()).DockerGpuToolkitMissing() }
+
+// DockerGpuToolkitMissing says "NVIDIA Container Toolkit is not configured for Docker."
+// in the language of msgs.
+func (msgs Messages) DockerGpuToolkitMissing() string {
+	return Catalog.Format(msgs.locale, "dockerGpuToolkitMissing", nil)
+}
+
+// DockerGpuGuide says "Toolkit setup guide"
+// in the language the app shows.
+func DockerGpuGuide() string { return In(i18n.Locale()).DockerGpuGuide() }
+
+// DockerGpuGuide says "Toolkit setup guide"
+// in the language of msgs.
+func (msgs Messages) DockerGpuGuide() string {
+	return Catalog.Format(msgs.locale, "dockerGpuGuide", nil)
+}
+
+// DockerGpuGuideDockerOnly says "This Toolkit setup guide configures Docker only."
+// in the language the app shows.
+func DockerGpuGuideDockerOnly() string { return In(i18n.Locale()).DockerGpuGuideDockerOnly() }
+
+// DockerGpuGuideDockerOnly says "This Toolkit setup guide configures Docker only."
+// in the language of msgs.
+func (msgs Messages) DockerGpuGuideDockerOnly() string {
+	return Catalog.Format(msgs.locale, "dockerGpuGuideDockerOnly", nil)
+}
+
+// DockerGpuGuideNotice says "These commands add NVIDIA’s package repository, change Docker’s runtime configuration, and restart Docker. The re…"
+// in the language the app shows.
+func DockerGpuGuideNotice() string { return In(i18n.Locale()).DockerGpuGuideNotice() }
+
+// DockerGpuGuideNotice says "These commands add NVIDIA’s package repository, change Docker’s runtime configuration, and restart Docker. The re…"
+// in the language of msgs.
+func (msgs Messages) DockerGpuGuideNotice() string {
+	return Catalog.Format(msgs.locale, "dockerGpuGuideNotice", nil)
+}
+
+// DockerGpuApt says "APT (Debian / Ubuntu)"
+// in the language the app shows.
+func DockerGpuApt() string { return In(i18n.Locale()).DockerGpuApt() }
+
+// DockerGpuApt says "APT (Debian / Ubuntu)"
+// in the language of msgs.
+func (msgs Messages) DockerGpuApt() string {
+	return Catalog.Format(msgs.locale, "dockerGpuApt", nil)
+}
+
+// DockerGpuDnf says "DNF (Fedora / RHEL)"
+// in the language the app shows.
+func DockerGpuDnf() string { return In(i18n.Locale()).DockerGpuDnf() }
+
+// DockerGpuDnf says "DNF (Fedora / RHEL)"
+// in the language of msgs.
+func (msgs Messages) DockerGpuDnf() string {
+	return Catalog.Format(msgs.locale, "dockerGpuDnf", nil)
+}
+
+// DockerGpuCommands says "Toolkit commands"
+// in the language the app shows.
+func DockerGpuCommands() string { return In(i18n.Locale()).DockerGpuCommands() }
+
+// DockerGpuCommands says "Toolkit commands"
+// in the language of msgs.
+func (msgs Messages) DockerGpuCommands() string {
+	return Catalog.Format(msgs.locale, "dockerGpuCommands", nil)
+}
+
+// DockerGpuCopy says "Copy commands"
+// in the language the app shows.
+func DockerGpuCopy() string { return In(i18n.Locale()).DockerGpuCopy() }
+
+// DockerGpuCopy says "Copy commands"
+// in the language of msgs.
+func (msgs Messages) DockerGpuCopy() string {
+	return Catalog.Format(msgs.locale, "dockerGpuCopy", nil)
+}
+
+// DockerGpuTerminal says "Run in a terminal"
+// in the language the app shows.
+func DockerGpuTerminal() string { return In(i18n.Locale()).DockerGpuTerminal() }
+
+// DockerGpuTerminal says "Run in a terminal"
+// in the language of msgs.
+func (msgs Messages) DockerGpuTerminal() string {
+	return Catalog.Format(msgs.locale, "dockerGpuTerminal", nil)
+}
+
+// DockerGpuBack says "Back"
+// in the language the app shows.
+func DockerGpuBack() string { return In(i18n.Locale()).DockerGpuBack() }
+
+// DockerGpuBack says "Back"
+// in the language of msgs.
+func (msgs Messages) DockerGpuBack() string {
+	return Catalog.Format(msgs.locale, "dockerGpuBack", nil)
+}
+
 // DockerPageApps says "App Store"
 // in the language the app shows.
 func DockerPageApps() string { return In(i18n.Locale()).DockerPageApps() }

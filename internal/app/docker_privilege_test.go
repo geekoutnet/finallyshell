@@ -83,6 +83,12 @@ func TestDockerPrivilegePasswordAndActions(t *testing.T) {
 		case strings.Contains(script, "m tool; echo"):
 			rootReads.Add(1)
 			result.Stdout = dockerPrivFixture
+		case strings.Contains(script, "'compose' 'version'"):
+			result.Stdout = "Docker Compose version v2.29.0"
+		case strings.Contains(script, "'compose' 'ls'"):
+			result.Stdout = "[]"
+		case strings.Contains(script, ".RegistryConfig.IndexConfigs"):
+			result.Stdout = `{"kernel":"6.8","registries":1}`
 		case strings.Contains(script, "'events'"):
 			request.ReportProgress(`{"Type":"container","Action":"start","time":1700000000,"Actor":{"ID":"a12345","Attributes":{"name":"web-demo"}}}` + "\n")
 			if request.Stdin == nil {

@@ -27,9 +27,9 @@ func TestDockerPage(t *testing.T) {
 	a.openPanelTab(a.sessions[0], tabOverview) // room for the card
 	tt.Frame()
 	b, _ := tt.Access(locales.DockerPageManage())
-	tt.Scroll(b.Bounds.X, 300, 0, 5000) // the card is at the Overview's bottom
+	tt.Scroll(b.Bounds.X, 300, 0, 580) // keep the Docker card's header in view
 	tt.Frame()
-	clickNamed(t, tt, locales.DockerPageManage())
+	clickDockerOverviewTile(t, tt, locales.DockerPageManage())
 	if *a.shownBottomTab() != tabDocker {
 		t.Fatalf("tab %d, want the Docker tab", *a.shownBottomTab())
 	}

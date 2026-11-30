@@ -309,7 +309,8 @@ func TestDockerPublishedPortAndCopy(t *testing.T) {
 }
 
 func TestDockerLogs(t *testing.T) {
-	_, platform, tester, _, calls := actionDockerApp(t)
+	a, platform, tester, _, calls := actionDockerApp(t)
+	a.sessions[0].overview.docker.d.Tool = "podman"
 	rowMenu(t, tester, "gitea", locales.DockerLogs())
 	call := waitDockerAction(t, calls, "'logs' '--tail' '200' '--timestamps'")
 	output := "2026-11-24T12:00:00Z Listening on port 3000\n2026-11-24T12:00:01Z WARNING: disk nearly full\n"
@@ -324,9 +325,7 @@ func TestDockerLogs(t *testing.T) {
 	if tester.Clipboard() != output {
 		t.Errorf("copy all = %q", tester.Clipboard())
 	}
-	clickNamed(t, tester, locales.DockerLogTail())
-	tester.Key(ui.Cmd, ui.KeyA)
-	tester.Type("500")
+	typeInto(t, tester, locales.DockerLogTail(), "500")
 	clickButton(t, tester, locales.Refresh())
 	call = waitDockerAction(t, calls, "'logs' '--tail' '500'")
 	call.reply <- output + "2026-11-24T12:00:02Z WARNING: refreshed\n"

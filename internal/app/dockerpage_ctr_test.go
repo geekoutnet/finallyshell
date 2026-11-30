@@ -38,6 +38,9 @@ func ctrTestApp(t *testing.T, full bool) (*App, *fakePlatform, *ui.Tester, *fake
 	s := a.sessions[0]
 	calls := make(chan dockerActionCall, 16)
 	s.overview.docker.run = func(ctx context.Context, _ *ssh.Client, script string, report func(string)) (string, error) {
+		if strings.Contains(script, "'stats' '--no-stream'") && strings.Count(script, "' '") > 4 {
+			return "", nil // the list samples several containers independently
+		}
 		call := dockerActionCall{script: script, reply: make(chan string, 1), progress: report}
 		select {
 		case calls <- call:
@@ -86,11 +89,13 @@ func TestDockerCtrSelection(t *testing.T) {
 	s := a.sessions[0]
 	page := &s.docker.containers
 	wantTexts(t, tester, "containers", "shop", "shop-api-1", "report-worker", "worker-backup")
-	clickNamed(t, tester, locales.DockerCtrShowStopped())
+	page.statusFilter = 1
+	tester.Frame()
 	if tester.HasText("report-worker") {
 		t.Fatal("stopped row not filtered")
 	}
-	clickNamed(t, tester, locales.DockerCtrShowStopped())
+	page.statusFilter = 0
+	tester.Frame()
 	clickNamed(t, tester, locales.DockerGroupByProject())
 	tester.Frame()
 	if !page.flat || slices.Contains(tester.Texts(), "shop") {
@@ -228,7 +233,7 @@ func TestDockerCtrFilesAndPolling(t *testing.T) {
 	call := waitDockerAction(t, calls, "'stats' '--no-stream' '--format' '{{json .}}' '"+id+"'")
 	call.reply <- `{"Name":"gitea","CPUPerc":"7.5%","MemUsage":"12MiB / 32MiB","NetIO":"1kB / 2kB","PIDs":"2"}`
 	platform.until(t, "stats sample", func() bool { return tester.HasText("7.5%") })
-	tester.Advance(2100 * time.Millisecond)
+	tester.Advance(3100 * time.Millisecond)
 	tester.Frame()
 	call = waitDockerAction(t, calls, "'stats'")
 	clickButton(t, tester, locales.Close())

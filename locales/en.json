@@ -4740,6 +4740,80 @@
     "description": "Docker was read with sudo -n, as the user may not use its socket."
   },
   "dockerContainers": "Containers",
+  "dockerCtrLCreated": "Created",
+  "dockerCtrLAgo": "{duration} ago",
+  "@dockerCtrLAgo": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "dockerCtrLNote": "Note",
+  "dockerCtrLEditNote": "Edit note…",
+  "dockerCtrLPin": "Pin container",
+  "dockerCtrLUnpin": "Unpin container",
+  "dockerCtrLPinned": "Pinned",
+  "dockerCtrLSavedHost": "Save this connection to edit container notes and pins.",
+  "dockerCtrLSaveFailed": "Could not save container annotations: {detail}",
+  "@dockerCtrLSaveFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "dockerCtrLAll": "All",
+  "dockerCtrLRunning": "Running",
+  "dockerCtrLStopped": "Stopped",
+  "dockerCtrLState": "Filter by container status",
+  "dockerCtrLColumns": "Columns",
+  "dockerCtrLProcesses": "Processes",
+  "dockerCtrLElapsed": "Elapsed",
+  "dockerCtrLInspect": "View inspect JSON",
+  "dockerCtrLLogManager": "Log manager",
+  "dockerCtrLLogSize": "Log size",
+  "dockerCtrLReadSizes": "Read sizes as root",
+  "dockerCtrLLogDockerOnly": "Only Docker supports reading log file sizes and clearing logs.",
+  "dockerCtrLJSONOnly": "Only the json-file log driver supports clearing logs.",
+  "dockerCtrLClear": "Clear log",
+  "dockerCtrLClearWarning": "Permanently clear the active log file for {name}? Rotated log files are kept.",
+  "@dockerCtrLClearWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dockerCtrLDownload": "Download logs…",
+  "dockerCtrLDownloading": "Downloading logs…",
+  "dockerCtrLDownloaded": "Logs saved locally.",
+  "dockerCtrLDownloadError": "Could not download logs: {detail}",
+  "@dockerCtrLDownloadError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "dockerCtrLRange": "Log time range",
+  "dockerCtrLRangeTail": "Last lines",
+  "dockerCtrLThreeDays": "Last 3 days",
+  "dockerCtrLSevenDays": "Last 7 days",
+  "dockerCtrLCustom": "Custom dates",
+  "dockerCtrLFrom": "Start date",
+  "dockerCtrLUntil": "End date",
+  "dockerCtrLDateError": "Enter valid dates in YYYY-MM-DD format, from earliest to latest. Future dates are unavailable.",
+  "dockerCtrLAllWarning": "Reading a large log can take time. The preview is bounded. A download includes the entire log.",
+  "dockerCtrLMemoryLimit": "Memory limit",
+  "dockerCtrLTraffic": "Total traffic",
+  "dockerCtrLClearChanged": "The container no longer uses json-file logging.",
+  "dockerCtrLClearMissing": "The active json-file log could not be verified on the server.",
+  "dockerCtrLShowCache": "Show memory cache",
+  "dockerCtrLCacheHint": "Requires access to the Docker Unix socket and curl.",
+  "dockerCtrLCache": "Cache",
+  "dockerCtrLExpand": "Expand logs",
+  "dockerCtrLCollapse": "Restore log view",
   "dockerContainerCounts": "{total}: {running} running, {paused} paused, {stopped} stopped",
   "@dockerContainerCounts": {
     "placeholders": {

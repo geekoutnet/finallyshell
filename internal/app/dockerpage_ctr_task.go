@@ -352,7 +352,10 @@ func (a *App) runCtrTask(task *ctrTask, script string) {
 	}
 	report := a.dockerProgress(work)
 	var redactor *strings.Replacer
+	var formName, formNote string
+	formNoteEditable := false
 	if task.form != nil {
+		formName, formNote, formNoteEditable = task.form.config.Name, strings.TrimSpace(task.form.note), task.form.noteEditable
 		redactor = ctrOutputRedactor(task.form.config)
 		if redactor != nil {
 			report = ctrRedactedProgress(report, redactor)
@@ -376,6 +379,19 @@ func (a *App) runCtrTask(task *ctrTask, script string) {
 			if !target.available() || !slices.Contains(a.sessions, s) {
 				state.work = nil
 				return
+			}
+			if err == nil {
+				if task.kind == "edit" {
+					a.updateCtrAnnotationNames(s, []string{target.name}, formName)
+				}
+				if formNoteEditable && (task.kind == "edit" || formNote != "") {
+					if err := a.setCtrNote(s, formName, formNote); err != nil {
+						a.notify(locales.DockerCtrLSaveFailed(err.Error()))
+					}
+				}
+				if task.kind == "" && (task.action == dockerRemove || task.action == dockerForceRemove) {
+					a.updateCtrAnnotationNames(s, task.names, "")
+				}
 			}
 			a.readDockerOf(s)
 			a.refreshDockerContainers(s)

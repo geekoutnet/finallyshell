@@ -38950,6 +38950,472 @@ func (msgs Messages) DockerContainers() string {
 	return Catalog.Format(msgs.locale, "dockerContainers", nil)
 }
 
+// DockerCtrLCreated says "Created"
+// in the language the app shows.
+func DockerCtrLCreated() string { return In(i18n.Locale()).DockerCtrLCreated() }
+
+// DockerCtrLCreated says "Created"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLCreated() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLCreated", nil)
+}
+
+// DockerCtrLAgo says "{duration} ago"
+// in the language the app shows.
+func DockerCtrLAgo(duration string) string { return In(i18n.Locale()).DockerCtrLAgo(duration) }
+
+// DockerCtrLAgo says "{duration} ago"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLAgo(duration string) string {
+	return Catalog.Format(msgs.locale, "dockerCtrLAgo", map[string]any{"duration": duration})
+}
+
+// DockerCtrLNote says "Note"
+// in the language the app shows.
+func DockerCtrLNote() string { return In(i18n.Locale()).DockerCtrLNote() }
+
+// DockerCtrLNote says "Note"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLNote() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLNote", nil)
+}
+
+// DockerCtrLEditNote says "Edit note…"
+// in the language the app shows.
+func DockerCtrLEditNote() string { return In(i18n.Locale()).DockerCtrLEditNote() }
+
+// DockerCtrLEditNote says "Edit note…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLEditNote() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLEditNote", nil)
+}
+
+// DockerCtrLPin says "Pin container"
+// in the language the app shows.
+func DockerCtrLPin() string { return In(i18n.Locale()).DockerCtrLPin() }
+
+// DockerCtrLPin says "Pin container"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLPin() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLPin", nil)
+}
+
+// DockerCtrLUnpin says "Unpin container"
+// in the language the app shows.
+func DockerCtrLUnpin() string { return In(i18n.Locale()).DockerCtrLUnpin() }
+
+// DockerCtrLUnpin says "Unpin container"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLUnpin() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLUnpin", nil)
+}
+
+// DockerCtrLPinned says "Pinned"
+// in the language the app shows.
+func DockerCtrLPinned() string { return In(i18n.Locale()).DockerCtrLPinned() }
+
+// DockerCtrLPinned says "Pinned"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLPinned() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLPinned", nil)
+}
+
+// DockerCtrLSavedHost says "Save this connection to edit container notes and pins."
+// in the language the app shows.
+func DockerCtrLSavedHost() string { return In(i18n.Locale()).DockerCtrLSavedHost() }
+
+// DockerCtrLSavedHost says "Save this connection to edit container notes and pins."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLSavedHost() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLSavedHost", nil)
+}
+
+// DockerCtrLSaveFailed says "Could not save container annotations: {detail}"
+// in the language the app shows.
+func DockerCtrLSaveFailed(detail string) string {
+	return In(i18n.Locale()).DockerCtrLSaveFailed(detail)
+}
+
+// DockerCtrLSaveFailed says "Could not save container annotations: {detail}"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLSaveFailed(detail string) string {
+	return Catalog.Format(msgs.locale, "dockerCtrLSaveFailed", map[string]any{"detail": detail})
+}
+
+// DockerCtrLAll says "All"
+// in the language the app shows.
+func DockerCtrLAll() string { return In(i18n.Locale()).DockerCtrLAll() }
+
+// DockerCtrLAll says "All"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLAll() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLAll", nil)
+}
+
+// DockerCtrLRunning says "Running"
+// in the language the app shows.
+func DockerCtrLRunning() string { return In(i18n.Locale()).DockerCtrLRunning() }
+
+// DockerCtrLRunning says "Running"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLRunning() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLRunning", nil)
+}
+
+// DockerCtrLStopped says "Stopped"
+// in the language the app shows.
+func DockerCtrLStopped() string { return In(i18n.Locale()).DockerCtrLStopped() }
+
+// DockerCtrLStopped says "Stopped"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLStopped() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLStopped", nil)
+}
+
+// DockerCtrLState says "Filter by container status"
+// in the language the app shows.
+func DockerCtrLState() string { return In(i18n.Locale()).DockerCtrLState() }
+
+// DockerCtrLState says "Filter by container status"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLState() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLState", nil)
+}
+
+// DockerCtrLColumns says "Columns"
+// in the language the app shows.
+func DockerCtrLColumns() string { return In(i18n.Locale()).DockerCtrLColumns() }
+
+// DockerCtrLColumns says "Columns"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLColumns() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLColumns", nil)
+}
+
+// DockerCtrLProcesses says "Processes"
+// in the language the app shows.
+func DockerCtrLProcesses() string { return In(i18n.Locale()).DockerCtrLProcesses() }
+
+// DockerCtrLProcesses says "Processes"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLProcesses() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLProcesses", nil)
+}
+
+// DockerCtrLElapsed says "Elapsed"
+// in the language the app shows.
+func DockerCtrLElapsed() string { return In(i18n.Locale()).DockerCtrLElapsed() }
+
+// DockerCtrLElapsed says "Elapsed"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLElapsed() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLElapsed", nil)
+}
+
+// DockerCtrLInspect says "View inspect JSON"
+// in the language the app shows.
+func DockerCtrLInspect() string { return In(i18n.Locale()).DockerCtrLInspect() }
+
+// DockerCtrLInspect says "View inspect JSON"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLInspect() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLInspect", nil)
+}
+
+// DockerCtrLLogManager says "Log manager"
+// in the language the app shows.
+func DockerCtrLLogManager() string { return In(i18n.Locale()).DockerCtrLLogManager() }
+
+// DockerCtrLLogManager says "Log manager"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLLogManager() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLLogManager", nil)
+}
+
+// DockerCtrLLogSize says "Log size"
+// in the language the app shows.
+func DockerCtrLLogSize() string { return In(i18n.Locale()).DockerCtrLLogSize() }
+
+// DockerCtrLLogSize says "Log size"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLLogSize() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLLogSize", nil)
+}
+
+// DockerCtrLReadSizes says "Read sizes as root"
+// in the language the app shows.
+func DockerCtrLReadSizes() string { return In(i18n.Locale()).DockerCtrLReadSizes() }
+
+// DockerCtrLReadSizes says "Read sizes as root"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLReadSizes() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLReadSizes", nil)
+}
+
+// DockerCtrLLogDockerOnly says "Only Docker supports reading log file sizes and clearing logs."
+// in the language the app shows.
+func DockerCtrLLogDockerOnly() string { return In(i18n.Locale()).DockerCtrLLogDockerOnly() }
+
+// DockerCtrLLogDockerOnly says "Only Docker supports reading log file sizes and clearing logs."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLLogDockerOnly() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLLogDockerOnly", nil)
+}
+
+// DockerCtrLJSONOnly says "Only the json-file log driver supports clearing logs."
+// in the language the app shows.
+func DockerCtrLJSONOnly() string { return In(i18n.Locale()).DockerCtrLJSONOnly() }
+
+// DockerCtrLJSONOnly says "Only the json-file log driver supports clearing logs."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLJSONOnly() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLJSONOnly", nil)
+}
+
+// DockerCtrLClear says "Clear log"
+// in the language the app shows.
+func DockerCtrLClear() string { return In(i18n.Locale()).DockerCtrLClear() }
+
+// DockerCtrLClear says "Clear log"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLClear() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLClear", nil)
+}
+
+// DockerCtrLClearWarning says "Permanently clear the active log file for {name}? Rotated log files are kept."
+// in the language the app shows.
+func DockerCtrLClearWarning(name string) string {
+	return In(i18n.Locale()).DockerCtrLClearWarning(name)
+}
+
+// DockerCtrLClearWarning says "Permanently clear the active log file for {name}? Rotated log files are kept."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLClearWarning(name string) string {
+	return Catalog.Format(msgs.locale, "dockerCtrLClearWarning", map[string]any{"name": name})
+}
+
+// DockerCtrLDownload says "Download logs…"
+// in the language the app shows.
+func DockerCtrLDownload() string { return In(i18n.Locale()).DockerCtrLDownload() }
+
+// DockerCtrLDownload says "Download logs…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLDownload() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLDownload", nil)
+}
+
+// DockerCtrLDownloading says "Downloading logs…"
+// in the language the app shows.
+func DockerCtrLDownloading() string { return In(i18n.Locale()).DockerCtrLDownloading() }
+
+// DockerCtrLDownloading says "Downloading logs…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLDownloading() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLDownloading", nil)
+}
+
+// DockerCtrLDownloaded says "Logs saved locally."
+// in the language the app shows.
+func DockerCtrLDownloaded() string { return In(i18n.Locale()).DockerCtrLDownloaded() }
+
+// DockerCtrLDownloaded says "Logs saved locally."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLDownloaded() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLDownloaded", nil)
+}
+
+// DockerCtrLDownloadError says "Could not download logs: {detail}"
+// in the language the app shows.
+func DockerCtrLDownloadError(detail string) string {
+	return In(i18n.Locale()).DockerCtrLDownloadError(detail)
+}
+
+// DockerCtrLDownloadError says "Could not download logs: {detail}"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLDownloadError(detail string) string {
+	return Catalog.Format(msgs.locale, "dockerCtrLDownloadError", map[string]any{"detail": detail})
+}
+
+// DockerCtrLRange says "Log time range"
+// in the language the app shows.
+func DockerCtrLRange() string { return In(i18n.Locale()).DockerCtrLRange() }
+
+// DockerCtrLRange says "Log time range"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLRange() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLRange", nil)
+}
+
+// DockerCtrLRangeTail says "Last lines"
+// in the language the app shows.
+func DockerCtrLRangeTail() string { return In(i18n.Locale()).DockerCtrLRangeTail() }
+
+// DockerCtrLRangeTail says "Last lines"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLRangeTail() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLRangeTail", nil)
+}
+
+// DockerCtrLThreeDays says "Last 3 days"
+// in the language the app shows.
+func DockerCtrLThreeDays() string { return In(i18n.Locale()).DockerCtrLThreeDays() }
+
+// DockerCtrLThreeDays says "Last 3 days"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLThreeDays() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLThreeDays", nil)
+}
+
+// DockerCtrLSevenDays says "Last 7 days"
+// in the language the app shows.
+func DockerCtrLSevenDays() string { return In(i18n.Locale()).DockerCtrLSevenDays() }
+
+// DockerCtrLSevenDays says "Last 7 days"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLSevenDays() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLSevenDays", nil)
+}
+
+// DockerCtrLCustom says "Custom dates"
+// in the language the app shows.
+func DockerCtrLCustom() string { return In(i18n.Locale()).DockerCtrLCustom() }
+
+// DockerCtrLCustom says "Custom dates"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLCustom() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLCustom", nil)
+}
+
+// DockerCtrLFrom says "Start date"
+// in the language the app shows.
+func DockerCtrLFrom() string { return In(i18n.Locale()).DockerCtrLFrom() }
+
+// DockerCtrLFrom says "Start date"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLFrom() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLFrom", nil)
+}
+
+// DockerCtrLUntil says "End date"
+// in the language the app shows.
+func DockerCtrLUntil() string { return In(i18n.Locale()).DockerCtrLUntil() }
+
+// DockerCtrLUntil says "End date"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLUntil() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLUntil", nil)
+}
+
+// DockerCtrLDateError says "Enter valid dates in YYYY-MM-DD format, from earliest to latest. Future dates are unavailable."
+// in the language the app shows.
+func DockerCtrLDateError() string { return In(i18n.Locale()).DockerCtrLDateError() }
+
+// DockerCtrLDateError says "Enter valid dates in YYYY-MM-DD format, from earliest to latest. Future dates are unavailable."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLDateError() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLDateError", nil)
+}
+
+// DockerCtrLAllWarning says "Reading a large log can take time. The preview is bounded. A download includes the entire log."
+// in the language the app shows.
+func DockerCtrLAllWarning() string { return In(i18n.Locale()).DockerCtrLAllWarning() }
+
+// DockerCtrLAllWarning says "Reading a large log can take time. The preview is bounded. A download includes the entire log."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLAllWarning() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLAllWarning", nil)
+}
+
+// DockerCtrLMemoryLimit says "Memory limit"
+// in the language the app shows.
+func DockerCtrLMemoryLimit() string { return In(i18n.Locale()).DockerCtrLMemoryLimit() }
+
+// DockerCtrLMemoryLimit says "Memory limit"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLMemoryLimit() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLMemoryLimit", nil)
+}
+
+// DockerCtrLTraffic says "Total traffic"
+// in the language the app shows.
+func DockerCtrLTraffic() string { return In(i18n.Locale()).DockerCtrLTraffic() }
+
+// DockerCtrLTraffic says "Total traffic"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLTraffic() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLTraffic", nil)
+}
+
+// DockerCtrLClearChanged says "The container no longer uses json-file logging."
+// in the language the app shows.
+func DockerCtrLClearChanged() string { return In(i18n.Locale()).DockerCtrLClearChanged() }
+
+// DockerCtrLClearChanged says "The container no longer uses json-file logging."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLClearChanged() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLClearChanged", nil)
+}
+
+// DockerCtrLClearMissing says "The active json-file log could not be verified on the server."
+// in the language the app shows.
+func DockerCtrLClearMissing() string { return In(i18n.Locale()).DockerCtrLClearMissing() }
+
+// DockerCtrLClearMissing says "The active json-file log could not be verified on the server."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLClearMissing() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLClearMissing", nil)
+}
+
+// DockerCtrLShowCache says "Show memory cache"
+// in the language the app shows.
+func DockerCtrLShowCache() string { return In(i18n.Locale()).DockerCtrLShowCache() }
+
+// DockerCtrLShowCache says "Show memory cache"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLShowCache() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLShowCache", nil)
+}
+
+// DockerCtrLCacheHint says "Requires access to the Docker Unix socket and curl."
+// in the language the app shows.
+func DockerCtrLCacheHint() string { return In(i18n.Locale()).DockerCtrLCacheHint() }
+
+// DockerCtrLCacheHint says "Requires access to the Docker Unix socket and curl."
+// in the language of msgs.
+func (msgs Messages) DockerCtrLCacheHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLCacheHint", nil)
+}
+
+// DockerCtrLCache says "Cache"
+// in the language the app shows.
+func DockerCtrLCache() string { return In(i18n.Locale()).DockerCtrLCache() }
+
+// DockerCtrLCache says "Cache"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLCache() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLCache", nil)
+}
+
+// DockerCtrLExpand says "Expand logs"
+// in the language the app shows.
+func DockerCtrLExpand() string { return In(i18n.Locale()).DockerCtrLExpand() }
+
+// DockerCtrLExpand says "Expand logs"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLExpand() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLExpand", nil)
+}
+
+// DockerCtrLCollapse says "Restore log view"
+// in the language the app shows.
+func DockerCtrLCollapse() string { return In(i18n.Locale()).DockerCtrLCollapse() }
+
+// DockerCtrLCollapse says "Restore log view"
+// in the language of msgs.
+func (msgs Messages) DockerCtrLCollapse() string {
+	return Catalog.Format(msgs.locale, "dockerCtrLCollapse", nil)
+}
+
 // DockerContainerCounts says "{total}: {running} running, {paused} paused, {stopped} stopped"
 // in the language the app shows.
 func DockerContainerCounts(total int, running int, paused int, stopped int) string {

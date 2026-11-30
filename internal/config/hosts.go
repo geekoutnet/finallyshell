@@ -109,6 +109,9 @@ type Host struct {
 	// shows, summed: empty for the busiest. Interface names are the
 	// server's, so they sync with the host.
 	MonitorIfaces []string `json:"monitorIfaces,omitempty"`
+	// Docker notes and pin order follow the host and use container names.
+	DockerNotes  map[string]string `json:"dockerNotes,omitempty"`
+	DockerPinned []string          `json:"dockerPinned,omitempty"`
 
 	// Kind is what the host is: KindSSH ("") or KindRDP, a Remote
 	// Desktop host, whose options are RDP. Such a host keeps no proxy,
@@ -244,6 +247,8 @@ func (h *Host) Clone() *Host {
 	}
 	c.Tunnels = slices.Clone(h.Tunnels)
 	c.MonitorIfaces = slices.Clone(h.MonitorIfaces)
+	c.DockerNotes = maps.Clone(h.DockerNotes)
+	c.DockerPinned = slices.Clone(h.DockerPinned)
 	for i := range c.Tunnels {
 		c.Tunnels[i].extra = maps.Clone(h.Tunnels[i].extra)
 		c.Tunnels[i].AllowFrom = slices.Clone(h.Tunnels[i].AllowFrom)

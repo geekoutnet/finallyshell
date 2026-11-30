@@ -48,6 +48,8 @@ type Settings struct {
 	// the same for every host. It lists the hidden ones so that a part
 	// added later shows.
 	MonitorHidden Names `json:"monitorHidden,omitempty"`
+	// DockerCtrHidden holds the optional container columns hidden on this device.
+	DockerCtrHidden Names `json:"dockerCtrHidden,omitempty"`
 
 	// The dividers of the Processes and Network tabs, in percent of the
 	// room, shared by the sessions: the process list's share above its

@@ -246,6 +246,7 @@ func (a *App) dockerContainerMenu(c *ui.Context, m *ui.Menu, s *Session, ct *mon
 		a.dockerActionItem(m, target, action)
 	}
 	a.ctrMoreMenu(m, target, ct)
+	a.ctrListMenuItems(m, s, ct)
 }
 
 func (a *App) dockerProjectMenu(m *ui.Menu, s *Session, name string) {

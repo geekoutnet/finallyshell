@@ -197,6 +197,8 @@ func fullHost() *Host {
 		NoRememberPassword: true,
 		CreatedAt:          time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC),
 		MonitorIfaces:      []string{"eth0", "wg0"},
+		DockerNotes:        map[string]string{"web": "frontend"},
+		DockerPinned:       []string{"web"},
 		ForwardAgent:       true,
 		X11Forward:         "trusted",
 		Telnet:             &TelnetConfig{AutoLogin: true, LoginPrompt: "user:", PasswordPrompt: "pass:", KeepAlive: true},
@@ -237,7 +239,7 @@ func TestRoundTripEveryField(t *testing.T) {
 	data, _ := json.Marshal(got.Hosts[1])
 	var keys map[string]any
 	json.Unmarshal(data, &keys)
-	for _, k := range []string{"folder", "notes", "noMonitor", "lastConnectedAt", "deletedAt", "termType", "backspace", "delete", "encoding", "proxy", "tunnels", "noRememberPassword", "createdAt", "monitorIfaces", "kind", "rdp"} {
+	for _, k := range []string{"folder", "notes", "noMonitor", "lastConnectedAt", "deletedAt", "termType", "backspace", "delete", "encoding", "proxy", "tunnels", "noRememberPassword", "createdAt", "monitorIfaces", "dockerNotes", "dockerPinned", "kind", "rdp"} {
 		if _, ok := keys[k]; ok {
 			t.Errorf("plain host has %q: %s", k, data)
 		}
@@ -331,6 +333,14 @@ func TestHostClone(t *testing.T) {
 	h.MonitorIfaces = []string{"eth0"}
 	if c = h.Clone(); &c.MonitorIfaces[0] == &h.MonitorIfaces[0] {
 		t.Error("the clone shares the monitor's interfaces")
+	}
+	h.DockerNotes = map[string]string{"web": "site"}
+	h.DockerPinned = []string{"web"}
+	c = h.Clone()
+	c.DockerNotes["web"] = "changed"
+	c.DockerPinned[0] = "changed"
+	if h.DockerNotes["web"] != "site" || h.DockerPinned[0] != "web" {
+		t.Error("the clone shares container annotations")
 	}
 	if (&Host{}).Clone().Tunnels != nil {
 		t.Error("a host without tunnels copied to an empty list")

@@ -610,6 +610,10 @@ func (a *App) openSessionIn(tab *Session, h *config.Host) {
 }
 
 func (a *App) openSessionThen(tab *Session, h *config.Host, opened func(*Session)) {
+	if !h.IsSSH() && !h.IsRDP() && usesMihomoProxy(h) {
+		a.openSSHSession(tab, h, opened, errNodeProxySSHOnly)
+		return
+	}
 	switch h.Kind {
 	case config.KindRDP:
 		a.openRDP(h)
@@ -621,6 +625,10 @@ func (a *App) openSessionThen(tab *Session, h *config.Host, opened func(*Session
 		a.openDeviceSession(tab, h, "")
 		return
 	}
+	if err := a.mihomoRouteError(h); err != nil {
+		a.openSSHSession(tab, h, opened, err)
+		return
+	}
 	if a.readChainSecrets(h, func() { a.openSessionThen(tab, h, opened) }) {
 		return
 	}
@@ -628,21 +636,26 @@ func (a *App) openSessionThen(tab *Session, h *config.Host, opened func(*Session
 		a.askSecret(need, func() { a.openSessionThen(tab, h, opened) })
 		return
 	}
-	pw := a.passwords[h.ID]
+	a.openSSHSession(tab, h, opened, nil)
+}
+
+func (a *App) openSSHSession(tab *Session, h *config.Host, opened func(*Session), routeErr error) {
+	s := tab
 	if tab != nil && tab.isNewTab() && !tab.isPanelTab() && slices.Contains(a.sessions, tab) {
-		a.fillTab(tab, h, pw)
-		a.enterInitialMode(tab)
-		if opened != nil {
-			opened(tab)
+		tab.Host = h
+		a.active = slices.Index(a.sessions, tab)
+	} else {
+		s = newSession(h)
+		a.sessions = append(a.sessions, s)
+		if !a.settings.NoAutoSelectTab || a.current() == nil {
+			a.active = len(a.sessions) - 1
 		}
-		return
 	}
-	s := newSession(h)
-	a.sessions = append(a.sessions, s)
-	if !a.settings.NoAutoSelectTab || a.current() == nil {
-		a.active = len(a.sessions) - 1
+	if routeErr != nil {
+		s.status, s.err = statusFailed, routeErr
+	} else {
+		a.connect(s, a.passwords[h.ID])
 	}
-	a.connect(s, pw)
 	a.enterInitialMode(s)
 	if opened != nil {
 		opened(s)
@@ -658,11 +671,22 @@ func (a *App) reconnect(s *Session) {
 		return
 	}
 	if s.Host.Kind == config.KindTelnet || s.Host.Kind == config.KindSerial {
+		if usesMihomoProxy(s.Host) {
+			s.disconnect()
+			s.status, s.err = statusFailed, errNodeProxySSHOnly
+			return
+		}
 		a.reconnectDevice(s)
 		return
 	}
 	if s.Host.IsRDP() {
 		a.openRDP(s.Host)
+		return
+	}
+	if err := a.mihomoRouteError(s.Host); err != nil {
+		s.disconnect()
+		s.status, s.err = statusFailed, err
+		a.syncAlertSessions()
 		return
 	}
 	// A jump host or a proxy with a password not known yet, as the host

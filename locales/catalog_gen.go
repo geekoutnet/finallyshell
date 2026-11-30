@@ -28334,6 +28334,372 @@ func (msgs Messages) ProxyLibraryHint() string {
 	return Catalog.Format(msgs.locale, "proxyLibraryHint", nil)
 }
 
+// NodeProxyKind says "Mihomo node"
+// in the language the app shows.
+func NodeProxyKind() string { return In(i18n.Locale()).NodeProxyKind() }
+
+// NodeProxyKind says "Mihomo node"
+// in the language of msgs.
+func (msgs Messages) NodeProxyKind() string {
+	return Catalog.Format(msgs.locale, "nodeProxyKind", nil)
+}
+
+// NodeProxyHint says "Connect to this SSH host through a node from the local Mihomo library."
+// in the language the app shows.
+func NodeProxyHint() string { return In(i18n.Locale()).NodeProxyHint() }
+
+// NodeProxyHint says "Connect to this SSH host through a node from the local Mihomo library."
+// in the language of msgs.
+func (msgs Messages) NodeProxyHint() string {
+	return Catalog.Format(msgs.locale, "nodeProxyHint", nil)
+}
+
+// NodeProxySource says "Source"
+// in the language the app shows.
+func NodeProxySource() string { return In(i18n.Locale()).NodeProxySource() }
+
+// NodeProxySource says "Source"
+// in the language of msgs.
+func (msgs Messages) NodeProxySource() string {
+	return Catalog.Format(msgs.locale, "nodeProxySource", nil)
+}
+
+// NodeProxyAllSources says "All sources"
+// in the language the app shows.
+func NodeProxyAllSources() string { return In(i18n.Locale()).NodeProxyAllSources() }
+
+// NodeProxyAllSources says "All sources"
+// in the language of msgs.
+func (msgs Messages) NodeProxyAllSources() string {
+	return Catalog.Format(msgs.locale, "nodeProxyAllSources", nil)
+}
+
+// NodeProxyNode says "Node"
+// in the language the app shows.
+func NodeProxyNode() string { return In(i18n.Locale()).NodeProxyNode() }
+
+// NodeProxyNode says "Node"
+// in the language of msgs.
+func (msgs Messages) NodeProxyNode() string {
+	return Catalog.Format(msgs.locale, "nodeProxyNode", nil)
+}
+
+// NodeProxySearch says "Search nodes by name"
+// in the language the app shows.
+func NodeProxySearch() string { return In(i18n.Locale()).NodeProxySearch() }
+
+// NodeProxySearch says "Search nodes by name"
+// in the language of msgs.
+func (msgs Messages) NodeProxySearch() string {
+	return Catalog.Format(msgs.locale, "nodeProxySearch", nil)
+}
+
+// NodeProxyEmpty says "No available nodes. Import a node to use it here."
+// in the language the app shows.
+func NodeProxyEmpty() string { return In(i18n.Locale()).NodeProxyEmpty() }
+
+// NodeProxyEmpty says "No available nodes. Import a node to use it here."
+// in the language of msgs.
+func (msgs Messages) NodeProxyEmpty() string {
+	return Catalog.Format(msgs.locale, "nodeProxyEmpty", nil)
+}
+
+// NodeProxySourceEmpty says "This source has no available nodes."
+// in the language the app shows.
+func NodeProxySourceEmpty() string { return In(i18n.Locale()).NodeProxySourceEmpty() }
+
+// NodeProxySourceEmpty says "This source has no available nodes."
+// in the language of msgs.
+func (msgs Messages) NodeProxySourceEmpty() string {
+	return Catalog.Format(msgs.locale, "nodeProxySourceEmpty", nil)
+}
+
+// NodeProxyManage says "Manage nodes…"
+// in the language the app shows.
+func NodeProxyManage() string { return In(i18n.Locale()).NodeProxyManage() }
+
+// NodeProxyManage says "Manage nodes…"
+// in the language of msgs.
+func (msgs Messages) NodeProxyManage() string {
+	return Catalog.Format(msgs.locale, "nodeProxyManage", nil)
+}
+
+// NodeProxyRequired says "Choose a Mihomo node"
+// in the language the app shows.
+func NodeProxyRequired() string { return In(i18n.Locale()).NodeProxyRequired() }
+
+// NodeProxyRequired says "Choose a Mihomo node"
+// in the language of msgs.
+func (msgs Messages) NodeProxyRequired() string {
+	return Catalog.Format(msgs.locale, "nodeProxyRequired", nil)
+}
+
+// NodeProxyUnavailable says "Node no longer available"
+// in the language the app shows.
+func NodeProxyUnavailable() string { return In(i18n.Locale()).NodeProxyUnavailable() }
+
+// NodeProxyUnavailable says "Node no longer available"
+// in the language of msgs.
+func (msgs Messages) NodeProxyUnavailable() string {
+	return Catalog.Format(msgs.locale, "nodeProxyUnavailable", nil)
+}
+
+// NodeProxySSHOnly says "Choose a different proxy. Mihomo nodes can only be assigned to SSH hosts."
+// in the language the app shows.
+func NodeProxySSHOnly() string { return In(i18n.Locale()).NodeProxySSHOnly() }
+
+// NodeProxySSHOnly says "Choose a different proxy. Mihomo nodes can only be assigned to SSH hosts."
+// in the language of msgs.
+func (msgs Messages) NodeProxySSHOnly() string {
+	return Catalog.Format(msgs.locale, "nodeProxySSHOnly", nil)
+}
+
+// NodeProxyMissing says "The Mihomo node of this host is not on this computer. Import it or choose another node."
+// in the language the app shows.
+func NodeProxyMissing() string { return In(i18n.Locale()).NodeProxyMissing() }
+
+// NodeProxyMissing says "The Mihomo node of this host is not on this computer. Import it or choose another node."
+// in the language of msgs.
+func (msgs Messages) NodeProxyMissing() string {
+	return Catalog.Format(msgs.locale, "nodeProxyMissing", nil)
+}
+
+// NodeProxyGone says "The node was removed by its subscription. Choose another node."
+// in the language the app shows.
+func NodeProxyGone() string { return In(i18n.Locale()).NodeProxyGone() }
+
+// NodeProxyGone says "The node was removed by its subscription. Choose another node."
+// in the language of msgs.
+func (msgs Messages) NodeProxyGone() string {
+	return Catalog.Format(msgs.locale, "nodeProxyGone", nil)
+}
+
+// NodeProxyVia says "Mihomo node {node}: {reason}"
+// in the language the app shows.
+func NodeProxyVia(node string, reason string) string {
+	return In(i18n.Locale()).NodeProxyVia(node, reason)
+}
+
+// NodeProxyVia says "Mihomo node {node}: {reason}"
+// in the language of msgs.
+func (msgs Messages) NodeProxyVia(node string, reason string) string {
+	return Catalog.Format(msgs.locale, "nodeProxyVia", map[string]any{"node": node, "reason": reason})
+}
+
+// NodeProxyNotInstalled says "The Mihomo kernel is not installed."
+// in the language the app shows.
+func NodeProxyNotInstalled() string { return In(i18n.Locale()).NodeProxyNotInstalled() }
+
+// NodeProxyNotInstalled says "The Mihomo kernel is not installed."
+// in the language of msgs.
+func (msgs Messages) NodeProxyNotInstalled() string {
+	return Catalog.Format(msgs.locale, "nodeProxyNotInstalled", nil)
+}
+
+// NodeProxyOpenManager says "Open Mihomo to download…"
+// in the language the app shows.
+func NodeProxyOpenManager() string { return In(i18n.Locale()).NodeProxyOpenManager() }
+
+// NodeProxyOpenManager says "Open Mihomo to download…"
+// in the language of msgs.
+func (msgs Messages) NodeProxyOpenManager() string {
+	return Catalog.Format(msgs.locale, "nodeProxyOpenManager", nil)
+}
+
+// NodeProxyWrongVersion says "The Mihomo kernel must be version {version}."
+// in the language the app shows.
+func NodeProxyWrongVersion(version string) string {
+	return In(i18n.Locale()).NodeProxyWrongVersion(version)
+}
+
+// NodeProxyWrongVersion says "The Mihomo kernel must be version {version}."
+// in the language of msgs.
+func (msgs Messages) NodeProxyWrongVersion(version string) string {
+	return Catalog.Format(msgs.locale, "nodeProxyWrongVersion", map[string]any{"version": version})
+}
+
+// NodeProxyStartTimeout says "The Mihomo kernel did not start in time."
+// in the language the app shows.
+func NodeProxyStartTimeout() string { return In(i18n.Locale()).NodeProxyStartTimeout() }
+
+// NodeProxyStartTimeout says "The Mihomo kernel did not start in time."
+// in the language of msgs.
+func (msgs Messages) NodeProxyStartTimeout() string {
+	return Catalog.Format(msgs.locale, "nodeProxyStartTimeout", nil)
+}
+
+// NodeProxyKernelExited says "The Mihomo kernel stopped. Reconnect to start it again."
+// in the language the app shows.
+func NodeProxyKernelExited() string { return In(i18n.Locale()).NodeProxyKernelExited() }
+
+// NodeProxyKernelExited says "The Mihomo kernel stopped. Reconnect to start it again."
+// in the language of msgs.
+func (msgs Messages) NodeProxyKernelExited() string {
+	return Catalog.Format(msgs.locale, "nodeProxyKernelExited", nil)
+}
+
+// NodeProxyKernelUnsupported says "No Mihomo kernel is available for this system."
+// in the language the app shows.
+func NodeProxyKernelUnsupported() string { return In(i18n.Locale()).NodeProxyKernelUnsupported() }
+
+// NodeProxyKernelUnsupported says "No Mihomo kernel is available for this system."
+// in the language of msgs.
+func (msgs Messages) NodeProxyKernelUnsupported() string {
+	return Catalog.Format(msgs.locale, "nodeProxyKernelUnsupported", nil)
+}
+
+// NodeProxyNoPort says "Mihomo could not open a local port for this node."
+// in the language the app shows.
+func NodeProxyNoPort() string { return In(i18n.Locale()).NodeProxyNoPort() }
+
+// NodeProxyNoPort says "Mihomo could not open a local port for this node."
+// in the language of msgs.
+func (msgs Messages) NodeProxyNoPort() string {
+	return Catalog.Format(msgs.locale, "nodeProxyNoPort", nil)
+}
+
+// NodeProxyAuthFailed says "Mihomo did not accept the app’s local proxy credentials."
+// in the language the app shows.
+func NodeProxyAuthFailed() string { return In(i18n.Locale()).NodeProxyAuthFailed() }
+
+// NodeProxyAuthFailed says "Mihomo did not accept the app’s local proxy credentials."
+// in the language of msgs.
+func (msgs Messages) NodeProxyAuthFailed() string {
+	return Catalog.Format(msgs.locale, "nodeProxyAuthFailed", nil)
+}
+
+// NodeProxyDialFailed says "Could not connect through the Mihomo proxy."
+// in the language the app shows.
+func NodeProxyDialFailed() string { return In(i18n.Locale()).NodeProxyDialFailed() }
+
+// NodeProxyDialFailed says "Could not connect through the Mihomo proxy."
+// in the language of msgs.
+func (msgs Messages) NodeProxyDialFailed() string {
+	return Catalog.Format(msgs.locale, "nodeProxyDialFailed", nil)
+}
+
+// NodeProxyTargetRefused says "The target port refused the connection."
+// in the language the app shows.
+func NodeProxyTargetRefused() string { return In(i18n.Locale()).NodeProxyTargetRefused() }
+
+// NodeProxyTargetRefused says "The target port refused the connection."
+// in the language of msgs.
+func (msgs Messages) NodeProxyTargetRefused() string {
+	return Catalog.Format(msgs.locale, "nodeProxyTargetRefused", nil)
+}
+
+// NodeProxyTargetUnreachable says "The proxy could not reach the target host."
+// in the language the app shows.
+func NodeProxyTargetUnreachable() string { return In(i18n.Locale()).NodeProxyTargetUnreachable() }
+
+// NodeProxyTargetUnreachable says "The proxy could not reach the target host."
+// in the language of msgs.
+func (msgs Messages) NodeProxyTargetUnreachable() string {
+	return Catalog.Format(msgs.locale, "nodeProxyTargetUnreachable", nil)
+}
+
+// NodeProxyTargetRejected says "The proxy could not open a connection to the target port."
+// in the language the app shows.
+func NodeProxyTargetRejected() string { return In(i18n.Locale()).NodeProxyTargetRejected() }
+
+// NodeProxyTargetRejected says "The proxy could not open a connection to the target port."
+// in the language of msgs.
+func (msgs Messages) NodeProxyTargetRejected() string {
+	return Catalog.Format(msgs.locale, "nodeProxyTargetRejected", nil)
+}
+
+// NodeProxyTest says "Test SSH reachability"
+// in the language the app shows.
+func NodeProxyTest() string { return In(i18n.Locale()).NodeProxyTest() }
+
+// NodeProxyTest says "Test SSH reachability"
+// in the language of msgs.
+func (msgs Messages) NodeProxyTest() string {
+	return Catalog.Format(msgs.locale, "nodeProxyTest", nil)
+}
+
+// NodeProxyTestAddress says "Enter a valid SSH host and port on the SSH connection page."
+// in the language the app shows.
+func NodeProxyTestAddress() string { return In(i18n.Locale()).NodeProxyTestAddress() }
+
+// NodeProxyTestAddress says "Enter a valid SSH host and port on the SSH connection page."
+// in the language of msgs.
+func (msgs Messages) NodeProxyTestAddress() string {
+	return Catalog.Format(msgs.locale, "nodeProxyTestAddress", nil)
+}
+
+// NodeProxyTesting says "Testing the SSH port…"
+// in the language the app shows.
+func NodeProxyTesting() string { return In(i18n.Locale()).NodeProxyTesting() }
+
+// NodeProxyTesting says "Testing the SSH port…"
+// in the language of msgs.
+func (msgs Messages) NodeProxyTesting() string {
+	return Catalog.Format(msgs.locale, "nodeProxyTesting", nil)
+}
+
+// NodeProxyTestOK says "SSH port reachable in {ms, number} ms · {software}"
+// in the language the app shows.
+func NodeProxyTestOK(ms int, software string) string {
+	return In(i18n.Locale()).NodeProxyTestOK(ms, software)
+}
+
+// NodeProxyTestOK says "SSH port reachable in {ms, number} ms · {software}"
+// in the language of msgs.
+func (msgs Messages) NodeProxyTestOK(ms int, software string) string {
+	return Catalog.Format(msgs.locale, "nodeProxyTestOK", map[string]any{"ms": ms, "software": software})
+}
+
+// NodeProxyTestKernel says "Kernel startup failed. {reason}"
+// in the language the app shows.
+func NodeProxyTestKernel(reason string) string { return In(i18n.Locale()).NodeProxyTestKernel(reason) }
+
+// NodeProxyTestKernel says "Kernel startup failed. {reason}"
+// in the language of msgs.
+func (msgs Messages) NodeProxyTestKernel(reason string) string {
+	return Catalog.Format(msgs.locale, "nodeProxyTestKernel", map[string]any{"reason": reason})
+}
+
+// NodeProxyTestDial says "Node proxy failed. {reason}"
+// in the language the app shows.
+func NodeProxyTestDial(reason string) string { return In(i18n.Locale()).NodeProxyTestDial(reason) }
+
+// NodeProxyTestDial says "Node proxy failed. {reason}"
+// in the language of msgs.
+func (msgs Messages) NodeProxyTestDial(reason string) string {
+	return Catalog.Format(msgs.locale, "nodeProxyTestDial", map[string]any{"reason": reason})
+}
+
+// NodeProxyTestTarget says "SSH port test failed. {reason}"
+// in the language the app shows.
+func NodeProxyTestTarget(reason string) string { return In(i18n.Locale()).NodeProxyTestTarget(reason) }
+
+// NodeProxyTestTarget says "SSH port test failed. {reason}"
+// in the language of msgs.
+func (msgs Messages) NodeProxyTestTarget(reason string) string {
+	return Catalog.Format(msgs.locale, "nodeProxyTestTarget", map[string]any{"reason": reason})
+}
+
+// NodeProxyInvalidBanner says "The target did not send an SSH 2.0 banner."
+// in the language the app shows.
+func NodeProxyInvalidBanner() string { return In(i18n.Locale()).NodeProxyInvalidBanner() }
+
+// NodeProxyInvalidBanner says "The target did not send an SSH 2.0 banner."
+// in the language of msgs.
+func (msgs Messages) NodeProxyInvalidBanner() string {
+	return Catalog.Format(msgs.locale, "nodeProxyInvalidBanner", nil)
+}
+
+// NodeProxyBannerTimeout says "The target did not send an SSH banner in time."
+// in the language the app shows.
+func NodeProxyBannerTimeout() string { return In(i18n.Locale()).NodeProxyBannerTimeout() }
+
+// NodeProxyBannerTimeout says "The target did not send an SSH banner in time."
+// in the language of msgs.
+func (msgs Messages) NodeProxyBannerTimeout() string {
+	return Catalog.Format(msgs.locale, "nodeProxyBannerTimeout", nil)
+}
+
 // ProxyLibraryRequired says "Choose a proxy of the library."
 // in the language the app shows.
 func ProxyLibraryRequired() string { return In(i18n.Locale()).ProxyLibraryRequired() }

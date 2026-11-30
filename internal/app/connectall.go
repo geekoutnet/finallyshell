@@ -84,6 +84,11 @@ func (a *App) connectEach(tab *Session, hosts []*config.Host) {
 			hosts = hosts[1:]
 			continue
 		}
+		if (!h.IsSSH() && usesMihomoProxy(h)) || a.mihomoRouteError(h) != nil {
+			a.openSessionIn(tab, h)
+			tab, hosts = nil, hosts[1:]
+			continue
+		}
 		again := func() { a.connectEach(tab, hosts) }
 		if a.readChainSecrets(h, again) {
 			return

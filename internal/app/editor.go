@@ -191,6 +191,7 @@ func (a *App) openEditor(h *config.Host, from WindowKind) {
 	}
 	spec.CloseRequested = func() bool { return !ed.totpBusy }
 	spec.Closed = func() {
+		ed.proxy.clearNodeProbe()
 		ed.password, ed.passphrase = "", ""
 		ed.totpText = ""
 	}
@@ -213,7 +214,7 @@ func validTermType(s string) bool {
 
 // problems are what is wrong with the fields, said in the language shown:
 // those of the pages of the editor's kind.
-func (ed *connEditor) problems() map[editorField]string {
+func (ed *connEditor) problems(store *config.MihomoStore) map[editorField]string {
 	errs := map[editorField]string{}
 	if ed.kind == config.KindSerial {
 		ed.serialProblems(errs)
@@ -242,7 +243,7 @@ func (ed *connEditor) problems() map[editorField]string {
 	if !validTermType(strings.TrimSpace(ed.termType)) {
 		errs[fieldTermType] = locales.ErrTermTypeInvalid()
 	}
-	ed.proxyProblems(errs)
+	ed.proxyProblems(errs, store)
 	return errs
 }
 
@@ -255,7 +256,7 @@ func (a *App) saveEditor() {
 		return
 	}
 	ed.checked = true
-	if errs := ed.problems(); len(errs) > 0 {
+	if errs := ed.problems(a.mihomo.store); len(errs) > 0 {
 		first, here := "", false
 		for _, f := range slices.Concat([]editorField{fieldAddr, fieldPort, fieldUser, fieldKeyPath, fieldTermType}, telnetFieldOrder, serialFieldOrder, proxyFieldOrder, rdpFieldOrder) {
 			if errs[f] != "" {
@@ -280,6 +281,11 @@ func (a *App) saveEditor() {
 }
 
 func (a *App) saveEditorFields(ed *connEditor, newID string) bool {
+	// The Mihomo library may change while the editor waits for a TOTP confirmation.
+	if ed.kind == config.KindSSH && ed.proxy.kind == config.ProxyMihomo && ed.proxy.nodeProblem(a.mihomo.store) != "" {
+		ed.checked, ed.nav.Page = true, editorProxy
+		return false
+	}
 	var h *config.Host
 	if ed.id != "" {
 		// Deleted in the manager while the editor was open: not saved back.
@@ -416,7 +422,7 @@ func (a *App) editorView(c *ui.Context) {
 	}
 	var errs map[editorField]string
 	if ed.checked {
-		errs = ed.problems()
+		errs = ed.problems(a.mihomo.store)
 	}
 	pages := []widgets.NavPage{
 		{ID: editorSSH, Title: locales.EditorPageSSH, View: func(c *ui.Context) { a.sshPage(c, ed, errs, input) }},
@@ -434,6 +440,9 @@ func (a *App) editorView(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		widgets.NavPages(c, &ed.nav, pages).Grow(1).MinHeight(0)
+		if ed.nav.Page != editorProxy {
+			ed.proxy.clearNodeProbe()
+		}
 		ui.Row(c).Gap(8).Padding(10, 16).AlignItems(ui.Center).BorderWidth(1, 0, 0, 0).BorderColor(theme.Border).Children(func() {
 			if ed.saveErr != nil {
 				ui.Text(c, ed.saveErr()).TextColor(theme.Danger).Grow(1).MinWidth(0)

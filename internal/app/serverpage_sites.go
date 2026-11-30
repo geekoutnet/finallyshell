@@ -19,6 +19,11 @@ type serverSitesPage struct {
 	status              monitor.NginxStatus
 	statusPoll          sessionPoll
 	inventory           monitor.NginxInventory
+	processScan         monitor.NginxProcessScan
+	selectedProcess     monitor.NginxProcess
+	processStarted      bool // first scan was started for this client
+	processRead         *siteProcessRead
+	processSeenFrame    uint64
 	certificates        []monitor.Certificate
 	certbot             []monitor.CertbotCertificate
 	certFailures        []string
@@ -54,10 +59,24 @@ func sitesReader(s *Session) systemRunner {
 	}
 }
 
+func sitesCanRead(s *Session, client *ssh.Client) bool {
+	return systemReady(s, client) && (client != nil || s.server.sites.read != nil)
+}
+
 func (a *App) refreshServerSites(s *Session) {
+	a.refreshLegacySiteData(s)
+	page, client := &s.server.sites, s.client
+	if page.client == client && sitesCanRead(s, client) && a.sitesPageVisible(s) {
+		a.noteSiteProcessesVisible(page)
+		a.refreshSiteProcesses(s, sitesReader(s))
+	}
+}
+
+// refreshLegacySiteData also serves the status poll, without scanning processes.
+func (a *App) refreshLegacySiteData(s *Session) {
 	page := &s.server.sites
 	client := s.client
-	if !systemReady(s, client) || page.reading || client == nil && page.read == nil {
+	if page.reading || !sitesCanRead(s, client) {
 		return
 	}
 	page.reading = true
@@ -96,6 +115,76 @@ func (a *App) refreshServerSites(s *Session) {
 			page.schedule, page.certError = result.schedule, result.failure
 			page.sites.selected.Clear()
 			page.certs.selected.Clear()
+		})
+	}()
+}
+
+func (a *App) sitesPageVisible(s *Session) bool {
+	if a.connSession() != s {
+		return false
+	}
+	current := a.current()
+	if current.isDesktopRow() {
+		return a.desktopToolsViewing(s, "srv-sites")
+	}
+	return *a.shownBottomTab() == tabSystem && s.server.section == serverSecSites &&
+		(current.isPanelTab() || !a.bottomHidden && !a.fullScreen.on)
+}
+
+type siteProcessRead struct {
+	client   *ssh.Client
+	obsolete bool
+	pending  systemRunner // newest refresh to run after this one
+}
+
+func (a *App) noteSiteProcessesVisible(page *serverSitesPage) {
+	// A frame spent away invalidates both results and queued requests.
+	if run := page.processRead; run != nil && page.processSeenFrame+1 < a.frame {
+		run.obsolete, run.pending = true, nil
+	}
+	page.processSeenFrame = a.frame
+}
+
+// Candidate evidence neither waits for privileged reads nor delays them.
+func (a *App) refreshSiteProcesses(s *Session, read systemRunner) {
+	page, client, session := &s.server.sites, s.client, systemContext(s)
+	if session.Err() != nil {
+		return
+	}
+	// Channel creation does not observe the script context. Allow only one
+	// in-flight scan per client and replace, rather than pile up, queued work.
+	if run := page.processRead; run != nil && run.client == client {
+		run.obsolete, run.pending = true, read
+		return
+	}
+	run := &siteProcessRead{client: client}
+	page.processStarted, page.processRead = true, run
+	go func() {
+		ctx, cancel := context.WithTimeout(session, 8*time.Second)
+		defer cancel()
+		stdout, stderr, err := read(ctx, monitor.NginxProcessesCommand, nil, nil)
+		scan := monitor.ParseNginxProcessScan(stdout, stderr)
+		scan.Incomplete = scan.Incomplete || err != nil
+		a.post(func() {
+			if page.processRead != run {
+				return
+			}
+			page.processRead = nil
+			if !sitesCanRead(s, client) || page.client != client || session.Err() != nil ||
+				page.processSeenFrame != a.frame || !a.sitesPageVisible(s) {
+				return
+			}
+			if run.pending != nil {
+				a.refreshSiteProcesses(s, run.pending)
+				return
+			}
+			if run.obsolete {
+				return
+			}
+			page.processScan = scan
+			if !slices.Contains(scan.Processes, page.selectedProcess) {
+				page.selectedProcess = monitor.NginxProcess{}
+			}
 		})
 	}()
 }
@@ -172,8 +261,14 @@ func (a *App) serverSitesSection(c *ui.Context, s *Session) {
 		a.stopPoll(&page.statusPoll)
 		*page = serverSitesPage{client: s.client, tabs: page.tabs, read: page.read, localTLS: page.localTLS}
 	}
+	if a.sitesPageVisible(s) {
+		a.noteSiteProcessesVisible(page)
+		if !page.processStarted && sitesCanRead(s, page.client) {
+			a.refreshSiteProcesses(s, sitesReader(s))
+		}
+	}
 	if !page.loaded && !page.reading {
-		a.refreshServerSites(s)
+		a.refreshLegacySiteData(s)
 	}
 	if page.loaded && s.client != nil {
 		a.keepPolling(&page.statusPoll, s, 25*time.Second, func() pollRead {
@@ -185,7 +280,7 @@ func (a *App) serverSitesSection(c *ui.Context, s *Session) {
 				return func() {
 					if !page.reading && err == nil {
 						if page.status.Installed != status.Installed || page.status.Custom != status.Custom || page.status.Conf != status.Conf || page.status.Certbot != status.Certbot {
-							a.refreshServerSites(s)
+							a.refreshLegacySiteData(s)
 						} else {
 							page.status = status
 						}

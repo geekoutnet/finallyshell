@@ -41,9 +41,36 @@ func TestDockerSiteLive(t *testing.T) {
 		}
 		return strings.TrimSpace(out)
 	}
+	curlCommand := func(args ...string) string {
+		return monitor.SystemCommand(append([]string{"curl", "-q", "-fsS", "--max-time", "2"}, args...)...)
+	}
+	const fixture = "docker site fixture"
+	waitForSite := func(server, domain string) {
+		t.Helper()
+		const readyTimeout = 10 * time.Second
+		ctx, cancel := context.WithTimeout(t.Context(), readyTimeout)
+		defer cancel()
+		ticker := time.NewTicker(250 * time.Millisecond)
+		defer ticker.Stop()
+		// A reload can return before the new site serves requests.
+		command := curlCommand("--write-out", "\n%{http_code}", "-H", "Host: "+domain, "http://127.0.0.1/")
+		var out, stderr string
+		var err error
+		for ctx.Err() == nil {
+			out, stderr, err = monitor.RunScript(ctx, s.client, command)
+			if err == nil && out == fixture+"\n\n200" {
+				return
+			}
+			select {
+			case <-ctx.Done():
+			case <-ticker.C:
+			}
+		}
+		t.Fatalf("%s proxy for %s did not serve the fixture within %s: last response and HTTP status %.512q, error %v, stderr %.512q", server, domain, readyTimeout, out, err, stderr)
+	}
 	name := fmt.Sprintf("fssite%x", time.Now().UnixNano())
 	caddyDomain, nginxDomain := name+".caddy.test", name+".nginx.test"
-	const backend = `printf 'docker site fixture\n' >/usr/share/nginx/html/index.html
+	const backend = `printf '%s\n' '` + fixture + `' >/usr/share/nginx/html/index.html
 printf '%s\n' 'server { listen 80; root /usr/share/nginx/html; location /headers { return 200 "$http_host|$http_upgrade|$http_connection"; } }' >/etc/nginx/conf.d/default.conf
 exec nginx -g 'daemon off;'`
 	const published = 18089
@@ -67,7 +94,7 @@ exec nginx -g 'daemon off;'`
 			t.Errorf("testbox fixture cleanup: %v: %s", err, stderr)
 		}
 	}()
-	if out := check(monitor.SystemCommand("curl", "-fsS", "--retry", "4", "--retry-connrefused", "http://127.0.0.1:18089/")); out != "docker site fixture" {
+	if out := check(curlCommand("--retry", "4", "--retry-connrefused", "http://127.0.0.1:18089/")); out != fixture {
 		t.Fatalf("container fixture response: %q", out)
 	}
 	tt := ui.NewTester(a.View, 1280, 820)
@@ -96,10 +123,8 @@ exec nginx -g 'daemon off;'`
 	if dialog := s.caddy.sites.dialog; !dialog.done || dialog.failure != "" {
 		t.Fatalf("Caddy apply failed: %s %s", dialog.failure, dialog.output)
 	}
-	if out := check(monitor.SystemCommand("curl", "-fsS", "--retry", "4", "--retry-connrefused", "-H", "Host: "+caddyDomain, "http://127.0.0.1/")); out != "docker site fixture" {
-		t.Fatalf("Caddy proxy response: %q", out)
-	}
-	if out := check(monitor.SystemCommand("curl", "-fsS", "-H", "Host: "+caddyDomain, "http://127.0.0.1/headers")); !strings.HasPrefix(out, caddyDomain+"|") {
+	waitForSite("Caddy", caddyDomain)
+	if out := check(curlCommand("-H", "Host: "+caddyDomain, "http://127.0.0.1/headers")); !strings.HasPrefix(out, caddyDomain+"|") {
 		t.Fatalf("Caddy did not preserve the Host header: %q", out)
 	}
 	linked := func(server, domain string, https bool) bool {
@@ -136,16 +161,14 @@ exec nginx -g 'daemon off;'`
 	if page.dialog.failure != "" {
 		t.Fatalf("Nginx apply failed: %s %s", page.dialog.failure, page.dialog.output)
 	}
-	if out := check(monitor.SystemCommand("curl", "-fsS", "--retry", "4", "-H", "Host: "+nginxDomain, "http://127.0.0.1/")); out != "docker site fixture" {
-		t.Fatalf("Nginx proxy response: %q", out)
-	}
-	if out := check(monitor.SystemCommand("curl", "-fkSs", "--resolve", nginxDomain+":443:127.0.0.1", "https://"+nginxDomain+"/")); out != "docker site fixture" {
+	waitForSite("Nginx", nginxDomain)
+	if out := check(curlCommand("-k", "--resolve", nginxDomain+":443:127.0.0.1", "https://"+nginxDomain+"/")); out != fixture {
 		t.Fatalf("Nginx TLS proxy response: %q", out)
 	}
 	if !linked("nginx", nginxDomain, true) {
 		t.Fatalf("missing Nginx linked website: %+v", a.dockerSitesFor(s, []int{published}))
 	}
-	if out := check(monitor.SystemCommand("curl", "-fsS", "-H", "Host: "+nginxDomain, "-H", "Connection: upgrade", "-H", "Upgrade: websocket", "http://127.0.0.1/headers")); out != nginxDomain+"|websocket|upgrade" {
+	if out := check(curlCommand("-H", "Host: "+nginxDomain, "-H", "Connection: upgrade", "-H", "Upgrade: websocket", "http://127.0.0.1/headers")); out != nginxDomain+"|websocket|upgrade" {
 		t.Fatalf("Nginx did not forward the WebSocket upgrade headers: %q", out)
 	}
 	chain, key := certDeployPaths(nginxDomain)

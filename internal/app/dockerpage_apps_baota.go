@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"io/fs"
 	"slices"
@@ -19,11 +20,20 @@ import (
 type dockerBaotaKey struct{ source, id string }
 
 type dockerBaotaCheck struct {
-	key  dockerBaotaKey
-	view *Session
+	key     dockerBaotaKey
+	view    *Session
+	catalog *appstore.Catalog
+	cancel  context.CancelFunc
+}
+
+func (check *dockerBaotaCheck) stop() {
+	if check.cancel != nil {
+		check.cancel()
+	}
 }
 
 type dockerBaotaInstall struct {
+	catalog      *appstore.Catalog
 	row          baota.App
 	archive      *baota.Archive
 	source       string
@@ -40,6 +50,8 @@ const (
 	dockerBaotaInvalid
 	dockerBaotaLimit
 	dockerBaotaIncompatible
+	dockerBaotaOnlineFetch
+	dockerBaotaOnlineTimeout
 )
 
 func dockerBaotaSupportedCLI(cli monitor.ComposeCLI) bool {
@@ -81,6 +93,10 @@ func (status dockerBaotaStatus) message() string {
 		return locales.DockerAppBaotaLimit()
 	case dockerBaotaIncompatible:
 		return locales.DockerAppBaotaIncompatible()
+	case dockerBaotaOnlineFetch:
+		return locales.DockerAppOnlineFailed()
+	case dockerBaotaOnlineTimeout:
+		return locales.DockerAppOnlineTimeout()
 	}
 	return ""
 }
@@ -91,27 +107,38 @@ func (a *App) dockerBaotaCard(c *ui.Context, s *Session, catalog *appstore.Catal
 	result := page.baotaResults[key]
 	state, reason, detail := locales.DockerAppBaotaPending(), "", ""
 	switch {
-	case !catalog.Baota.Templates[row.ID]:
+	case !dockerBaotaHasTemplate(catalog, row):
 		state, reason = locales.DockerAppBaotaBrowseOnly(), locales.DockerAppBaotaMissing()
 	case page.baotaCheck != nil && page.baotaCheck.key == key:
 		state = locales.DockerAppBaotaChecking()
+		if catalog.Online() {
+			state = locales.DockerAppOnlineTemplateChecking()
+		}
 		reason = state
+	case catalog.Online():
+		state = locales.DockerAppOnlineTemplate()
+		detail = result.message()
 	case result == dockerBaotaVerified:
 		state = locales.DockerAppBaotaVerified()
 	case result != dockerBaotaUnchecked:
 		state, reason = locales.DockerAppBaotaBrowseOnly(), result.message()
 		detail = reason
 	}
+	if reason == "" && catalog.Online() && !a.dockerOnlineCatalogActive(catalog) {
+		reason = locales.DockerAppOnlineWorking()
+	}
 	if reason == "" {
 		reason = dockerBaotaEngineReason(s)
-		detail = reason
+		if reason != "" && detail == "" {
+			detail = reason
+		}
 	}
 	if reason == "" && slices.ContainsFunc(page.rows, func(installed dockerInstalledApp) bool {
 		return installed.info.Source == key.source && installed.info.ID == key.id
 	}) {
 		reason = locales.DockerAppSingleInstance()
 	}
-	if reason == "" && result == dockerBaotaVerified {
+	if !catalog.Online() && reason == "" && result == dockerBaotaVerified {
 		state = locales.DockerAppBaotaInstallable()
 	}
 	blocked := reason != "" || page.baotaCheck != nil
@@ -131,7 +158,7 @@ func (a *App) dockerBaotaCard(c *ui.Context, s *Session, catalog *appstore.Catal
 			if row.Description != "" {
 				widgets.Muted(c, row.Description).FontSize(12)
 			}
-			ui.Text(c, locales.DockerAppSource(key.source)).Bold().TextColor(colors.warningText).FontSize(12).SingleLine()
+			ui.Text(c, locales.DockerAppSource(a.dockerOnlineCatalogLabel(catalog))).Bold().TextColor(colors.warningText).FontSize(12).SingleLine()
 			widgets.Muted(c, state).FontSize(12)
 			if detail != "" {
 				widgets.Muted(c, detail).FontSize(12).Wrap()
@@ -143,35 +170,61 @@ func (a *App) dockerBaotaCard(c *ui.Context, s *Session, catalog *appstore.Catal
 	})
 }
 
+func dockerBaotaHasTemplate(catalog *appstore.Catalog, row baota.App) bool {
+	if catalog.Online() {
+		return catalog.OnlineTemplate(row.Name)
+	}
+	return catalog.Baota.Templates[row.ID]
+}
+
 func (a *App) dockerBaotaOpenInstall(s *Session, catalog *appstore.Catalog, id string) {
 	page := &s.docker.apps
 	view := a.current()
 	if page.baotaCheck != nil || page.install != nil || page.job != nil || page.dialog != nil ||
-		!a.dockerBaotaVisible(s, view) || dockerBaotaEngineReason(s) != "" || !slices.Contains(page.imports, catalog) ||
-		catalog.Baota == nil || !catalog.Baota.Templates[id] {
+		!a.dockerBaotaVisible(s, view) || dockerBaotaEngineReason(s) != "" || !a.hasDockerStoreCatalog(page, catalog) ||
+		catalog.Baota == nil {
 		return
 	}
 	local := catalog.Baota
 	index := slices.IndexFunc(local.Catalog.Apps, func(row baota.App) bool { return row.ID == id })
-	if index < 0 {
+	if index < 0 || !dockerBaotaHasTemplate(catalog, local.Catalog.Apps[index]) {
 		return
 	}
 	key := dockerBaotaKey{catalog.Source, id}
-	if page.baotaResults[key].message() != "" || slices.ContainsFunc(page.rows, func(row dockerInstalledApp) bool {
+	if !catalog.Online() && page.baotaResults[key].message() != "" || slices.ContainsFunc(page.rows, func(row dockerInstalledApp) bool {
 		return row.info.Source == key.source && row.info.ID == key.id
 	}) {
 		return
 	}
-	check := &dockerBaotaCheck{key: key, view: view}
+	store := a.dockerOnline.store
+	if catalog.Online() && store == nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	check := &dockerBaotaCheck{key: key, view: view, catalog: catalog, cancel: cancel}
 	page.baotaCheck = check
 	row, client, connection, cli := local.Catalog.Apps[index], s.client, s.ctx, s.docker.compose.cli
 	go func() {
+		defer cancel()
 		var app *appstore.App
-		archive, err := catalog.OpenBaotaArchive(row.Name)
+		var archive *baota.Archive
+		var err error
+		if catalog.Online() {
+			archive, err = store.OpenArchive(ctx, catalog, row.Name)
+		} else {
+			archive, err = catalog.OpenBaotaArchive(row.Name)
+		}
+		downloadFailed := catalog.Online() && err != nil
 		if err == nil {
 			app, err = appstore.BaotaDeployment(row, archive, key.source)
 		}
 		result := dockerBaotaResult(err)
+		if downloadFailed && result == dockerBaotaInvalid && !errors.Is(err, baota.ErrInvalid) && !errors.Is(err, baota.ErrDuplicate) {
+			result = dockerBaotaOnlineFetch
+			if errors.Is(err, context.DeadlineExceeded) {
+				result = dockerBaotaOnlineTimeout
+			}
+		}
 		a.post(func() {
 			if page.baotaCheck != check {
 				return
@@ -179,7 +232,7 @@ func (a *App) dockerBaotaOpenInstall(s *Session, catalog *appstore.Catalog, id s
 			page.baotaCheck = nil
 			if !a.dockerBaotaVisible(s, view) || s.client != client || s.ctx != connection ||
 				s.docker.compose.cli != cli || dockerBaotaEngineReason(s) != "" ||
-				page.install != nil || page.job != nil || page.dialog != nil || !slices.Contains(page.imports, catalog) {
+				page.install != nil || page.job != nil || page.dialog != nil || !a.hasDockerStoreCatalog(page, catalog) {
 				return
 			}
 			if page.baotaResults == nil {
@@ -190,6 +243,9 @@ func (a *App) dockerBaotaOpenInstall(s *Session, catalog *appstore.Catalog, id s
 				form := newDockerAppInstall(s, app, catalog.Version)
 				form.baota = &dockerBaotaInstall{row: row, archive: archive, source: key.source, view: view,
 					externalPort: strings.Contains(app.Compose, "${BIND_IP}")}
+				if catalog.Online() {
+					form.baota.catalog = catalog
+				}
 				page.install = form
 			}
 		})
@@ -198,17 +254,20 @@ func (a *App) dockerBaotaOpenInstall(s *Session, catalog *appstore.Catalog, id s
 
 func (a *App) dockerBaotaVisible(s, view *Session) bool {
 	return view != nil && a.current() == view && a.connSession() == s && s.docker.section == dockerSecApps &&
-		s.docker.apps.mode == 0 && s.docker.apps.frame == a.frame && composeSessionReady(s)
+		s.docker.apps.mode == 0 && !a.dockerOnline.managing && s.docker.apps.frame == a.frame && composeSessionReady(s)
 }
 
 // A form or pending check belongs to the view that initiated it.
 func (a *App) stopUnseenBaotaInstalls() {
 	for _, s := range a.sessions {
 		page := &s.docker.apps
-		if check := page.baotaCheck; check != nil && !a.dockerBaotaVisible(s, check.view) {
+		if check := page.baotaCheck; check != nil && (!a.dockerBaotaVisible(s, check.view) ||
+			check.catalog != nil && !a.hasDockerStoreCatalog(page, check.catalog)) {
+			check.stop()
 			page.baotaCheck = nil
 		}
-		if f := page.install; f != nil && f.baota != nil && !a.dockerBaotaVisible(s, f.baota.view) {
+		if f := page.install; f != nil && f.baota != nil && (!a.dockerBaotaVisible(s, f.baota.view) ||
+			f.baota.catalog != nil && !a.hasDockerStoreCatalog(page, f.baota.catalog)) {
 			f.close(page)
 		}
 	}

@@ -106,6 +106,9 @@ func (a *App) refreshDockerApps(s *Session) {
 		if page.install != nil {
 			page.install.close(page)
 		}
+		if page.baotaCheck != nil {
+			page.baotaCheck.stop()
+		}
 		*page = dockerAppsPage{client: s.client}
 	}
 	if s.docker.compose.client != s.client || s.docker.compose.cli.Engine != monitor.CmdOf(&s.overview.docker.d) ||
@@ -208,6 +211,9 @@ find /opt/compose -mindepth 2 -maxdepth 2 -type f -name '.finallyshell-app.json'
 // dockerAppsSection draws the store and the installed projects.
 func (a *App) dockerAppsSection(c *ui.Context, s *Session) {
 	page := &s.docker.apps
+	if page.mode == 0 {
+		a.loadDockerOnline()
+	}
 	if composeSessionReady(s) && (page.client != s.client || !page.reading && (!page.read ||
 		page.frame+1 < a.frame && time.Since(page.at) > dockerStale || !s.docker.compose.reading && s.docker.compose.at.After(page.at) ||
 		s.docker.compose.cli.Engine != monitor.CmdOf(&s.overview.docker.d) ||
@@ -237,6 +243,9 @@ func (a *App) dockerAppsSection(c *ui.Context, s *Session) {
 						a.dockerAppImport(s, true)
 					}
 				}).Disabled(page.importing).Shrink(0)
+				if ui.Button(c, locales.DockerAppOnlineManage()).Shrink(0).Clicked() {
+					a.dockerOnline.managing, a.dockerOnline.problem = true, false
+				}
 			}
 		})
 		if page.err != nil {
@@ -255,17 +264,20 @@ func (a *App) dockerAppsSection(c *ui.Context, s *Session) {
 		a.dockerAppInstallView(c, s)
 	case page.dialog != nil:
 		a.dockerAppDialogView(c, s)
+	case page.mode == 0 && a.dockerOnline.managing:
+		a.dockerOnlineManager(c)
 	}
 }
 
 func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 	page := &s.docker.apps
-	if page.reading && !page.read {
+	catalogs := a.dockerStoreCatalogs(page)
+	if page.reading && !page.read && len(catalogs) == 0 {
 		overviewMessage(c, "package", locales.DockerReading(), func() { ui.Spinner(c).Label(locales.DockerReading()) })
 		return
 	}
-	if len(page.imports) == 0 {
-		overviewMessage(c, "package", locales.DockerAppNoCatalogs(), nil)
+	if len(catalogs) == 0 {
+		overviewMessage(c, "package", locales.DockerAppNoCatalogs(), func() { a.dockerOnlineEmptyAction(c) })
 		return
 	}
 	lang := dockerAppLang()
@@ -293,7 +305,7 @@ func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 				baotaCategory := func(key, label string, order int) {
 					add(appstore.Category{Key: key, Name: appstore.Text{"en": cmp.Or(label, key)}, Order: order})
 				}
-				for _, catalog := range page.imports {
+				for _, catalog := range catalogs {
 					for _, item := range catalog.Categories {
 						add(item)
 					}
@@ -320,7 +332,7 @@ func (a *App) dockerAppStore(c *ui.Context, s *Session) {
 		ui.Scroll(c.Key("app-store-list")).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(6, 8).Gap(7).Children(func() {
 				shown := 0
-				for _, catalog := range page.imports {
+				for _, catalog := range catalogs {
 					if local := catalog.Baota; local != nil {
 						if count := len(local.Catalog.Diagnostics); count != 0 {
 							widgets.Muted(c.Key(catalog.Source), locales.DockerAppBaotaDiagnostics(catalog.Source, count)).Wrap()

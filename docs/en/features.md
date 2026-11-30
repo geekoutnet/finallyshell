@@ -1481,19 +1481,25 @@ The NVIDIA card detects GPUs through `nvidia-smi`. GPU details update approximat
 
 ### Docker tab › App Store
 
-Import an application catalog from a local folder or ZIP archive, then browse
-by category or search. The Store starts empty and offers the import action.
-Catalogs supply deployment definitions that can run code, access server
-files and expose ports. Review the deployment, open the rendered Compose
-files if needed, and confirm that you trust the source before installing.
+The Store includes the BaoTa directory address but makes no request until
+someone selects **Enable and sync BaoTa**. **Manage store sources** lets you
+add, edit, disable, sync or delete HTTPS sources using the same directory
+format. The client fetches the list and categories; a failed refresh keeps
+the last successful list for that source. Removing a source does not remove
+installed projects. Importing a local folder or ZIP remains available.
+
+Browse catalogs by category or search. Catalogs supply deployment
+definitions that can run code, access server files and expose ports. Review
+the deployment, open the rendered Compose files if needed, and confirm that
+you trust the source before installing.
 Compose uses `.env` on the server. The review leaves `.env` hidden and only
 shows the Compose files when requested because they can contain secrets.
 
-The import also accepts a local BaoTa catalog. Browse the original application
-names, descriptions and categories without opening the template ZIP files.
-An entry without an ordinary template is browse-only. Choose **Install** to
-verify the local ZIP. Missing, damaged or incompatible templates stay in the
-list with a reason. BaoTa installation requires Docker Compose v2
+BaoTa catalogs show the original application names, descriptions and
+categories. **Install** reads a local template ZIP or downloads only the
+selected application’s ZIP from an online source, then verifies it. Missing,
+damaged or incompatible templates stay in the list with a reason.
+BaoTa installation requires Docker Compose v2
 (`docker compose`). A compatible template is converted to a single-service
 Compose file with a known image tag, TCP bindings and supported container
 environment parameters. The review shows the exact image and host-to-container

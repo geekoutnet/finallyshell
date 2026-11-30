@@ -36,7 +36,12 @@ const (
 	baotaLiveEnvFile     = "baota-container.env"
 )
 
-func TestDockerAppBaotaImportLive(t *testing.T) {
+func TestDockerAppBaotaImportLive(t *testing.T) { runDockerAppBaotaLive(t, false) }
+
+func TestDockerAppBaotaOnlineLive(t *testing.T) { runDockerAppBaotaLive(t, true) }
+
+func runDockerAppBaotaLive(t *testing.T, online bool) {
+	t.Helper()
 	client, host := dialBaotaAppTestbox(t)
 	engine := monitor.DockerCmd{Tool: "docker"}
 	q := composeShellArg
@@ -81,6 +86,10 @@ func TestDockerAppBaotaImportLive(t *testing.T) {
 
 	// 无头平台返回测试目录，应用随后照常读取。
 	a, p := testApp(t)
+	var onlineHits *dockerOnlineFixture
+	if online {
+		onlineHits = setupDockerOnlineFixture(t, a, root, "offline-probe")
+	}
 	t.Cleanup(a.CloseAll)
 	s := newSession(host)
 	s.ctx, s.cancel = context.WithCancel(context.Background())
@@ -155,17 +164,31 @@ func TestDockerAppBaotaImportLive(t *testing.T) {
 	if cli := s.docker.compose.cli; cli.Engine != engine || cli.Flavor != monitor.ComposeV2 {
 		t.Fatal("应用页需要使用箱内的 Docker Compose V2")
 	}
-	p.pickFolder(root)
-	click(ui.RoleMenuButton, locales.DockerAppImport())
-	choose(locales.DockerAppImportFolder())
-	p.until(t, "本地目录导入完成", func() bool {
-		return len(p.folderPicks()) != 0 && !page.importing && !page.reading
-	})
-	if picks := p.folderPicks(); len(picks) != 1 || picks[0] != (filePick{parent: WindowMain, title: locales.DockerAppImportFolder()}) {
-		t.Fatal("应用商店未调用预期的目录选择入口")
-	}
-	if page.err != nil {
-		t.Fatal("应用商店未识别含 apps.json 和 templates 的本地宝塔目录")
+	if online {
+		p.until(t, "初始商店源配置读取完成", func() bool { return a.dockerOnline.loaded })
+		if onlineHits.catalog.Load() != 0 || onlineHits.archive.Load() != 0 {
+			t.Fatal("首次打开未启用的商店时发送了在线请求")
+		}
+		click(ui.RoleButton, locales.DockerAppOnlineEnableBaota())
+		p.until(t, "在线目录同步完成", func() bool {
+			return !a.dockerOnline.busy && tt.HasText(title)
+		})
+		if onlineHits.catalog.Load() != 1 || onlineHits.archive.Load() != 0 {
+			t.Fatal("同步时应只获取目录元数据")
+		}
+	} else {
+		p.pickFolder(root)
+		click(ui.RoleMenuButton, locales.DockerAppImport())
+		choose(locales.DockerAppImportFolder())
+		p.until(t, "本地目录导入完成", func() bool {
+			return len(p.folderPicks()) != 0 && !page.importing && !page.reading
+		})
+		if picks := p.folderPicks(); len(picks) != 1 || picks[0] != (filePick{parent: WindowMain, title: locales.DockerAppImportFolder()}) {
+			t.Fatal("应用商店未调用预期的目录选择入口")
+		}
+		if page.err != nil {
+			t.Fatal("应用商店未识别含 apps.json 和 templates 的本地宝塔目录")
+		}
 	}
 	typeInto(t, tt, locales.DockerAppSearch(), suffix)
 	tt.Frame()
@@ -191,6 +214,9 @@ func TestDockerAppBaotaImportLive(t *testing.T) {
 		_, ok := tt.AccessByRole(ui.RoleTextField, baotaLiveSecretField)
 		return ok && tt.HasText(locales.DockerAppInstallTitle(title))
 	})
+	if online && onlineHits.archive.Load() != 1 {
+		t.Fatal("点安装应只获取一次选中应用的模板")
+	}
 	typeInto(t, tt, locales.FieldName(), project)
 	typeInto(t, tt, locales.DockerCmpDirectory(), dir)
 	if field, ok := tt.AccessByRole(ui.RoleTextField, baotaLiveSecretField); !ok || !field.Password {
@@ -261,6 +287,16 @@ func TestDockerAppBaotaImportLive(t *testing.T) {
 		})
 		click(ui.RoleMenuButton, locales.DockerCmpActions())
 		choose(name)
+	}
+	if online {
+		click(ui.RoleButton, locales.DockerAppOnlineManage())
+		click(ui.RoleButton, locales.Delete())
+		click(ui.RoleButton, locales.DockerAppOnlineDelete())
+		p.until(t, "在线来源删除完成", func() bool { return !a.dockerOnline.busy && len(a.dockerOnline.rows) == 0 })
+		click(ui.RoleButton, locales.Close())
+		if tt.HasText(title) {
+			t.Fatal("已删除来源的应用仍显示在商店")
+		}
 	}
 	click(ui.RoleRadio, locales.DockerAppInstalled())
 	installedAction(locales.DockerLogs())

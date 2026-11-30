@@ -491,7 +491,8 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 	f.cancelCheck = cancel
 	current := func() bool {
 		return page.install == f && s.client == remote.client &&
-			(f.baota == nil || s.ctx == connection && a.dockerBaotaVisible(s, f.baota.view))
+			(f.baota == nil || s.ctx == connection && a.dockerBaotaVisible(s, f.baota.view) &&
+				(f.baota.catalog == nil || a.hasDockerStoreCatalog(page, f.baota.catalog)))
 	}
 	go func() {
 		defer cancel()

@@ -152,6 +152,7 @@ type App struct {
 	desktopWall        desktopWallpaperState
 	desktopWindowSizes map[desktopAppID]desktopSize
 	sysProxy           systemProxyRuntime
+	dockerOnline       dockerOnlineState
 	plat               Platform
 	settings           config.Settings
 	lock               appLock

@@ -60,7 +60,7 @@ func ReadLocalCatalog(root fs.FS) (LocalCatalog, error) {
 	}
 	local := LocalCatalog{Catalog: catalog, Templates: make(map[string]bool)}
 	for _, app := range catalog.Apps {
-		if !validLocalAppName(app.Name) {
+		if !ValidTemplateAppName(app.Name) {
 			continue
 		}
 		if entry := templates[app.Name+localZIPSuffix]; entry != nil {
@@ -81,7 +81,7 @@ func ReadLocalCatalog(root fs.FS) (LocalCatalog, error) {
 // call. root must meet the same requirements as for ReadLocalCatalog.
 // A missing template file, ZIP root, or Compose file matches fs.ErrNotExist.
 func ReadLocalArchive(root fs.FS, name string) (*Archive, error) {
-	if !validLocalAppName(name) {
+	if !ValidTemplateAppName(name) {
 		return nil, fmt.Errorf("local template appname: %w", ErrInvalid)
 	}
 	entries, err := listLocalDir(root, ".")
@@ -110,7 +110,8 @@ func ReadLocalArchive(root fs.FS, name string) (*Archive, error) {
 	return nil, fmt.Errorf("local template ZIP: %w", ErrInvalid)
 }
 
-func validLocalAppName(name string) bool {
+// ValidTemplateAppName reports whether name fits the ordinary template paths.
+func ValidTemplateAppName(name string) bool {
 	return len(name) <= maxLocalNameBytes && localAppName.MatchString(name)
 }
 

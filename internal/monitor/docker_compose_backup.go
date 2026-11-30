@@ -200,7 +200,10 @@ func (cli ComposeCLI) RestoreScript(target, old Compose, archive string, manifes
 		if err != nil || old.Dir != target.Dir || old.Project != target.Project || manifest.Project != target.Project {
 			return "", errors.New("the archive belongs to another project")
 		}
-		restartOld = "      (cd \"$dir\" && " + oldLine("up", "-d") + ") || :\n"
+		restartOld = `    if [ -n "$old_running" ]; then
+      (cd "$dir" && ` + oldLine("up", "-d") + `) || rollback_failed 'could not restart the original project'
+    fi
+`
 	}
 	script := scriptHead + "dir=" + dockerQuote(target.Dir) + "\narchive=" + dockerQuote(archive) + "\nprevious=" + dockerQuote(target.Dir+".fs-restore-bak-"+marker) + `
 umask 077
@@ -210,21 +213,40 @@ mkdir -p -- "$parent" || exit 1
 [ -f "$archive" ] && [ ! -L "$archive" ] || exit 1
 [ ! -e "$previous" ] && [ ! -L "$previous" ] || exit 1
 stage=$(mktemp -d -- "$parent/.fs-compose-restore-XXXXXXXX") || exit 1
-swapped=0
+stop_attempted=0
 deploying=0
-installed=0
+install_attempted=0
+# Renames preserve the device and inode. The same path can hold a different project.
+same_directory() {
+  [ ! -L "$1" ] && [ "$(cd "$1" 2>/dev/null && pwd -P)" = "$1" ] &&
+    [ "$(stat -c '%d:%i' -- "$1")" = "$2" ]
+}
+rollback_failed() {
+  printf 'Rollback failed: %s\nProject path: %s\nOld directory backup path: %s\nRetained staging directory: %s\nInput archive: %s\n' \
+    "$1" "$dir" "$previous" "$stage" "$archive"
+  exit "$status"
+}
 cleanup() {
   status=$?
-  if [ "$status" -ne 0 ] && [ "$swapped" = 1 ]; then
-    if [ "$deploying" = 1 ]; then
-      (cd "$dir" && ` + line("down") + `) || :
+  if [ "$status" -ne 0 ] && [ "$install_attempted" = 1 ]; then
+    if same_directory "$dir" "$new_directory"; then
+      if [ "$deploying" = 1 ]; then
+        (cd "$dir" && ` + line("down") + `) || rollback_failed 'could not stop the restored project'
+      fi
+      same_directory "$dir" "$new_directory" || rollback_failed 'restored project directory changed'
+      mv -T -- "$dir" "$stage/failed" || rollback_failed 'could not move the restored project aside'
+    elif [ "$deploying" = 1 ] || ! same_directory "$stage/project" "$new_directory"; then
+      rollback_failed 'restored project directory changed'
     fi
-    if [ "$installed" = 1 ] && [ -d "$dir" ]; then mv -T -- "$dir" "$stage/failed" || { printf '%s\n' "$previous"; exit "$status"; }; fi
-    if [ -d "$previous" ]; then
-      mv -T -n -- "$previous" "$dir" || { printf '%s\n' "$previous"; exit "$status"; }
-      if [ -d "$previous" ]; then printf '%s\n' "$previous"; exit "$status"; fi
-` + restartOld + `    fi
   fi
+  if [ "$status" -ne 0 ] && [ "$stop_attempted" = 1 ]; then
+    if same_directory "$previous" "$old_directory"; then
+      mv -T -n -- "$previous" "$dir" || rollback_failed 'could not move the original project directory back'
+      same_directory "$dir" "$old_directory" || rollback_failed 'could not move the original project directory back'
+    else
+      same_directory "$dir" "$old_directory" || rollback_failed 'original project directory is missing or changed'
+    fi
+` + restartOld + `  fi
   rm -rf --one-file-system -- "$stage"
   exit "$status"
 }
@@ -245,24 +267,34 @@ expected=` + dockerQuote(string(raw)) + `
 		script += "[ -f \"$stage/project/\"" + dockerQuote(file) + " ] || exit 1\n"
 	}
 	// Stage validation uses the extracted paths, including .env and overrides.
-	script += "cd \"$stage/project\" || exit 1\n" + line("config", "-q") + " || exit 1\ncd \"$parent\" || exit 1\n"
+	script += "cd \"$stage/project\" || exit 1\n" + line("config", "-q") + ` || exit 1
+new_directory=$(stat -c '%d:%i' -- .) || exit 1
+cd "$parent" || exit 1
+`
 	if replace {
 		script += `[ ! -L "$dir" ] && [ "$(cd "$dir" && pwd -P)" = "$dir" ] || exit 1
 cd "$dir" || exit 1
+old_directory=$(stat -c '%d:%i' -- .) || exit 1
+old_running=$(` + oldLine("ps", "-q", "--status", "running") + `) || {
+  printf '%s\n' 'Could not determine whether the original project is running.'
+  exit 1
+}
+same_directory "$dir" "$old_directory" || exit 1
+stop_attempted=1
 ` + oldLine("down") + ` || exit 1
 cd "$parent" || exit 1
-mv -T -- "$dir" "$previous" || exit 1
-swapped=1
+same_directory "$dir" "$old_directory" || exit 1
+mv -T -n -- "$dir" "$previous" || exit 1
+same_directory "$previous" "$old_directory" || exit 1
 `
 	} else {
 		script += "[ ! -e \"$dir\" ] && [ ! -L \"$dir\" ] || exit 1\n"
 	}
 	// GNU mv -T -n can report success while doing nothing. Verify the stage
 	// entry actually moved before writing any marker or running Compose.
-	script += `mv -T -n -- "$stage/project" "$dir" || exit 1
-[ ! -d "$stage/project" ] || exit 1
-swapped=1
-installed=1
+	script += `install_attempted=1
+mv -T -n -- "$stage/project" "$dir" || exit 1
+same_directory "$dir" "$new_directory" || exit 1
 cd "$dir" || exit 1
 `
 	if !replace && len(target.Files) == 1 && target.Files[0] == "compose.yaml" {

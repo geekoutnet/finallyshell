@@ -1464,30 +1464,63 @@ Long operations stream engine output and can be stopped; stopping does not undo 
 ### Docker tab › Compose
 
 Select **Compose** in the Docker tab to inspect projects and their service
-containers. The project list shows how many containers are running. The
-service table supports filtering, sorting, and selecting multiple rows to
-act on their services. The app prefers Docker Compose v2 and uses container
-labels when enumeration is unavailable, including with Docker Compose v1
-and `podman-compose`. Unsupported options explain why they are disabled.
+containers. Search projects by name or note. Multi-select projects to stop,
+restart, or take them down and see the result for each one. The details
+show the earliest available container creation time. The service table
+supports filtering, sorting, and multi-selection. The app prefers Docker
+Compose v2 and uses container labels when enumeration is unavailable,
+including with Docker Compose v1 and `podman-compose`.
 
 Deploy, start, stop, restart, pull, or pull and recreate from the project or
 service menu. Validate saved configuration before deploying and view or
-follow logs per project or service. Operations stream output; canceling
-closes the SSH command channel, but work already started on the server may
-continue. The app refreshes Compose and Overview after changes.
+follow logs per project or service. Double-click a service row for container
+details. Its **Container** menu offers force stop and browser access to ports,
+including published loopback ports through the server's Desktop Browser.
+Operations stream output and can be canceled. The app refreshes Compose and
+Overview after changes.
 
 Open the Compose files or `.env` in the remote SFTP editor. After saving,
-return to the project to validate or deploy. **New project** writes
-`compose.yaml` and an optional `.env`, never overwriting existing files.
-It asks before using a nonempty directory, uses shared root escalation when
-SFTP cannot write, and can deploy after validation. The app remembers its
-projects locally so even undeployed projects remain listed.
+return to the project to validate or deploy. **New project** can start
+from the YAML editor, a saved template, or a Compose file on the server or
+this device. A server file loads the adjacent `.env` when present. You can
+also pick a local `.env` when importing a local file, and save the YAML and
+environment as a reusable template. The wizard writes to a new
+`compose.yaml` and optional `.env`, asks before using a nonempty directory,
+and can deploy after validation. Choose **Existing server folder** to
+register its Compose files in place. Registered projects appear even before
+deployment.
+
+On Docker Compose v2, open **Backups** to archive the project folder as a
+server-side `.tar.gz`. Choose where to store it and whether to stop running
+containers during the archive. List, download, upload, delete, and restore
+archives from this dialog. Restore asks for the project name, validates the
+archive, keeps the previous folder beside the restored one, and redeploys.
+**From a backup** creates a project in a new directory. Archives support
+regular files and directories. Data in named volumes and bind mounts
+outside the project folder requires a separate backup. An external
+network must already be available when deploying.
 
 **Take down** removes the project's containers and networks. Volumes and
 images are kept unless explicitly selected; the confirmation lists volumes
 found by project label when available. **Delete project** can also
 remove an app-created directory after you type its project name; everything
 under that path, including bind-mounted data stored there, will be lost.
+
+### Docker tab › Compose templates
+
+Open **Templates** from Compose to manage the local, reusable library.
+Search by name, note, or image. The row menu opens the YAML editor, duplicates
+the template, starts a new project, exports the YAML or `.env`, or deletes
+the template. Select multiple rows to delete them together. Project files
+stay on the server when a template is deleted. You can edit and import
+templates while disconnected, and validate or pull images while connected.
+Image pulls use the server's registry credentials for each referenced image.
+
+Import a file from this device or scan a server folder. Scanning can include
+subfolders and copies the selected YAML and any adjacent `.env` into the
+library. Optionally register the original files as projects. Sync sends
+template definitions with the other synced lists and includes `.env` only
+when **Include saved passwords** is enabled.
 
 ### Docker tab › Registries
 

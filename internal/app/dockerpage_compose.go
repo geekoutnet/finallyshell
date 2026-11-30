@@ -33,6 +33,7 @@ type dockerComposePage struct {
 	serviceReading        bool
 	serviceErr            error
 	serviceRows           []monitor.Container
+	serviceRow            int
 	projectRow            int
 	projectTable, table   ui.ListState
 	selected              ui.Selection[string]
@@ -41,6 +42,10 @@ type dockerComposePage struct {
 	work                  *composeWork
 	edit                  *composeEditOffer
 	files                 composeFileStore
+	templateInput         dockerInputRunner
+	templates             composeTemplatePage
+	projectFilter         string
+	projectSelected       ui.Selection[string]
 }
 
 func composeContext(s *Session) context.Context {
@@ -76,13 +81,16 @@ func (a *App) refreshDockerCompose(s *Session) {
 				s.overview.docker.work = nil
 			}
 		}
-		*page = dockerComposePage{client: client, cli: monitor.ComposeCLI{Engine: engine}, readID: page.readID, serviceReadID: page.serviceReadID}
+		*page = dockerComposePage{client: client, cli: monitor.ComposeCLI{Engine: engine}, readID: page.readID, serviceReadID: page.serviceReadID, templates: page.templates}
 	}
 	page.readID++
 	readID := page.readID
 	page.reading, page.at = true, time.Now()
 	page.serviceReadID++
 	page.serviceReadFor, page.serviceErr, page.serviceRows, page.serviceReading = "", nil, nil, false
+	if page.templates.open {
+		a.loadComposeTemplates(s)
+	}
 	ctx, cancel := context.WithTimeout(composeContext(s), dockerTimeout)
 	go func() {
 		defer cancel()
@@ -111,6 +119,9 @@ func (a *App) refreshDockerCompose(s *Session) {
 func (page *dockerComposePage) projects(data *monitor.Docker) []monitor.ComposeProject {
 	projects := monitor.MergeComposeProjects(page.list, monitor.ComposeProjectsFromContainers(data.Containers))
 	for _, entry := range page.managed {
+		if entry.NoteOnly {
+			continue
+		}
 		index := slices.IndexFunc(projects, func(project monitor.ComposeProject) bool { return project.Project == entry.Project })
 		if index < 0 {
 			projects = append(projects, monitor.ComposeProject{Compose: entry.compose()})
@@ -157,6 +168,7 @@ func (page *dockerComposePage) pick(project string) {
 	if page.project != project {
 		page.project = project
 		page.selected.Clear()
+		page.serviceRow = -1
 		page.serviceReadID++
 		page.serviceReadFor, page.serviceErr, page.serviceRows, page.serviceReading = "", nil, nil, false
 	}
@@ -169,7 +181,12 @@ func (a *App) dockerComposeSection(c *ui.Context, s *Session) {
 		a.refreshDockerCompose(s)
 	}
 	page.frame = a.frame
-	projects := page.projects(engine)
+	if page.templates.open {
+		a.composeTemplateSection(c, s)
+		return
+	}
+	allProjects := page.projects(engine)
+	projects := page.filterProjects(allProjects)
 	if !slices.ContainsFunc(projects, func(project monitor.ComposeProject) bool { return project.Project == page.project }) {
 		page.pick("")
 		if len(projects) != 0 {
@@ -186,7 +203,9 @@ func (a *App) dockerComposeSection(c *ui.Context, s *Session) {
 		a.composeToolbar(c, s, len(projects), width < narrowWidth)
 		if len(projects) == 0 {
 			message := locales.DockerCmpEmpty()
-			if page.reading {
+			if len(allProjects) != 0 {
+				message = locales.DockerComposeXNoProject()
+			} else if page.reading {
 				message = locales.DockerReading()
 			} else if note := composeReadNote(s); note != "" && page.cli.Flavor == "" {
 				message = note
@@ -200,16 +219,20 @@ func (a *App) dockerComposeSection(c *ui.Context, s *Session) {
 			ui.Row(c).FillWidth().Padding(5, 8).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.MenuButton(c, project.Project+" · "+composeProjectStatus(project), func(menu *ui.Menu) {
 					for _, choice := range projects {
-						if menu.Item(choice.Project).Subtitle(composeProjectStatus(choice)).Chosen() {
+						if menu.Item(choice.Project).Checked(choice.Project == page.project).Subtitle(composeProjectStatus(choice)).Chosen() {
 							page.pick(choice.Project)
 						}
 					}
 				}).Label(locales.DockerCmpProjects()).Grow(1).MinWidth(0)
+				a.composeProjectBatchButton(c, s, projects, true)
 			})
 			a.composeProjectView(c, s, project)
 		} else {
 			ui.Row(c).Grow(1).MinHeight(0).FillWidth().Children(func() {
-				a.composeProjectList(c, s, projects)
+				ui.Column(c).Width(236).Shrink(0).FillHeight().MinHeight(0).Children(func() {
+					a.composeProjectBatchButton(c, s, projects, false)
+					a.composeProjectList(c, s, projects)
+				})
 				a.composeProjectView(c, s, project)
 			})
 		}
@@ -222,10 +245,12 @@ func (a *App) dockerComposeSection(c *ui.Context, s *Session) {
 func (a *App) composeToolbar(c *ui.Context, s *Session, count int, narrow bool) {
 	page := &s.docker.compose
 	ui.Row(c).FillWidth().Padding(5, 8).Gap(8).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
-		ui.SearchField(c, &page.filter).Label(locales.DockerCmpFilter()).Placeholder(locales.DockerCmpFilter()).Grow(1).MaxWidth(220).MinWidth(70)
+		ui.SearchField(c, &page.projectFilter).Label(locales.DockerComposeXProjectSearch()).Placeholder(locales.DockerComposeXProjectSearch()).Grow(1).MaxWidth(220).MinWidth(55)
 		label := locales.DockerCmpProjectCount(count)
-		widgets.Muted(c, label).FontSize(12).SingleLine().Shrink(0)
-		ui.Spacer(c)
+		if !narrow {
+			widgets.Muted(c, label).FontSize(12).SingleLine().Shrink(0)
+			ui.Spacer(c)
+		}
 		if page.reading {
 			ui.Spinner(c).Label(locales.DockerReading()).Shrink(0)
 		} else {
@@ -239,6 +264,11 @@ func (a *App) composeToolbar(c *ui.Context, s *Session, count int, narrow bool) 
 		reason := composeUnavailable(s)
 		if page.managedErr != nil && reason == "" {
 			reason = locales.DockerCmpRegistryFailed()
+		}
+		if ui.Button(c, locales.DockerTplTitle()).Shrink(0).Clicked() {
+			page.templates.open = true
+			page.templates.row = -1
+			a.loadComposeTemplates(s)
 		}
 		if ui.PrimaryButton(c, locales.DockerCmpNew()).Disabled(reason != "").Tooltip(reason).Shrink(0).Clicked() {
 			a.openComposeNew(s)
@@ -284,11 +314,13 @@ func (a *App) composeProjectList(c *ui.Context, s *Session, projects []monitor.C
 	page.projectRow = slices.IndexFunc(projects, func(project monitor.ComposeProject) bool { return project.Project == page.project })
 	table := &page.projectTable
 	table.Selected = &page.projectRow
+	table.Selection = &page.projectSelected
+	table.MenuKeepsSelection = true
 	table.Key = func(index int) any { return projects[index].Project }
 	table.Label = func(index int) string { return projects[index].Project }
 	table.CellMenu = func(menu *ui.Menu, row, _ int) {
 		if row >= 0 && row < len(projects) {
-			a.composeMenu(menu, s, projects[row], nil)
+			a.composeMenu(c, menu, s, projects[row], nil)
 		}
 	}
 	columns := []ui.TableColumn{{ID: "project", Title: locales.DockerCmpProjects(), MinWidth: 166}}
@@ -303,13 +335,18 @@ func (a *App) composeProjectList(c *ui.Context, s *Session, projects []monitor.C
 		}
 		ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
 			ui.Box(c).Size(7, 7).Radius(4).Background(color).Shrink(0)
-			ui.Text(c, project.Project).Bold().SingleLine().Grow(1).MinWidth(0).Tooltip(project.Project)
+			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				ui.Text(c, project.Project).Bold().SingleLine().Tooltip(project.Project)
+				if note := page.registration(project).Remark; note != "" {
+					ui.Text(c, note).FontSize(11).SingleLine().Tooltip(note)
+				}
+			})
 			status := ui.Text(c, composeProjectStatus(project)).FontSize(11).SingleLine().Shrink(0)
 			if row != page.projectRow {
 				status.TextColor(theme.TextMuted)
 			}
 		})
-	}).Width(236).Shrink(0).AlignSelf(ui.Stretch).MinHeight(0).Label(locales.DockerCmpProjects())
+	}).Grow(1).FillWidth().MinHeight(0).Label(locales.DockerCmpProjects())
 	if page.projectRow >= 0 && page.projectRow < len(projects) && page.project != projects[page.projectRow].Project {
 		page.pick(projects[page.projectRow].Project)
 		c.Invalidate()
@@ -404,7 +441,7 @@ func (a *App) composeProjectView(c *ui.Context, s *Session, project monitor.Comp
 	rows := composeServiceRows(page, project)
 	project.Services = rows
 	ui.Column(c.Key(project.Project)).Grow(1).FillHeight().MinHeight(0).MinWidth(0).BorderWidth(0, 0, 0, 1).BorderColor(colors.line).Children(func() {
-		ui.Row(c).FillWidth().Padding(5, 8).Gap(7).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).FillWidth().Padding(5, 8).Gap(7).Wrap().AlignItems(ui.Center).Children(func() {
 			ui.Text(c, project.Project).Bold().SingleLine().Shrink(1).MinWidth(0).Tooltip(project.Project)
 			widgets.Muted(c, composeProjectStatus(project)).FontSize(12).SingleLine().Shrink(1).MinWidth(0)
 			ui.Spacer(c)
@@ -420,10 +457,20 @@ func (a *App) composeProjectView(c *ui.Context, s *Session, project monitor.Comp
 				metadata = locales.DockerCmpMetadata()
 			}
 			widgets.Muted(c, metadata).Grow(1).MinWidth(0).SingleLine().FontSize(11).Tooltip(metadata)
+			if created := composeCreated(rows); !created.IsZero() {
+				label := locales.DockerCmpCreated() + " " + created.Local().Format(time.DateTime)
+				widgets.Muted(c, label).FontSize(11).SingleLine().MinWidth(0).Tooltip(label)
+			}
 			if page.serviceReading {
 				ui.Spinner(c).Label(locales.DockerReading()).Shrink(0)
 			} else if page.serviceErr != nil {
 				widgets.Muted(c, locales.DockerCmpLabelsFallback()).FontSize(11).SingleLine().Shrink(1).MinWidth(0)
+			}
+		})
+		ui.Row(c).FillWidth().Padding(0, 8, 5).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.SearchField(c, &page.filter).Label(locales.DockerCmpFilter()).Placeholder(locales.DockerCmpFilter()).Grow(1).MaxWidth(200).MinWidth(55)
+			if note := page.registration(project).Remark; note != "" {
+				widgets.Muted(c, note).SingleLine().MinWidth(0).Shrink(1).Tooltip(note)
 			}
 		})
 		a.composeServiceTable(c, s, project)
@@ -433,7 +480,7 @@ func (a *App) composeProjectView(c *ui.Context, s *Session, project monitor.Comp
 func (a *App) composeServiceTable(c *ui.Context, s *Session, project monitor.ComposeProject) {
 	page, now := &s.docker.compose, c.Now()
 	rows := composeVisibleServices(project.Services, page.filter, page.sort, now)
-	page.table.Selection, page.table.Sort = &page.selected, &page.sort
+	page.table.Selection, page.table.Sort, page.table.Selected = &page.selected, &page.sort, &page.serviceRow
 	page.table.Key = func(index int) any { return rows[index].ID }
 	page.table.Label = func(index int) string { return rows[index].Name }
 	page.table.CellMenu = func(menu *ui.Menu, row, _ int) {
@@ -444,20 +491,20 @@ func (a *App) composeServiceTable(c *ui.Context, s *Session, project monitor.Com
 		if !page.selected.Has(rows[row].ID) || len(selected) == 0 {
 			selected = []monitor.Container{rows[row]}
 		}
-		a.composeMenu(menu, s, project, selected)
+		a.composeMenu(c, menu, s, project, selected)
 	}
 	columns := []ui.TableColumn{
 		{ID: "service", Title: locales.DockerCmpService(), Width: 84, Sortable: true},
-		{ID: "name", Title: locales.DockerColName(), Width: 129, Sortable: true},
-		{ID: "state", Title: locales.DockerColStatus(), Width: 130, Sortable: true},
-		{ID: "image", Title: locales.DockerColImage(), Width: 123, Sortable: true},
-		{ID: "ports", Title: locales.DockerColPorts(), Width: 167, Sortable: true},
-		{ID: "created", Title: locales.DockerCmpCreated(), MinWidth: 144, Sortable: true},
+		{ID: "name", Title: locales.DockerColName(), Width: 100, Sortable: true},
+		{ID: "state", Title: locales.DockerColStatus(), Width: 98, Sortable: true},
+		{ID: "image", Title: locales.DockerColImage(), Width: 82, Sortable: true},
+		{ID: "ports", Title: locales.DockerColPorts(), Width: 150, Sortable: true},
+		{ID: "created", Title: locales.DockerCmpCreated(), MinWidth: 141, Sortable: true},
 	}
 	if page.sort.Column == "" {
 		page.sort.Column = "service"
 	}
-	ui.Table(c, &page.table, columns, len(rows), func(row, col int) {
+	table := ui.Table(c, &page.table, columns, len(rows), func(row, col int) {
 		ct := rows[row]
 		text := orDash(composeServiceCells(ct, now)[col])
 		cell := ui.Text(c, text).SingleLine().Tooltip(text)
@@ -465,6 +512,11 @@ func (a *App) composeServiceTable(c *ui.Context, s *Session, project monitor.Com
 			cell.TextColor(ctrColor(&ct))
 		}
 	}).Grow(1).MinHeight(0).MinWidth(0).Label(locales.DockerCmpServices())
+	if table.Submitted() && page.serviceRow >= 0 && page.serviceRow < len(rows) {
+		if ct := dockerContainer(s, rows[page.serviceRow].ID); ct != nil {
+			a.openContainer(s, ct.ID)
+		}
+	}
 }
 
 func composeSelected(page *dockerComposePage, rows []monitor.Container) []monitor.Container {

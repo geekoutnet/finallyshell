@@ -25,13 +25,21 @@ import (
 )
 
 type composeRegistration struct {
-	Project string `json:"project"`
-	Dir     string `json:"dir"`
-	Marker  string `json:"marker,omitempty"`
+	Project  string   `json:"project"`
+	Dir      string   `json:"dir"`
+	Marker   string   `json:"marker,omitempty"`
+	Files    []string `json:"files,omitempty"`
+	Remark   string   `json:"remark,omitempty"`
+	Template string   `json:"template,omitempty"`
+	NoteOnly bool     `json:"noteOnly,omitempty"`
 }
 
 func (entry composeRegistration) compose() monitor.Compose {
-	return monitor.Compose{Project: entry.Project, Dir: entry.Dir, Files: []string{"compose.yaml"}}
+	files := entry.Files
+	if len(files) == 0 {
+		files = []string{"compose.yaml"}
+	}
+	return monitor.Compose{Project: entry.Project, Dir: entry.Dir, Files: files}
 }
 
 func composeRegistryPath(s *Session) string {
@@ -55,7 +63,7 @@ func readComposeRegistry(file string) ([]composeRegistration, error) {
 		return nil, err
 	}
 	for _, entry := range entries {
-		if !monitor.ValidComposeProject(entry.Project) || !monitor.ValidComposeDirectory(entry.Dir) || entry.Marker != "" && !monitor.ValidName(entry.Marker) {
+		if !monitor.ValidComposeSourcePath(entry.Dir) || monitor.CheckComposeProject(entry.compose()) != nil || entry.Marker != "" && !monitor.ValidName(entry.Marker) {
 			return nil, errors.New("invalid Compose project registration")
 		}
 	}
@@ -63,16 +71,23 @@ func readComposeRegistry(file string) ([]composeRegistration, error) {
 }
 
 func updateComposeRegistry(file string, entry composeRegistration, remove bool) error {
+	return changeComposeRegistry(file, func(entries []composeRegistration) []composeRegistration {
+		entries = slices.DeleteFunc(entries, func(old composeRegistration) bool { return old.Project == entry.Project })
+		if !remove {
+			entries = append(entries, entry)
+		}
+		return entries
+	})
+}
+
+func changeComposeRegistry(file string, change func([]composeRegistration) []composeRegistration) error {
 	composeRegistryLock.Lock()
 	defer composeRegistryLock.Unlock()
 	entries, err := readComposeRegistry(file)
 	if err != nil {
 		return err
 	}
-	entries = slices.DeleteFunc(entries, func(old composeRegistration) bool { return old.Project == entry.Project })
-	if !remove {
-		entries = append(entries, entry)
-	}
+	entries = change(entries)
 	data, err := json.MarshalIndent(entries, "", "  ")
 	if err != nil {
 		return err

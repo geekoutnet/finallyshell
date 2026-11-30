@@ -38,6 +38,23 @@ type composeDialog struct {
 	volumeState     string
 	volumeRead      bool
 	work            *composeWork
+	transfer        *composeWork
+	transferTitle   string
+	uploadLocal     string
+	uploadRemote    string
+	title, subject  string
+	note            bool
+	batch           []monitor.ComposeProject
+	backup          *composeBackupDialog
+	source          composeSource
+	sourceFile      string
+	sourceLoaded    string
+	saveTemplate    bool
+	templateName    string
+	templateID      string
+	remark          string
+	conflicts       string
+	picker          *composeSourcePicker
 }
 
 type composeWork struct {
@@ -162,13 +179,13 @@ func (a *App) composeVisibleActions(c *ui.Context, s *Session, project monitor.C
 			a.openComposeAction(s, project, monitor.ComposeValidate, nil, false)
 		}
 	}
-	ui.MenuButton(c, locales.DockerCmpActions(), func(menu *ui.Menu) { a.composeMenu(menu, s, project, nil) }).Shrink(0)
+	ui.MenuButton(c, locales.DockerCmpActions(), func(menu *ui.Menu) { a.composeMenu(c, menu, s, project, nil) }).Shrink(0)
 	if selected := composeSelected(page, composeVisibleServices(project.Services, page.filter, page.sort, c.Now())); len(selected) > 0 {
-		ui.MenuButton(c, locales.DockerCmpPicked(len(selected)), func(menu *ui.Menu) { a.composeMenu(menu, s, project, selected) }).Shrink(0)
+		ui.MenuButton(c, locales.DockerCmpPicked(len(selected)), func(menu *ui.Menu) { a.composeMenu(c, menu, s, project, selected) }).Shrink(0)
 	}
 }
 
-func (a *App) composeMenu(menu *ui.Menu, s *Session, project monitor.ComposeProject, rows []monitor.Container) {
+func (a *App) composeMenu(c *ui.Context, menu *ui.Menu, s *Session, project monitor.ComposeProject, rows []monitor.Container) {
 	actions := []monitor.ComposeAction{monitor.ComposeStart, monitor.ComposeStop, monitor.ComposeRestart, monitor.ComposePull, monitor.ComposeRecreate, monitor.ComposeLogs}
 	if len(rows) == 0 {
 		actions = append([]monitor.ComposeAction{monitor.ComposeUp}, actions...)
@@ -192,9 +209,26 @@ func (a *App) composeMenu(menu *ui.Menu, s *Session, project monitor.ComposeProj
 		if menu.Item(locales.DockerTerminal()).Disabled(reason != "").Subtitle(reason).Chosen() && target != nil {
 			a.openDockerTerminal(dockerRowTarget(s, target), monitor.CmdOf(&s.overview.docker.d))
 		}
+		if len(rows) == 1 {
+			ct := rows[0]
+			if target != nil {
+				ct = *target
+			}
+			menu.Submenu(locales.DockerComposeXContainer(), func(sub *ui.Menu) { a.composeContainerMenu(c, sub, s, &ct, target != nil) })
+		}
 		return
 	}
 	menu.Separator()
+	noteReason := ""
+	if s.docker.compose.managedErr != nil {
+		noteReason = locales.DockerCmpRegistryFailed()
+	} else if !monitor.ValidComposeSourcePath(project.Dir) || monitor.CheckComposeProject(project.Compose) != nil {
+		noteReason = locales.DockerCmpMetadata()
+	}
+	if menu.Item(locales.DockerComposeXEditNote()).Disabled(noteReason != "").Subtitle(noteReason).Chosen() {
+		a.openComposeNote(s, project)
+	}
+	a.composeBackupMenu(menu, s, project)
 	editReason := ""
 	if monitor.CheckComposeProject(project.Compose) != nil {
 		editReason = locales.DockerCmpMetadata()
@@ -362,6 +396,9 @@ func (a *App) composeDialogView(c *ui.Context, s *Session, dialog *composeDialog
 		if dialog.work != nil {
 			dialog.work.cancel()
 		}
+		if dialog.transfer != nil {
+			dialog.transfer.cancel()
+		}
 		page.dialog = nil
 		return
 	}
@@ -373,9 +410,40 @@ func (a *App) composeDialogView(c *ui.Context, s *Session, dialog *composeDialog
 			ui.Text(c, title).FontSize(16).Bold()
 			if dialog.project.Project != "" {
 				ui.Text(c, dialog.project.Project).Bold().Selectable()
+			} else if dialog.subject != "" {
+				ui.Text(c, dialog.subject).Bold().SingleLine().Tooltip(dialog.subject)
 			}
 			if dialog.work != nil {
 				a.composeWorkView(c, s, dialog, height, &open)
+				return
+			}
+			if dialog.transfer != nil {
+				widgets.Muted(c, locales.DockerActionRunning(dialog.transferTitle))
+				dockerOutput(c, dialog.transfer.view.output, false, min(190, max(height-240, 100)), &dialog.transfer.view.scroll)
+				if ui.Button(c, locales.Cancel()).Disabled(dialog.transfer.stopping).Clicked() {
+					dialog.transfer.stopping = true
+					dialog.transfer.cancel()
+				}
+				return
+			}
+			if dialog.uploadLocal != "" {
+				a.composeUploadConfirm(c, s, dialog)
+				return
+			}
+			if dialog.note {
+				a.composeNoteView(c, s, dialog, &open)
+				return
+			}
+			if dialog.batch != nil {
+				a.composeBatchView(c, s, dialog, &open)
+				return
+			}
+			if dialog.backup != nil {
+				a.composeBackupView(c, s, dialog, height, &open)
+				return
+			}
+			if dialog.picker != nil {
+				a.composePickerView(c, s, dialog, height)
 				return
 			}
 			if dialog.create {
@@ -400,11 +468,17 @@ func (a *App) composeDialogView(c *ui.Context, s *Session, dialog *composeDialog
 		if dialog.work != nil && !dialog.work.view.done {
 			dialog.work.cancel()
 		}
+		if dialog.transfer != nil {
+			dialog.transfer.cancel()
+		}
 		page.dialog = nil
 	}
 }
 
 func composeDialogTitle(dialog *composeDialog) string {
+	if dialog.title != "" {
+		return dialog.title
+	}
 	if dialog.create {
 		return locales.DockerCmpNew()
 	}
@@ -577,6 +651,13 @@ func (a *App) composeWorkView(c *ui.Context, s *Session, dialog *composeDialog, 
 		if dialog.action == monitor.ComposeLogs && ui.Button(c, locales.DockerLogFollow()).Clicked() {
 			dialog.options.Follow = true
 			a.runComposeAction(s, dialog)
+		}
+		if dialog.backup != nil && ui.Button(c, locales.DockerComposeXBackups()).Clicked() {
+			if dialog.backup.mode == "backup" && work.view.err == nil {
+				dialog.backup.archive = dialog.backup.file
+			}
+			dialog.backup.mode, dialog.title, dialog.work = "", locales.DockerComposeXBackups(), nil
+			a.listComposeBackups(s, dialog)
 		}
 		if work.written && work.view.err == nil && !dialog.deploy && ui.Button(c, locales.DockerCmpDeploy()).Disabled(composeUnavailable(s) != "").Clicked() {
 			project := dialog.project

@@ -47,6 +47,9 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `history/<主机 ID>.txt` | 命令输入框按主机保存的历史，本地终端的历史是 `history/local.txt`（见[命令历史](#命令历史)）。 |
 | `quickcommands.json` | 命令页的快捷命令（见 [quickcommands.json](#quickcommandsjson)）。 |
 | `quickcommands.json.broken-<日期-时间>` | 读不出来的 `quickcommands.json` 的副本。 |
+| `compose-templates.json` | 本机编排模板库，包含 YAML 和可选的 `.env` 内容。开启密码同步时，才会通过云同步传输 `.env`。 |
+| `compose-templates.json.broken-<日期-时间>` | 模板库 JSON 无法解析时保留的副本。 |
+| `compose-projects/<哈希>.json` | 按 SSH 主机和账号保存在本机的项目登记，包含编排文件路径、备注与来源模板 ID。 |
 | `commandeditor.txt` | 命令页里命令编辑器的文本（见 [commandeditor.txt](#commandeditortxt)）。 |
 | `bulk-runs/` | 最近 20 次[批量执行](features.md#批量执行)的本地记录，每次一个 JSON 文件。仅在勾选时保存脚本，从不保存输出，不参与同步。 |
 | `geo/` | IP 位置数据，只在你同意时下载：`ip2region_v4.xdb`、`ip2region_v6.xdb`，以及在线查询结果的缓存 `cache.json`（见 [IP 归属地](features.md#ip-归属地)）。 |

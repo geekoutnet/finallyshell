@@ -792,3 +792,9 @@ port 80 is closed again.
 ## Where SSH keys are stored
 
 The key manager writes generated and imported OpenSSH key pairs to the user's `~/.ssh` directory, outside the app's configuration and sync storage. Only the path is saved in `hosts.json`. Private files and their backups are mode `0600` on Unix; on Windows their ACL grants access only to the current user. Backups end in `.bak-<yyyymmddHHMMSS>` and may still be valid private keys, so keep them protected. A saved private-key passphrase goes to the system credential store, never alongside the key.
+
+## Docker settings
+
+The Docker Settings page stores daemon settings on the SSH server in `/etc/docker/daemon.json`. Existing files are backed up as `/etc/docker/daemon.json.bak-<yyyymmddHHMMSS>` (UTC). The common editor updates `registry-mirrors`, `insecure-registries`, `log-driver`, `log-opts`, `data-root`, `ipv6`, `fixed-cidr-v6`, `live-restore`, `iptables`, `default-address-pools`, `exec-opts` and `proxies`. Other keys are preserved.
+
+The official Compose upgrade installs the verified binary at `/usr/local/lib/docker/cli-plugins/docker-compose`. Trivy keeps its database in the remote Docker volume `finallyshell-trivy-cache`. The app keeps mirror checks and scan results in memory.

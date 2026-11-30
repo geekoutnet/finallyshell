@@ -393,16 +393,22 @@ func TestDockerSystemControls(t *testing.T) {
 
 func TestDockerSystemDaemonConfirmation(t *testing.T) {
 	a, p, s, tt, page, calls := resourceTestApp(t)
-	s.docker.section = dockerSecSystem
+	s.docker.section = dockerSecSettings
 	tt.Frame()
 	a.openDaemonConfig(s, page)
 	tt.Frame()
+	p.until(t, "daemon editor", func() bool { return tt.HasText(locales.DockerSetCommon()) })
+	clickNamed(t, tt, locales.DockerSysMirrors())
 	p.until(t, "daemon editor", func() bool { return tt.HasText(locales.DockerSysAddMirror()) })
 	resourceType(t, tt, locales.DockerSysMirrors(), "http://mirror.example")
 	if button, ok := tt.AccessByRole(ui.RoleButton, locales.Save()); !ok || !button.Disabled {
 		t.Fatal("invalid mirror enabled save")
 	}
 	resourceType(t, tt, locales.DockerSysMirrors(), "https://fast.example")
+	resourceClickButton(t, tt, locales.Save())
+	resourceClickButton(t, tt, locales.Cancel())
+	resourceNoCall(t, calls, "'tee'")
+	resourceClickButton(t, tt, locales.Save())
 	resourceClickButton(t, tt, locales.Save())
 	if script := resourceCall(t, calls, "'tee'"); !strings.Contains(script, "daemon.json.bak-") || strings.Contains(script, "fast.example") {
 		t.Fatal("unsafe config command")
@@ -481,12 +487,12 @@ func TestDockerResourcesScreenshots(t *testing.T) {
 					{dockerSecVolumes, "volume-prune", func() { a.confirmVolumePrune(s, page) }},
 					{dockerSecSystem, "engine-info", func() { a.openEngineInfo(s, page) }},
 					{dockerSecSystem, "cleanup", func() { a.openDockerCleanup(s, page) }},
-					{dockerSecSystem, "config", func() {
+					{dockerSecSettings, "config", func() {
 						a.openDaemonConfig(s, page)
 						tt.Frame()
-						p.until(t, "daemon mirrors", func() bool { return tt.HasText(locales.DockerSysAddMirror()) })
+						p.until(t, "daemon fields", func() bool { return tt.HasText(locales.DockerSetLogDriver()) })
 					}},
-					{dockerSecSystem, "restart", func() { a.confirmDockerRestart(s, page, "{}\n") }},
+					{dockerSecSettings, "restart", func() { a.confirmDockerRestart(s, page, "{}\n") }},
 				} {
 					s.docker.section = dialog.id
 					dialog.show()

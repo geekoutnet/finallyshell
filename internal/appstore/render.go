@@ -41,6 +41,7 @@ type Rendered struct {
 	Values  map[string]string
 	Secrets []string
 	Ports   []int
+	Dirs    []string // created writable, as BaoTa does for its data directories
 	Baota   *BaotaReview
 }
 

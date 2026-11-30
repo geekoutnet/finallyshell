@@ -881,7 +881,8 @@ The selected folder or outer ZIP root must contain exactly one `index.json`
 contain `apptags.json` and `templates/<appname>.zip`. The ordinary ZIP and
 its application directory must match the original `appname` exactly. A BaoTa
 project registration adds the optional `baotaAppName` field and keeps the
-exact source ID. When a service uses environment parameters, the renderer
-writes their selected values to `baota-container.env` with mode `0600`.
-The project's `.env` keeps project metadata. Directory backups also contain
-the private service environment file.
+exact source ID. A BaoTa project directory holds `compose.yaml` (the
+template's `docker-compose.yml`), `.env` with mode `0600` and the template's
+other files with mode `0755`; its data directories have mode `0777`, as the
+BaoTa panel sets them. `.env` contains the chosen values, passwords included,
+with `APP_PATH='.'`; the project registration leaves passwords out.

@@ -37,7 +37,39 @@ type dockerAppInstallReview struct {
 	files   map[string][]byte
 	baota   *appstore.BaotaReview
 	reveal  bool
-	deploy  func()
+	// Templates that ask for access beyond their directory need a confirmation.
+	confirmed bool
+	deploy    func()
+}
+
+func (review *dockerAppInstallReview) blocked() bool {
+	return review.baota != nil && len(review.baota.Risks) != 0 && !review.confirmed
+}
+
+func dockerBaotaRiskLabel(code string) string {
+	switch code {
+	case appstore.BaotaRiskPrivileged:
+		return locales.DockerAppBaotaRiskPrivileged()
+	case appstore.BaotaRiskHostNetwork:
+		return locales.DockerAppBaotaRiskHostNetwork()
+	case appstore.BaotaRiskHostNamespace:
+		return locales.DockerAppBaotaRiskHostNamespace()
+	case appstore.BaotaRiskDockerSocket:
+		return locales.DockerAppBaotaRiskDockerSocket()
+	case appstore.BaotaRiskHostPath:
+		return locales.DockerAppBaotaRiskHostPath()
+	case appstore.BaotaRiskCapabilities:
+		return locales.DockerAppBaotaRiskCapabilities()
+	case appstore.BaotaRiskDevices:
+		return locales.DockerAppBaotaRiskDevices()
+	case appstore.BaotaRiskSecurity:
+		return locales.DockerAppBaotaRiskSecurity()
+	case appstore.BaotaRiskGPU:
+		return locales.DockerAppBaotaRiskGPU()
+	case appstore.BaotaRiskAllInterfaces:
+		return locales.DockerAppBaotaRiskAllInterfaces()
+	}
+	return code
 }
 
 func (a *App) dockerAppOpenInstall(s *Session, app *appstore.App, catalog string) {
@@ -212,6 +244,9 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 		if len(f.app.Uses) != 0 {
 			widgets.Muted(c, locales.DockerAppBundledDatabase()).Wrap()
 		}
+		if f.baota != nil && f.app.Baota != nil && f.app.Baota.Database {
+			ui.Text(c, locales.DockerAppBaotaDatabase()).TextColor(colors.warningText).FontSize(12)
+		}
 		if f.app.Web != nil {
 			dockerAppField(c, locales.DockerAppDomain(), &f.in.Domain, false)
 			if f.in.Domain != "" {
@@ -324,13 +359,26 @@ func (a *App) dockerAppInstallReviewView(c *ui.Context, s *Session, f *dockerApp
 		showCompose := locales.DockerAppShowCompose()
 		if review.baota != nil {
 			ui.Text(c, locales.DockerAppBaotaReviewImage()).Bold()
-			ui.Text(c, review.baota.Image).Selectable()
+			for _, image := range review.baota.Images {
+				ui.Text(c.Key("image-"+image), image).Selectable()
+			}
 			ui.Text(c, locales.DockerAppBaotaReviewPorts()).Bold()
 			if len(review.baota.Bindings) == 0 {
 				widgets.Muted(c, locales.DockerAppBaotaReviewNoPorts())
 			}
-			for _, binding := range review.baota.Bindings {
-				ui.Text(c.Key(binding), binding).Selectable()
+			for i, binding := range review.baota.Bindings {
+				ui.Text(c.Key("binding-"+strconv.Itoa(i)), binding).Selectable()
+			}
+			if len(review.baota.Networks) != 0 {
+				ui.Text(c, locales.DockerAppBaotaReviewNetworks()).Bold()
+				ui.Text(c, strings.Join(review.baota.Networks, ", ")).Selectable()
+			}
+			if len(review.baota.Risks) != 0 {
+				ui.Text(c, locales.DockerAppBaotaRisks()).TextColor(theme.Danger).Bold().Wrap()
+				for _, code := range review.baota.Risks {
+					ui.Text(c.Key("risk-"+code), "• "+dockerBaotaRiskLabel(code)).TextColor(theme.Danger).Wrap()
+				}
+				ui.Checkbox(c, &review.confirmed, locales.DockerAppBaotaRiskConfirm())
 			}
 			showCompose = locales.DockerAppBaotaShowCompose()
 		}
@@ -349,7 +397,7 @@ func (a *App) dockerAppInstallReviewView(c *ui.Context, s *Session, f *dockerApp
 			if ui.Button(c, locales.Edit()).Clicked() {
 				f.review = nil
 			}
-			if ui.PrimaryButton(c, locales.DockerAppTrustInstall()).Disabled(engineReason != "").Clicked() {
+			if ui.PrimaryButton(c, locales.DockerAppTrustInstall()).Disabled(engineReason != "" || review.blocked()).Clicked() {
 				review.deploy()
 			}
 		}
@@ -541,7 +589,7 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 			}
 			review := &dockerAppInstallReview{project: project, compose: rendered.Compose, files: rendered.Files, baota: rendered.Baota}
 			review.deploy = func() {
-				if !current() || f.review != review || s.docker.compose.cli != remote.cli || page.job != nil || f.engineReason(s) != "" {
+				if !current() || f.review != review || review.blocked() || s.docker.compose.cli != remote.cli || page.job != nil || f.engineReason(s) != "" {
 					return
 				}
 				if reason := dockerAppProjectConflict(s, project); reason != "" {
@@ -596,6 +644,11 @@ func (r dockerAppRemote) deploy(ctx context.Context, project monitor.Compose, ap
 		if !dockerBaotaSupportedCLI(r.cli) || rendered.Baota == nil || app.BaotaAppName == "" ||
 			manifest.BaotaAppName != app.BaotaAppName {
 			return appstore.ErrBaotaIncompatible
+		}
+		for _, name := range rendered.Baota.Networks {
+			if err := r.ensureNetwork(ctx, name); err != nil {
+				return err
+			}
 		}
 	} else if err := r.network(ctx); err != nil {
 		return err

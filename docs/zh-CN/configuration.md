@@ -539,4 +539,4 @@ Docker 设置页把守护进程配置写入 SSH 服务器的 `/etc/docker/daemon
 在线目录配置和最近一次成功的元数据缓存保存在本机 `<配置目录>/appstore-online/`。HTTPS 目录下应有 `apps.json`，可选 `apptags.json` 和 `templates/<appname>.zip`。地址不能包含凭据、查询参数或片段。修改地址会改变来源标识，仅修改显示名称不会。安装时才下载所选模板 ZIP，不写入目录缓存。
 
 从本地文件夹或 ZIP 压缩包导入的目录会复制到本机的 `<配置目录>/appstore/<来源>/`。
-选定文件夹或外层 ZIP 的根目录须有 `index.json`（通用目录）或 `apps.json`（宝塔目录），两者同在会报格式歧义。宝塔目录还可包含 `apptags.json` 和 `templates/<appname>.zip`。普通 ZIP 文件名及包内应用目录均须精确匹配原始 `appname`。宝塔项目清单通过可选字段 `baotaAppName` 保存原始应用名，并记录精确来源标识。服务引用环境参数时，渲染器将确认的值写入权限为 `0600` 的 `baota-container.env`。项目 `.env` 保留项目元数据，目录备份也包含私有服务环境文件。
+选定文件夹或外层 ZIP 的根目录须有 `index.json`（通用目录）或 `apps.json`（宝塔目录），两者同在会报格式歧义。宝塔目录还可包含 `apptags.json` 和 `templates/<appname>.zip`。普通 ZIP 文件名及包内应用目录均须精确匹配原始 `appname`。宝塔项目清单通过可选字段 `baotaAppName` 保存原始应用名，并记录精确来源标识。宝塔项目目录包含 `compose.yaml`（即模板的 `docker-compose.yml`）、权限为 `0600` 的 `.env`，以及权限为 `0755` 的模板其他文件；数据目录权限为 `0777`，与宝塔面板一致。`.env` 保存所填的值（含密码），其中 `APP_PATH='.'`；项目清单不记录密码。

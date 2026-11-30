@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io/fs"
 	"slices"
-	"strings"
 
 	"finallyshell/internal/appstore"
 	"finallyshell/internal/appstore/baota"
@@ -242,7 +241,7 @@ func (a *App) dockerBaotaOpenInstall(s *Session, catalog *appstore.Catalog, id s
 			if result == dockerBaotaVerified {
 				form := newDockerAppInstall(s, app, catalog.Version)
 				form.baota = &dockerBaotaInstall{row: row, archive: archive, source: key.source, view: view,
-					externalPort: strings.Contains(app.Compose, "${BIND_IP}")}
+					externalPort: app.Baota != nil && app.Baota.HostIP}
 				if catalog.Online() {
 					form.baota.catalog = catalog
 				}

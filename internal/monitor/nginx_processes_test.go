@@ -71,6 +71,32 @@ func TestParseNginxProcessesDropsRepeatedPIDs(t *testing.T) {
 	}
 }
 
+func TestParseNginxProcessScanReportsObservedGaps(t *testing.T) {
+	const valid = "nginx-master\t14\t24\t/www/server/nginx/sbin/nginx\tmnt:[1]\n"
+	candidate := []NginxProcess{{PID: 14, StartTicks: 24, Executable: "/www/server/nginx/sbin/nginx", MountNamespace: "mnt:[1]"}}
+	for _, test := range []struct {
+		name, stdout, stderr string
+		processes            []NginxProcess
+		incomplete           bool
+	}{
+		{name: "empty output"},
+		{name: "valid evidence", stdout: valid, processes: candidate},
+		{name: "diagnostic only", stderr: "nginx process evidence incomplete\n", incomplete: true},
+		{name: "diagnostic with evidence", stdout: valid, stderr: "nginx process evidence incomplete\n", processes: candidate, incomplete: true},
+		{name: "non UTF-8 path", stdout: "nginx-master\t12\t23\t/usr/sbin/nginx\xff\tmnt:[1]\n" + valid, processes: candidate, incomplete: true},
+		{name: "conflicting PID", stdout: "nginx-master\t12\t23\t/usr/sbin/nginx\tmnt:[1]\n" + valid +
+			"nginx-master\t12\t24\t/usr/sbin/nginx\tmnt:[1]\n", processes: candidate, incomplete: true},
+		{name: "empty record", stdout: valid + "\n", processes: candidate, incomplete: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := ParseNginxProcessScan(test.stdout, test.stderr)
+			if got.Incomplete != test.incomplete || !slices.Equal(got.Processes, test.processes) {
+				t.Fatalf("got %+v, want processes %+v and incomplete=%v", got, test.processes, test.incomplete)
+			}
+		})
+	}
+}
+
 func TestNginxProcessesCommandReadsSyntheticProc(t *testing.T) {
 	shell, dir, root := caddyFixtureShell(t)
 	write := func(name, value string) { caddyFixtureWrite(t, dir, name, value, 0600) }
@@ -93,14 +119,45 @@ func TestNginxProcessesCommandReadsSyntheticProc(t *testing.T) {
 	process(31, 26, "nginx: master process /bin/ignored", "/usr/sbin/nginx\n", "mnt:[1]")
 	process(32, 26, "nginx: master process /bin/ignored", "/usr/sbin/nginx (deleted)", "mnt:[1]")
 
+	// Fake readlink on Windows as well as Unix: the fixture stores link text in files.
+	const fakeReadlink = `readlink() { [ "$1" = '-n' ] && cat "$2"; }
+`
+	stdout, stderr := runNginxProcessesFixture(t, shell, dir, root, fakeReadlink)
+	const want = "nginx-master\t12\t23\t/usr/sbin/nginx\tmnt:[1]\n" +
+		"nginx-master\t14\t24\t/www/server/nginx/sbin/nginx\tmnt:[2]\n" +
+		"nginx-master\t16\t25\t/opt/tengine/nginx\tmnt:[3]\n"
+	if stdout != want || !strings.Contains(stderr, "incomplete") {
+		t.Fatalf("stdout %q, want %q; stderr %q", stdout, want, stderr)
+	}
+}
+
+func TestNginxProcessesCommandDistinguishesEmptyTitleFromReadFailure(t *testing.T) {
+	for _, test := range []struct {
+		name, title, preamble, diagnostic string
+	}{
+		{name: "empty title"},
+		{name: "worker title", title: "nginx: worker process\x00"},
+		{name: "dd failure", preamble: "dd() { return 1; }\n", diagnostic: "nginx process evidence incomplete\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			shell, dir, root := caddyFixtureShell(t)
+			caddyFixtureWrite(t, dir, "self/stat", "fixture sentinel", 0600)
+			caddyFixtureWrite(t, dir, "12/cmdline", test.title, 0600)
+			stdout, stderr := runNginxProcessesFixture(t, shell, dir, root, test.preamble)
+			if stdout != "" || stderr != test.diagnostic {
+				t.Fatalf("stdout %q, want empty; stderr %q, want %q", stdout, stderr, test.diagnostic)
+			}
+		})
+	}
+}
+
+func runNginxProcessesFixture(t *testing.T, shell, dir, root, preamble string) (string, string) {
+	t.Helper()
 	const rootSetting = "proc_root=/proc\n"
 	if !strings.Contains(NginxProcessesCommand, rootSetting) {
 		t.Fatal("refusing to execute the command without replacing the proc root")
 	}
-	// Fake readlink on Windows as well as Unix: the fixture stores link text in files.
-	const fakeReadlink = `readlink() { [ "$1" = '-n' ] && cat "$2"; }
-`
-	script := fakeReadlink + strings.Replace(NginxProcessesCommand, rootSetting, "proc_root=$1\n", 1)
+	script := preamble + strings.Replace(NginxProcessesCommand, rootSetting, "proc_root=$1\n", 1)
 	cmd := exec.CommandContext(t.Context(), shell, "-s", "--", root)
 	cmd.Dir, cmd.Stdin = dir, strings.NewReader(script)
 	var stdout, stderr bytes.Buffer
@@ -108,10 +165,5 @@ func TestNginxProcessesCommandReadsSyntheticProc(t *testing.T) {
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("collector: %v, stderr %q", err, stderr.String())
 	}
-	const want = "nginx-master\t12\t23\t/usr/sbin/nginx\tmnt:[1]\n" +
-		"nginx-master\t14\t24\t/www/server/nginx/sbin/nginx\tmnt:[2]\n" +
-		"nginx-master\t16\t25\t/opt/tengine/nginx\tmnt:[3]\n"
-	if stdout.String() != want || !strings.Contains(stderr.String(), "incomplete") {
-		t.Fatalf("stdout %q, want %q; stderr %q", stdout.String(), want, stderr.String())
-	}
+	return stdout.String(), stderr.String()
 }

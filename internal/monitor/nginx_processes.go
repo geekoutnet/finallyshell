@@ -19,45 +19,68 @@ type NginxProcess struct {
 	MountNamespace string
 }
 
+// NginxProcessScan contains candidates and whether any observed evidence was
+// incomplete. A scan without observed gaps is not proof that every process
+// was visible: permissions, namespaces and races can hide processes.
+type NginxProcessScan struct {
+	Processes  []NginxProcess
+	Incomplete bool
+}
+
 // ParseNginxProcesses returns well-formed candidates, ordered by PID. A PID
 // with more than one well-formed record is discarded rather than bound twice.
 func ParseNginxProcesses(text string) []NginxProcess {
+	return ParseNginxProcessScan(text, "").Processes
+}
+
+// ParseNginxProcessScan marks diagnostics on stderr, invalid records and
+// repeated PIDs as incomplete. Empty output without diagnostics means no
+// candidates were found. The caller must separately account for command errors.
+func ParseNginxProcessScan(stdout, stderr string) NginxProcessScan {
+	scan := NginxProcessScan{Incomplete: stderr != ""}
+	if stdout == "" {
+		return scan
+	}
 	byPID := make(map[int]NginxProcess)
-	for line := range strings.SplitSeq(text, "\n") {
+	for line := range strings.SplitSeq(strings.TrimSuffix(stdout, "\n"), "\n") {
 		fields := strings.SplitN(line, "\t", 6)
 		if len(fields) != 5 || fields[0] != "nginx-master" {
+			scan.Incomplete = true
 			continue
 		}
 		pid, pidErr := strconv.ParseUint(fields[1], 10, strconv.IntSize-1)
 		ticks, ticksErr := strconv.ParseUint(fields[2], 10, 64)
 		if pidErr != nil || ticksErr != nil || pid == 0 || ticks == 0 {
+			scan.Incomplete = true
 			continue
 		}
 		exe := fields[3]
 		if !path.IsAbs(exe) || exe == "/" || path.Clean(exe) != exe || strings.HasSuffix(exe, " (deleted)") ||
 			!utf8.ValidString(exe) || strings.ContainsFunc(exe, unicode.IsControl) {
+			scan.Incomplete = true
 			continue
 		}
 		ns, okPrefix := strings.CutPrefix(fields[4], "mnt:[")
 		id, okSuffix := strings.CutSuffix(ns, "]")
 		inode, err := strconv.ParseUint(id, 10, 64)
 		if !okPrefix || !okSuffix || err != nil || inode == 0 || id[0] == '0' {
+			scan.Incomplete = true
 			continue
 		}
 		if _, duplicate := byPID[int(pid)]; duplicate {
+			scan.Incomplete = true
 			byPID[int(pid)] = NginxProcess{}
 		} else {
 			byPID[int(pid)] = NginxProcess{PID: int(pid), StartTicks: ticks, Executable: exe, MountNamespace: fields[4]}
 		}
 	}
-	var processes []NginxProcess
 	for _, proc := range byPID {
 		if proc.PID != 0 {
-			processes = append(processes, proc)
+			scan.Processes = append(scan.Processes, proc)
 		}
 	}
-	slices.SortFunc(processes, func(a, b NginxProcess) int { return cmp.Compare(a.PID, b.PID) })
-	return processes
+	slices.SortFunc(scan.Processes, func(a, b NginxProcess) int { return cmp.Compare(a.PID, b.PID) })
+	return scan
 }
 
 // NginxProcessesCommand only reads Linux procfs. It reports observed gaps on
@@ -79,9 +102,16 @@ for proc in "$proc_root"/[0-9]*; do
     (
         # Keep all reads relative to the same proc directory even if a PID is reused.
         CDPATH='' cd -P "$proc" 2>/dev/null || exit 1
-        [ -r ./cmdline ] || exit 1
-        # Read only enough bytes for the longest recognized title prefix.
-        title=$('dd' 'bs=26' 'count=1' 2>/dev/null <./cmdline | 'tr' '\000' ' ') || exit 1
+        # Bound the read to the longest recognized prefix. Carry dd's status
+        # through tr; a successful empty read is normal for some processes.
+        title=$(
+            if 'dd' 'bs=26' 'count=1' 2>/dev/null <./cmdline; then
+                'printf' '1'
+            else
+                'printf' '0'
+            fi | 'tr' '\000' ' '
+        ) || exit 1
+        case "$title" in *1) title=${title%1};; *) exit 1;; esac
         case "$title" in
             'nginx: master process '*|'openresty: master process '*|'OpenResty: master process '*|'tengine: master process '*|'Tengine: master process '*) ;;
             *) exit 0;;

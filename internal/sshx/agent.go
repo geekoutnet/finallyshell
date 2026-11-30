@@ -12,6 +12,7 @@ package sshx
 // agent, which no timeout cuts short.
 
 import (
+	"context"
 	"crypto/rsa"
 	"errors"
 	"fmt"
@@ -165,12 +166,18 @@ type agentLogin struct {
 // agentAuth connects to the agent setting names, and returns the method
 // that logs in with its keys, one after the other. It fails when the
 // agent cannot be reached or has no keys.
-func agentAuth(setting string) (ssh.AuthMethod, *agentLogin, error) {
+func agentAuth(ctx context.Context, setting string) (ssh.AuthMethod, *agentLogin, error) {
 	ag, conn, addr, err := dialAgent(setting)
 	if err != nil {
 		return nil, nil, err
 	}
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	keys, err := ag.List()
+	stop()
+	if canceled := ctx.Err(); canceled != nil {
+		conn.Close()
+		return nil, nil, canceled
+	}
 	if err == nil && len(keys) == 0 {
 		err = ErrAgentNoKeys
 	}

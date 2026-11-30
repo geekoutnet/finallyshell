@@ -12,8 +12,10 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -175,7 +177,7 @@ type Options struct {
 
 var knownHostsMu sync.Mutex
 
-func hostKeyCallback(opts Options) (ssh.HostKeyCallback, error) {
+func hostKeyCallback(ctx context.Context, opts Options, established <-chan struct{}, fingerprint *string) (ssh.HostKeyCallback, error) {
 	path := opts.KnownHosts
 	if path == "" {
 		path = filepath.Join(config.Dir(), "known_hosts")
@@ -192,7 +194,7 @@ func hostKeyCallback(opts Options) (ssh.HostKeyCallback, error) {
 	if err != nil {
 		return nil, err
 	}
-	return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
+	verify := func(attempt context.Context, hostname string, remote net.Addr, key ssh.PublicKey) error {
 		err := check(hostname, remote, key)
 		var keyErr *knownhosts.KeyError
 		if err == nil || !errors.As(err, &keyErr) {
@@ -215,6 +217,8 @@ func hostKeyCallback(opts Options) (ssh.HostKeyCallback, error) {
 			}
 		case <-time.After(5 * time.Minute):
 			return ErrHostKeyTimeout
+		case <-attempt.Done():
+			return attempt.Err()
 		}
 		knownHostsMu.Lock()
 		defer knownHostsMu.Unlock()
@@ -225,14 +229,43 @@ func hostKeyCallback(opts Options) (ssh.HostKeyCallback, error) {
 		defer out.Close()
 		_, err = fmt.Fprintln(out, knownhosts.Line([]string{knownhosts.Normalize(hostname)}, key))
 		return err
+	}
+	// SSH verifies the signature on every exchange and calls this callback
+	// serially. Keep the accepted key of this connection across rekeys.
+	var accepted string
+	return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
+		attempt := ctx
+		select {
+		case <-established:
+			attempt = context.Background()
+		default:
+		}
+		if err := attempt.Err(); err != nil {
+			return err
+		}
+		presented := ssh.FingerprintSHA256(key)
+		if accepted == presented {
+			return nil
+		}
+		if fingerprint != nil && accepted != "" {
+			return fmt.Errorf("%w: host key changed during connection", ErrHostKeyRejected)
+		}
+		if err := verify(attempt, hostname, remote, key); err != nil {
+			return err
+		}
+		accepted = presented
+		if fingerprint != nil {
+			*fingerprint = accepted
+		}
+		return nil
 	}, nil
 }
 
 // authMethods are the ways h logs in. With an agent, the agent's
 // connection is open until the caller closes the agentLogin's.
-func authMethods(h *config.Host, opts Options) ([]ssh.AuthMethod, *agentLogin, error) {
+func authMethods(ctx context.Context, h *config.Host, opts Options) ([]ssh.AuthMethod, *agentLogin, error) {
 	if h.Auth == config.AuthAgent {
-		method, login, err := agentAuth(opts.Agent)
+		method, login, err := agentAuth(ctx, opts.Agent)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -309,6 +342,24 @@ func keyboardInteractive(opts Options) ssh.KeyboardInteractiveChallenge {
 	}
 }
 
+// PeerIdentity identifies the destination SSH server of a successful login.
+type PeerIdentity struct {
+	Endpoint    string // Destination host:port, never the proxy or jump host.
+	Fingerprint string // SHA256 fingerprint of the accepted SSH host key.
+}
+
+// DialWithPeer connects like Dial and returns the authenticated destination
+// identity. On failure no client or identity is returned. The context applies
+// to establishing the connection, not to the lifetime of the returned client.
+func DialWithPeer(ctx context.Context, h *config.Host, opts Options) (*ssh.Client, PeerIdentity, error) {
+	var peer PeerIdentity
+	client, err := dialSSH(ctx, h, opts, &peer)
+	if err != nil {
+		return nil, PeerIdentity{}, err
+	}
+	return client, peer, nil
+}
+
 // Dial connects and logs in to h, through its proxy or jump host if it
 // has one (see proxy.go), and starts opts.KeepAlive on the connection.
 //
@@ -316,6 +367,13 @@ func keyboardInteractive(opts Options) ssh.KeyboardInteractiveChallenge {
 // until it is logged in, and no longer. Its errors are *AgentError: the
 // agent missing, without keys, not signing, or every key refused.
 func Dial(h *config.Host, opts Options) (*ssh.Client, error) {
+	return dialSSH(context.Background(), h, opts, nil)
+}
+
+func dialSSH(ctx context.Context, h *config.Host, opts Options, peer *PeerIdentity) (*ssh.Client, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	keySigned := false
 	if opts.VerifyKeyFingerprint != "" {
 		if h.Auth != config.AuthKey || opts.Password != "" {
@@ -323,21 +381,36 @@ func Dial(h *config.Host, opts Options) (*ssh.Client, error) {
 		}
 		opts.keySigned = &keySigned
 	}
-	auth, agentLogin, err := authMethods(h, opts)
+	auth, agentLogin, err := authMethods(ctx, h, opts)
 	if err != nil {
 		return nil, err
 	}
 	if agentLogin != nil {
 		defer agentLogin.conn.Close()
+		stop := context.AfterFunc(ctx, func() { agentLogin.conn.Close() })
+		defer stop()
 	}
-	hk, err := hostKeyCallback(opts)
+	established := make(chan struct{})
+	var fingerprint *string
+	if peer != nil {
+		fingerprint = &peer.Fingerprint
+	}
+	hk, err := hostKeyCallback(ctx, opts, established, fingerprint)
 	if err != nil {
 		return nil, err
 	}
 	// Timeout is the TCP connection's: logging in has none, as an agent
 	// may wait for the user to approve each signature.
 	cfg := &ssh.ClientConfig{User: h.User, Auth: auth, HostKeyCallback: hk, Timeout: 15 * time.Second}
-	client, err := dialRoute(h, opts, cfg)
+	port := strconv.Itoa(h.PortOr22())
+	addr := net.JoinHostPort(h.Addr, port)
+	client, err := dialRoute(ctx, h, opts, cfg, addr, established, fingerprint)
+	if ctx.Err() != nil {
+		if client != nil {
+			client.Close()
+		}
+		return nil, ctx.Err()
+	}
 	if err == nil && opts.VerifyKeyFingerprint != "" && !keySigned {
 		client.Close()
 		return nil, ErrNoAuth
@@ -345,10 +418,19 @@ func Dial(h *config.Host, opts Options) (*ssh.Client, error) {
 	if agentLogin != nil {
 		err = agentLogin.refused(err)
 	}
-	if err == nil && opts.KeepAlive.Interval > 0 {
+	if err != nil {
+		return nil, err
+	}
+	if peer != nil {
+		peer.Endpoint = addr
+		if ip, err := netip.ParseAddr(h.Addr); err == nil && ip.Is6() {
+			peer.Endpoint = net.JoinHostPort(ip.String(), port)
+		}
+	}
+	if opts.KeepAlive.Interval > 0 {
 		go KeepAlive(context.Background(), client, opts.KeepAlive)
 	}
-	return client, err
+	return client, nil
 }
 
 // Shell is an interactive shell on an SSH connection, which the terminal

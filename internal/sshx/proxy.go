@@ -104,46 +104,80 @@ func (e *ForwardError) Error() string { return "cannot reach " + e.Addr + ": " +
 func (e *ForwardError) Unwrap() error { return e.Err }
 
 // dialRoute connects to h as cfg says, the way h.Proxy says.
-func dialRoute(h *config.Host, opts Options, cfg *ssh.ClientConfig) (*ssh.Client, error) {
-	addr := net.JoinHostPort(h.Addr, strconv.Itoa(h.PortOr22()))
+func dialRoute(ctx context.Context, h *config.Host, opts Options, cfg *ssh.ClientConfig, addr string, established chan struct{}, fingerprint *string) (*ssh.Client, error) {
 	p := config.ProxyOf(h)
-	if p == nil {
-		return ssh.Dial("tcp", addr, cfg)
-	}
 	var conn net.Conn
 	var err error
-	switch p.Kind {
-	case config.ProxySOCKS5, config.ProxySOCKS4, config.ProxyHTTP, config.ProxyHTTPS:
-		conn, err = DialProxy(p, opts.ProxyPassword, addr, cfg.Timeout)
-	case config.ProxyJump:
-		conn, err = dialJump(opts.Jump, opts.KeepAlive, addr, cfg.Timeout)
+	switch {
+	case p == nil:
+		conn, err = (&net.Dialer{Timeout: cfg.Timeout}).DialContext(ctx, "tcp", addr)
+	case config.Direct(p.Kind):
+		conn, err = dialTCPProxy(ctx, p, opts.ProxyPassword, addr, cfg.Timeout)
+	case p.Kind == config.ProxyJump:
+		conn, err = dialJump(ctx, opts.Jump, opts.KeepAlive, addr, cfg.Timeout)
 		if err == nil {
 			// known_hosts again, with what trusting the jump host's key
 			// added: a host may share it, or be its own jump host.
-			hk, herr := hostKeyCallback(opts)
+			hk, herr := hostKeyCallback(ctx, opts, established, fingerprint)
 			if herr != nil {
 				conn.Close()
 				return nil, herr
 			}
-			c := *cfg
-			c.HostKeyCallback = hk
-			cfg = &c
+			cfg.HostKeyCallback = hk
 		}
 	default:
 		return nil, fmt.Errorf("unknown proxy kind %q", p.Kind)
 	}
-	var hop *HopError
-	if err != nil && p.Kind != config.ProxyJump && errors.As(err, &hop) && hop.HostID == "" {
-		hop.HostID = h.ID // h's own proxy failed
-	}
 	if err != nil {
+		var hop *HopError
+		if p != nil && p.Kind != config.ProxyJump && errors.As(err, &hop) && hop.HostID == "" {
+			hop.HostID = h.ID // h's own proxy failed
+		}
 		return nil, err
 	}
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	c, chans, reqs, err := ssh.NewClientConn(conn, addr, cfg) // closes conn when it fails
+	stop()
 	if err != nil {
 		return nil, err
 	}
+	close(established)
 	return ssh.NewClient(c, chans, reqs), nil
+}
+
+// dialTCPProxy keeps the existing bounded proxy negotiation and closes any
+// connection it returns after the dial attempt is canceled.
+func dialTCPProxy(ctx context.Context, p *config.ProxyConfig, proxyPassword, addr string, timeout time.Duration) (net.Conn, error) {
+	if ctx.Done() == nil {
+		return DialProxy(p, proxyPassword, addr, timeout)
+	}
+	if deadline, ok := ctx.Deadline(); ok {
+		timeout = min(timeout, time.Until(deadline))
+		if timeout <= 0 {
+			return nil, context.DeadlineExceeded
+		}
+	}
+	type result struct {
+		conn net.Conn
+		err  error
+	}
+	done := make(chan result)
+	go func() {
+		conn, err := DialProxy(p, proxyPassword, addr, timeout)
+		select {
+		case done <- result{conn, err}:
+		case <-ctx.Done():
+			if conn != nil {
+				conn.Close()
+			}
+		}
+	}()
+	select {
+	case r := <-done:
+		return r.conn, r.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 // proxyRootCAs are the authorities an HTTPS proxy's certificate is
@@ -285,14 +319,14 @@ func dialHTTP(p *config.ProxyConfig, password, addr string, timeout time.Duratio
 // dialJump logs in to the jump host, the way it says, with the
 // keepalive of the host it leads to, and opens a connection to addr
 // through it.
-func dialJump(hop *Hop, keepAlive KeepAliveConfig, addr string, timeout time.Duration) (net.Conn, error) {
+func dialJump(ctx context.Context, hop *Hop, keepAlive KeepAliveConfig, addr string, timeout time.Duration) (net.Conn, error) {
 	if hop == nil || hop.Host == nil {
 		return nil, ErrNoJumpHost
 	}
 	name, id := hop.Host.Title(), hop.Host.ID
 	jopts := hop.Options
 	jopts.KeepAlive = keepAlive
-	jc, err := Dial(hop.Host, jopts)
+	jc, err := dialSSH(ctx, hop.Host, jopts, nil)
 	if err != nil {
 		var hop *HopError
 		if errors.As(err, &hop) {
@@ -300,7 +334,7 @@ func dialJump(hop *Hop, keepAlive KeepAliveConfig, addr string, timeout time.Dur
 		}
 		return nil, &HopError{JumpHost: name, HostID: id, Err: err}
 	}
-	conn, err := dialThrough(jc, addr, timeout)
+	conn, err := dialThrough(ctx, jc, addr, timeout)
 	if err != nil {
 		jc.Close()
 		return nil, &HopError{JumpHost: name, HostID: id, Err: &ForwardError{Addr: addr, Err: err}}
@@ -310,23 +344,20 @@ func dialJump(hop *Hop, keepAlive KeepAliveConfig, addr string, timeout time.Dur
 
 // dialThrough opens a connection to addr from client's server, giving up
 // after timeout.
-func dialThrough(client *ssh.Client, addr string, timeout time.Duration) (net.Conn, error) {
-	type result struct {
-		conn net.Conn
-		err  error
+func dialThrough(ctx context.Context, client *ssh.Client, addr string, timeout time.Duration) (net.Conn, error) {
+	wait, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	conn, err := client.DialContext(wait, "tcp", addr)
+	if ctx.Err() != nil {
+		if conn != nil {
+			conn.Close()
+		}
+		return nil, ctx.Err()
 	}
-	done := make(chan result, 1)
-	go func() {
-		conn, err := client.Dial("tcp", addr)
-		done <- result{conn, err}
-	}()
-	select {
-	case r := <-done:
-		return r.conn, r.err
-	case <-time.After(timeout):
-		client.Close() // ends the Dial; the caller closes it anyway
+	if errors.Is(err, context.DeadlineExceeded) {
 		return nil, os.ErrDeadlineExceeded
 	}
+	return conn, err
 }
 
 // hopConn is a connection to a host made through a proxy or a jump host.

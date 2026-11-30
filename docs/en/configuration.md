@@ -355,7 +355,9 @@ an existing `settings.json` as `settings.json.bak-<yyyymmddHHMMSS>`.
 
 ### Website and certificate files
 
-The Websites section adds no host or application settings. It reads Nginx configuration on the remote server, creates site files under `/etc/nginx/sites-available/` or `/etc/nginx/conf.d/`, and manages corresponding Debian links under `/etc/nginx/sites-enabled/`. Backups use the sibling name `<file>.bak-<YYYYMMDDHHMMSS>`. The app reads public certificates configured by Nginx and `/etc/letsencrypt/live/*/fullchain.pem`; it does not download private keys or cache configuration locally.
+The Sites page previews supported Nginx configuration and reads public certificates configured by Nginx and `/etc/letsencrypt/live/*/fullchain.pem`. It does not download private keys or cache the configuration locally.
+
+For signed startup evidence, provision `nginx-startup-trust.tsv` in this device's configuration directory. Put `FINALLYSHELL_NGINX_STARTUP_TRUST_V1` on the first line. Each subsequent line has exactly three tab-separated fields: the SSH destination `host:port` (bracket IPv6), its `SHA256:` SSH host-key fingerprint, and the independently obtained 32-byte Ed25519 signing public key in standard padded Base64. Use one row per endpoint. The file is local-only and is not part of host export or sync. Remove its row to stop accepting new imports for that binding. Accepting a changed SSH host key does not update this file. Never put a signing private key in it.
 
 ### Desktop mode
 

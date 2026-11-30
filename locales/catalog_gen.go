@@ -33306,6 +33306,66 @@ func (msgs Messages) DockerPageSystem() string {
 	return Catalog.Format(msgs.locale, "dockerPageSystem", nil)
 }
 
+// DockerPageOverview says "Overview"
+// in the language the app shows.
+func DockerPageOverview() string { return In(i18n.Locale()).DockerPageOverview() }
+
+// DockerPageOverview says "Overview"
+// in the language of msgs.
+func (msgs Messages) DockerPageOverview() string {
+	return Catalog.Format(msgs.locale, "dockerPageOverview", nil)
+}
+
+// DockerPageApps says "App Store"
+// in the language the app shows.
+func DockerPageApps() string { return In(i18n.Locale()).DockerPageApps() }
+
+// DockerPageApps says "App Store"
+// in the language of msgs.
+func (msgs Messages) DockerPageApps() string {
+	return Catalog.Format(msgs.locale, "dockerPageApps", nil)
+}
+
+// DockerPageRegistry says "Registries"
+// in the language the app shows.
+func DockerPageRegistry() string { return In(i18n.Locale()).DockerPageRegistry() }
+
+// DockerPageRegistry says "Registries"
+// in the language of msgs.
+func (msgs Messages) DockerPageRegistry() string {
+	return Catalog.Format(msgs.locale, "dockerPageRegistry", nil)
+}
+
+// DockerPageSettings says "Settings"
+// in the language the app shows.
+func DockerPageSettings() string { return In(i18n.Locale()).DockerPageSettings() }
+
+// DockerPageSettings says "Settings"
+// in the language of msgs.
+func (msgs Messages) DockerPageSettings() string {
+	return Catalog.Format(msgs.locale, "dockerPageSettings", nil)
+}
+
+// DockerSiteCreate says "Create website…"
+// in the language the app shows.
+func DockerSiteCreate() string { return In(i18n.Locale()).DockerSiteCreate() }
+
+// DockerSiteCreate says "Create website…"
+// in the language of msgs.
+func (msgs Messages) DockerSiteCreate() string {
+	return Catalog.Format(msgs.locale, "dockerSiteCreate", nil)
+}
+
+// DockerSiteSoon says "Creating websites for containers is coming soon."
+// in the language the app shows.
+func DockerSiteSoon() string { return In(i18n.Locale()).DockerSiteSoon() }
+
+// DockerSiteSoon says "Creating websites for containers is coming soon."
+// in the language of msgs.
+func (msgs Messages) DockerSiteSoon() string {
+	return Catalog.Format(msgs.locale, "dockerSiteSoon", nil)
+}
+
 // DockerPageNone says "Docker is not installed on this server."
 // in the language the app shows.
 func DockerPageNone() string { return In(i18n.Locale()).DockerPageNone() }

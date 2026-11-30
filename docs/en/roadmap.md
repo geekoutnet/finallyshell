@@ -80,7 +80,9 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
-Nothing yet.
+| Feature | Notes |
+|---|---|
+| Docker management on a par with BaoTa (feature/bt-docker) | Fills in what the Docker manager of the BaoTa panel 13.2.0 has: the Docker tab gets Overview, App Store, Registries and Settings sections. Containers: logs by time range, download and clear, notes, pinning, live CPU/memory in the list, volume backup and restore, image upgrade, a state filter, memory reservation, several networks, IPv6, ports bound to localhost, GPUs, creating from a pasted `docker run`, ordered start groups, the process list. Images: Docker Hub search, recommended images, pulling by tag, a push wizard, editing the Dockerfile in place, and "Run container" opening the new-container form. Registries: logging in with `docker login`. Compose: a template library (kept on this device and synced, imported from a folder on the server), new projects from a template, project notes and bulk actions, backup and restore. Settings: starting, stopping and enabling the Docker service, the daemon's common settings, mirror checks, installing and removing Docker, the Compose version, image security scans, the host's security baseline. App Store: our own built-in catalog (about 30 applications), install, update, back up, remove, a database of its own or one already installed, importing catalogs, a website for an application or container in one step (Caddy or Nginx, with certificates), GPUs and Ollama models |
 
 ## Next
 
@@ -100,7 +102,6 @@ The first batch and the next one hold every candidate listed before. Add new ide
 ## Not planned
 
 - Users and permissions: the client is for one person.
-- An app store, one-click websites: costly to maintain and far from an SSH client.
 - Anything resident on the server: every feature works over SSH alone.
 - Mosh: there is no Mosh client library for Go; its UDP state synchronization protocol and crypto would have to be written from scratch, a high risk for little gain. SSH keepalives and reconnecting cover poor networks instead.
 

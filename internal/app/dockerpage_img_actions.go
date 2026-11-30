@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -142,7 +143,7 @@ func (a *App) dockerImgMenu(c *ui.Context, menu *ui.Menu, s *Session, row monito
 	}
 	menu.Separator()
 	if dockerImgItem(menu, locales.DockerImgRun(), readReason) {
-		a.openDockerPage(s, dockerSecContainers)
+		a.dockerRunImage(s, cmp.Or(row.Ref, row.ID))
 	}
 	for _, op := range []dockerImgOp{imgTag, imgPush, imgSave} {
 		reason := dockerImgReadyReason(s, true)

@@ -1,0 +1,14 @@
+{
+  "version": "2026.11.30",
+  "categories": [
+    {"key": "database", "name": {"en": "Databases", "zh-Hans": "数据库"}, "order": 10},
+    {"key": "web", "name": {"en": "Websites", "zh-Hans": "建站"}, "order": 20},
+    {"key": "storage", "name": {"en": "Storage", "zh-Hans": "存储"}, "order": 30},
+    {"key": "devops", "name": {"en": "Development and DevOps", "zh-Hans": "开发运维"}, "order": 40},
+    {"key": "monitoring", "name": {"en": "Monitoring", "zh-Hans": "监控"}, "order": 50},
+    {"key": "ai", "name": {"en": "AI", "zh-Hans": "AI"}, "order": 60},
+    {"key": "tools", "name": {"en": "Tools", "zh-Hans": "实用工具"}, "order": 70},
+    {"key": "middleware", "name": {"en": "Middleware", "zh-Hans": "中间件"}, "order": 80},
+    {"key": "runtime", "name": {"en": "Runtimes", "zh-Hans": "运行环境"}, "order": 90}
+  ]
+}

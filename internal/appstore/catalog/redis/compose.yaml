@@ -1,0 +1,21 @@
+services:
+  redis:
+    image: redis:${VERSION}
+    container_name: ${APP_NAME}
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    ports:
+      - "${BIND_IP}:${REDIS_PORT}:6379"
+    volumes:
+      - ./data:/data
+    environment:
+      TZ: ${TZ}
+    cpus: ${CPUS}
+    mem_limit: ${MEM_LIMIT}
+    labels:
+      com.finallyshell.app: redis
+    networks: [default, apps]
+networks:
+  apps:
+    external: true
+    name: ${APP_NETWORK}

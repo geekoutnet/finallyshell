@@ -1,0 +1,21 @@
+{
+  "id": "redis",
+  "name": "Redis",
+  "category": "database",
+  "description": {
+    "en": "In-memory key-value store, used as a cache, message broker and database.",
+    "zh-Hans": "内存键值数据库，常用作缓存、消息队列和数据库。"
+  },
+  "homepage": "https://redis.io",
+  "license": "RSALv2 / SSPLv1 / AGPLv3",
+  "icon": {"lucide": "database", "color": "#D82C20"},
+  "versions": [{"tag": "8", "default": true}, {"tag": "7.4"}],
+  "minMemoryMB": 64,
+  "multiInstance": true,
+  "provides": "redis",
+  "params": [
+    {"key": "REDIS_PORT", "type": "port", "default": 6379, "label": {"en": "Port", "zh-Hans": "端口"}},
+    {"key": "REDIS_PASSWORD", "type": "password", "required": true, "label": {"en": "Password", "zh-Hans": "密码"}}
+  ],
+  "secrets": ["REDIS_PASSWORD"]
+}

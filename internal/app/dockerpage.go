@@ -17,7 +17,9 @@ import (
 // more of what it lists when it shows. The Overview keeps its Docker
 // summary, whose button opens this tab.
 
-// The sections of the Docker tab, in the order of its row.
+// The sections of the Docker tab. Their values are stable (the zero
+// value, containers, is the section a session starts on); the order of
+// the row is dockerSectionOrder.
 const (
 	dockerSecContainers = iota
 	dockerSecImages
@@ -25,7 +27,18 @@ const (
 	dockerSecNetworks
 	dockerSecVolumes
 	dockerSecSystem
+	dockerSecOverview // dockerpage_overview.go
+	dockerSecApps     // dockerpage_apps.go
+	dockerSecRegistry // dockerpage_registry.go
+	dockerSecSettings // dockerpage_settings.go
 )
+
+// dockerSectionOrder is the order of the sections' row, as a Docker
+// panel lays out its menu.
+var dockerSectionOrder = []int{
+	dockerSecOverview, dockerSecApps, dockerSecContainers, dockerSecCompose, dockerSecImages,
+	dockerSecNetworks, dockerSecVolumes, dockerSecRegistry, dockerSecSystem, dockerSecSettings,
+}
 
 // dockerPage is a session's Docker tab: the section shown and the state
 // of each, which their files keep.
@@ -34,10 +47,14 @@ type dockerPage struct {
 	containers dockerContainersPage // dockerpage_containers.go
 	images     dockerImagesPage     // dockerpage_images.go
 	compose    dockerComposePage    // dockerpage_compose.go
+	overview   dockerOverviewPage   // dockerpage_overview.go
+	apps       dockerAppsPage       // dockerpage_apps.go
+	registry   dockerRegistryPage   // dockerpage_registry.go
+	settings   dockerSettingsPage   // dockerpage_settings.go
 	resources  dockerResourcesPage  // dockerpage_resources.go: networks, volumes, system
 }
 
-// dockerSectionNames are the labels of the sections' row, by section.
+// dockerSectionNames are the labels of the sections, by section.
 func dockerSectionNames() []string {
 	return []string{
 		dockerSecContainers: locales.DockerContainers(),
@@ -46,7 +63,27 @@ func dockerSectionNames() []string {
 		dockerSecNetworks:   locales.DockerNetworks(),
 		dockerSecVolumes:    locales.DockerVolumes(),
 		dockerSecSystem:     locales.DockerPageSystem(),
+		dockerSecOverview:   locales.DockerPageOverview(),
+		dockerSecApps:       locales.DockerPageApps(),
+		dockerSecRegistry:   locales.DockerPageRegistry(),
+		dockerSecSettings:   locales.DockerPageSettings(),
 	}
+}
+
+// dockerSectionRow is the row of sections in dockerSectionOrder, showing
+// and changing page.section.
+func dockerSectionRow(c *ui.Context, page *dockerPage) {
+	names := dockerSectionNames()
+	labels := make([]string, len(dockerSectionOrder))
+	index := 0
+	for i, section := range dockerSectionOrder {
+		labels[i] = names[section]
+		if section == page.section {
+			index = i
+		}
+	}
+	ui.Segmented(c, &index, labels...).Label(locales.TabDocker())
+	page.section = dockerSectionOrder[index]
 }
 
 // openDockerPage shows the Docker tab on section.
@@ -94,7 +131,10 @@ func (a *App) dockerPageOf(c *ui.Context, s *Session) {
 		overviewMessage(c, "container", locales.DockerFailed(describeSysInfoError(ds.err)), func() { a.dockerRetry(c, s) })
 		return
 	case d.Tool == "":
-		overviewMessage(c, "container", locales.DockerPageNone(), func() { a.dockerRetry(c, s) })
+		overviewMessage(c, "container", locales.DockerPageNone(), func() {
+			a.dockerRetry(c, s)
+			a.dockerInstallOffer(c, s)
+		})
 		return
 	case d.State == monitor.DockerNeedsRoot:
 		overviewMessage(c, "container", locales.DockerPrivNeedsRoot(dockerName(d)), func() {
@@ -122,7 +162,10 @@ func (a *App) dockerPageOf(c *ui.Context, s *Session) {
 		})
 		return
 	case d.State == monitor.DockerDown:
-		overviewMessage(c, "container", locales.DockerDown(), func() { a.dockerRetry(c, s) })
+		overviewMessage(c, "container", locales.DockerDown(), func() {
+			a.dockerRetry(c, s)
+			a.dockerServiceOffer(c, s)
+		})
 		return
 	case d.State == monitor.DockerFailed:
 		overviewMessage(c, "container", locales.DockerFailed(d.Error), func() { a.dockerRetry(c, s) })
@@ -136,7 +179,7 @@ func (a *App) dockerPageOf(c *ui.Context, s *Session) {
 			widgets.Muted(c, d.Version).FontSize(12).SingleLine().Shrink(0)
 		}
 		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Scrollbars(false).Children(func() {
-			ui.Segmented(c, &page.section, dockerSectionNames()...).Label(locales.TabDocker())
+			dockerSectionRow(c, page)
 		})
 		if ds.err != nil {
 			widgets.Muted(c, "!").TextColor(theme.Danger).Tooltip(locales.DockerFailed(describeSysInfoError(ds.err))).Shrink(0)
@@ -159,6 +202,14 @@ func (a *App) dockerPageOf(c *ui.Context, s *Session) {
 			a.dockerVolumesSection(c, s)
 		case dockerSecSystem:
 			a.dockerSystemSection(c, s)
+		case dockerSecOverview:
+			a.dockerOverviewSection(c, s)
+		case dockerSecApps:
+			a.dockerAppsSection(c, s)
+		case dockerSecRegistry:
+			a.dockerRegistrySection(c, s)
+		case dockerSecSettings:
+			a.dockerSettingsSection(c, s)
 		default:
 			a.dockerContainersSection(c, s)
 		}
@@ -186,6 +237,14 @@ func (a *App) refreshDockerPage(s *Session) {
 		a.refreshDockerImages(s)
 	case dockerSecCompose:
 		a.refreshDockerCompose(s)
+	case dockerSecOverview:
+		a.refreshDockerOverview(s)
+	case dockerSecApps:
+		a.refreshDockerApps(s)
+	case dockerSecRegistry:
+		a.refreshDockerRegistry(s)
+	case dockerSecSettings:
+		a.refreshDockerSettings(s)
 	default:
 		a.refreshDockerResources(s)
 	}

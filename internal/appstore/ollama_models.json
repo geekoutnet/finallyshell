@@ -1,0 +1,22 @@
+[
+  {"name":"qwen3","scale":"0.6B–32B"},
+  {"name":"qwen3-coder","scale":"30B"},
+  {"name":"qwen2.5-coder","scale":"0.5B–32B"},
+  {"name":"llama3.2","scale":"1B / 3B"},
+  {"name":"llama3.1","scale":"8B–405B"},
+  {"name":"llama3.3","scale":"70B"},
+  {"name":"deepseek-r1","scale":"1.5B–671B"},
+  {"name":"gemma3","scale":"1B–27B"},
+  {"name":"gemma3n","scale":"E2B / E4B"},
+  {"name":"mistral","scale":"7B"},
+  {"name":"mistral-small","scale":"24B"},
+  {"name":"mixtral","scale":"8×7B / 8×22B"},
+  {"name":"phi4","scale":"14B"},
+  {"name":"phi4-mini","scale":"3.8B"},
+  {"name":"gpt-oss","scale":"20B / 120B"},
+  {"name":"granite3.3","scale":"2B / 8B"},
+  {"name":"smollm2","scale":"135M–1.7B"},
+  {"name":"nomic-embed-text","scale":"137M"},
+  {"name":"mxbai-embed-large","scale":"335M"},
+  {"name":"bge-m3","scale":"567M"}
+]

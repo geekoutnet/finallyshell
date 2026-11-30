@@ -792,3 +792,19 @@ port 80 is closed again.
 ## Where SSH keys are stored
 
 The key manager writes generated and imported OpenSSH key pairs to the user's `~/.ssh` directory, outside the app's configuration and sync storage. Only the path is saved in `hosts.json`. Private files and their backups are mode `0600` on Unix; on Windows their ACL grants access only to the current user. Backups end in `.bak-<yyyymmddHHMMSS>` and may still be valid private keys, so keep them protected. A saved private-key passphrase goes to the system credential store, never alongside the key.
+
+## Docker App Store
+
+The remote project's `.finallyshell-app.json` records its catalog ID and
+version, creation time, non-secret parameters, and any dedicated SQL
+database dependencies. Passwords stay in the project's `.env`. Both files
+have mode `0600`. The default project directory is `/opt/compose/<name>/`.
+The App Store also records the project locally for the Compose section.
+
+Applications join the server's `finallyshell-apps` network. Backups are
+written to `/opt/compose-backups/<name>/`; directory archives contain the
+remote `.env` and must be treated as sensitive. A directory restore leaves
+the previous project alongside the current one with a `.restore-<id>` suffix.
+
+Catalogs imported from a local folder or ZIP archive are copied into
+`<config directory>/appstore/<source>/` on this device.

@@ -1423,6 +1423,35 @@ reach the engine, the app shows the administrator’s sudo commands. For
 Docker it also shows `usermod -aG docker <user>`; reconnect after a group
 change. Membership of the `docker` group grants root-equivalent access.
 
+### Docker tab › App Store
+
+Browse the built-in application catalog by category or search. The catalog
+ships with Finallyshell and updates with the client. You can also import a
+catalog in the same format from a local folder or ZIP archive. Verify the
+source before deploying its Compose files.
+
+Choose an instance name, version and remote directory, fill in the template
+parameters and review the installation options. Ports bind to `127.0.0.1`
+unless you enable external access. Giving a web application a domain keeps
+its port on loopback and opens the website wizard after deployment. The
+advanced settings let you set resource limits, a time zone or a custom
+Compose file. Compatible applications can use their bundled database or
+create an isolated database and user on an installed SQL database instance.
+
+The Installed view shows status, versions, ports, linked sites and actions.
+Open details, logs, a terminal or the project directory, edit the Compose
+files, or start, stop, restart, rebuild, update or uninstall a project.
+Updates can back up data and pull images first. Database applications can
+open a saved connection in the Database tab. Ollama applications can list,
+inspect, download and remove models.
+
+Directory backups include the project files, `.env` and data stored inside
+the directory. Stop services while taking a backup for consistency. Some
+database templates also offer logical backups. You can upload, download,
+restore or delete archives. Restoring a directory archive keeps the former
+project directory for recovery. The App Store uses Docker Compose or
+podman-compose. GPU reservations and Ollama model management use Docker.
+
 ### Docker tab › Containers
 
 Filter and sort containers, group by Compose project, and show or hide stopped containers. Select rows using checkboxes, Ctrl/Command-click, or Shift-click, then use the selection menu for lifecycle actions or live stats. Double-click a row for details, or use its menu for logs, a shell, published ports, and more. **Open in desktop browser (from the server)** opens a running container in the desktop browser, whose connections leave from the server: each published port on the server's loopback (or the address it is bound to), then each port of the container at its address on each of its networks, so a port that is not published opens too. Removal and other destructive operations show what they affect before proceeding.

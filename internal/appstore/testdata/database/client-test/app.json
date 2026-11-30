@@ -1,0 +1,15 @@
+{
+  "id":"client-test", "name":"Test database client", "category":"test",
+  "description":{"en":"Application database fixture","zh-Hans":"应用数据库测试模板"},
+  "homepage":"https://www.postgresql.org", "license":"PostgreSQL",
+  "icon":{"lucide":"database","color":"#336791"},
+  "versions":[{"tag":"16-alpine"}], "multiInstance":true,
+  "uses":[{"kind":"postgres","host":"DB_HOST","port":"DB_PORT","user":"DB_USER","password":"DB_PASSWORD","database":"DB_NAME","drop":["db"]}],
+  "params":[
+    {"key":"DB_HOST","type":"string","default":"db","label":{"en":"Host","zh-Hans":"主机"}},
+    {"key":"DB_PORT","type":"int","default":5432,"label":{"en":"Port","zh-Hans":"端口"}},
+    {"key":"DB_USER","type":"string","default":"client","label":{"en":"User","zh-Hans":"用户"}},
+    {"key":"DB_NAME","type":"string","default":"client","label":{"en":"Database","zh-Hans":"数据库"}},
+    {"key":"DB_PASSWORD","type":"password","required":true,"label":{"en":"Password","zh-Hans":"密码"}}
+  ]
+}

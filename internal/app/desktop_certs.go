@@ -233,6 +233,7 @@ func (a *App) certsRow(c *ui.Context, w *desktopWindow, cert certs.Cert) {
 				if ui.PrimaryButton(c, locales.CertsDownload()).Clicked() {
 					a.certsOpenDownload(cert)
 				}
+				a.certDeployButton(c, w.session, cert)
 				if ui.Button(c, locales.CertsRenew()).Disabled(busy).Clicked() {
 					if cert.Method == certs.MethodSelfSigned {
 						a.certsRenewSelfSigned(cert)
@@ -251,6 +252,9 @@ func (a *App) certsRow(c *ui.Context, w *desktopWindow, cert certs.Cert) {
 func (a *App) certsMenu(m *ui.Menu, w *desktopWindow, cert certs.Cert, busy bool) {
 	if m.Item(locales.CertsDownload()).Chosen() {
 		a.certsOpenDownload(cert)
+	}
+	if resourceMenuItem(m, locales.DockerSiteDeploy(), certDeployReason(w.session, cert), false) {
+		a.openCertDeploy(w.session, cert)
 	}
 	if m.Item(locales.CertsRenew()).Disabled(busy).Chosen() {
 		if cert.Method == certs.MethodSelfSigned {
@@ -333,6 +337,7 @@ func (a *App) certsRenewSelfSigned(cert certs.Cert) {
 		return
 	}
 	a.certsReload()
+	a.notify(locales.DockerSiteDeployRenew())
 }
 
 // certsDomainsText is domains as one line.

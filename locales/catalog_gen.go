@@ -33356,14 +33356,536 @@ func (msgs Messages) DockerSiteCreate() string {
 	return Catalog.Format(msgs.locale, "dockerSiteCreate", nil)
 }
 
-// DockerSiteSoon says "Creating websites for containers is coming soon."
+// DockerSiteTitle says "Websites"
 // in the language the app shows.
-func DockerSiteSoon() string { return In(i18n.Locale()).DockerSiteSoon() }
+func DockerSiteTitle() string { return In(i18n.Locale()).DockerSiteTitle() }
 
-// DockerSiteSoon says "Creating websites for containers is coming soon."
+// DockerSiteTitle says "Websites"
 // in the language of msgs.
-func (msgs Messages) DockerSiteSoon() string {
-	return Catalog.Format(msgs.locale, "dockerSiteSoon", nil)
+func (msgs Messages) DockerSiteTitle() string {
+	return Catalog.Format(msgs.locale, "dockerSiteTitle", nil)
+}
+
+// DockerSiteNew says "Create website…"
+// in the language the app shows.
+func DockerSiteNew() string { return In(i18n.Locale()).DockerSiteNew() }
+
+// DockerSiteNew says "Create website…"
+// in the language of msgs.
+func (msgs Messages) DockerSiteNew() string {
+	return Catalog.Format(msgs.locale, "dockerSiteNew", nil)
+}
+
+// DockerSiteNoPorts says "Publish a TCP port to create a website."
+// in the language the app shows.
+func DockerSiteNoPorts() string { return In(i18n.Locale()).DockerSiteNoPorts() }
+
+// DockerSiteNoPorts says "Publish a TCP port to create a website."
+// in the language of msgs.
+func (msgs Messages) DockerSiteNoPorts() string {
+	return Catalog.Format(msgs.locale, "dockerSiteNoPorts", nil)
+}
+
+// DockerSiteReading says "Reading website configurations…"
+// in the language the app shows.
+func DockerSiteReading() string { return In(i18n.Locale()).DockerSiteReading() }
+
+// DockerSiteReading says "Reading website configurations…"
+// in the language of msgs.
+func (msgs Messages) DockerSiteReading() string {
+	return Catalog.Format(msgs.locale, "dockerSiteReading", nil)
+}
+
+// DockerSiteReadFailed says "Could not read the website configurations."
+// in the language the app shows.
+func DockerSiteReadFailed() string { return In(i18n.Locale()).DockerSiteReadFailed() }
+
+// DockerSiteReadFailed says "Could not read the website configurations."
+// in the language of msgs.
+func (msgs Messages) DockerSiteReadFailed() string {
+	return Catalog.Format(msgs.locale, "dockerSiteReadFailed", nil)
+}
+
+// DockerSiteNone says "No websites proxy to these ports."
+// in the language the app shows.
+func DockerSiteNone() string { return In(i18n.Locale()).DockerSiteNone() }
+
+// DockerSiteNone says "No websites proxy to these ports."
+// in the language of msgs.
+func (msgs Messages) DockerSiteNone() string {
+	return Catalog.Format(msgs.locale, "dockerSiteNone", nil)
+}
+
+// DockerSiteManage says "Manage website"
+// in the language the app shows.
+func DockerSiteManage() string { return In(i18n.Locale()).DockerSiteManage() }
+
+// DockerSiteManage says "Manage website"
+// in the language of msgs.
+func (msgs Messages) DockerSiteManage() string {
+	return Catalog.Format(msgs.locale, "dockerSiteManage", nil)
+}
+
+// DockerSiteDomains says "Domain names"
+// in the language the app shows.
+func DockerSiteDomains() string { return In(i18n.Locale()).DockerSiteDomains() }
+
+// DockerSiteDomains says "Domain names"
+// in the language of msgs.
+func (msgs Messages) DockerSiteDomains() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDomains", nil)
+}
+
+// DockerSiteDomainHint says "Enter domain names separated by spaces or commas. Point their DNS records to this server."
+// in the language the app shows.
+func DockerSiteDomainHint() string { return In(i18n.Locale()).DockerSiteDomainHint() }
+
+// DockerSiteDomainHint says "Enter domain names separated by spaces or commas. Point their DNS records to this server."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDomainHint() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDomainHint", nil)
+}
+
+// DockerSiteBadDomains says "Enter up to 30 valid domain names."
+// in the language the app shows.
+func DockerSiteBadDomains() string { return In(i18n.Locale()).DockerSiteBadDomains() }
+
+// DockerSiteBadDomains says "Enter up to 30 valid domain names."
+// in the language of msgs.
+func (msgs Messages) DockerSiteBadDomains() string {
+	return Catalog.Format(msgs.locale, "dockerSiteBadDomains", nil)
+}
+
+// DockerSiteDomainUsed says "A website already uses one of these domains."
+// in the language the app shows.
+func DockerSiteDomainUsed() string { return In(i18n.Locale()).DockerSiteDomainUsed() }
+
+// DockerSiteDomainUsed says "A website already uses one of these domains."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDomainUsed() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDomainUsed", nil)
+}
+
+// DockerSitePort says "Published TCP port"
+// in the language the app shows.
+func DockerSitePort() string { return In(i18n.Locale()).DockerSitePort() }
+
+// DockerSitePort says "Published TCP port"
+// in the language of msgs.
+func (msgs Messages) DockerSitePort() string {
+	return Catalog.Format(msgs.locale, "dockerSitePort", nil)
+}
+
+// DockerSiteServer says "Web server"
+// in the language the app shows.
+func DockerSiteServer() string { return In(i18n.Locale()).DockerSiteServer() }
+
+// DockerSiteServer says "Web server"
+// in the language of msgs.
+func (msgs Messages) DockerSiteServer() string {
+	return Catalog.Format(msgs.locale, "dockerSiteServer", nil)
+}
+
+// DockerSiteInstall says "Open Caddy installation"
+// in the language the app shows.
+func DockerSiteInstall() string { return In(i18n.Locale()).DockerSiteInstall() }
+
+// DockerSiteInstall says "Open Caddy installation"
+// in the language of msgs.
+func (msgs Messages) DockerSiteInstall() string {
+	return Catalog.Format(msgs.locale, "dockerSiteInstall", nil)
+}
+
+// DockerSiteDirectOnly says "Install Caddy or Nginx to bind a domain. Direct access uses {address} when the port is reachable."
+// in the language the app shows.
+func DockerSiteDirectOnly(address string) string {
+	return In(i18n.Locale()).DockerSiteDirectOnly(address)
+}
+
+// DockerSiteDirectOnly says "Install Caddy or Nginx to bind a domain. Direct access uses {address} when the port is reachable."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDirectOnly(address string) string {
+	return Catalog.Format(msgs.locale, "dockerSiteDirectOnly", map[string]any{"address": address})
+}
+
+// DockerSiteDockerCaddy says "Caddy runs in a container. This wizard needs a web server that can reach the host loopback port."
+// in the language the app shows.
+func DockerSiteDockerCaddy() string { return In(i18n.Locale()).DockerSiteDockerCaddy() }
+
+// DockerSiteDockerCaddy says "Caddy runs in a container. This wizard needs a web server that can reach the host loopback port."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDockerCaddy() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDockerCaddy", nil)
+}
+
+// DockerSiteRetry says "Retry detection"
+// in the language the app shows.
+func DockerSiteRetry() string { return In(i18n.Locale()).DockerSiteRetry() }
+
+// DockerSiteRetry says "Retry detection"
+// in the language of msgs.
+func (msgs Messages) DockerSiteRetry() string {
+	return Catalog.Format(msgs.locale, "dockerSiteRetry", nil)
+}
+
+// DockerSiteCheckDNS says "Check DNS"
+// in the language the app shows.
+func DockerSiteCheckDNS() string { return In(i18n.Locale()).DockerSiteCheckDNS() }
+
+// DockerSiteCheckDNS says "Check DNS"
+// in the language of msgs.
+func (msgs Messages) DockerSiteCheckDNS() string {
+	return Catalog.Format(msgs.locale, "dockerSiteCheckDNS", nil)
+}
+
+// DockerSiteDNSMissing says "No addresses found"
+// in the language the app shows.
+func DockerSiteDNSMissing() string { return In(i18n.Locale()).DockerSiteDNSMissing() }
+
+// DockerSiteDNSMissing says "No addresses found"
+// in the language of msgs.
+func (msgs Messages) DockerSiteDNSMissing() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDNSMissing", nil)
+}
+
+// DockerSiteDNSHint says "Compare the results with the server public address."
+// in the language the app shows.
+func DockerSiteDNSHint() string { return In(i18n.Locale()).DockerSiteDNSHint() }
+
+// DockerSiteDNSHint says "Compare the results with the server public address."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDNSHint() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDNSHint", nil)
+}
+
+// DockerSiteSource says "Certificate source"
+// in the language the app shows.
+func DockerSiteSource() string { return In(i18n.Locale()).DockerSiteSource() }
+
+// DockerSiteSource says "Certificate source"
+// in the language of msgs.
+func (msgs Messages) DockerSiteSource() string {
+	return Catalog.Format(msgs.locale, "dockerSiteSource", nil)
+}
+
+// DockerSiteHTTP says "HTTP only"
+// in the language the app shows.
+func DockerSiteHTTP() string { return In(i18n.Locale()).DockerSiteHTTP() }
+
+// DockerSiteHTTP says "HTTP only"
+// in the language of msgs.
+func (msgs Messages) DockerSiteHTTP() string {
+	return Catalog.Format(msgs.locale, "dockerSiteHTTP", nil)
+}
+
+// DockerSiteLocalCert says "Deploy a certificate from this computer"
+// in the language the app shows.
+func DockerSiteLocalCert() string { return In(i18n.Locale()).DockerSiteLocalCert() }
+
+// DockerSiteLocalCert says "Deploy a certificate from this computer"
+// in the language of msgs.
+func (msgs Messages) DockerSiteLocalCert() string {
+	return Catalog.Format(msgs.locale, "dockerSiteLocalCert", nil)
+}
+
+// DockerSiteExisting says "Use existing certificate files"
+// in the language the app shows.
+func DockerSiteExisting() string { return In(i18n.Locale()).DockerSiteExisting() }
+
+// DockerSiteExisting says "Use existing certificate files"
+// in the language of msgs.
+func (msgs Messages) DockerSiteExisting() string {
+	return Catalog.Format(msgs.locale, "dockerSiteExisting", nil)
+}
+
+// DockerSiteCertbotHint says "Save the HTTP site first, then issue its certificate with Certbot."
+// in the language the app shows.
+func DockerSiteCertbotHint() string { return In(i18n.Locale()).DockerSiteCertbotHint() }
+
+// DockerSiteCertbotHint says "Save the HTTP site first, then issue its certificate with Certbot."
+// in the language of msgs.
+func (msgs Messages) DockerSiteCertbotHint() string {
+	return Catalog.Format(msgs.locale, "dockerSiteCertbotHint", nil)
+}
+
+// DockerSiteNoCert says "No current certificate on this computer covers all these domains."
+// in the language the app shows.
+func DockerSiteNoCert() string { return In(i18n.Locale()).DockerSiteNoCert() }
+
+// DockerSiteNoCert says "No current certificate on this computer covers all these domains."
+// in the language of msgs.
+func (msgs Messages) DockerSiteNoCert() string {
+	return Catalog.Format(msgs.locale, "dockerSiteNoCert", nil)
+}
+
+// DockerSitePickCert says "Certificate"
+// in the language the app shows.
+func DockerSitePickCert() string { return In(i18n.Locale()).DockerSitePickCert() }
+
+// DockerSitePickCert says "Certificate"
+// in the language of msgs.
+func (msgs Messages) DockerSitePickCert() string {
+	return Catalog.Format(msgs.locale, "dockerSitePickCert", nil)
+}
+
+// DockerSiteWebSocket says "WebSocket proxying"
+// in the language the app shows.
+func DockerSiteWebSocket() string { return In(i18n.Locale()).DockerSiteWebSocket() }
+
+// DockerSiteWebSocket says "WebSocket proxying"
+// in the language of msgs.
+func (msgs Messages) DockerSiteWebSocket() string {
+	return Catalog.Format(msgs.locale, "dockerSiteWebSocket", nil)
+}
+
+// DockerSiteMaxBody says "Maximum request body (e.g. 10M, 10G or 0)"
+// in the language the app shows.
+func DockerSiteMaxBody() string { return In(i18n.Locale()).DockerSiteMaxBody() }
+
+// DockerSiteMaxBody says "Maximum request body (e.g. 10M, 10G or 0)"
+// in the language of msgs.
+func (msgs Messages) DockerSiteMaxBody() string {
+	return Catalog.Format(msgs.locale, "dockerSiteMaxBody", nil)
+}
+
+// DockerSitePreview says "Preview configuration"
+// in the language the app shows.
+func DockerSitePreview() string { return In(i18n.Locale()).DockerSitePreview() }
+
+// DockerSitePreview says "Preview configuration"
+// in the language of msgs.
+func (msgs Messages) DockerSitePreview() string {
+	return Catalog.Format(msgs.locale, "dockerSitePreview", nil)
+}
+
+// DockerSiteEdit says "Edit choices"
+// in the language the app shows.
+func DockerSiteEdit() string { return In(i18n.Locale()).DockerSiteEdit() }
+
+// DockerSiteEdit says "Edit choices"
+// in the language of msgs.
+func (msgs Messages) DockerSiteEdit() string {
+	return Catalog.Format(msgs.locale, "dockerSiteEdit", nil)
+}
+
+// DockerSiteOpenForm says "Review and open website form"
+// in the language the app shows.
+func DockerSiteOpenForm() string { return In(i18n.Locale()).DockerSiteOpenForm() }
+
+// DockerSiteOpenForm says "Review and open website form"
+// in the language of msgs.
+func (msgs Messages) DockerSiteOpenForm() string {
+	return Catalog.Format(msgs.locale, "dockerSiteOpenForm", nil)
+}
+
+// DockerSiteDeployAndOpen says "Deploy certificate and open website form"
+// in the language the app shows.
+func DockerSiteDeployAndOpen() string { return In(i18n.Locale()).DockerSiteDeployAndOpen() }
+
+// DockerSiteDeployAndOpen says "Deploy certificate and open website form"
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployAndOpen() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployAndOpen", nil)
+}
+
+// DockerSiteLoopback says "Keep this port bound to 127.0.0.1. The web server can reach it on the same host."
+// in the language the app shows.
+func DockerSiteLoopback() string { return In(i18n.Locale()).DockerSiteLoopback() }
+
+// DockerSiteLoopback says "Keep this port bound to 127.0.0.1. The web server can reach it on the same host."
+// in the language of msgs.
+func (msgs Messages) DockerSiteLoopback() string {
+	return Catalog.Format(msgs.locale, "dockerSiteLoopback", nil)
+}
+
+// DockerSiteRebind says "Change binding to 127.0.0.1…"
+// in the language the app shows.
+func DockerSiteRebind() string { return In(i18n.Locale()).DockerSiteRebind() }
+
+// DockerSiteRebind says "Change binding to 127.0.0.1…"
+// in the language of msgs.
+func (msgs Messages) DockerSiteRebind() string {
+	return Catalog.Format(msgs.locale, "dockerSiteRebind", nil)
+}
+
+// DockerSiteComposeBind says "To limit direct access, publish this port on 127.0.0.1 in the Compose file and redeploy."
+// in the language the app shows.
+func DockerSiteComposeBind() string { return In(i18n.Locale()).DockerSiteComposeBind() }
+
+// DockerSiteComposeBind says "To limit direct access, publish this port on 127.0.0.1 in the Compose file and redeploy."
+// in the language of msgs.
+func (msgs Messages) DockerSiteComposeBind() string {
+	return Catalog.Format(msgs.locale, "dockerSiteComposeBind", nil)
+}
+
+// DockerSiteBindUnavailable says "This binding can be changed in the container or application settings."
+// in the language the app shows.
+func DockerSiteBindUnavailable() string { return In(i18n.Locale()).DockerSiteBindUnavailable() }
+
+// DockerSiteBindUnavailable says "This binding can be changed in the container or application settings."
+// in the language of msgs.
+func (msgs Messages) DockerSiteBindUnavailable() string {
+	return Catalog.Format(msgs.locale, "dockerSiteBindUnavailable", nil)
+}
+
+// DockerSiteBindNoLoopback says "This port is published on a specific address. Bind it to 127.0.0.1 before proxying it here."
+// in the language the app shows.
+func DockerSiteBindNoLoopback() string { return In(i18n.Locale()).DockerSiteBindNoLoopback() }
+
+// DockerSiteBindNoLoopback says "This port is published on a specific address. Bind it to 127.0.0.1 before proxying it here."
+// in the language of msgs.
+func (msgs Messages) DockerSiteBindNoLoopback() string {
+	return Catalog.Format(msgs.locale, "dockerSiteBindNoLoopback", nil)
+}
+
+// DockerSiteDeploy says "Deploy to server…"
+// in the language the app shows.
+func DockerSiteDeploy() string { return In(i18n.Locale()).DockerSiteDeploy() }
+
+// DockerSiteDeploy says "Deploy to server…"
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeploy() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeploy", nil)
+}
+
+// DockerSiteDeployDomain says "Deployment domain"
+// in the language the app shows.
+func DockerSiteDeployDomain() string { return In(i18n.Locale()).DockerSiteDeployDomain() }
+
+// DockerSiteDeployDomain says "Deployment domain"
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployDomain() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployDomain", nil)
+}
+
+// DockerSiteDeployUnavailable says "Connect to an SSH server with system commands enabled."
+// in the language the app shows.
+func DockerSiteDeployUnavailable() string { return In(i18n.Locale()).DockerSiteDeployUnavailable() }
+
+// DockerSiteDeployUnavailable says "Connect to an SSH server with system commands enabled."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployUnavailable() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployUnavailable", nil)
+}
+
+// DockerSiteDeployWarning says "Write the certificate chain and private key to these server paths. Keep the previous bundle as a backup."
+// in the language the app shows.
+func DockerSiteDeployWarning() string { return In(i18n.Locale()).DockerSiteDeployWarning() }
+
+// DockerSiteDeployWarning says "Write the certificate chain and private key to these server paths. Keep the previous bundle as a backup."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployWarning() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployWarning", nil)
+}
+
+// DockerSiteDeployReload says "Validate the configuration and reload Nginx after writing the files."
+// in the language the app shows.
+func DockerSiteDeployReload() string { return In(i18n.Locale()).DockerSiteDeployReload() }
+
+// DockerSiteDeployReload says "Validate the configuration and reload Nginx after writing the files."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployReload() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployReload", nil)
+}
+
+// DockerSiteDeployRenew says "After renewal, deploy the new certificate to the same server and domain."
+// in the language the app shows.
+func DockerSiteDeployRenew() string { return In(i18n.Locale()).DockerSiteDeployRenew() }
+
+// DockerSiteDeployRenew says "After renewal, deploy the new certificate to the same server and domain."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployRenew() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployRenew", nil)
+}
+
+// DockerSiteDeployFailed says "Could not deploy the certificate. Check the destination permissions and the Nginx configuration."
+// in the language the app shows.
+func DockerSiteDeployFailed() string { return In(i18n.Locale()).DockerSiteDeployFailed() }
+
+// DockerSiteDeployFailed says "Could not deploy the certificate. Check the destination permissions and the Nginx configuration."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployFailed() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployFailed", nil)
+}
+
+// DockerSiteDeployDone says "Certificate deployed."
+// in the language the app shows.
+func DockerSiteDeployDone() string { return In(i18n.Locale()).DockerSiteDeployDone() }
+
+// DockerSiteDeployDone says "Certificate deployed."
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployDone() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployDone", nil)
+}
+
+// DockerSiteDeployWriting says "Writing the certificate and private key…"
+// in the language the app shows.
+func DockerSiteDeployWriting() string { return In(i18n.Locale()).DockerSiteDeployWriting() }
+
+// DockerSiteDeployWriting says "Writing the certificate and private key…"
+// in the language of msgs.
+func (msgs Messages) DockerSiteDeployWriting() string {
+	return Catalog.Format(msgs.locale, "dockerSiteDeployWriting", nil)
+}
+
+// DockerSiteBack says "Back to website setup"
+// in the language the app shows.
+func DockerSiteBack() string { return In(i18n.Locale()).DockerSiteBack() }
+
+// DockerSiteBack says "Back to website setup"
+// in the language of msgs.
+func (msgs Messages) DockerSiteBack() string {
+	return Catalog.Format(msgs.locale, "dockerSiteBack", nil)
+}
+
+// DockerSiteOpenCerts says "Open SSL Certificates"
+// in the language the app shows.
+func DockerSiteOpenCerts() string { return In(i18n.Locale()).DockerSiteOpenCerts() }
+
+// DockerSiteOpenCerts says "Open SSL Certificates"
+// in the language of msgs.
+func (msgs Messages) DockerSiteOpenCerts() string {
+	return Catalog.Format(msgs.locale, "dockerSiteOpenCerts", nil)
+}
+
+// DockerSiteNginxNext says "Issue certificate with Certbot…"
+// in the language the app shows.
+func DockerSiteNginxNext() string { return In(i18n.Locale()).DockerSiteNginxNext() }
+
+// DockerSiteNginxNext says "Issue certificate with Certbot…"
+// in the language of msgs.
+func (msgs Messages) DockerSiteNginxNext() string {
+	return Catalog.Format(msgs.locale, "dockerSiteNginxNext", nil)
+}
+
+// DockerSiteCertbotMissing says "Install Certbot and its Nginx plugin to issue a certificate."
+// in the language the app shows.
+func DockerSiteCertbotMissing() string { return In(i18n.Locale()).DockerSiteCertbotMissing() }
+
+// DockerSiteCertbotMissing says "Install Certbot and its Nginx plugin to issue a certificate."
+// in the language of msgs.
+func (msgs Messages) DockerSiteCertbotMissing() string {
+	return Catalog.Format(msgs.locale, "dockerSiteCertbotMissing", nil)
+}
+
+// DockerSiteUploadInvalid says "Check the certificate paths and request body limit."
+// in the language the app shows.
+func DockerSiteUploadInvalid() string { return In(i18n.Locale()).DockerSiteUploadInvalid() }
+
+// DockerSiteUploadInvalid says "Check the certificate paths and request body limit."
+// in the language of msgs.
+func (msgs Messages) DockerSiteUploadInvalid() string {
+	return Catalog.Format(msgs.locale, "dockerSiteUploadInvalid", nil)
+}
+
+// DockerSiteNginxInactive says "Start Nginx before requesting a certificate with Certbot."
+// in the language the app shows.
+func DockerSiteNginxInactive() string { return In(i18n.Locale()).DockerSiteNginxInactive() }
+
+// DockerSiteNginxInactive says "Start Nginx before requesting a certificate with Certbot."
+// in the language of msgs.
+func (msgs Messages) DockerSiteNginxInactive() string {
+	return Catalog.Format(msgs.locale, "dockerSiteNginxInactive", nil)
 }
 
 // DockerPageNone says "Docker is not installed on this server."

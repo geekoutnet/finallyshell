@@ -266,6 +266,8 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 
 “网站”模块不添加主机或应用设置项。它读取远程服务器的 Nginx 配置，在 `/etc/nginx/sites-available/` 或 `/etc/nginx/conf.d/` 下创建网站，并管理 Debian 风格布局中 `/etc/nginx/sites-enabled/` 下的对应链接。备份放在原目录，文件名为 `<file>.bak-<YYYYMMDDHHMMSS>`。客户端只读取 Nginx 配置所引用的公开证书及 `/etc/letsencrypt/live/*/fullchain.pem`，不会下载私钥或在本机缓存配置。
 
+Docker 建站向导使用网站服务器自身的配置，按上游端口把网站与容器关联。SSL 证书应用部署的证书保存在远程主机的 `/etc/ssl/finallyshell/<domain>/fullchain.pem` 和 `privkey.pem`。部署根目录、域名目录和 `backup-*` 目录均归 root 所有，权限为 `0700`。两个 PEM 文件及其备份的权限均为 `0600`。重新部署时，上一份证书备份保存在同一域名目录下。
+
 ### 桌面模式
 
 `desktop` 会同步，但复制到本机配置目录里的 `wallpaper` 壁纸图片留在本机。`wallpaper` 为空时用默认壁纸，`builtin:<id>` 表示内置壁纸，

@@ -357,6 +357,8 @@ an existing `settings.json` as `settings.json.bak-<yyyymmddHHMMSS>`.
 
 The Websites section adds no host or application settings. It reads Nginx configuration on the remote server, creates site files under `/etc/nginx/sites-available/` or `/etc/nginx/conf.d/`, and manages corresponding Debian links under `/etc/nginx/sites-enabled/`. Backups use the sibling name `<file>.bak-<YYYYMMDDHHMMSS>`. The app reads public certificates configured by Nginx and `/etc/letsencrypt/live/*/fullchain.pem`; it does not download private keys or cache configuration locally.
 
+The Docker website wizard uses the web server's own configuration and matches sites to containers by upstream port. Certificates deployed from the SSL certificates app are stored on the remote host in `/etc/ssl/finallyshell/<domain>/fullchain.pem` and `privkey.pem`. The root-owned deployment directory, domain directories and `backup-*` directories use mode `0700`. Both PEM files and their backups use `0600`. Deploying again keeps a backup in the same domain directory.
+
 ### Desktop mode
 
 `desktop` syncs, except a `wallpaper` image copied into this device's

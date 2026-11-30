@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/netip"
 	"net/url"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -30,6 +31,8 @@ type NginxManagedRoute struct {
 	Headers            []NginxManagedHeader
 }
 
+// NginxManagedHeader is a literal, non-secret header written into the config.
+// Validation cannot detect a secret placed under an arbitrary header name.
 type NginxManagedHeader struct{ Name, Value string }
 
 var nginxManagedLocation = regexp.MustCompile(`^/[a-zA-Z0-9_./+~-]*$`)
@@ -62,10 +65,10 @@ func (site NginxManagedSite) Render() (string, error) {
 		if listener.Address != "" {
 			var err error
 			addr, err = netip.ParseAddr(listener.Address)
-			if err != nil || addr.Zone() != "" {
+			// Do not silently turn an IPv6 listen address into an IPv4 bind.
+			if err != nil || addr.Zone() != "" || addr.Is4In6() {
 				return "", errNginxInput
 			}
-			addr = addr.Unmap()
 		}
 		binding := netip.AddrPortFrom(addr, uint16(listener.Port))
 		if seenListeners[binding] {
@@ -95,6 +98,11 @@ func (site NginxManagedSite) Render() (string, error) {
 	seenRoutes := make(map[string]bool, len(site.Routes))
 	for _, route := range site.Routes {
 		if len(route.Path) > 1024 || !nginxManagedLocation.MatchString(route.Path) {
+			return "", errNginxInput
+		}
+		// Match the normalized request path without changing the user's route.
+		clean := path.Clean(route.Path)
+		if route.Path != clean && (clean == "/" || route.Path != clean+"/") {
 			return "", errNginxInput
 		}
 		match := route.Path
@@ -170,7 +178,12 @@ func validNginxManagedURL(target string, proxy bool) bool {
 		return false
 	}
 	host := u.Hostname()
-	if _, err := netip.ParseAddr(host); err != nil && !ValidSiteHost(host) && (!proxy || !nginxManagedUpstream.MatchString(host)) {
+	addr, ipErr := netip.ParseAddr(host)
+	if strings.HasPrefix(u.Host, "[") {
+		if ipErr != nil || !addr.Is6() {
+			return false
+		}
+	} else if strings.Count(u.Host, ":") > 1 || ipErr != nil && !ValidSiteHost(host) && (!proxy || !nginxManagedUpstream.MatchString(host)) {
 		return false
 	}
 	if u.Path != "" && !nginxManagedLocation.MatchString(u.Path) {
@@ -186,12 +199,14 @@ func validNginxManagedURL(target string, proxy bool) bool {
 }
 
 func validNginxManagedHeader(header NginxManagedHeader, name string) bool {
-	if !nginxManagedHeaderName.MatchString(header.Name) || len(header.Value) > 256 {
+	// An empty value suppresses the incoming header; this form only sets headers.
+	if !nginxManagedHeaderName.MatchString(header.Name) || header.Value == "" || len(header.Value) > 256 {
 		return false
 	}
 	switch name {
 	case "host", "x-real-ip", "x-forwarded-for", "x-forwarded-proto", "forwarded", "upgrade", "connection",
-		"authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key", "content-length", "transfer-encoding", "te", "trailer":
+		"authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key", "x-auth-key", "x-functions-key", "ocp-apim-subscription-key",
+		"content-length", "transfer-encoding", "te", "trailer", "expect", "keep-alive":
 		return false
 	}
 	for _, c := range header.Value {

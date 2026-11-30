@@ -791,8 +791,9 @@ func (b *kernelBackend) start(ctx context.Context, dir, file string, apiPort int
 	if err != nil {
 		return nil, safeKernelError(ctx, err, errStartKernel)
 	}
-	// TODO(mihomo-kernel): when Process.Mask is available, register the run's
-	// listener and node credentials before exposing logs, including on reload.
+	// The process's log is masked: Start and every Reload register the
+	// credentials of the config file they read (API.diagnostics), listeners'
+	// and nodes' included, in the mask the log goes through.
 	return &kernelProcess{process: process, api: api}, nil
 }
 
@@ -829,8 +830,8 @@ func safeKernelError(ctx context.Context, err, fallback error) error {
 	}
 	var exit *ExitError
 	if errors.As(err, &exit) {
-		// Kernel output may contain config credentials until Mask is wired in.
-		return &ExitError{Code: exit.Code}
+		// Process.Log is already masked with the run's credentials.
+		return &ExitError{Code: exit.Code, Log: exit.Log}
 	}
 	for _, known := range []error{
 		ErrNotInstalled, ErrWrongVersion, ErrBusy, ErrStartTimeout, ErrExited,

@@ -168,13 +168,14 @@ func wantTexts(t *testing.T, tt *ui.Tester, what string, texts ...string) {
 	}
 }
 
-// The grip on the name's header moves the border with the column after
-// it: the name widens by what that column loses, the others stay where
-// they were; a double click gives it its default back, and the name keeps
-// the least width however far left it is dragged. The window is narrow,
-// as a desktop's Docker window often is: no image, the status after the
-// name.
-func TestDockerNameColumnGrip(t *testing.T) {
+// A drag on the border between two headers moves it with the pointer, as
+// a splitter: the column before it gains what the one after it loses, and
+// the others, the name among them, stay where they were; a double click
+// on the name's border gives the column after it its default back, and no
+// column gets narrower than the least however far it is dragged. The
+// window is narrow, as a desktop's Docker window often is: no image, the
+// status after the name.
+func TestDockerColumnBorders(t *testing.T) {
 	a, _, tt, _ := dockerApp(t, demoDocker())
 	ds := &a.sessions[0].overview.docker
 	a.openPanelTab(a.sessions[0], tabOverview)
@@ -189,10 +190,12 @@ func TestDockerNameColumnGrip(t *testing.T) {
 		}
 		return b.Bounds
 	}
-	nameHead, cpuHead := locales.DockerSortBy(locales.DockerColName()), locales.DockerSortBy(locales.Cpu())
-	drag := func(dx float32) {
-		r := bounds(nameHead)
-		x, y := r.X+r.W+1, r.Y+r.H/2
+	nameHead, statusHead := locales.DockerSortBy(locales.DockerColName()), locales.DockerSortBy(locales.DockerColStatus())
+	cpuHead, memHead := locales.DockerSortBy(locales.Cpu()), locales.DockerSortBy(locales.DockerColMemory())
+	// drag drags the border before the header head, over the gap before it.
+	drag := func(head string, dx float32) {
+		r := bounds(head)
+		x, y := r.X-5, r.Y+r.H/2
 		tt.Press(x, y)
 		tt.Frame()
 		tt.Move(x+dx, y)
@@ -202,10 +205,11 @@ func TestDockerNameColumnGrip(t *testing.T) {
 		tt.Frame()
 	}
 	near := func(got, want float32) bool { return got > want-1.5 && got < want+1.5 }
-	name, cpu := bounds(nameHead), bounds(cpuHead)
+	name, status, cpu, mem := bounds(nameHead), bounds(statusHead), bounds(cpuHead), bounds(memHead)
 
-	drag(50)
-	if got := ds.widths["status"]; got != ctrStatusW-50 || len(ds.widths) != 1 {
+	// The name's border: the name gains what the status loses.
+	drag(statusHead, 50)
+	if got := ds.widths["status"]; got != ctrStatusW-50 {
 		t.Fatalf("widths %v after dragging 50, want status %v", ds.widths, ctrStatusW-50)
 	}
 	if got := bounds(nameHead).W; !near(got, name.W+50) {
@@ -215,16 +219,32 @@ func TestDockerNameColumnGrip(t *testing.T) {
 		t.Fatalf("CPU moved from %v to %v", cpu.X, got)
 	}
 
-	r := bounds(nameHead)
-	tt.ClickAt(r.X+r.W+1, r.Y+r.H/2)
-	tt.ClickAt(r.X+r.W+1, r.Y+r.H/2)
+	r := bounds(statusHead)
+	tt.ClickAt(r.X-5, r.Y+r.H/2)
+	tt.ClickAt(r.X-5, r.Y+r.H/2)
 	tt.Frame()
 	tt.Frame()
 	if got := bounds(nameHead).W; !near(got, name.W) {
 		t.Fatalf("double click left the name %v wide, want %v", got, name.W)
 	}
 
-	drag(-2000)
+	// A border right of the name, as the CPU's: it follows the pointer,
+	// the name before it and the memory after the CPU stay where they were.
+	drag(cpuHead, -30)
+	if got := bounds(cpuHead).X; !near(got, cpu.X-30) {
+		t.Fatalf("CPU's border at %v after dragging -30, want %v", got, cpu.X-30)
+	}
+	if got := bounds(nameHead); !near(got.X, name.X) || !near(got.W, name.W) {
+		t.Fatalf("name moved from %v to %v", name, got)
+	}
+	if got := bounds(statusHead).X; !near(got, status.X) {
+		t.Fatalf("status moved from %v to %v", status.X, got)
+	}
+	if got := bounds(memHead).X; !near(got, mem.X) {
+		t.Fatalf("memory moved from %v to %v", mem.X, got)
+	}
+
+	drag(statusHead, -2000)
 	if got := bounds(nameHead).W; got < ctrLeastW-12 {
 		t.Fatalf("name %v wide after dragging far left, want about %v", got, ctrLeastW)
 	}

@@ -135,10 +135,14 @@ cells (or, in the Docker containers list, the Trash window and the quick
 connect list, to give the column its default width back). This works
 everywhere, including the Docker containers list and the desktop's Files
 and Trash windows, whose columns used to be fixed. In the Docker
-containers list the name takes the room the other columns leave: the line
-at its right edge moves the border with the column after it, which gets
-narrower as the name gets wider, and a double click gives that column its
-default width back. The widths last until the app quits.
+containers list, the Trash window and the quick connect list the line
+sits on the border between two columns and moves it like a splitter: the
+border follows the pointer, the column before it gets wider by what the
+column after it loses, and every other column stays where it is. One
+column takes the room the others leave and follows the window (the name,
+or in the quick connect list the user), and a double click on its border
+gives the column beside it its default width back. The widths last until
+the app quits.
 
 ## Sessions and tabs
 

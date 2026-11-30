@@ -282,12 +282,15 @@ func (a *App) quickConnect(c *ui.Context, tab *Session, st *startState) {
 			if st.widths == nil {
 				st.widths = widgets.ColumnWidths{}
 			}
-			for _, col := range []struct{ id, title string }{{"name", locales.HostColName()}, {"host", locales.HostColHost()}} {
-				widgets.ColumnHead(c, st.widths, col.id, 0, 60, func() {
+			// The user takes the room the others leave, as quickUser does in
+			// the rows; a drag on a border moves it alone.
+			heads := widgets.NewHeadRow(st.widths, "user", 2.0/3, 60)
+			for _, col := range []struct{ id, title string }{{"name", locales.HostColName()}, {"host", locales.HostColHost()}, {"user", locales.HostColUser()}} {
+				heads.Head(c, col.id, 0, func() {
 					ui.Text(c, col.title).SingleLine().TextColor(theme.TextMuted).MinWidth(0)
 				})
 			}
-			quickUser(c, theme.TextMuted, locales.HostColUser())
+			heads.End()
 		})
 		st.list.Selected = &st.row
 		st.list.Key = func(i int) any {

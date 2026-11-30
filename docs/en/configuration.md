@@ -226,6 +226,7 @@ Fields with empty values are not written. Missing fields mean:
 |---|---|---|
 | `noMonitor` | The server monitor is on. | `true`: no monitor, and no extra exec channel. |
 | `monitorIfaces` | The network graph shows the busiest interface. | A list of interface names, such as `["eth0", "wg0"]`: the graph shows their sum. Names the server does not have are skipped, and with none left the graph shows the busiest. |
+| `dockerGroups` | No container start groups. | A synced list of groups with `name`, `interval` (seconds), and `order` (container names), for example `[{"name":"web","interval":30,"order":["db","proxy"]}]`. |
 | `termType` | `xterm-256color` | The `TERM` sent to the server. |
 | `backspace` | The global setting (`termBackspace`). | `del`: Backspace sends `^?`; `ctrl-h`: it sends `^H`. |
 | `delete` | The global setting (`termDelete`). | `vt220`: Delete sends `ESC [3~`; `del`: `^?`; `ctrl-h`: `^H`. |

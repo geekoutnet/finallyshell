@@ -22,6 +22,7 @@ type dockerActionDialog struct {
 	value, retries string
 	validation     string
 	work           *dockerWork
+	boot           ctrBootCheck
 }
 
 func (d *dockerActionDialog) script(cmd monitor.DockerCmd) (string, error) {
@@ -75,6 +76,9 @@ func (a *App) dockerActionView(c *ui.Context, dialog *containerDialog) {
 				return
 			}
 			valid := dockerActionFields(c, d)
+			if d.action == dockerPolicy {
+				a.ctrBootHint(c, d.target, &d.boot, d.value)
+			}
 			if d.validation != "" {
 				ui.Text(c, d.validation).TextColor(theme.Danger)
 			}

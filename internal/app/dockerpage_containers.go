@@ -70,6 +70,7 @@ func (a *App) ctrToolbar(c *ui.Context, s *Session, page *dockerContainersPage, 
 		if ui.PrimaryButton(c, locales.DockerCtrNew()).Disabled(!target.available() || state.work != nil).Shrink(0).Clicked() {
 			a.openCtrForm(target, nil, false)
 		}
+		a.ctrGroupsMenu(c, s)
 		if ids := page.selectedIDs(); len(ids) > 0 {
 			ui.MenuButton(c, locales.DockerCtrSelection(len(ids)), func(menu *ui.Menu) {
 				a.ctrSelectionMenu(menu, s, ids)

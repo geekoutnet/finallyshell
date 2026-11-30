@@ -39188,6 +39188,676 @@ func (msgs Messages) DockerCtrNew() string {
 	return Catalog.Format(msgs.locale, "dockerCtrNew", nil)
 }
 
+// DockerCtrFExternal says "Allow external access"
+// in the language the app shows.
+func DockerCtrFExternal() string { return In(i18n.Locale()).DockerCtrFExternal() }
+
+// DockerCtrFExternal says "Allow external access"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFExternal() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFExternal", nil)
+}
+
+// DockerCtrFLoopback says "New mappings listen on 127.0.0.1 by default."
+// in the language the app shows.
+func DockerCtrFLoopback() string { return In(i18n.Locale()).DockerCtrFLoopback() }
+
+// DockerCtrFLoopback says "New mappings listen on 127.0.0.1 by default."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFLoopback() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFLoopback", nil)
+}
+
+// DockerCtrFPublishAllHint says "Publishing all image ports requires allowing external access and uses the engine's default bind address."
+// in the language the app shows.
+func DockerCtrFPublishAllHint() string { return In(i18n.Locale()).DockerCtrFPublishAllHint() }
+
+// DockerCtrFPublishAllHint says "Publishing all image ports requires allowing external access and uses the engine's default bind address."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFPublishAllHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFPublishAllHint", nil)
+}
+
+// DockerCtrFConflict says "Host ports may already be in use"
+// in the language the app shows.
+func DockerCtrFConflict() string { return In(i18n.Locale()).DockerCtrFConflict() }
+
+// DockerCtrFConflict says "Host ports may already be in use"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFConflict() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFConflict", nil)
+}
+
+// DockerCtrFIPv6 says "Static IPv6 address"
+// in the language the app shows.
+func DockerCtrFIPv6() string { return In(i18n.Locale()).DockerCtrFIPv6() }
+
+// DockerCtrFIPv6 says "Static IPv6 address"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFIPv6() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFIPv6", nil)
+}
+
+// DockerCtrFIPv4 says "Static IPv4 address"
+// in the language the app shows.
+func DockerCtrFIPv4() string { return In(i18n.Locale()).DockerCtrFIPv4() }
+
+// DockerCtrFIPv4 says "Static IPv4 address"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFIPv4() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFIPv4", nil)
+}
+
+// DockerCtrFAddNet says "Add network"
+// in the language the app shows.
+func DockerCtrFAddNet() string { return In(i18n.Locale()).DockerCtrFAddNet() }
+
+// DockerCtrFAddNet says "Add network"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFAddNet() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFAddNet", nil)
+}
+
+// DockerCtrFReservation says "Memory reservation"
+// in the language the app shows.
+func DockerCtrFReservation() string { return In(i18n.Locale()).DockerCtrFReservation() }
+
+// DockerCtrFReservation says "Memory reservation"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFReservation() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFReservation", nil)
+}
+
+// DockerCtrFReservationHint says "At least 6 MiB and no greater than the memory limit, if set."
+// in the language the app shows.
+func DockerCtrFReservationHint() string { return In(i18n.Locale()).DockerCtrFReservationHint() }
+
+// DockerCtrFReservationHint says "At least 6 MiB and no greater than the memory limit, if set."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFReservationHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFReservationHint", nil)
+}
+
+// DockerCtrFGPU says "GPUs"
+// in the language the app shows.
+func DockerCtrFGPU() string { return In(i18n.Locale()).DockerCtrFGPU() }
+
+// DockerCtrFGPU says "GPUs"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGPU() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGPU", nil)
+}
+
+// DockerCtrFGPUHint says "Use all or enter a positive device count."
+// in the language the app shows.
+func DockerCtrFGPUHint() string { return In(i18n.Locale()).DockerCtrFGPUHint() }
+
+// DockerCtrFGPUHint says "Use all or enter a positive device count."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGPUHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGPUHint", nil)
+}
+
+// DockerCtrFBoot says "The engine service is not enabled at boot. Restart policies require the engine to start."
+// in the language the app shows.
+func DockerCtrFBoot() string { return In(i18n.Locale()).DockerCtrFBoot() }
+
+// DockerCtrFBoot says "The engine service is not enabled at boot. Restart policies require the engine to start."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBoot() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBoot", nil)
+}
+
+// DockerCtrFImport says "Paste a run command…"
+// in the language the app shows.
+func DockerCtrFImport() string { return In(i18n.Locale()).DockerCtrFImport() }
+
+// DockerCtrFImport says "Paste a run command…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFImport() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFImport", nil)
+}
+
+// DockerCtrFImportHint says "Import fills the form. Review the settings and confirm creation to run it."
+// in the language the app shows.
+func DockerCtrFImportHint() string { return In(i18n.Locale()).DockerCtrFImportHint() }
+
+// DockerCtrFImportHint says "Import fills the form. Review the settings and confirm creation to run it."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFImportHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFImportHint", nil)
+}
+
+// DockerCtrFImportInvalid says "Enter one docker run or podman run command using literal arguments and options supported by this form."
+// in the language the app shows.
+func DockerCtrFImportInvalid() string { return In(i18n.Locale()).DockerCtrFImportInvalid() }
+
+// DockerCtrFImportInvalid says "Enter one docker run or podman run command using literal arguments and options supported by this form."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFImportInvalid() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFImportInvalid", nil)
+}
+
+// DockerCtrFShell says "Container terminal options"
+// in the language the app shows.
+func DockerCtrFShell() string { return In(i18n.Locale()).DockerCtrFShell() }
+
+// DockerCtrFShell says "Container terminal options"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFShell() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFShell", nil)
+}
+
+// DockerCtrFShellAuto says "Automatic"
+// in the language the app shows.
+func DockerCtrFShellAuto() string { return In(i18n.Locale()).DockerCtrFShellAuto() }
+
+// DockerCtrFShellAuto says "Automatic"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFShellAuto() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFShellAuto", nil)
+}
+
+// DockerCtrFShellRoot says "Run as container root"
+// in the language the app shows.
+func DockerCtrFShellRoot() string { return In(i18n.Locale()).DockerCtrFShellRoot() }
+
+// DockerCtrFShellRoot says "Run as container root"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFShellRoot() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFShellRoot", nil)
+}
+
+// DockerCtrFJoin says "Join network…"
+// in the language the app shows.
+func DockerCtrFJoin() string { return In(i18n.Locale()).DockerCtrFJoin() }
+
+// DockerCtrFJoin says "Join network…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFJoin() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFJoin", nil)
+}
+
+// DockerCtrFLeave says "Leave network…"
+// in the language the app shows.
+func DockerCtrFLeave() string { return In(i18n.Locale()).DockerCtrFLeave() }
+
+// DockerCtrFLeave says "Leave network…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFLeave() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFLeave", nil)
+}
+
+// DockerCtrFNetNone says "No eligible networks"
+// in the language the app shows.
+func DockerCtrFNetNone() string { return In(i18n.Locale()).DockerCtrFNetNone() }
+
+// DockerCtrFNetNone says "No eligible networks"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFNetNone() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFNetNone", nil)
+}
+
+// DockerCtrFJoinHint says "The container will join the selected network."
+// in the language the app shows.
+func DockerCtrFJoinHint() string { return In(i18n.Locale()).DockerCtrFJoinHint() }
+
+// DockerCtrFJoinHint says "The container will join the selected network."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFJoinHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFJoinHint", nil)
+}
+
+// DockerCtrFLeaveHint says "Disconnecting the container interrupts its connections on this network."
+// in the language the app shows.
+func DockerCtrFLeaveHint() string { return In(i18n.Locale()).DockerCtrFLeaveHint() }
+
+// DockerCtrFLeaveHint says "Disconnecting the container interrupts its connections on this network."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFLeaveHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFLeaveHint", nil)
+}
+
+// DockerCtrFComposeNet says "A later Compose update may replace this change."
+// in the language the app shows.
+func DockerCtrFComposeNet() string { return In(i18n.Locale()).DockerCtrFComposeNet() }
+
+// DockerCtrFComposeNet says "A later Compose update may replace this change."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFComposeNet() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFComposeNet", nil)
+}
+
+// DockerCtrFNoTCP says "The container has no published TCP ports."
+// in the language the app shows.
+func DockerCtrFNoTCP() string { return In(i18n.Locale()).DockerCtrFNoTCP() }
+
+// DockerCtrFNoTCP says "The container has no published TCP ports."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFNoTCP() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFNoTCP", nil)
+}
+
+// DockerCtrFSaveArchive says "Save image archive after commit"
+// in the language the app shows.
+func DockerCtrFSaveArchive() string { return In(i18n.Locale()).DockerCtrFSaveArchive() }
+
+// DockerCtrFSaveArchive says "Save image archive after commit"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFSaveArchive() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFSaveArchive", nil)
+}
+
+// DockerCtrFGzip says "Compress with gzip"
+// in the language the app shows.
+func DockerCtrFGzip() string { return In(i18n.Locale()).DockerCtrFGzip() }
+
+// DockerCtrFGzip says "Compress with gzip"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGzip() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGzip", nil)
+}
+
+// DockerCtrFUpgrade says "Upgrade image…"
+// in the language the app shows.
+func DockerCtrFUpgrade() string { return In(i18n.Locale()).DockerCtrFUpgrade() }
+
+// DockerCtrFUpgrade says "Upgrade image…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFUpgrade() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFUpgrade", nil)
+}
+
+// DockerCtrFCurrentImage says "Current image"
+// in the language the app shows.
+func DockerCtrFCurrentImage() string { return In(i18n.Locale()).DockerCtrFCurrentImage() }
+
+// DockerCtrFCurrentImage says "Current image"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFCurrentImage() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFCurrentImage", nil)
+}
+
+// DockerCtrFTag says "Target tag"
+// in the language the app shows.
+func DockerCtrFTag() string { return In(i18n.Locale()).DockerCtrFTag() }
+
+// DockerCtrFTag says "Target tag"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFTag() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFTag", nil)
+}
+
+// DockerCtrFPullTarget says "Pull the target image"
+// in the language the app shows.
+func DockerCtrFPullTarget() string { return In(i18n.Locale()).DockerCtrFPullTarget() }
+
+// DockerCtrFPullTarget says "Pull the target image"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFPullTarget() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFPullTarget", nil)
+}
+
+// DockerCtrFDowngrade says "Allow downgrade to the older version"
+// in the language the app shows.
+func DockerCtrFDowngrade() string { return In(i18n.Locale()).DockerCtrFDowngrade() }
+
+// DockerCtrFDowngrade says "Allow downgrade to the older version"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFDowngrade() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFDowngrade", nil)
+}
+
+// DockerCtrFUpgradeNoChange says "Choose a different tag or pull the current tag again."
+// in the language the app shows.
+func DockerCtrFUpgradeNoChange() string { return In(i18n.Locale()).DockerCtrFUpgradeNoChange() }
+
+// DockerCtrFUpgradeNoChange says "Choose a different tag or pull the current tag again."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFUpgradeNoChange() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFUpgradeNoChange", nil)
+}
+
+// DockerCtrFBackup says "Mount backups"
+// in the language the app shows.
+func DockerCtrFBackup() string { return In(i18n.Locale()).DockerCtrFBackup() }
+
+// DockerCtrFBackup says "Mount backups"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackup() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackup", nil)
+}
+
+// DockerCtrFBackupDir says "Backup directory on the server"
+// in the language the app shows.
+func DockerCtrFBackupDir() string { return In(i18n.Locale()).DockerCtrFBackupDir() }
+
+// DockerCtrFBackupDir says "Backup directory on the server"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupDir() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupDir", nil)
+}
+
+// DockerCtrFBackupHint says "Only directories can be backed up. Files, sockets and devices are skipped. Live data may change during backup."
+// in the language the app shows.
+func DockerCtrFBackupHint() string { return In(i18n.Locale()).DockerCtrFBackupHint() }
+
+// DockerCtrFBackupHint says "Only directories can be backed up. Files, sockets and devices are skipped. Live data may change during backup."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupHint", nil)
+}
+
+// DockerCtrFBackupStop says "Stop the container during backup"
+// in the language the app shows.
+func DockerCtrFBackupStop() string { return In(i18n.Locale()).DockerCtrFBackupStop() }
+
+// DockerCtrFBackupStop says "Stop the container during backup"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupStop() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupStop", nil)
+}
+
+// DockerCtrFBackupCreate says "Create backup…"
+// in the language the app shows.
+func DockerCtrFBackupCreate() string { return In(i18n.Locale()).DockerCtrFBackupCreate() }
+
+// DockerCtrFBackupCreate says "Create backup…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupCreate() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupCreate", nil)
+}
+
+// DockerCtrFBackupRestore says "Restore backup…"
+// in the language the app shows.
+func DockerCtrFBackupRestore() string { return In(i18n.Locale()).DockerCtrFBackupRestore() }
+
+// DockerCtrFBackupRestore says "Restore backup…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupRestore() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupRestore", nil)
+}
+
+// DockerCtrFBackupDownload says "Download backup…"
+// in the language the app shows.
+func DockerCtrFBackupDownload() string { return In(i18n.Locale()).DockerCtrFBackupDownload() }
+
+// DockerCtrFBackupDownload says "Download backup…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupDownload() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupDownload", nil)
+}
+
+// DockerCtrFBackupDelete says "Delete backup…"
+// in the language the app shows.
+func DockerCtrFBackupDelete() string { return In(i18n.Locale()).DockerCtrFBackupDelete() }
+
+// DockerCtrFBackupDelete says "Delete backup…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupDelete() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupDelete", nil)
+}
+
+// DockerCtrFBackupEmpty says "No backups in this directory."
+// in the language the app shows.
+func DockerCtrFBackupEmpty() string { return In(i18n.Locale()).DockerCtrFBackupEmpty() }
+
+// DockerCtrFBackupEmpty says "No backups in this directory."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupEmpty() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupEmpty", nil)
+}
+
+// DockerCtrFBackupLoading says "Reading backups…"
+// in the language the app shows.
+func DockerCtrFBackupLoading() string { return In(i18n.Locale()).DockerCtrFBackupLoading() }
+
+// DockerCtrFBackupLoading says "Reading backups…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupLoading() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupLoading", nil)
+}
+
+// DockerCtrFBackupMounts says "Mounts"
+// in the language the app shows.
+func DockerCtrFBackupMounts() string { return In(i18n.Locale()).DockerCtrFBackupMounts() }
+
+// DockerCtrFBackupMounts says "Mounts"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupMounts() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupMounts", nil)
+}
+
+// DockerCtrFBackupFiles says "Archives"
+// in the language the app shows.
+func DockerCtrFBackupFiles() string { return In(i18n.Locale()).DockerCtrFBackupFiles() }
+
+// DockerCtrFBackupFiles says "Archives"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupFiles() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupFiles", nil)
+}
+
+// DockerCtrFBackupCreateHint says "Create an archive for each selected mount in the backup directory."
+// in the language the app shows.
+func DockerCtrFBackupCreateHint() string { return In(i18n.Locale()).DockerCtrFBackupCreateHint() }
+
+// DockerCtrFBackupCreateHint says "Create an archive for each selected mount in the backup directory."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupCreateHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupCreateHint", nil)
+}
+
+// DockerCtrFBackupRestoreHint says "Overwrite matching files in the mount directory. A running container will stop and restart."
+// in the language the app shows.
+func DockerCtrFBackupRestoreHint() string { return In(i18n.Locale()).DockerCtrFBackupRestoreHint() }
+
+// DockerCtrFBackupRestoreHint says "Overwrite matching files in the mount directory. A running container will stop and restart."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupRestoreHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupRestoreHint", nil)
+}
+
+// DockerCtrFBackupDeleteHint says "Permanently delete this archive from the server."
+// in the language the app shows.
+func DockerCtrFBackupDeleteHint() string { return In(i18n.Locale()).DockerCtrFBackupDeleteHint() }
+
+// DockerCtrFBackupDeleteHint says "Permanently delete this archive from the server."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupDeleteHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupDeleteHint", nil)
+}
+
+// DockerCtrFBackupDownloadHint says "Copy the archive to a temporary server directory for download, then remove that copy."
+// in the language the app shows.
+func DockerCtrFBackupDownloadHint() string { return In(i18n.Locale()).DockerCtrFBackupDownloadHint() }
+
+// DockerCtrFBackupDownloadHint says "Copy the archive to a temporary server directory for download, then remove that copy."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupDownloadHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupDownloadHint", nil)
+}
+
+// DockerCtrFBackupMissingMount says "This archive does not match a current mount."
+// in the language the app shows.
+func DockerCtrFBackupMissingMount() string { return In(i18n.Locale()).DockerCtrFBackupMissingMount() }
+
+// DockerCtrFBackupMissingMount says "This archive does not match a current mount."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupMissingMount() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupMissingMount", nil)
+}
+
+// DockerCtrFBackupStopReason says "Paused or auto-remove containers cannot be stopped for a backup or restore."
+// in the language the app shows.
+func DockerCtrFBackupStopReason() string { return In(i18n.Locale()).DockerCtrFBackupStopReason() }
+
+// DockerCtrFBackupStopReason says "Paused or auto-remove containers cannot be stopped for a backup or restore."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFBackupStopReason() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFBackupStopReason", nil)
+}
+
+// DockerCtrFGroups says "Start groups"
+// in the language the app shows.
+func DockerCtrFGroups() string { return In(i18n.Locale()).DockerCtrFGroups() }
+
+// DockerCtrFGroups says "Start groups"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroups() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroups", nil)
+}
+
+// DockerCtrFGroupNew says "New start group…"
+// in the language the app shows.
+func DockerCtrFGroupNew() string { return In(i18n.Locale()).DockerCtrFGroupNew() }
+
+// DockerCtrFGroupNew says "New start group…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupNew() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupNew", nil)
+}
+
+// DockerCtrFGroupEdit says "Edit group"
+// in the language the app shows.
+func DockerCtrFGroupEdit() string { return In(i18n.Locale()).DockerCtrFGroupEdit() }
+
+// DockerCtrFGroupEdit says "Edit group"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupEdit() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupEdit", nil)
+}
+
+// DockerCtrFGroupDelete says "Delete group…"
+// in the language the app shows.
+func DockerCtrFGroupDelete() string { return In(i18n.Locale()).DockerCtrFGroupDelete() }
+
+// DockerCtrFGroupDelete says "Delete group…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupDelete() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupDelete", nil)
+}
+
+// DockerCtrFGroupStart says "Start in order…"
+// in the language the app shows.
+func DockerCtrFGroupStart() string { return In(i18n.Locale()).DockerCtrFGroupStart() }
+
+// DockerCtrFGroupStart says "Start in order…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupStart() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupStart", nil)
+}
+
+// DockerCtrFGroupStop says "Stop in reverse order…"
+// in the language the app shows.
+func DockerCtrFGroupStop() string { return In(i18n.Locale()).DockerCtrFGroupStop() }
+
+// DockerCtrFGroupStop says "Stop in reverse order…"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupStop() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupStop", nil)
+}
+
+// DockerCtrFGroupDelay says "Delay between containers in seconds"
+// in the language the app shows.
+func DockerCtrFGroupDelay() string { return In(i18n.Locale()).DockerCtrFGroupDelay() }
+
+// DockerCtrFGroupDelay says "Delay between containers in seconds"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupDelay() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupDelay", nil)
+}
+
+// DockerCtrFGroupMembers says "Containers in startup order"
+// in the language the app shows.
+func DockerCtrFGroupMembers() string { return In(i18n.Locale()).DockerCtrFGroupMembers() }
+
+// DockerCtrFGroupMembers says "Containers in startup order"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupMembers() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupMembers", nil)
+}
+
+// DockerCtrFGroupAvailable says "Available containers"
+// in the language the app shows.
+func DockerCtrFGroupAvailable() string { return In(i18n.Locale()).DockerCtrFGroupAvailable() }
+
+// DockerCtrFGroupAvailable says "Available containers"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupAvailable() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupAvailable", nil)
+}
+
+// DockerCtrFGroupAdd says "Add container"
+// in the language the app shows.
+func DockerCtrFGroupAdd() string { return In(i18n.Locale()).DockerCtrFGroupAdd() }
+
+// DockerCtrFGroupAdd says "Add container"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupAdd() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupAdd", nil)
+}
+
+// DockerCtrFGroupNone says "No start groups"
+// in the language the app shows.
+func DockerCtrFGroupNone() string { return In(i18n.Locale()).DockerCtrFGroupNone() }
+
+// DockerCtrFGroupNone says "No start groups"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupNone() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupNone", nil)
+}
+
+// DockerCtrFGroupUp says "Move up"
+// in the language the app shows.
+func DockerCtrFGroupUp() string { return In(i18n.Locale()).DockerCtrFGroupUp() }
+
+// DockerCtrFGroupUp says "Move up"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupUp() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupUp", nil)
+}
+
+// DockerCtrFGroupDown says "Move down"
+// in the language the app shows.
+func DockerCtrFGroupDown() string { return In(i18n.Locale()).DockerCtrFGroupDown() }
+
+// DockerCtrFGroupDown says "Move down"
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupDown() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupDown", nil)
+}
+
+// DockerCtrFGroupDeleteHint says "Delete the saved group. Its containers will stay as they are."
+// in the language the app shows.
+func DockerCtrFGroupDeleteHint() string { return In(i18n.Locale()).DockerCtrFGroupDeleteHint() }
+
+// DockerCtrFGroupDeleteHint says "Delete the saved group. Its containers will stay as they are."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupDeleteHint() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupDeleteHint", nil)
+}
+
+// DockerCtrFGroupMissing says "A container in this group is missing or cannot be operated in its current state."
+// in the language the app shows.
+func DockerCtrFGroupMissing() string { return In(i18n.Locale()).DockerCtrFGroupMissing() }
+
+// DockerCtrFGroupMissing says "A container in this group is missing or cannot be operated in its current state."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupMissing() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupMissing", nil)
+}
+
+// DockerCtrFGroupInvalid says "Enter a unique group name, a delay from 0 to 86400 seconds, and at least one available container."
+// in the language the app shows.
+func DockerCtrFGroupInvalid() string { return In(i18n.Locale()).DockerCtrFGroupInvalid() }
+
+// DockerCtrFGroupInvalid says "Enter a unique group name, a delay from 0 to 86400 seconds, and at least one available container."
+// in the language of msgs.
+func (msgs Messages) DockerCtrFGroupInvalid() string {
+	return Catalog.Format(msgs.locale, "dockerCtrFGroupInvalid", nil)
+}
+
 // DockerCtrCreate says "Create container"
 // in the language the app shows.
 func DockerCtrCreate() string { return In(i18n.Locale()).DockerCtrCreate() }

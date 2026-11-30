@@ -1438,6 +1438,18 @@ command but never types a stored password: enter it in the terminal if
 
 Directory listings also work in Alpine containers with BusyBox. If the listing cannot represent a filename unambiguously, the app rejects it rather than showing a different name. Renaming reports a conflict instead of overwriting an existing entry.
 
+#### Creating and changing containers
+
+New containers use `unless-stopped`. The restart policy controls what the engine does once it starts. The form and policy dialog warn when the engine service is disabled at boot. **Paste a run command** imports supported literal `docker run` and `podman run` options into the form. Review the generated command and confirm creation. Options that the form cannot represent are rejected.
+
+Individual port mappings bind to `127.0.0.1` unless **Allow external access** is checked. A mapping can publish both TCP and UDP. Publishing all image ports requires allowing external access and uses the engine's default bind address. The confirmation warns if the requested host ports appear to be in use. Published TCP ports offer HTTP and HTTPS links and can open the **Create website** wizard. The container terminal supports automatic shell selection, `sh`, or `bash`, and can run as container root.
+
+The form supports a memory reservation, multiple networks, static IPv4 and IPv6 addresses, and GPU requests when Docker and detected GPUs are available. Containers can join or leave networks from their menus. Compose may replace those manual network changes on its next update. **Upgrade image** replaces a standalone Docker container using the selected tag, with a separate confirmation for a lower semantic version. **Commit to image** can also save a tar or gzip archive to a new path on the server.
+
+**Mount backups** creates, lists, downloads, deletes, and restores archives of mounted directories. The default server directory is `/var/backups/finallyshell/docker/<container>`, and the dialog accepts a different absolute path. Backup can stop and restart a running container for consistency. Restore checks the archive, overwrites matching files in the selected mount, and restarts the container if it was running.
+
+**Start groups** saves an ordered list of containers and a delay per host. Start follows the saved order and stop reverses it. Containers already in the requested state are skipped. If a command fails or is cancelled, containers already processed keep their current state.
+
 ### Docker tab › Images
 
 The Images section lists local Docker or Podman images, including untagged images, with one row per tag. Sort any column, search references, IDs, platforms or container names, or filter to dangling or unused images. Hover over the creation time for the exact date and over the usage count for the container names. The displayed total counts each image once, not each tag; images can share layers. Select multiple rows with Ctrl/Cmd or Shift to remove them together.

@@ -22,6 +22,12 @@ import (
 //	{"version": 2, "folders": [...], "hosts": [...]}
 const HostsVersion = 2
 
+type DockerStartGroup struct {
+	Name     string   `json:"name"`
+	Interval int      `json:"interval"`
+	Order    []string `json:"order"`
+}
+
 // AuthKind is how a host logs in.
 type AuthKind string
 
@@ -108,7 +114,8 @@ type Host struct {
 	// MonitorIfaces are the network interfaces the side panel's graph
 	// shows, summed: empty for the busiest. Interface names are the
 	// server's, so they sync with the host.
-	MonitorIfaces []string `json:"monitorIfaces,omitempty"`
+	MonitorIfaces []string           `json:"monitorIfaces,omitempty"`
+	DockerGroups  []DockerStartGroup `json:"dockerGroups,omitempty"`
 
 	// Kind is what the host is: KindSSH ("") or KindRDP, a Remote
 	// Desktop host, whose options are RDP. Such a host keeps no proxy,
@@ -244,6 +251,10 @@ func (h *Host) Clone() *Host {
 	}
 	c.Tunnels = slices.Clone(h.Tunnels)
 	c.MonitorIfaces = slices.Clone(h.MonitorIfaces)
+	c.DockerGroups = slices.Clone(h.DockerGroups)
+	for i := range c.DockerGroups {
+		c.DockerGroups[i].Order = slices.Clone(h.DockerGroups[i].Order)
+	}
 	for i := range c.Tunnels {
 		c.Tunnels[i].extra = maps.Clone(h.Tunnels[i].extra)
 		c.Tunnels[i].AllowFrom = slices.Clone(h.Tunnels[i].AllowFrom)

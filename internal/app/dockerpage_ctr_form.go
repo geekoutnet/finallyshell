@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 
 	"finallyshell/internal/monitor"
@@ -22,12 +23,16 @@ type ctrForm struct {
 	section                               int
 	title, warning                        string
 	edit                                  bool
+	importRun, importError                string
+	showImport                            bool
+	publishAllExternal                    bool
+	boot                                  ctrBootCheck
 }
 
 type ctrEnvRow struct{ key, value string }
 
 func (a *App) openCtrForm(target dockerTarget, ct *monitor.Container, duplicate bool) {
-	form := &ctrForm{title: locales.DockerCtrNew(), config: monitor.CtrConfig{Pull: true, Restart: "no"}}
+	form := &ctrForm{title: locales.DockerCtrNew(), config: monitor.CtrConfig{Pull: true, Restart: "unless-stopped"}}
 	if ct != nil {
 		config, err := monitor.CtrConfigOf(ct)
 		if err != nil {
@@ -40,7 +45,14 @@ func (a *App) openCtrForm(target dockerTarget, ct *monitor.Container, duplicate 
 		if duplicate {
 			form.title, form.warning = locales.DockerCtrDuplicate(), locales.DockerCtrDuplicateNote()
 			form.config.Name += "-copy"
-			form.config.IPv4, form.config.Aliases, form.config.Ports = "", nil, nil
+			form.config.IPv4, form.config.IPv6, form.config.Aliases = "", "", nil
+			for index := range form.config.Ports {
+				form.config.Ports[index].Host = ""
+			}
+			for index := range form.config.ExtraNetworks {
+				network := &form.config.ExtraNetworks[index]
+				network.IPv4, network.IPv6, network.Aliases = "", "", ""
+			}
 			form.config.Labels = slices.DeleteFunc(form.config.Labels, func(value string) bool {
 				return strings.HasPrefix(value, "com.docker.compose.") || strings.HasPrefix(value, "io.podman.compose.")
 			})
@@ -48,17 +60,23 @@ func (a *App) openCtrForm(target dockerTarget, ct *monitor.Container, duplicate 
 		} else {
 			form.inspect = slices.Clone(ct.Inspect)
 		}
-		form.command, form.entrypoint = ctrArgsText(config.Command), ctrArgsText(config.Entrypoint)
-		form.labels = strings.Join(form.config.Labels, "\n")
-		form.aliases = strings.Join(form.config.Aliases, " ")
-		form.capAdd, form.capDrop = strings.Join(config.CapAdd, " "), strings.Join(config.CapDrop, " ")
-		form.logOptions = strings.Join(config.LogOptions, "\n")
-		for _, pair := range config.Env {
-			key, value, _ := strings.Cut(pair, "=")
-			form.env = append(form.env, ctrEnvRow{key, value})
-		}
+		form.fill(form.config)
+		form.publishAllExternal = form.config.PublishAll
 	}
 	a.setCtrModal(&ctrModal{target: target, form: form})
+}
+
+func (form *ctrForm) fill(config monitor.CtrConfig) {
+	form.config = config
+	form.command, form.entrypoint = ctrArgsText(config.Command), ctrArgsText(config.Entrypoint)
+	form.labels, form.aliases = strings.Join(config.Labels, "\n"), strings.Join(config.Aliases, " ")
+	form.capAdd, form.capDrop = strings.Join(config.CapAdd, " "), strings.Join(config.CapDrop, " ")
+	form.logOptions = strings.Join(config.LogOptions, "\n")
+	form.env = form.env[:0]
+	for _, pair := range config.Env {
+		key, value, _ := strings.Cut(pair, "=")
+		form.env = append(form.env, ctrEnvRow{key, value})
+	}
 }
 
 func ctrArgsText(args []string) string {
@@ -99,6 +117,15 @@ func (form *ctrForm) sync() string {
 	config.Labels, config.LogOptions = ctrNonemptyLines(form.labels), ctrNonemptyLines(form.logOptions)
 	config.Aliases, config.CapAdd, config.CapDrop = strings.Fields(form.aliases), strings.Fields(form.capAdd), strings.Fields(form.capDrop)
 	config.Env = config.Env[:0]
+	if !config.Pull {
+		config.PullAlways = false
+	}
+	if config.AutoRemove {
+		config.Restart = "no"
+	}
+	if config.PublishAll && !form.publishAllExternal {
+		return locales.DockerCtrFPublishAllHint()
+	}
 	for _, row := range form.env {
 		config.Env = append(config.Env, row.key+"="+row.value)
 	}
@@ -117,7 +144,14 @@ func (a *App) ctrFormView(c *ui.Context, modal *ctrModal, height float32, open *
 		ui.Segmented(c, &form.section, locales.DockerCtrGeneral(), locales.DockerColPorts(), locales.DockerSecMounts(), locales.DockerSecEnv(),
 			locales.DockerSecNetwork(), locales.DockerResources(), locales.DockerCtrAdvanced()).Label(form.title)
 	})
-	ui.Scroll(c.Key(form.section)).MaxHeight(min(420, max(height-310, 135))).FillWidth().Children(func() {
+	headroom := float32(270)
+	if form.showPreview {
+		headroom += 80
+	}
+	if form.warning != "" {
+		headroom += 22
+	}
+	ui.Scroll(c.Key(form.section)).MaxHeight(min(420, max(height-headroom, 135))).FillWidth().Children(func() {
 		ui.Column(c).Gap(10).Padding(6, 12, 10, 0).FillWidth().Children(func() {
 			switch form.section {
 			case 0:
@@ -131,12 +165,16 @@ func (a *App) ctrFormView(c *ui.Context, modal *ctrModal, height float32, open *
 			case 4:
 				form.network(c, docker)
 			case 5:
-				form.resources(c)
+				form.resources(c, a.dockerGPU(modal.target.session), docker.Tool == "podman")
+				a.ctrBootHint(c, modal.target, &form.boot, config.Restart)
 			case 6:
 				form.advanced(c)
 			}
 		})
 	})
+	if form.section == 4 && ui.Button(c, locales.DockerCtrFAddNet()).AlignSelf(ui.Start).Clicked() {
+		config.ExtraNetworks = append(config.ExtraNetworks, monitor.CtrNet{})
+	}
 	reason := form.sync()
 	preview := ""
 	if reason == "" {
@@ -175,6 +213,7 @@ func (a *App) ctrFormView(c *ui.Context, modal *ctrModal, height float32, open *
 		}
 		if ui.PrimaryButton(c, task.title).Disabled(reason != "").Clicked() {
 			modal.task = task
+			a.ctrCheckPorts(task)
 		}
 	})
 }
@@ -231,6 +270,31 @@ func ctrArea(c *ui.Context, label, hint string, value *string, masked bool) {
 
 func (form *ctrForm) general(c *ui.Context, docker *monitor.Docker) {
 	config := &form.config
+	if !form.edit {
+		if ui.Button(c, locales.DockerCtrFImport()).AlignSelf(ui.Start).Clicked() {
+			form.showImport = !form.showImport
+		}
+		if form.showImport {
+			ctrArea(c, locales.DockerCtrFImport(), "docker run --name web -p 8080:80 nginx:alpine", &form.importRun, true)
+			widgets.Muted(c, locales.DockerCtrFImportHint()).FontSize(12)
+			if form.importError != "" {
+				ui.Text(c, form.importError).TextColor(theme.Danger).FontSize(12)
+			}
+			if ui.Button(c, locales.Import()).Disabled(strings.TrimSpace(form.importRun) == "").AlignSelf(ui.Start).Clicked() {
+				imported, err := monitor.ParseCtrRun(form.importRun)
+				if err != nil {
+					form.importError = ctrErrorText(err)
+				} else {
+					form.fill(imported)
+					form.publishAllExternal = false
+					if imported.PublishAll {
+						form.section = 1
+					}
+					form.showImport, form.importRun, form.importError, form.showPreview = false, "", "", true
+				}
+			}
+		}
+	}
 	var images []string
 	for _, image := range docker.Images {
 		if image.Repository != "" && image.Repository != "<none>" && image.Tag != "" && image.Tag != "<none>" {
@@ -239,6 +303,9 @@ func (form *ctrForm) general(c *ui.Context, docker *monitor.Docker) {
 	}
 	ctrField(c, locales.DockerCtrImageTag(), &config.Image, "nginx:alpine", ctrChoices(images))
 	ui.Checkbox(c, &config.Pull, locales.DockerCtrPull())
+	if config.PullAlways {
+		ui.Checkbox(c, &config.PullAlways, locales.DockerCtrFPullTarget())
+	}
 	ctrField(c, locales.FieldName(), &config.Name, "web", nil)
 	ctrField(c, locales.DockerCommand(), &form.command, `["nginx", "-g", "daemon off;"]`, nil)
 	ctrField(c, locales.DockerEntrypoint(), &form.entrypoint, `["/bin/sh"]`, nil)
@@ -256,22 +323,42 @@ func ctrChoices(values []string) []string {
 func (form *ctrForm) ports(c *ui.Context) {
 	config := &form.config
 	ui.Checkbox(c, &config.PublishAll, locales.DockerCtrPublishAll())
+	if config.PublishAll {
+		ui.Checkbox(c.Key("publish-all"), &form.publishAllExternal, locales.DockerCtrFExternal())
+		widgets.Muted(c, locales.DockerCtrFPublishAllHint()).FontSize(12)
+	} else {
+		form.publishAllExternal = false
+	}
+	widgets.Muted(c, locales.DockerCtrFLoopback()).FontSize(12)
 	remove := -1
 	for index := range config.Ports {
 		port := &config.Ports[index]
-		ui.Row(c.Key(index)).Gap(8).AlignItems(ui.End).FillWidth().Children(func() {
-			ctrField(c, locales.DockerCtrHostIP(), &port.IP, "127.0.0.1", nil)
-			ctrField(c, locales.DockerCtrHostPort(), &port.Host, "8080", nil)
-			ctrField(c, locales.DockerCtrContainerPort(), &port.Container, "80", nil)
-			ui.Select(c, &port.Protocol, []string{"tcp", "udp", "sctp"}).Label(locales.DockerCtrProtocol()).Width(84).Shrink(0)
-			if ctrRemoveRow(c) {
-				remove = index
+		ui.Column(c.Key(index)).Gap(4).FillWidth().Children(func() {
+			ui.Row(c).Gap(8).AlignItems(ui.End).FillWidth().Children(func() {
+				ctrField(c, locales.DockerCtrHostPort(), &port.Host, "8080", nil)
+				ctrField(c, locales.DockerCtrContainerPort(), &port.Container, "80", nil)
+				ui.Select(c, &port.Protocol, []string{"tcp", "udp", "tcp+udp", "sctp"}).Label(locales.DockerCtrProtocol()).Width(100).Shrink(0)
+				if ctrRemoveRow(c) {
+					remove = index
+				}
+			})
+			external := port.IP != "127.0.0.1" && port.IP != "::1"
+			before := external
+			ui.Checkbox(c, &external, locales.DockerCtrFExternal())
+			if external != before {
+				port.IP = "127.0.0.1"
+				if external {
+					port.IP = ""
+				}
+			}
+			if external || port.IP == "::1" {
+				ctrField(c, locales.DockerCtrHostIP(), &port.IP, "0.0.0.0", nil)
 			}
 		})
 	}
 	config.Ports = ctrRemoveAt(config.Ports, remove)
 	if ui.Button(c, locales.DockerCtrAddPort()).AlignSelf(ui.Start).Clicked() {
-		config.Ports = append(config.Ports, monitor.CtrPort{Protocol: "tcp"})
+		config.Ports = append(config.Ports, monitor.CtrPort{IP: "127.0.0.1", Protocol: "tcp"})
 	}
 }
 
@@ -363,16 +450,38 @@ func (form *ctrForm) network(c *ui.Context, docker *monitor.Docker) {
 	for _, network := range docker.Networks {
 		networks = append(networks, network.Name)
 	}
-	ctrField(c, locales.DockerNetworkMode(), &config.Network, "bridge", ctrChoices(networks))
-	ctrField(c, locales.DockerCtrStaticIP(), &config.IPv4, "192.0.2.8", nil)
+	networks = ctrChoices(networks)
+	ctrField(c, locales.DockerNetworkMode(), &config.Network, "bridge", networks)
+	ctrFieldRow(c, ctrFormField{locales.DockerCtrFIPv4(), &config.IPv4, "192.0.2.8"}, ctrFormField{locales.DockerCtrFIPv6(), &config.IPv6, "2001:db8::8"})
 	ctrField(c, locales.DockerCtrAliases(), &form.aliases, "app backend", nil)
+	remove := -1
+	for index := range config.ExtraNetworks {
+		network := &config.ExtraNetworks[index]
+		ui.Column(c.Key(index)).Gap(4).FillWidth().Children(func() {
+			ui.Row(c).Gap(8).AlignItems(ui.End).FillWidth().Children(func() {
+				ctrField(c, locales.DockerSecNetwork(), &network.Name, "backend", networks)
+				if ctrRemoveRow(c) {
+					remove = index
+				}
+			})
+			ctrFieldRow(c, ctrFormField{locales.DockerCtrFIPv4(), &network.IPv4, ""}, ctrFormField{locales.DockerCtrFIPv6(), &network.IPv6, ""})
+			ctrField(c, locales.DockerCtrAliases(), &network.Aliases, "", nil)
+		})
+	}
+	config.ExtraNetworks = ctrRemoveAt(config.ExtraNetworks, remove)
 }
 
-func (form *ctrForm) resources(c *ui.Context) {
+func (form *ctrForm) resources(c *ui.Context, gpu *monitor.GPUState, podman bool) {
 	config := &form.config
 	ctrField(c, locales.DockerRestartPolicy(), &config.Restart, "on-failure:3", monitor.RestartPolicies)
 	ctrFieldRow(c, ctrFormField{locales.DockerCPULimit(), &config.CPUs, "1.5"}, ctrFormField{locales.DockerCPUShares(), &config.Shares, "1024"})
 	ctrFieldRow(c, ctrFormField{locales.DockerMemLimit(), &config.Memory, "512m"}, ctrFormField{locales.DockerMemSwap(), &config.MemorySwap, "1g"})
+	ctrField(c, locales.DockerCtrFReservation(), &config.MemoryReservation, "128m", nil)
+	widgets.Muted(c, locales.DockerCtrFReservationHint()).FontSize(12)
+	if !podman && gpu != nil && len(gpu.GPUs) > 0 {
+		ctrField(c, locales.DockerCtrFGPU(), &config.GPUs, "all", []string{"all", strconv.Itoa(len(gpu.GPUs))})
+		widgets.Muted(c, locales.DockerCtrFGPUHint()).FontSize(12)
+	}
 }
 
 func (form *ctrForm) advanced(c *ui.Context) {

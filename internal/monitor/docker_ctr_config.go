@@ -21,10 +21,15 @@ type CtrMount struct {
 
 type CtrDevice struct{ Source, Target, Permissions string }
 
+type CtrNet struct{ Name, IPv4, IPv6, Aliases string }
+
 type CtrConfig struct {
 	Image, Name, WorkDir, User, Hostname                       string
 	Network, IPv4, Restart, CPUs, Memory, MemorySwap, Shares   string
 	LogDriver                                                  string
+	IPv6, MemoryReservation, GPUs                              string
+	ExtraNetworks                                              []CtrNet
+	PullAlways                                                 bool
 	Command, Entrypoint, Env, Labels, Aliases, CapAdd, CapDrop []string
 	LogOptions                                                 []string
 	Ports                                                      []CtrPort
@@ -57,6 +62,8 @@ func ctrPath(value string) bool {
 }
 
 func (port CtrPort) key() string { return port.Container + "/" + port.Protocol }
+
+func (port CtrPort) protocols() []string { return strings.Split(port.Protocol, "+") }
 
 func (port CtrPort) publish() string {
 	if port.IP != "" {
@@ -145,7 +152,7 @@ func (config CtrConfig) validate() error {
 	}
 	for _, port := range config.Ports {
 		if !ctrPortNumber(port.Container) || port.Host != "" && !ctrPortNumber(port.Host) ||
-			port.Protocol != "tcp" && port.Protocol != "udp" && port.Protocol != "sctp" {
+			port.Protocol != "tcp" && port.Protocol != "udp" && port.Protocol != "sctp" && port.Protocol != "tcp+udp" {
 			return CtrConfigError("ports")
 		}
 		if ip, err := netip.ParseAddr(port.IP); port.IP != "" && (err != nil || ip.Zone() != "") {
@@ -173,24 +180,36 @@ func (config CtrConfig) validate() error {
 	if config.Network != "" && !ValidName(config.Network) && !shared {
 		return CtrConfigError("network")
 	}
-	if config.IPv4 != "" || len(config.Aliases) > 0 {
-		if config.Network == "" || config.Network == "default" || config.Network == "bridge" || config.Network == "host" || config.Network == "none" || shared ||
-			slices.ContainsFunc(config.Aliases, func(value string) bool { return !ValidName(value) }) {
+	if !validCtrEndpoint(config.IPv4, config.IPv6, config.Aliases) ||
+		(config.IPv4 != "" || config.IPv6 != "" || len(config.Aliases) > 0) && !ctrCustomNetwork(config.Network) {
+		return CtrConfigError("network")
+	}
+	seenNetworks := map[string]bool{config.Network: true}
+	for _, network := range config.ExtraNetworks {
+		if shared || config.Network == "host" || config.Network == "none" || seenNetworks[network.Name] ||
+			!ValidName(network.Name) || network.Name == "host" || network.Name == "none" || network.Name == "default" ||
+			network.Name == "bridge" && (config.Network == "" || config.Network == "default" || network.IPv4 != "" || network.IPv6 != "" || network.Aliases != "") ||
+			!validCtrEndpoint(network.IPv4, network.IPv6, strings.Fields(network.Aliases)) {
 			return CtrConfigError("network")
 		}
-		if ip, err := netip.ParseAddr(config.IPv4); config.IPv4 != "" && (err != nil || !ip.Is4()) {
-			return CtrConfigError("network")
-		}
+		seenNetworks[network.Name] = true
 	}
 	if policy, _, ok := ctrRestart(config.Restart); !ok || config.AutoRemove && policy != "no" {
 		return CtrConfigError("restart")
 	}
 	_, cpuOK := ctrCPUValue(config.CPUs)
 	memory, memoryOK := ctrByteValue(config.Memory, false)
+	reservation, reservationOK := ctrByteValue(config.MemoryReservation, false)
 	swap, swapOK := ctrByteValue(config.MemorySwap, true)
 	_, sharesErr := strconv.ParseUint(config.Shares, 10, 63)
 	if !cpuOK || !memoryOK || !swapOK || swap > 0 && (memory == 0 || swap < memory) || config.Shares != "" && sharesErr != nil {
 		return CtrConfigError("resources")
+	}
+	if !reservationOK || reservation > 0 && (reservation < 6<<20 || memory > 0 && reservation > memory) {
+		return CtrConfigError("reservation")
+	}
+	if _, ok := ctrGPUCount(config.GPUs); !ok {
+		return CtrConfigError("gpus")
 	}
 	for _, list := range [][]string{config.CapAdd, config.CapDrop} {
 		if slices.ContainsFunc(list, func(value string) bool { return !ValidName(value) }) {
@@ -207,6 +226,28 @@ func (config CtrConfig) validate() error {
 		return CtrConfigError("logs")
 	}
 	return nil
+}
+
+func ctrCustomNetwork(name string) bool {
+	return name != "" && name != "default" && name != "bridge" && name != "host" && name != "none" && !strings.HasPrefix(name, "container:")
+}
+
+func validCtrEndpoint(ipv4, ipv6 string, aliases []string) bool {
+	v4, _ := netip.ParseAddr(ipv4)
+	v6, _ := netip.ParseAddr(ipv6)
+	return (ipv4 == "" || v4.Is4()) && (ipv6 == "" || v6.Is6() && !v6.Is4In6() && v6.Zone() == "") &&
+		!slices.ContainsFunc(aliases, func(value string) bool { return !ValidName(value) })
+}
+
+func ctrGPUCount(value string) (int, bool) {
+	switch value {
+	case "":
+		return 0, true
+	case "all":
+		return -1, true
+	}
+	count, err := strconv.ParseUint(value, 10, 31)
+	return int(count), err == nil && count > 0
 }
 
 func validCtrLabel(key string) bool {
@@ -227,12 +268,18 @@ func (config CtrConfig) runArgs(mask bool) ([]string, error) {
 	if config.Pull {
 		pull = "missing"
 	}
+	if config.PullAlways {
+		pull = "always"
+	}
 	put("--pull", pull)
 	put("--workdir", config.WorkDir)
 	put("--user", config.User)
 	put("--hostname", config.Hostname)
 	for _, port := range config.Ports {
-		put("--publish", port.publish())
+		for _, protocol := range port.protocols() {
+			port.Protocol = protocol
+			put("--publish", port.publish())
+		}
 	}
 	for _, mount := range config.Mounts {
 		mode := ""
@@ -253,12 +300,15 @@ func (config CtrConfig) runArgs(mask bool) ([]string, error) {
 	}
 	put("--network", config.Network)
 	put("--ip", config.IPv4)
+	put("--ip6", config.IPv6)
 	for _, value := range config.Aliases {
 		put("--network-alias", value)
 	}
 	put("--restart", config.Restart)
 	put("--cpus", config.CPUs)
 	put("--memory", config.Memory)
+	put("--memory-reservation", config.MemoryReservation)
+	put("--gpus", config.GPUs)
 	put("--memory-swap", config.MemorySwap)
 	put("--cpu-shares", config.Shares)
 	put("--log-driver", config.LogDriver)
@@ -306,19 +356,39 @@ func (config CtrConfig) runArgs(mask bool) ([]string, error) {
 }
 
 func (cmd DockerCmd) CtrRunScript(config CtrConfig) (string, error) {
-	args, err := config.runArgs(false)
+	return cmd.ctrRun(config, false)
+}
+
+func (cmd DockerCmd) ctrRun(config CtrConfig, mask bool) (string, error) {
+	args, err := config.runArgs(mask)
 	if err != nil {
 		return "", err
 	}
-	return scriptHead + cmd.Line(args...) + "\n", nil
+	if config.GPUs != "" && cmd.Tool == "podman" {
+		return "", CtrConfigError("gpus")
+	}
+	if len(config.ExtraNetworks) == 0 {
+		return scriptHead + cmd.Line(args...) + "\n", nil
+	}
+	var script strings.Builder
+	script.WriteString(scriptHead)
+	fmt.Fprintf(&script, "exec 3>&2\ncreated=$(%s 2>&3 3>&-) || exit 1\n", cmd.Line(append([]string{"create"}, args[2:]...)...))
+	// Use the returned ID for cleanup so a reused name cannot remove another container.
+	fmt.Fprintf(&script, "trap %s EXIT\ntrap 'exit 1' HUP INT TERM\n", dockerQuote(cmd.Line("rm", "-f", "--")+` "$created" >/dev/null`))
+	for _, network := range config.ExtraNetworks {
+		line, _ := cmd.NetworkConnect(network.Name, config.Name, network.IPv4, network.Aliases, network.IPv6)
+		script.WriteString(strings.TrimSpace(strings.TrimPrefix(line, scriptHead)) + " || exit 1\n")
+	}
+	script.WriteString(cmd.Line("start", "--") + " \"$created\" || exit 1\ntrap - EXIT HUP INT TERM\n")
+	return script.String(), nil
 }
 
 func (cmd DockerCmd) CtrRunPreview(config CtrConfig) (string, error) {
-	args, err := config.runArgs(true)
+	script, err := cmd.ctrRun(config, true)
 	if err != nil {
 		return "", err
 	}
-	return cmd.Line(args...), nil
+	return strings.TrimSpace(strings.TrimPrefix(script, scriptHead)), nil
 }
 
 func (cmd DockerCmd) CtrCommitScript(id, image, message, author string, pause bool) (string, error) {
@@ -329,6 +399,20 @@ func (cmd DockerCmd) CtrCommitScript(id, image, message, author string, pause bo
 		return "", CtrConfigError("image")
 	}
 	return scriptHead + cmd.Line("commit", "--pause="+strconv.FormatBool(pause), "--message", message, "--author", author, "--", id, image) + "\n", nil
+}
+
+func (cmd DockerCmd) CtrCommitArchiveScript(id, image, message, author string, pause bool, destination string, gzip bool) (string, error) {
+	commit, err := cmd.CtrCommitScript(id, image, message, author, pause)
+	if err != nil {
+		return "", err
+	}
+	archive, err := cmd.ImageSave(destination, gzip, image)
+	if err != nil || !CtrBackupDir(destination) {
+		return "", CtrConfigError("path")
+	}
+	check := fmt.Sprintf("[ ! -e %s ] && [ ! -L %s ] || { echo 'The image archive destination already exists.'; exit 1; }\n",
+		dockerQuote(destination), dockerQuote(destination))
+	return scriptHead + check + strings.TrimSpace(strings.TrimPrefix(commit, scriptHead)) + " || exit 1\n" + strings.TrimPrefix(archive, scriptHead), nil
 }
 
 func (cmd DockerCmd) CtrExportScript(id, destination string) (string, error) {

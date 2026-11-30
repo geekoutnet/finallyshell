@@ -332,7 +332,7 @@ func (a *App) openNetworkEndpoint(s *Session, page *dockerResourcesPage, network
 	if disconnect {
 		title = locales.DockerResDisconnect()
 	}
-	var picked, ipv4, aliases string
+	var picked, ipv4, ipv6, aliases string
 	var force bool
 	page.show(title, func(c *ui.Context, dialog *dockerResourceDialog, open *bool) {
 		current, found := lookupNetwork(s, page, network.ID)
@@ -364,13 +364,16 @@ func (a *App) openNetworkEndpoint(s *Session, page *dockerResourcesPage, network
 			script, err = page.tool.NetworkDisconnect(network.ID, ids[picked], force)
 		} else {
 			resourceText(c, locales.DockerResIPv4(), &ipv4)
+			resourceText(c, locales.DockerCtrFIPv6(), &ipv6)
 			resourceText(c, locales.DockerResAliases(), &aliases)
-			script, err = page.tool.NetworkConnect(network.ID, ids[picked], strings.TrimSpace(ipv4), aliases)
-			if address, parseErr := netip.ParseAddr(strings.TrimSpace(ipv4)); parseErr == nil && !slices.ContainsFunc(current.Subnets, func(subnet monitor.DockerSubnet) bool {
-				prefix, _ := netip.ParsePrefix(subnet.Subnet)
-				return prefix.Contains(address)
-			}) {
-				err = monitor.ErrDockerResourceInput
+			script, err = page.tool.NetworkConnect(network.ID, ids[picked], strings.TrimSpace(ipv4), aliases, strings.TrimSpace(ipv6))
+			for _, ip := range []string{ipv4, ipv6} {
+				if address, parseErr := netip.ParseAddr(strings.TrimSpace(ip)); parseErr == nil && !slices.ContainsFunc(current.Subnets, func(subnet monitor.DockerSubnet) bool {
+					prefix, _ := netip.ParsePrefix(subnet.Subnet)
+					return prefix.Contains(address)
+				}) {
+					err = monitor.ErrDockerResourceInput
+				}
 			}
 		}
 		reason := cmp.Or(page.blocked(s), resourceListReason(&page.networks.dockerResourceLoad))

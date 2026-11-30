@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -24,7 +26,13 @@ type dockerLiveBox struct {
 func openDockerLiveBox(t *testing.T) dockerLiveBox {
 	t.Helper()
 	spec := os.Getenv("FINALLYSHELL_TEST_SSH")
-	if os.Getenv("FINALLYSHELL_TEST_MUTATE") != "1" || spec[strings.LastIndexByte(spec, '@')+1:] != "127.0.0.1:2222" {
+	name := os.Getenv("TESTBOX_NAME")
+	if name == "" {
+		name = "fs-testbox"
+	}
+	address, port, _ := net.SplitHostPort(spec[strings.LastIndexByte(spec, '@')+1:])
+	if os.Getenv("FINALLYSHELL_TEST_MUTATE") != "1" || address != "127.0.0.1" ||
+		name == "fs-testbox" && port != "2222" || !regexp.MustCompile(`^fs-testbox(?:-[0-9]+)?$`).MatchString(name) {
 		t.Skip("requires mutation opt-in and the local testbox")
 	}
 	client := dialTestServer(t)
@@ -34,7 +42,7 @@ func openDockerLiveBox(t *testing.T) dockerLiveBox {
 	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
 	t.Cleanup(cancel)
 	box := dockerLiveBox{ctx: ctx, client: client, cmd: DockerCmd{Tool: "docker"}, name: fmt.Sprintf("fslive%x", time.Now().UnixNano())}
-	if box.raw(t, "hostname") != "fs-testbox" {
+	if box.raw(t, "hostname") != name {
 		t.Fatal("not the local testbox")
 	}
 	box.dir = "/tmp/" + box.name

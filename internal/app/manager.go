@@ -639,13 +639,13 @@ func (a *App) managerTable(c *ui.Context, later *[]func()) {
 	t := a.newManagerTree(m)
 	choose := a.treeFrame(c, m, t)
 	visible := flatItems(t)
-	m.keepVisibleSelection(visible)
+	a.keepVisibleSelection(m, visible)
 	over := managerItem{}
 	m.tree.List.Sort = &m.sort
 	m.tree.List.Selection = &m.selection
 	m.tree.List.HeaderCell = func(_ ui.Element, col int) {
 		if col == 0 {
-			m.managerSelectionHeader(c, visible)
+			m.managerSelectionHeader(c, t, visible)
 		}
 	}
 	m.tree.List.CellMenu = func(menu *ui.Menu, row, _ int) {
@@ -668,7 +668,7 @@ func (a *App) managerTable(c *ui.Context, later *[]func()) {
 	m.tree.Prefix = func(row ui.OutlineRow) { prefix = row }
 	table := ui.OutlineTable(c, &m.tree, managerColumns(width), t.roots(), t.children, func(it managerItem, col int) {
 		if col == 0 {
-			a.managerRowCheckbox(c, m, it)
+			a.managerRowCheckbox(c, m, t, it)
 			return
 		}
 		chosen := m.isChosen(it)

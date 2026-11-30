@@ -519,6 +519,12 @@ Below the tree is "Close window after connecting", checked by default. It
 is stored as `keepManagerOpen` in `settings.json`; without that key the
 window closes.
 
+Each row has a check box in the first column. Checking a folder checks
+everything in it, its subfolders included, and unchecking it unchecks them;
+a folder is checked when everything in it is, and shows a dash when only
+some of it is. Clicking a folder's row, not its check box, selects only the
+folder.
+
 Search filters as you type, matching name, address, user, notes and type.
 Every word must match, ignoring case. Search and both filters apply together.
 Folders that contain results are expanded and the first result is selected,

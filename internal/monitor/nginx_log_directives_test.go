@@ -59,23 +59,102 @@ include snippet.conf;
 func TestNginxLogDirectivesFollowOnlyReachableFilesInIncludeOrder(t *testing.T) {
 	const dump = `# configuration file /etc/nginx/nginx.conf:
 http { include conf.d/*.conf; }
-# configuration file /etc/nginx/conf.d/z.conf:
-access_log /tmp/z;
-# configuration file /etc/nginx/unreferenced.conf:
-access_log /tmp/unreferenced;
 # configuration file /etc/nginx/conf.d/a.conf:
 access_log /tmp/a;
+# configuration file /etc/nginx/unreferenced.conf:
+access_log /tmp/unreferenced;
 # configuration file /etc/nginx/conf.d/bad.conf:
 access_log /tmp/bad;
 server {
+# configuration file /etc/nginx/conf.d/z.conf:
+access_log /tmp/z;
 `
 	tree, err := ParseNginx(dump)
 	if err != nil || !slices.Equal(tree.Unparsed, []string{"/etc/nginx/conf.d/bad.conf"}) {
 		t.Fatalf("unparsed files=%v, err=%v", tree.Unparsed, err)
 	}
 	checkNginxLogDirectives(t, tree, []NginxLogDirective{
-		{"access_log", "/tmp/z", "/etc/nginx/conf.d/z.conf", "http", 1},
 		{"access_log", "/tmp/a", "/etc/nginx/conf.d/a.conf", "http", 1},
+		{"access_log", "/tmp/z", "/etc/nginx/conf.d/z.conf", "http", 1},
+	})
+}
+
+func TestNginxLogDirectivesSortEachGlobIndependently(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/main:
+http { include z.conf; include *.conf; server {} }
+# configuration file /etc/nginx/z.conf:
+access_log /tmp/z;
+# configuration file /etc/nginx/a.conf:
+access_log /tmp/a;
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/z", "/etc/nginx/z.conf", "http", 1},
+		{"access_log", "/tmp/a", "/etc/nginx/a.conf", "http", 1},
+		{"access_log", "/tmp/z", "/etc/nginx/z.conf", "http", 1},
+	})
+	if len(tree.Sites) != 1 || tree.Sites[0].AccessLog != "/tmp/a" {
+		t.Fatalf("site expansion order changed: %+v", tree.Sites)
+	}
+}
+
+func TestNginxLogDirectivesIgnoreDataBlocks(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/nginx.conf:
+http {
+ map $host $target { access_log /tmp/map; include entries; }
+ geo $near { include entries; }
+ types { access_log txt; }
+ upstream api { include entries; }
+ custom_data { server { include entries; } }
+ server {
+  location / {
+   if ($arg_debug) { access_log /tmp/conditional; }
+   limit_except GET { include location-access; }
+  }
+ }
+}
+# configuration file /etc/nginx/entries:
+error_log /tmp/not-a-log;
+# configuration file /etc/nginx/location-access:
+access_log /tmp/limited;
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/conditional", "/etc/nginx/nginx.conf", "http/server/location/if", 9},
+		{"access_log", "/tmp/limited", "/etc/nginx/location-access", "http/server/location/limit_except", 1},
+	})
+}
+
+func TestNginxLogDirectivesRespectDirectiveScope(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/nginx.conf:
+access_log /tmp/main-access;
+http {
+ server {
+  if ($arg_debug) { access_log /tmp/server-if; }
+  location / {
+   if ($arg_debug) { error_log /tmp/location-if; }
+   limit_except GET { error_log /tmp/limit; }
+  }
+ }
+}
+stream { error_log /tmp/stream; server { access_log /tmp/stream-access; } }
+mail { access_log /tmp/mail-access; server { error_log /tmp/mail-error; } }
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const file = "/etc/nginx/nginx.conf"
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"error_log", "/tmp/stream", file, "stream", 11},
+		{"access_log", "/tmp/stream-access", file, "stream/server", 11},
+		{"error_log", "/tmp/mail-error", file, "mail/server", 12},
 	})
 }
 

@@ -378,9 +378,9 @@ func (config *nginxConfig) include(pattern string) string {
 	return path.Clean(pattern)
 }
 
-func (config *nginxConfig) matchingIncludes(pattern string) iter.Seq[string] {
+func nginxMatchingIncludes(files []string, pattern string) iter.Seq[string] {
 	return func(yield func(string) bool) {
-		for _, file := range config.tree.Files {
+		for _, file := range files {
 			if matches, _ := path.Match(pattern, file); matches && !yield(file) {
 				return
 			}
@@ -409,7 +409,7 @@ func (config *nginxConfig) expandIn(nodes []nginxNode, file string, depth int, i
 			if includes != nil {
 				*includes = append(*includes, pattern)
 			}
-			for child := range config.matchingIncludes(pattern) {
+			for child := range nginxMatchingIncludes(config.tree.Files, pattern) {
 				expanded = append(expanded, config.expandIn(config.files[child], child, depth+1, includes)...)
 			}
 		} else {

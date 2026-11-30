@@ -33,13 +33,14 @@ type NginxTree struct {
 	Unparsed []string
 	// Upstreams are the servers of each upstream block, by name.
 	Upstreams map[string][]string
-	// LogDirectives are explicit log declarations in expanded configuration order,
-	// subject to the parser's traversal limits.
-	LogDirectives  []NginxLogDirective
-	includes       []string
-	digest         string
-	httpIncludes   []string
-	hasCredentials bool
+	// LogDirectives are explicit log declarations in expanded configuration order.
+	LogDirectives []NginxLogDirective
+	// LogDirectivesIncomplete reports that some log declarations may be missing.
+	LogDirectivesIncomplete bool
+	includes                []string
+	digest                  string
+	httpIncludes            []string
+	hasCredentials          bool
 }
 
 type nginxNode struct {
@@ -367,6 +368,8 @@ func ParseNginx(dump string) (NginxTree, error) {
 	config.collectIncludes()
 	if config.err == nil {
 		config.collectLogDirectives()
+	} else {
+		config.tree.LogDirectivesIncomplete = true
 	}
 	return config.tree, config.err
 }

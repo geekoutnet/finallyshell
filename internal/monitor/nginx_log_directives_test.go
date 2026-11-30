@@ -14,6 +14,13 @@ func checkNginxLogDirectives(t *testing.T, tree NginxTree, want []NginxLogDirect
 	}
 }
 
+func checkNginxLogIncomplete(t *testing.T, tree NginxTree, want bool) {
+	t.Helper()
+	if got := tree.LogDirectivesIncomplete; got != want {
+		t.Fatalf("LogDirectivesIncomplete = %t, want %t", got, want)
+	}
+}
+
 func TestNginxLogDirectivesOrderAndSource(t *testing.T) {
 	const dump = `# configuration file /etc/nginx/nginx.conf:
 http {
@@ -216,6 +223,7 @@ error_log /tmp/b;
 		{"error_log", "/tmp/b", "/etc/nginx/b.conf", "stream/server", 2},
 		{"access_log", "/tmp/after", "/etc/nginx/nginx.conf", "stream", 3},
 	})
+	checkNginxLogIncomplete(t, tree, true)
 }
 
 func TestNginxLogDirectivesLimitIncludeDepth(t *testing.T) {
@@ -238,6 +246,131 @@ func TestNginxLogDirectivesLimitIncludeDepth(t *testing.T) {
 		{"access_log", "/tmp/32", "/etc/nginx/32.conf", "stream", 1},
 		{"access_log", "/tmp/after", "/etc/nginx/nginx.conf", "stream", 1},
 	})
+	checkNginxLogIncomplete(t, tree, true)
+}
+
+func TestNginxLogDirectivesLimitExpandedBlockDepth(t *testing.T) {
+	const main = "/etc/nginx/main"
+	const depth = nginxMaxBlockDepth / 2
+	dump := "# configuration file " + main + ":\nhttp { server { " +
+		strings.Repeat("location / { ", depth) + "include deep.conf;" + strings.Repeat(" }", depth) +
+		" access_log /tmp/after; } }\n# configuration file /etc/nginx/deep.conf:\n" +
+		strings.Repeat("location / { ", depth) + "access_log /tmp/too-deep;" + strings.Repeat(" }", depth) + "\n"
+	tree, err := ParseNginx(dump)
+	if err != nil || len(tree.Sites) != 1 {
+		t.Fatalf("site parsing changed: sites=%+v, err=%v", tree.Sites, err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{{"access_log", "/tmp/after", main, "http/server", 1}})
+	checkNginxLogIncomplete(t, tree, true)
+}
+
+func TestNginxLogDirectivesMatchHiddenFilesExplicitly(t *testing.T) {
+	const dump = `# configuration file /etc/nginx/main:
+http {
+ include conf.d/.exact;
+ include conf.d/*.conf;
+ include conf.d/.*.conf;
+ include conf.d/*/logs;
+ include conf.d/.private/*;
+}
+# configuration file /etc/nginx/conf.d/.exact:
+access_log /tmp/exact;
+# configuration file /etc/nginx/conf.d/.hidden.conf:
+access_log /tmp/hidden;
+# configuration file /etc/nginx/conf.d/visible.conf:
+access_log /tmp/visible;
+# configuration file /etc/nginx/conf.d/.private/logs:
+access_log /tmp/private;
+# configuration file /etc/nginx/conf.d/.private/.extra:
+access_log /tmp/extra;
+# configuration file /etc/nginx/conf.d/public/logs:
+access_log /tmp/public;
+`
+	tree, err := ParseNginx(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{
+		{"access_log", "/tmp/exact", "/etc/nginx/conf.d/.exact", "http", 1},
+		{"access_log", "/tmp/visible", "/etc/nginx/conf.d/visible.conf", "http", 1},
+		{"access_log", "/tmp/hidden", "/etc/nginx/conf.d/.hidden.conf", "http", 1},
+		{"access_log", "/tmp/public", "/etc/nginx/conf.d/public/logs", "http", 1},
+		{"access_log", "/tmp/private", "/etc/nginx/conf.d/.private/logs", "http", 1},
+	})
+	checkNginxLogIncomplete(t, tree, false)
+}
+
+func TestNginxLogDirectivesReportOmittedIncludes(t *testing.T) {
+	for _, tc := range []struct {
+		name, include string
+		incomplete    bool
+	}{
+		{"missing exact", "missing.conf", true},
+		{"unparsed exact", "bad.conf", true},
+		{"unparsed glob match", "b*.conf", true},
+		{"unmatched glob", "missing*.conf", false},
+		{"empty exact", "empty.conf", false},
+		{"empty glob match", "e*.conf", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const main = "/etc/nginx/main"
+			dump := "# configuration file " + main + ":\nstream { include " + tc.include + "; access_log /tmp/after; }\n" +
+				"# configuration file /etc/nginx/bad.conf:\nserver {\n" +
+				"# configuration file /etc/nginx/empty.conf:\n"
+			tree, err := ParseNginx(dump)
+			if err != nil || !slices.Equal(tree.Unparsed, []string{"/etc/nginx/bad.conf"}) {
+				t.Fatalf("legacy parse result changed: unparsed=%v, err=%v", tree.Unparsed, err)
+			}
+			checkNginxLogDirectives(t, tree, []NginxLogDirective{{"access_log", "/tmp/after", main, "stream", 1}})
+			checkNginxLogIncomplete(t, tree, tc.incomplete)
+		})
+	}
+}
+
+func TestNginxLogDirectivesBoundGlobCandidates(t *testing.T) {
+	const files = 4000
+	const main = "/etc/nginx/main"
+	var dump strings.Builder
+	dump.WriteString("# configuration file " + main + ":\nstream { access_log /tmp/before;\n")
+	dump.WriteString(strings.Repeat("include absent*.conf;\n", nginxMaxExpandSteps/files+1))
+	dump.WriteString("access_log /tmp/after; }\n")
+	for i := range files {
+		fmt.Fprintf(&dump, "# configuration file /etc/nginx/empty-%04d.conf:\n", i)
+	}
+	tree, err := ParseNginx(dump.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkNginxLogDirectives(t, tree, []NginxLogDirective{{"access_log", "/tmp/before", main, "stream", 1}})
+	checkNginxLogIncomplete(t, tree, true)
+}
+
+func TestNginxLogDirectivesBoundRepeatedEmptyIncludes(t *testing.T) {
+	const main = "/etc/nginx/main"
+	for _, tc := range []struct {
+		name        string
+		count       int
+		tailPresent bool
+	}{
+		{"one edge and one entry per directive fit", (nginxMaxExpandSteps - 4) / 3, true},
+		{"matched edges and empty entries exhaust budget", nginxMaxExpandSteps / 3, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dump := "# configuration file " + main + ":\nstream { access_log /tmp/before;\n" +
+				strings.Repeat("include empty.conf;\n", tc.count) +
+				"access_log /tmp/after; }\n# configuration file /etc/nginx/empty.conf:\n"
+			tree, err := ParseNginx(dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []NginxLogDirective{{"access_log", "/tmp/before", main, "stream", 1}}
+			if tc.tailPresent {
+				want = append(want, NginxLogDirective{"access_log", "/tmp/after", main, "stream", tc.count + 2})
+			}
+			checkNginxLogDirectives(t, tree, want)
+			checkNginxLogIncomplete(t, tree, !tc.tailPresent)
+		})
+	}
 }
 
 func TestNginxLogDirectivesMaintainSeparateStepBudget(t *testing.T) {

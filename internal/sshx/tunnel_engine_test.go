@@ -282,6 +282,8 @@ func TestTunnelRateSharedPerDirection(t *testing.T) {
 	if elapsed := time.Since(started); elapsed < 680*time.Millisecond || elapsed > 4*time.Second {
 		t.Fatalf("shared rate took %v", elapsed)
 	}
+	// A reader can receive the last bytes before the writer records them.
+	waitFor(t, "tunnel flows to finish accounting", func() bool { return tun.Stats().Active == 0 })
 	if st := tun.Stats(); st.Up != 4096 || st.Down != 4096 || st.UpRate <= 0 || st.DownRate <= 0 {
 		t.Fatalf("unexpected rate: %+v", st)
 	}

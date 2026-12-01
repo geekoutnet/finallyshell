@@ -36386,6 +36386,46 @@ func (msgs Messages) DockerAppBaotaManualUpdate() string {
 	return Catalog.Format(msgs.locale, "dockerAppBaotaManualUpdate", nil)
 }
 
+// DockerAppLogNetwork says "Creating network {name} if missing"
+// in the language the app shows.
+func DockerAppLogNetwork(name string) string { return In(i18n.Locale()).DockerAppLogNetwork(name) }
+
+// DockerAppLogNetwork says "Creating network {name} if missing"
+// in the language of msgs.
+func (msgs Messages) DockerAppLogNetwork(name string) string {
+	return Catalog.Format(msgs.locale, "dockerAppLogNetwork", map[string]any{"name": name})
+}
+
+// DockerAppLogFiles says "Writing project files to {dir}"
+// in the language the app shows.
+func DockerAppLogFiles(dir string) string { return In(i18n.Locale()).DockerAppLogFiles(dir) }
+
+// DockerAppLogFiles says "Writing project files to {dir}"
+// in the language of msgs.
+func (msgs Messages) DockerAppLogFiles(dir string) string {
+	return Catalog.Format(msgs.locale, "dockerAppLogFiles", map[string]any{"dir": dir})
+}
+
+// DockerAppLogValidate says "Checking the Compose configuration"
+// in the language the app shows.
+func DockerAppLogValidate() string { return In(i18n.Locale()).DockerAppLogValidate() }
+
+// DockerAppLogValidate says "Checking the Compose configuration"
+// in the language of msgs.
+func (msgs Messages) DockerAppLogValidate() string {
+	return Catalog.Format(msgs.locale, "dockerAppLogValidate", nil)
+}
+
+// DockerAppLogStart says "Pulling images and starting containers"
+// in the language the app shows.
+func DockerAppLogStart() string { return In(i18n.Locale()).DockerAppLogStart() }
+
+// DockerAppLogStart says "Pulling images and starting containers"
+// in the language of msgs.
+func (msgs Messages) DockerAppLogStart() string {
+	return Catalog.Format(msgs.locale, "dockerAppLogStart", nil)
+}
+
 // DockerAppBaotaReviewNetworks says "Shared networks, created if missing"
 // in the language the app shows.
 func DockerAppBaotaReviewNetworks() string { return In(i18n.Locale()).DockerAppBaotaReviewNetworks() }

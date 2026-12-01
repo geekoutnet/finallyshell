@@ -464,7 +464,7 @@ func (a *App) dockerAppDialogView(c *ui.Context, s *Session) {
 				widgets.Muted(c, reason).Wrap()
 			}
 			if d.data {
-				dockerAppField(c, locales.DockerCmpDeleteType(d.row.project.Project), &d.typed, false)
+				dockerAppField(c, locales.DockerCmpDeleteType(d.row.project.Project), &d.typed)
 				ui.Text(c, locales.DockerCmpDirectoryLoss(d.row.project.Dir)).TextColor(colors.warningText)
 			}
 			if !d.data || d.typed == d.row.project.Project {

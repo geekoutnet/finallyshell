@@ -50,9 +50,9 @@ func dockerBaotaTestArchive(t *testing.T, compose string) []byte {
 	var archive bytes.Buffer
 	w := zip.NewWriter(&archive)
 	for name, value := range map[string]string{
-		"docker-compose.yml":  compose,
-		".env":           "VERSION=1.4\nSAMPLE_TOKEN=synthetic-vendor-default\nAPP_PATH=/www/dk_project/dk_app/web_sample\n",
-		"synthetic.conf": "listen 8080\n",
+		"docker-compose.yml": compose,
+		".env":               "VERSION=1.4\nSAMPLE_TOKEN=synthetic-vendor-default\nAPP_PATH=/www/dk_project/dk_app/web_sample\n",
+		"synthetic.conf":     "listen 8080\n",
 	} {
 		if value == "" {
 			continue
@@ -191,6 +191,10 @@ func TestDockerAppBaotaReviewPinsLocalDeployment(t *testing.T) {
 	f.in.Values["SAMPLE_TEXT"] = chosenText
 	f.advanced = true
 	tt.Frame()
+	if field, ok := tt.AccessByRole(ui.RoleTextField, "SAMPLE_TOKEN"); !ok || field.Password || field.Value != chosen {
+		t.Fatal("the installation form hid the password")
+	}
+	saveShot(t, tt, "docker-baota-form-en.png")
 	if tt.HasText(locales.DockerAppEditCompose()) {
 		t.Fatal("BaoTa exposed a Compose override")
 	}
@@ -241,14 +245,20 @@ func TestDockerAppBaotaReviewPinsLocalDeployment(t *testing.T) {
 	call = waitDockerAction(t, calls, "'config' '-q'")
 	call.reply <- ""
 	call = waitDockerAction(t, calls, "'up' '-d'")
-	if call.progress != nil || strings.Contains(call.script, chosen) {
-		t.Fatal("the installation exposed an environment value to the command or progress log")
+	if call.progress == nil || strings.Contains(call.script, chosen) {
+		t.Fatal("the installation did not stream its log or put a secret in the command")
 	}
+	// A secret split across output chunks is still masked.
+	call.progress(" Container started, token " + chosen[:9])
+	call.progress(chosen[9:] + "\n")
 	call.reply <- chosen
 	p.until(t, "local deployment completed", func() bool { return s.docker.apps.job != nil && s.docker.apps.job.work.work.view.done })
-	if work := s.docker.apps.job.work.work.view; work.err != nil || work.output != "" {
-		t.Fatal("deployment failed or exposed unfiltered output")
+	if work := s.docker.apps.job.work.work.view; work.err != nil || strings.Contains(work.output, chosen) ||
+		!strings.Contains(work.output, "token ******") || !strings.Contains(work.output, locales.DockerAppLogStart()) {
+		t.Fatalf("deployment failed, or its log was missing or unmasked: %q", work.output)
 	}
+	wantTexts(t, tt, "installation log", "拉取镜像并启动容器")
+	saveShot(t, tt, "docker-baota-install-log-zh-CN.png")
 	project := composeDefaultDir(f.in.Name)
 	compose := remoteFiles.files[project+"/compose.yaml"]
 	if compose != string(rendered.Files[appstore.ComposeFile]) || !strings.Contains(compose, "\n  "+f.in.Name+":\n") {

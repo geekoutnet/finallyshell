@@ -74,7 +74,7 @@ func TestDockerAppStoreLive(t *testing.T) {
 			_, _ = remote.action(clean, project.Compose, monitor.ComposeDown, monitor.ComposeOptions{Volumes: true}, nil)
 			_ = remote.removeDir(clean, row)
 		})
-		if err := remote.deploy(ctx, project.Compose, app, rendered, manifest, registry); err != nil {
+		if err := remote.deploy(ctx, project.Compose, app, rendered, manifest, registry, nil); err != nil {
 			t.Fatalf("install %s: %v", instance, err)
 		}
 		data, err := remote.readFile(ctx, path.Join(project.Dir, appstore.ManifestFile))

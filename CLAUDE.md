@@ -65,6 +65,10 @@ Work is issue-driven; the `issue-workflow` skill
   Never run mutating tests against real or production servers.
 - Use the [docker-build skill](.claude/skills/docker-build/) for all local release-artifact packaging.
 - Releases from local packages go through the [release-local skill](.claude/skills/release-local/), only when the owner invokes it.
+- Build BaoTa-store-style features (a window with a table and forms,
+  server scripts, a cloud API) as plugins in `plugins/<id>/`, following the
+  [plugin-dev skill](.claude/skills/plugin-dev/) before any code; version
+  and publish them with the [plugin-release skill](.claude/skills/plugin-release/).
 - New UI text goes in `locales/en.json` and `locales/zh-Hans.json`, then
   `go tool mygo generate`; commit the regenerated `locales/catalog_gen.go`.
 - Run `go vet ./...` and `go tool mygo vet` before committing.

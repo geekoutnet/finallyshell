@@ -13,7 +13,7 @@ import (
 )
 
 // ReleaseURL is where the published plugins are: the assets of this
-// repository's release tagged "plugins" (a prerelease, never the latest,
+// repository's release tagged "plugins" (a full release, never the latest,
 // so the app's updates and version numbers ignore it).
 const ReleaseURL = "https://github.com/geekoutnet/finallyshell/releases/download/plugins/"
 

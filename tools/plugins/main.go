@@ -7,8 +7,9 @@
 //	go run ./tools/plugins publish -dry-run <id> write what it would upload into dist/plugins
 //
 // Plugins are published as the assets of this repository's release
-// tagged "plugins", a prerelease that is never the latest, so the app's
-// updates and the release version numbers ignore it. Each version is a
+// tagged "plugins", a full release that is never the latest one, so the
+// app's updates and install-mac.sh (which read the latest release) and
+// the release version numbers ignore it. Each version is a
 // zip of its own (<id>-<version>.zip); index.json lists them all, signed
 // into index.json.sig with signing.key, whose public half is
 // pluginhost.PublicKey. A version is published once: change the version
@@ -226,7 +227,7 @@ func publish(id string, dry bool) error {
 	}
 	if !exists {
 		notes := "Plugins of the app, installed from its Plugin Center. Not an app release."
-		if _, err := gh("release", "create", tag, "-R", repo, "--prerelease", "--latest=false", "--title", "Plugins", "--notes", notes, "--target", "dev"); err != nil {
+		if _, err := gh("release", "create", tag, "-R", repo, "--latest=false", "--title", "Plugins", "--notes", notes, "--target", "dev"); err != nil {
 			return err
 		}
 	}

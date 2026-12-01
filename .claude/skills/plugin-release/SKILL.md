@@ -7,8 +7,8 @@ description: Pack, version and publish Finallyshell's plugins (the folders in pl
 
 Plugins live in `plugins/<id>/` (`plugin.json`, `ui.json`, `main.js`,
 `scripts/`). They are published as the assets of **one fixed GitHub
-release of this repository, tagged `plugins`**: a prerelease that is never
-the latest, so the app's own updates (`releases/latest`) and release-local's
+release of this repository, tagged `plugins`**: a full release that is never
+marked the latest, so the app's own updates (`releases/latest`) and release-local's
 `v2.0.N` numbering ignore it. Its assets:
 
 - `<id>-<version>.zip`: one per published version, never replaced
@@ -68,7 +68,7 @@ when the owner asks to publish or push a plugin.
 3. `publish <id>`. It refuses when `plugins/<id>` has uncommitted changes
    (the release must match the repository), when the version is published
    already, or older than the published one. It creates the `plugins`
-   release on its first use (prerelease, not latest, at `dev`), uploads the
+   release on its first use (a full release, not latest, at `dev`), uploads the
    zip first and only then the index and its signature (`--clobber`), so the
    index never names a missing file. `gh` must be signed in with write
    access to `geekoutnet/finallyshell` (see the github-accounts skill).

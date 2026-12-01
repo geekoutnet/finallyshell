@@ -261,6 +261,7 @@ func (a *App) openDesktop(s *Session) {
 		a.sessions = slices.Insert(a.sessions, i+1, d)
 	}
 	a.active = slices.Index(a.sessions, d)
+	a.desktopOfferNewApps(s)
 }
 
 // desktopOf is the desktop of s's connection: s's desktop row's state, nil

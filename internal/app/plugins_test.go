@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 
+	"finallyshell/internal/config"
 	"finallyshell/internal/pluginhost"
 	"finallyshell/locales"
 
@@ -420,5 +421,42 @@ func TestPluginSecretKeyShapes(t *testing.T) {
 		if _, _, ok := pluginSecretHost(key); ok {
 			t.Errorf("%s accepted", key)
 		}
+	}
+}
+
+// A desktop layout saved before the plugin center gets its icon once:
+// removed by the user, it stays off.
+func TestDesktopOffersThePluginCenterToSavedLayouts(t *testing.T) {
+	a, _, tt, s := desktopTestApp(t)
+	has := func() bool {
+		return slices.ContainsFunc(a.desktopHostIcons(s, a.desktopHost(s)), func(i config.DesktopIcon) bool { return i.App == string(appPluginCenter) })
+	}
+	if !has() {
+		t.Fatal("the default layout has no plugin center")
+	}
+	removeIt := func() {
+		a.changeDesktopIcons(s, func(h *config.DesktopHost) {
+			h.Icons = slices.DeleteFunc(h.Icons, func(i config.DesktopIcon) bool { return i.App == string(appPluginCenter) })
+		})
+	}
+	// A saved layout from before the plugin center.
+	removeIt()
+	a.changeDesktopIcons(s, func(h *config.DesktopHost) { h.Offered = nil })
+	if has() {
+		t.Fatal("the layout kept the icon")
+	}
+	a.openDesktop(s)
+	tt.Frame()
+	if !has() || !slices.Contains(a.desktopHost(s).Offered, string(appPluginCenter)) {
+		t.Fatal("the saved layout did not get the plugin center")
+	}
+	if _, ok := tt.Find(locales.PluginCenter()); !ok {
+		t.Fatal("no Plugin Center icon on the desktop")
+	}
+	// The user removes it: it stays off.
+	removeIt()
+	a.openDesktop(s)
+	if has() {
+		t.Fatal("the plugin center came back after the user removed it")
 	}
 }

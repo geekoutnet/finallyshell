@@ -73,6 +73,9 @@ type DesktopHost struct {
 	Icons           []DesktopIcon `json:"icons,omitempty"`
 	IconsConfigured bool          `json:"iconsConfigured,omitempty"`
 	AutoArrange     bool          `json:"autoArrange,omitempty"`
+	// Offered are the apps added to the default desktop after this layout
+	// was saved that were put on it once: removed, they stay off.
+	Offered []string `json:"offered,omitempty"`
 	// Folders are the desktop's icon folders.
 	Folders []DesktopFolder `json:"folders,omitempty"`
 	// Favorites are the file manager's favorite folders (absolute paths).

@@ -107,6 +107,42 @@ func desktopHostFolders(h config.DesktopHost) []config.DesktopFolder {
 // folders and arrangement, nothing else.
 func desktopLayoutFields(to *config.DesktopHost, from config.DesktopHost) {
 	to.Icons, to.IconsConfigured, to.AutoArrange, to.Folders = from.Icons, from.IconsConfigured, from.AutoArrange, from.Folders
+	to.Offered = from.Offered
+}
+
+// desktopNewApps are apps added to the default desktop after users had
+// saved layouts of their own, which the default no longer reaches: each is
+// put once on a saved layout, so that it shows there too, and stays off
+// once the user removes it.
+var desktopNewApps = []desktopAppID{appPluginCenter}
+
+// desktopOfferNewApps puts the desktopNewApps that s's saved layout has
+// not had yet on it. The default layout shows them already.
+func (a *App) desktopOfferNewApps(s *Session) {
+	if s == nil || s.Host == nil {
+		return
+	}
+	h := a.desktopHost(s)
+	if !h.IconsConfigured && h.Icons == nil {
+		return
+	}
+	var add []string
+	for _, id := range desktopNewApps {
+		if !slices.Contains(h.Offered, string(id)) && desktopAppByID(id) != nil {
+			add = append(add, string(id))
+		}
+	}
+	if len(add) == 0 {
+		return
+	}
+	a.changeDesktopIcons(s, func(h *config.DesktopHost) {
+		h.Offered = append(slices.Clone(h.Offered), add...)
+		for _, id := range add {
+			if !slices.ContainsFunc(h.Icons, func(icon config.DesktopIcon) bool { return icon.App == id }) {
+				h.Icons = append(h.Icons, config.DesktopIcon{App: id, Col: -1, Row: -1})
+			}
+		}
+	})
 }
 
 // desktopHostOf is the desktop of the host id in prefs, with the shared

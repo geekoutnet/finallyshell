@@ -37,6 +37,14 @@ func TestEveryPluginLoads(t *testing.T) {
 			t.Errorf("%s: %v", e.Name(), err)
 			continue
 		}
+		filepath.WalkDir(e.Name(), func(path string, d os.DirEntry, err error) error {
+			if err == nil && d.Type().IsRegular() {
+				if data, _ := os.ReadFile(path); strings.Contains(string(data), "\r") {
+					t.Errorf("%s has CR line endings: servers' sh cannot run them", path)
+				}
+			}
+			return nil
+		})
 		if p.ID != e.Name() {
 			t.Errorf("folder %s holds plugin %s", e.Name(), p.ID)
 		}

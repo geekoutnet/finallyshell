@@ -1,3 +1,6 @@
 # Tests read their fixtures byte for byte: check them out as committed,
 # without turning their line endings into CRLF on Windows.
 **/testdata/** -text
+
+# Plugins run on Linux servers: their scripts must keep LF line endings.
+plugins/** text eol=lf

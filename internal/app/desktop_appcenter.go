@@ -129,6 +129,7 @@ func (a *App) desktopCenterHeader(c *ui.Context, w *desktopWindow, state *deskto
 			for _, category := range []struct{ id, name string }{
 				{"", locales.DesktopCenterAll()}, {desktopCatSystem, locales.DesktopCenterSystem()},
 				{desktopCatTools, locales.DesktopCenterTools()}, {desktopCatServer, locales.DesktopCenterServer()},
+				{desktopCatPlugins, locales.DesktopCenterPlugins()},
 			} {
 				selected := state.category == category.id
 				button := ui.Button(c.Key(category.id), category.name).Height(26).Radius(12).Checked(selected)

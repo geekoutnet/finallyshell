@@ -11,9 +11,9 @@ import (
 type UI struct {
 	// Menu is the list on the left; the chosen item's ID is the "menu"
 	// argument of every action. None hides the list.
-	Menu    []MenuItem `json:"menu,omitempty"`
-	Toolbar []Button   `json:"toolbar,omitempty"`
-	Table   *Table     `json:"table,omitempty"`
+	Menu    []MenuItem       `json:"menu,omitempty"`
+	Toolbar []Button         `json:"toolbar,omitempty"`
+	Table   *Table           `json:"table,omitempty"`
 	Forms   map[string]*Form `json:"forms,omitempty"`
 	// SettingsForm titles the form of the manifest's settings and names
 	// the action that checks them before they are kept.
@@ -29,12 +29,12 @@ type MenuItem struct {
 // Button is a button of the toolbar, of a banner, or a link in a table's
 // cell. It does one of: open a form, open the settings, run an action.
 type Button struct {
-	Label   Text   `json:"label"`
-	Primary bool   `json:"primary,omitempty"`
-	Danger  bool   `json:"danger,omitempty"`
-	Form    string `json:"form,omitempty"`
-	Settings bool  `json:"settings,omitempty"`
-	Action  string `json:"action,omitempty"`
+	Label    Text   `json:"label"`
+	Primary  bool   `json:"primary,omitempty"`
+	Danger   bool   `json:"danger,omitempty"`
+	Form     string `json:"form,omitempty"`
+	Settings bool   `json:"settings,omitempty"`
+	Action   string `json:"action,omitempty"`
 	// Confirm asks first, with the row's fields put into its {field}s.
 	Confirm Text `json:"confirm,omitempty"`
 	// Log shows the action's output as it runs, in a dialog.
@@ -67,14 +67,14 @@ type Column struct {
 // Form is a dialog with fields. Load fills them (with the row of a link
 // that opened it); Submit gets their values with the row's and the menu.
 type Form struct {
-	Title       Text     `json:"title"`
-	Description Text     `json:"description,omitempty"`
-	Load        string   `json:"load,omitempty"`
-	Submit      string   `json:"submit"`
-	SubmitLabel Text     `json:"submitLabel,omitempty"`
-	Log         bool     `json:"log,omitempty"`
-	Fields      []Field  `json:"fields"`
-	Help        []Link   `json:"help,omitempty"`
+	Title       Text    `json:"title"`
+	Description Text    `json:"description,omitempty"`
+	Load        string  `json:"load,omitempty"`
+	Submit      string  `json:"submit"`
+	SubmitLabel Text    `json:"submitLabel,omitempty"`
+	Log         bool    `json:"log,omitempty"`
+	Fields      []Field `json:"fields"`
+	Help        []Link  `json:"help,omitempty"`
 }
 
 // SettingsForm is the form of the manifest's settings.
@@ -86,12 +86,12 @@ type SettingsForm struct {
 
 // Field is a field of a form.
 type Field struct {
-	Name        string   `json:"name"`
-	Label       Text     `json:"label"`
-	Type        string   `json:"type"`
-	Placeholder Text     `json:"placeholder,omitempty"`
-	Help        Text     `json:"help,omitempty"`
-	Required    bool     `json:"required,omitempty"`
+	Name        string `json:"name"`
+	Label       Text   `json:"label"`
+	Type        string `json:"type"`
+	Placeholder Text   `json:"placeholder,omitempty"`
+	Help        Text   `json:"help,omitempty"`
+	Required    bool   `json:"required,omitempty"`
 	// Pattern is a regular expression a non-empty value must match;
 	// Message what to say when it does not.
 	Pattern string   `json:"pattern,omitempty"`

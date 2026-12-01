@@ -587,6 +587,7 @@ func (a *App) deleteHostSecrets(id string) {
 	for _, name := range hostSecretNames {
 		a.deleteSecret(hostSecretKey(id, name))
 	}
+	a.forgetHostPlugins(id)
 }
 
 // copyHostSecrets copies the secrets the store keeps for from to the

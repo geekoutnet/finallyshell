@@ -58453,3 +58453,485 @@ func MihomoWrongVersion(version string) string { return In(i18n.Locale()).Mihomo
 func (msgs Messages) MihomoWrongVersion(version string) string {
 	return Catalog.Format(msgs.locale, "mihomoWrongVersion", map[string]any{"version": version})
 }
+
+// DesktopCenterPlugins says "Plugins"
+// in the language the app shows.
+func DesktopCenterPlugins() string { return In(i18n.Locale()).DesktopCenterPlugins() }
+
+// DesktopCenterPlugins says "Plugins"
+// in the language of msgs.
+func (msgs Messages) DesktopCenterPlugins() string {
+	return Catalog.Format(msgs.locale, "desktopCenterPlugins", nil)
+}
+
+// DesktopShellPlugins says "Plugins"
+// in the language the app shows.
+func DesktopShellPlugins() string { return In(i18n.Locale()).DesktopShellPlugins() }
+
+// DesktopShellPlugins says "Plugins"
+// in the language of msgs.
+func (msgs Messages) DesktopShellPlugins() string {
+	return Catalog.Format(msgs.locale, "desktopShellPlugins", nil)
+}
+
+// PluginCenter says "Plugin Center"
+// in the language the app shows.
+func PluginCenter() string { return In(i18n.Locale()).PluginCenter() }
+
+// PluginCenter says "Plugin Center"
+// in the language of msgs.
+func (msgs Messages) PluginCenter() string {
+	return Catalog.Format(msgs.locale, "pluginCenter", nil)
+}
+
+// PluginCenterAbout says "Install, update and remove plugins: features added without updating the app"
+// in the language the app shows.
+func PluginCenterAbout() string { return In(i18n.Locale()).PluginCenterAbout() }
+
+// PluginCenterAbout says "Install, update and remove plugins: features added without updating the app"
+// in the language of msgs.
+func (msgs Messages) PluginCenterAbout() string {
+	return Catalog.Format(msgs.locale, "pluginCenterAbout", nil)
+}
+
+// PluginStore says "Store"
+// in the language the app shows.
+func PluginStore() string { return In(i18n.Locale()).PluginStore() }
+
+// PluginStore says "Store"
+// in the language of msgs.
+func (msgs Messages) PluginStore() string {
+	return Catalog.Format(msgs.locale, "pluginStore", nil)
+}
+
+// PluginInstalledTab says "{count, plural, =0 {Installed} one {Installed (#)} other {Installed (#)}}"
+// in the language the app shows.
+func PluginInstalledTab(count int) string { return In(i18n.Locale()).PluginInstalledTab(count) }
+
+// PluginInstalledTab says "{count, plural, =0 {Installed} one {Installed (#)} other {Installed (#)}}"
+// in the language of msgs.
+func (msgs Messages) PluginInstalledTab(count int) string {
+	return Catalog.Format(msgs.locale, "pluginInstalledTab", map[string]any{"count": count})
+}
+
+// PluginStoreNote says "Plugins are published with the app on GitHub (geekoutnet/finallyshell, the plugins release) and signed. An installed …"
+// in the language the app shows.
+func PluginStoreNote() string { return In(i18n.Locale()).PluginStoreNote() }
+
+// PluginStoreNote says "Plugins are published with the app on GitHub (geekoutnet/finallyshell, the plugins release) and signed. An installed …"
+// in the language of msgs.
+func (msgs Messages) PluginStoreNote() string {
+	return Catalog.Format(msgs.locale, "pluginStoreNote", nil)
+}
+
+// PluginStoreBroken says "The plugins folder cannot be opened: {error}"
+// in the language the app shows.
+func PluginStoreBroken(error string) string { return In(i18n.Locale()).PluginStoreBroken(error) }
+
+// PluginStoreBroken says "The plugins folder cannot be opened: {error}"
+// in the language of msgs.
+func (msgs Messages) PluginStoreBroken(error string) string {
+	return Catalog.Format(msgs.locale, "pluginStoreBroken", map[string]any{"error": error})
+}
+
+// PluginIndexFailed says "Could not read the plugin list: {error}"
+// in the language the app shows.
+func PluginIndexFailed(error string) string { return In(i18n.Locale()).PluginIndexFailed(error) }
+
+// PluginIndexFailed says "Could not read the plugin list: {error}"
+// in the language of msgs.
+func (msgs Messages) PluginIndexFailed(error string) string {
+	return Catalog.Format(msgs.locale, "pluginIndexFailed", map[string]any{"error": error})
+}
+
+// PluginIndexMissing says "No plugins are published yet."
+// in the language the app shows.
+func PluginIndexMissing() string { return In(i18n.Locale()).PluginIndexMissing() }
+
+// PluginIndexMissing says "No plugins are published yet."
+// in the language of msgs.
+func (msgs Messages) PluginIndexMissing() string {
+	return Catalog.Format(msgs.locale, "pluginIndexMissing", nil)
+}
+
+// PluginIndexNone says "Refresh to read the plugin list."
+// in the language the app shows.
+func PluginIndexNone() string { return In(i18n.Locale()).PluginIndexNone() }
+
+// PluginIndexNone says "Refresh to read the plugin list."
+// in the language of msgs.
+func (msgs Messages) PluginIndexNone() string {
+	return Catalog.Format(msgs.locale, "pluginIndexNone", nil)
+}
+
+// PluginIndexEmpty says "The plugin list is empty."
+// in the language the app shows.
+func PluginIndexEmpty() string { return In(i18n.Locale()).PluginIndexEmpty() }
+
+// PluginIndexEmpty says "The plugin list is empty."
+// in the language of msgs.
+func (msgs Messages) PluginIndexEmpty() string {
+	return Catalog.Format(msgs.locale, "pluginIndexEmpty", nil)
+}
+
+// PluginInstallNow says "Install Now"
+// in the language the app shows.
+func PluginInstallNow() string { return In(i18n.Locale()).PluginInstallNow() }
+
+// PluginInstallNow says "Install Now"
+// in the language of msgs.
+func (msgs Messages) PluginInstallNow() string {
+	return Catalog.Format(msgs.locale, "pluginInstallNow", nil)
+}
+
+// PluginInstall says "Install"
+// in the language the app shows.
+func PluginInstall() string { return In(i18n.Locale()).PluginInstall() }
+
+// PluginInstall says "Install"
+// in the language of msgs.
+func (msgs Messages) PluginInstall() string {
+	return Catalog.Format(msgs.locale, "pluginInstall", nil)
+}
+
+// PluginUpdate says "Update to {version}"
+// in the language the app shows.
+func PluginUpdate(version string) string { return In(i18n.Locale()).PluginUpdate(version) }
+
+// PluginUpdate says "Update to {version}"
+// in the language of msgs.
+func (msgs Messages) PluginUpdate(version string) string {
+	return Catalog.Format(msgs.locale, "pluginUpdate", map[string]any{"version": version})
+}
+
+// PluginOpen says "Open"
+// in the language the app shows.
+func PluginOpen() string { return In(i18n.Locale()).PluginOpen() }
+
+// PluginOpen says "Open"
+// in the language of msgs.
+func (msgs Messages) PluginOpen() string {
+	return Catalog.Format(msgs.locale, "pluginOpen", nil)
+}
+
+// PluginNeedsApp says "Needs app {version} or later"
+// in the language the app shows.
+func PluginNeedsApp(version string) string { return In(i18n.Locale()).PluginNeedsApp(version) }
+
+// PluginNeedsApp says "Needs app {version} or later"
+// in the language of msgs.
+func (msgs Messages) PluginNeedsApp(version string) string {
+	return Catalog.Format(msgs.locale, "pluginNeedsApp", map[string]any{"version": version})
+}
+
+// PluginInstalling says "Installing…"
+// in the language the app shows.
+func PluginInstalling() string { return In(i18n.Locale()).PluginInstalling() }
+
+// PluginInstalling says "Installing…"
+// in the language of msgs.
+func (msgs Messages) PluginInstalling() string {
+	return Catalog.Format(msgs.locale, "pluginInstalling", nil)
+}
+
+// PluginInstalled says "Installed {version}."
+// in the language the app shows.
+func PluginInstalled(version string) string { return In(i18n.Locale()).PluginInstalled(version) }
+
+// PluginInstalled says "Installed {version}."
+// in the language of msgs.
+func (msgs Messages) PluginInstalled(version string) string {
+	return Catalog.Format(msgs.locale, "pluginInstalled", map[string]any{"version": version})
+}
+
+// PluginInstallTitle says "Install {name} {version}?"
+// in the language the app shows.
+func PluginInstallTitle(name string, version string) string {
+	return In(i18n.Locale()).PluginInstallTitle(name, version)
+}
+
+// PluginInstallTitle says "Install {name} {version}?"
+// in the language of msgs.
+func (msgs Messages) PluginInstallTitle(name string, version string) string {
+	return Catalog.Format(msgs.locale, "pluginInstallTitle", map[string]any{"name": name, "version": version})
+}
+
+// PluginInstallPerms says "This plugin may:"
+// in the language the app shows.
+func PluginInstallPerms() string { return In(i18n.Locale()).PluginInstallPerms() }
+
+// PluginInstallPerms says "This plugin may:"
+// in the language of msgs.
+func (msgs Messages) PluginInstallPerms() string {
+	return Catalog.Format(msgs.locale, "pluginInstallPerms", nil)
+}
+
+// PluginPermRoot says "Run commands on the server as root"
+// in the language the app shows.
+func PluginPermRoot() string { return In(i18n.Locale()).PluginPermRoot() }
+
+// PluginPermRoot says "Run commands on the server as root"
+// in the language of msgs.
+func (msgs Messages) PluginPermRoot() string {
+	return Catalog.Format(msgs.locale, "pluginPermRoot", nil)
+}
+
+// PluginPermExec says "Run commands on the server"
+// in the language the app shows.
+func PluginPermExec() string { return In(i18n.Locale()).PluginPermExec() }
+
+// PluginPermExec says "Run commands on the server"
+// in the language of msgs.
+func (msgs Messages) PluginPermExec() string {
+	return Catalog.Format(msgs.locale, "pluginPermExec", nil)
+}
+
+// PluginPermHTTP says "Reach {hosts}"
+// in the language the app shows.
+func PluginPermHTTP(hosts string) string { return In(i18n.Locale()).PluginPermHTTP(hosts) }
+
+// PluginPermHTTP says "Reach {hosts}"
+// in the language of msgs.
+func (msgs Messages) PluginPermHTTP(hosts string) string {
+	return Catalog.Format(msgs.locale, "pluginPermHTTP", map[string]any{"hosts": hosts})
+}
+
+// PluginPermNone says "Nothing outside its window"
+// in the language the app shows.
+func PluginPermNone() string { return In(i18n.Locale()).PluginPermNone() }
+
+// PluginPermNone says "Nothing outside its window"
+// in the language of msgs.
+func (msgs Messages) PluginPermNone() string {
+	return Catalog.Format(msgs.locale, "pluginPermNone", nil)
+}
+
+// PluginNoneInstalled says "No plugins are installed."
+// in the language the app shows.
+func PluginNoneInstalled() string { return In(i18n.Locale()).PluginNoneInstalled() }
+
+// PluginNoneInstalled says "No plugins are installed."
+// in the language of msgs.
+func (msgs Messages) PluginNoneInstalled() string {
+	return Catalog.Format(msgs.locale, "pluginNoneInstalled", nil)
+}
+
+// PluginEnabled says "On"
+// in the language the app shows.
+func PluginEnabled() string { return In(i18n.Locale()).PluginEnabled() }
+
+// PluginEnabled says "On"
+// in the language of msgs.
+func (msgs Messages) PluginEnabled() string {
+	return Catalog.Format(msgs.locale, "pluginEnabled", nil)
+}
+
+// PluginUninstall says "Uninstall"
+// in the language the app shows.
+func PluginUninstall() string { return In(i18n.Locale()).PluginUninstall() }
+
+// PluginUninstall says "Uninstall"
+// in the language of msgs.
+func (msgs Messages) PluginUninstall() string {
+	return Catalog.Format(msgs.locale, "pluginUninstall", nil)
+}
+
+// PluginUninstallTitle says "Uninstall {name}?"
+// in the language the app shows.
+func PluginUninstallTitle(name string) string { return In(i18n.Locale()).PluginUninstallTitle(name) }
+
+// PluginUninstallTitle says "Uninstall {name}?"
+// in the language of msgs.
+func (msgs Messages) PluginUninstallTitle(name string) string {
+	return Catalog.Format(msgs.locale, "pluginUninstallTitle", map[string]any{"name": name})
+}
+
+// PluginUninstallNote says "What the plugin did on your servers stays, as buckets it mounted: undo it in the plugin first if needed."
+// in the language the app shows.
+func PluginUninstallNote() string { return In(i18n.Locale()).PluginUninstallNote() }
+
+// PluginUninstallNote says "What the plugin did on your servers stays, as buckets it mounted: undo it in the plugin first if needed."
+// in the language of msgs.
+func (msgs Messages) PluginUninstallNote() string {
+	return Catalog.Format(msgs.locale, "pluginUninstallNote", nil)
+}
+
+// PluginUninstallPurge says "Also delete its settings and keys"
+// in the language the app shows.
+func PluginUninstallPurge() string { return In(i18n.Locale()).PluginUninstallPurge() }
+
+// PluginUninstallPurge says "Also delete its settings and keys"
+// in the language of msgs.
+func (msgs Messages) PluginUninstallPurge() string {
+	return Catalog.Format(msgs.locale, "pluginUninstallPurge", nil)
+}
+
+// PluginDevTitle says "Developer mode"
+// in the language the app shows.
+func PluginDevTitle() string { return In(i18n.Locale()).PluginDevTitle() }
+
+// PluginDevTitle says "Developer mode"
+// in the language of msgs.
+func (msgs Messages) PluginDevTitle() string {
+	return Catalog.Format(msgs.locale, "pluginDevTitle", nil)
+}
+
+// PluginDevNote says "Load a plugin from a folder of yours, unsigned: it reloads as its files change, while the plugin center is open."
+// in the language the app shows.
+func PluginDevNote() string { return In(i18n.Locale()).PluginDevNote() }
+
+// PluginDevNote says "Load a plugin from a folder of yours, unsigned: it reloads as its files change, while the plugin center is open."
+// in the language of msgs.
+func (msgs Messages) PluginDevNote() string {
+	return Catalog.Format(msgs.locale, "pluginDevNote", nil)
+}
+
+// PluginDevAdd says "Load a Plugin Folder…"
+// in the language the app shows.
+func PluginDevAdd() string { return In(i18n.Locale()).PluginDevAdd() }
+
+// PluginDevAdd says "Load a Plugin Folder…"
+// in the language of msgs.
+func (msgs Messages) PluginDevAdd() string {
+	return Catalog.Format(msgs.locale, "pluginDevAdd", nil)
+}
+
+// PluginDevChoose says "Choose a plugin's folder"
+// in the language the app shows.
+func PluginDevChoose() string { return In(i18n.Locale()).PluginDevChoose() }
+
+// PluginDevChoose says "Choose a plugin's folder"
+// in the language of msgs.
+func (msgs Messages) PluginDevChoose() string {
+	return Catalog.Format(msgs.locale, "pluginDevChoose", nil)
+}
+
+// PluginDevBadge says "In development"
+// in the language the app shows.
+func PluginDevBadge() string { return In(i18n.Locale()).PluginDevBadge() }
+
+// PluginDevBadge says "In development"
+// in the language of msgs.
+func (msgs Messages) PluginDevBadge() string {
+	return Catalog.Format(msgs.locale, "pluginDevBadge", nil)
+}
+
+// PluginDevLoaded says "Loaded from the folder."
+// in the language the app shows.
+func PluginDevLoaded() string { return In(i18n.Locale()).PluginDevLoaded() }
+
+// PluginDevLoaded says "Loaded from the folder."
+// in the language of msgs.
+func (msgs Messages) PluginDevLoaded() string {
+	return Catalog.Format(msgs.locale, "pluginDevLoaded", nil)
+}
+
+// PluginDevReloaded says "Reloaded: its files changed."
+// in the language the app shows.
+func PluginDevReloaded() string { return In(i18n.Locale()).PluginDevReloaded() }
+
+// PluginDevReloaded says "Reloaded: its files changed."
+// in the language of msgs.
+func (msgs Messages) PluginDevReloaded() string {
+	return Catalog.Format(msgs.locale, "pluginDevReloaded", nil)
+}
+
+// PluginViaNode says "Node: {name}"
+// in the language the app shows.
+func PluginViaNode(name string) string { return In(i18n.Locale()).PluginViaNode(name) }
+
+// PluginViaNode says "Node: {name}"
+// in the language of msgs.
+func (msgs Messages) PluginViaNode(name string) string {
+	return Catalog.Format(msgs.locale, "pluginViaNode", map[string]any{"name": name})
+}
+
+// PluginNotInstalled says "This plugin is no longer installed."
+// in the language the app shows.
+func PluginNotInstalled() string { return In(i18n.Locale()).PluginNotInstalled() }
+
+// PluginNotInstalled says "This plugin is no longer installed."
+// in the language of msgs.
+func (msgs Messages) PluginNotInstalled() string {
+	return Catalog.Format(msgs.locale, "pluginNotInstalled", nil)
+}
+
+// PluginLoadFailed says "The plugin does not load: {error}"
+// in the language the app shows.
+func PluginLoadFailed(error string) string { return In(i18n.Locale()).PluginLoadFailed(error) }
+
+// PluginLoadFailed says "The plugin does not load: {error}"
+// in the language of msgs.
+func (msgs Messages) PluginLoadFailed(error string) string {
+	return Catalog.Format(msgs.locale, "pluginLoadFailed", map[string]any{"error": error})
+}
+
+// PluginRows says "{count, plural, one {# item} other {# items}}"
+// in the language the app shows.
+func PluginRows(count int) string { return In(i18n.Locale()).PluginRows(count) }
+
+// PluginRows says "{count, plural, one {# item} other {# items}}"
+// in the language of msgs.
+func (msgs Messages) PluginRows(count int) string {
+	return Catalog.Format(msgs.locale, "pluginRows", map[string]any{"count": count})
+}
+
+// PluginSettings says "{name} Settings"
+// in the language the app shows.
+func PluginSettings(name string) string { return In(i18n.Locale()).PluginSettings(name) }
+
+// PluginSettings says "{name} Settings"
+// in the language of msgs.
+func (msgs Messages) PluginSettings(name string) string {
+	return Catalog.Format(msgs.locale, "pluginSettings", map[string]any{"name": name})
+}
+
+// PluginSettingsSaved says "Settings saved."
+// in the language the app shows.
+func PluginSettingsSaved() string { return In(i18n.Locale()).PluginSettingsSaved() }
+
+// PluginSettingsSaved says "Settings saved."
+// in the language of msgs.
+func (msgs Messages) PluginSettingsSaved() string {
+	return Catalog.Format(msgs.locale, "pluginSettingsSaved", nil)
+}
+
+// PluginSecretKept says "Saved: leave empty to keep it"
+// in the language the app shows.
+func PluginSecretKept() string { return In(i18n.Locale()).PluginSecretKept() }
+
+// PluginSecretKept says "Saved: leave empty to keep it"
+// in the language of msgs.
+func (msgs Messages) PluginSecretKept() string {
+	return Catalog.Format(msgs.locale, "pluginSecretKept", nil)
+}
+
+// PluginFieldRequired says "{field} cannot be empty."
+// in the language the app shows.
+func PluginFieldRequired(field string) string { return In(i18n.Locale()).PluginFieldRequired(field) }
+
+// PluginFieldRequired says "{field} cannot be empty."
+// in the language of msgs.
+func (msgs Messages) PluginFieldRequired(field string) string {
+	return Catalog.Format(msgs.locale, "pluginFieldRequired", map[string]any{"field": field})
+}
+
+// PluginFieldInvalid says "{field} is not valid."
+// in the language the app shows.
+func PluginFieldInvalid(field string) string { return In(i18n.Locale()).PluginFieldInvalid(field) }
+
+// PluginFieldInvalid says "{field} is not valid."
+// in the language of msgs.
+func (msgs Messages) PluginFieldInvalid(field string) string {
+	return Catalog.Format(msgs.locale, "pluginFieldInvalid", map[string]any{"field": field})
+}
+
+// PluginNoKeychain says "The system has no credential store to keep the key in."
+// in the language the app shows.
+func PluginNoKeychain() string { return In(i18n.Locale()).PluginNoKeychain() }
+
+// PluginNoKeychain says "The system has no credential store to keep the key in."
+// in the language of msgs.
+func (msgs Messages) PluginNoKeychain() string {
+	return Catalog.Format(msgs.locale, "pluginNoKeychain", nil)
+}

@@ -370,6 +370,8 @@ type App struct {
 	// The SSL certificates app (desktop_certs.go): this computer's
 	// certificates, the one being issued and its dialogs.
 	certs certsState
+	// plugins are the installed plugins and the plugin center (plugins.go).
+	plugins pluginsState
 }
 
 // New makes the app's state, with the hosts and settings saved on disk.
@@ -409,6 +411,7 @@ func New(plat Platform) *App {
 	a.transfers.init()
 	a.initSystemProxy()
 	a.initMihomo()
+	a.initPlugins()
 	return a
 }
 

@@ -56,9 +56,10 @@ const (
 
 // Categories of desktop apps, as the app center groups them.
 const (
-	desktopCatSystem = "system" // this PC, files, terminal, trash, settings, task manager
-	desktopCatTools  = "tools"  // browser, AI
-	desktopCatServer = "server" // the session's tools: Docker, databases, sites…
+	desktopCatSystem  = "system"  // this PC, files, terminal, trash, settings, task manager
+	desktopCatTools   = "tools"   // browser, AI
+	desktopCatServer  = "server"  // the session's tools: Docker, databases, sites…
+	desktopCatPlugins = "plugins" // the plugin center and the installed plugins
 )
 
 // desktopApp is an app of the desktop.
@@ -89,6 +90,8 @@ type desktopApp struct {
 	closing func(a *App, w *desktopWindow) bool
 	// available, if set, hides the app for sessions it cannot serve.
 	available func(s *Session) bool
+	// closed, if set, is called once a window of it is closed.
+	closed func(a *App, w *desktopWindow)
 }
 
 // desktopSize is a width and a height in DIPs.
@@ -98,7 +101,7 @@ type desktopSize struct{ W, H float32 }
 var desktopApps []*desktopApp
 
 // registerDesktopApp adds app to the desktop's apps. Call it from an
-// init func.
+// init func, or on the UI thread for an app added at run time (a plugin).
 func registerDesktopApp(app desktopApp) {
 	if app.id == "" || app.view == nil || desktopAppByID(app.id) != nil {
 		panic("desktop: bad or duplicate app " + string(app.id))
@@ -111,6 +114,21 @@ func registerDesktopApp(app desktopApp) {
 	}
 	desktopApps = append(desktopApps, &app)
 	sort.SliceStable(desktopApps, func(i, j int) bool { return desktopApps[i].order < desktopApps[j].order })
+}
+
+// unregisterDesktopApp removes the app id, which registerDesktopApp
+// added at run time, and closes its windows. It is on the UI thread.
+func (a *App) unregisterDesktopApp(id desktopAppID) {
+	for _, s := range a.sessions {
+		if d := a.desktopOf(s); d != nil {
+			for _, w := range slices.Clone(d.windows) {
+				if w.app.id == id {
+					a.desktopClose(w)
+				}
+			}
+		}
+	}
+	desktopApps = slices.DeleteFunc(desktopApps, func(app *desktopApp) bool { return app.id == id })
 }
 
 // desktopAppByID is the app id, nil for none.
@@ -324,7 +342,11 @@ func (a *App) desktopClose(w *desktopWindow) {
 	if d == nil {
 		return
 	}
+	open := slices.Contains(d.windows, w)
 	d.windows = slices.DeleteFunc(d.windows, func(x *desktopWindow) bool { return x == w })
+	if open && w.app.closed != nil {
+		w.app.closed(a, w)
+	}
 	delete(d.shell.hidden, w)
 	if len(d.shell.hidden) == 0 {
 		d.shell.hidden, d.shell.hiddenFocus = nil, nil

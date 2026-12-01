@@ -67,6 +67,7 @@ func (a *App) desktopLauncher(c *ui.Context, d *desktopState, s *Session) {
 				name func() string
 			}{
 				{desktopCatSystem, locales.DesktopShellSystem}, {desktopCatTools, locales.DesktopShellTools}, {desktopCatServer, locales.DesktopShellServer},
+				{desktopCatPlugins, locales.DesktopShellPlugins},
 			} {
 				if !slices.ContainsFunc(apps, func(app *desktopApp) bool { return app.category == group.id }) {
 					continue

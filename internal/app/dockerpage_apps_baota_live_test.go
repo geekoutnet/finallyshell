@@ -145,7 +145,7 @@ func runDockerAppBaotaLive(t *testing.T, online bool) {
 			t.Fatalf("%s的应用任务失败", step)
 		}
 		if logEntry != "" && !strings.Contains(view.output, logEntry) {
-			t.Fatal("已安装应用的日志未包含本次 HTTP 请求")
+			t.Fatalf("%s的任务日志缺少预期内容", step)
 		}
 		click(ui.RoleButton, locales.Close())
 	}
@@ -218,8 +218,8 @@ func runDockerAppBaotaLive(t *testing.T, online bool) {
 	}
 	typeInto(t, tt, locales.FieldName(), project)
 	typeInto(t, tt, locales.DockerCmpDirectory(), dir)
-	if field, ok := tt.AccessByRole(ui.RoleTextField, baotaLiveSecretField); !ok || !field.Password {
-		t.Fatal("安装表单缺少合成密钥输入框")
+	if field, ok := tt.AccessByRole(ui.RoleTextField, baotaLiveSecretField); !ok || field.Password {
+		t.Fatal("安装表单缺少合成密钥输入框，或密码未以明文显示")
 	}
 	typeInto(t, tt, baotaLiveSecretField, secret)
 	click(ui.RoleButton, locales.DockerAppReviewDeployment())
@@ -250,7 +250,7 @@ func runDockerAppBaotaLive(t *testing.T, online bool) {
 	const clock = "date -u +%Y-%m-%dT%H:%M:%S.%NZ"
 	since := run("取得安装前的箱内时间", clock)
 	click(ui.RoleButton, locales.DockerAppTrustInstall())
-	finishJob("安装合成应用", "")
+	finishJob("安装合成应用", locales.DockerAppLogStart())
 	until := run("取得安装后的箱内时间", clock)
 	if run("检查安装期间的镜像拉取事件", engine.Line("events", "--since", since, "--until", until,
 		"--filter", "type=image", "--filter", "event=pull", "--format", "{{.Action}}")) != "" {

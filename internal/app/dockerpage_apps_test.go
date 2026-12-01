@@ -424,13 +424,15 @@ func TestDockerAppImportedInstallReview(t *testing.T) {
 	call = waitDockerAction(t, calls, "'config'")
 	call.reply <- ""
 	call = waitDockerAction(t, calls, "'up' '-d'")
-	if call.progress != nil {
-		t.Fatal("external deployment exposed a progress log")
+	if call.progress == nil {
+		t.Fatal("external deployment did not stream its log")
 	}
+	call.progress("Creating cache with " + secret + "\n")
 	call.reply <- secret
 	p.until(t, "external deployment", func() bool { return s.docker.apps.job != nil && s.docker.apps.job.work.work.view.done })
-	if s.docker.apps.job.work.work.view.output != "" || tt.HasText(secret) {
-		t.Fatal("external deployment exposed unfiltered output")
+	if output := s.docker.apps.job.work.work.view.output; !strings.Contains(output, "Creating cache with ******") ||
+		strings.Contains(output, secret) || tt.HasText(secret) {
+		t.Fatalf("external deployment log was missing or exposed a secret: %q", output)
 	}
 	file := composeDefaultDir(form.in.Name) + "/" + appstore.ComposeFile
 	if remoteFiles.files[file] != string(rendered.Files[appstore.ComposeFile]) {

@@ -1494,6 +1494,9 @@ the deployment, open the rendered Compose files if needed, and confirm that
 you trust the source before installing.
 Compose uses `.env` on the server. The review leaves `.env` hidden and only
 shows the Compose files when requested because they can contain secrets.
+Password fields in the installation form show their values so they can be
+checked and copied. While installing, the log shows each step and the
+Compose output, such as image pulls, with the chosen passwords masked.
 
 BaoTa catalogs show the original application names, descriptions and
 categories. **Install** reads a local template ZIP or downloads only the

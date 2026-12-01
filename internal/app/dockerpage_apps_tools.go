@@ -408,7 +408,7 @@ func (a *App) dockerAppModelDialog(c *ui.Context, s *Session, d *dockerAppDialog
 		ui.Text(c, locales.DockerAppConfirm(label, d.value+" · "+d.row.project.Project))
 		return label, func() { a.dockerAppModelJob(s, d, verb, d.value) }
 	}
-	dockerAppField(c, locales.DockerAppModelName(), &d.value, false)
+	dockerAppField(c, locales.DockerAppModelName(), &d.value)
 	ui.Row(c).Wrap().Gap(6).Children(func() {
 		ui.MenuButton(c, locales.DockerAppModelSuggestions(), func(menu *ui.Menu) {
 			for _, model := range appstore.ModelSuggestions() {

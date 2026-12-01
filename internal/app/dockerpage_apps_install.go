@@ -220,7 +220,7 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 			dockerAppExternalSource(c, f.app.Source)
 		}
 		ui.Row(c).Gap(8).FillWidth().Children(func() {
-			dockerAppField(c, locales.FieldName(), &f.in.Name, false)
+			dockerAppField(c, locales.FieldName(), &f.in.Name)
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 				ui.Text(c, locales.DockerAppVersion()).FontSize(12)
 				ui.MenuButton(c, f.in.Version, func(menu *ui.Menu) {
@@ -248,7 +248,7 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 			ui.Text(c, locales.DockerAppBaotaDatabase()).TextColor(colors.warningText).FontSize(12)
 		}
 		if f.app.Web != nil {
-			dockerAppField(c, locales.DockerAppDomain(), &f.in.Domain, false)
+			dockerAppField(c, locales.DockerAppDomain(), &f.in.Domain)
 			if f.in.Domain != "" {
 				f.in.External = false
 				widgets.Muted(c, locales.DockerAppDomainHelp()).FontSize(12)
@@ -278,11 +278,11 @@ func (a *App) dockerAppInstallView(c *ui.Context, s *Session) {
 		}
 		if f.baota == nil && f.advanced {
 			ui.Row(c).Gap(8).FillWidth().Children(func() {
-				dockerAppField(c, locales.DockerAppCPU(), &f.cpu, false)
-				dockerAppField(c, locales.DockerAppMemory(), &f.mem, false)
+				dockerAppField(c, locales.DockerAppCPU(), &f.cpu)
+				dockerAppField(c, locales.DockerAppMemory(), &f.mem)
 			})
 			widgets.Muted(c, locales.DockerAppLimits(engine.CPUs, int(engine.MemTotal>>20))).FontSize(12)
-			dockerAppField(c, locales.DockerAppTimezone(), &f.in.Timezone, false)
+			dockerAppField(c, locales.DockerAppTimezone(), &f.in.Timezone)
 			for _, p := range f.app.Params {
 				if p.Advanced {
 					dockerAppParameter(c.Key(p.Key), f, p)
@@ -407,13 +407,11 @@ func (a *App) dockerAppInstallReviewView(c *ui.Context, s *Session, f *dockerApp
 	}
 }
 
-func dockerAppField(c *ui.Context, label string, value *string, private bool) {
+// Passwords are shown in plain text so they can be checked and copied.
+func dockerAppField(c *ui.Context, label string, value *string) {
 	ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 		ui.Text(c, label).FontSize(12)
-		input := ui.TextInput(c, value).Label(label).FillWidth()
-		if private {
-			input.Password()
-		}
+		ui.TextInput(c, value).Label(label).FillWidth()
 	})
 }
 
@@ -436,13 +434,13 @@ func dockerAppParameter(c *ui.Context, f *dockerAppInstall, p appstore.Param) {
 		return
 	case appstore.ParamPassword:
 		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.End).Children(func() {
-			dockerAppField(c, label, &value, true)
+			dockerAppField(c, label, &value)
 			if ui.Button(c, locales.DockerAppGenerate()).Shrink(0).Clicked() {
 				value = appstore.RandomPassword(20)
 			}
 		})
 	default:
-		dockerAppField(c, label, &value, false)
+		dockerAppField(c, label, &value)
 	}
 	f.in.Values[p.Key] = value
 	if help := p.Help.In(dockerAppLang()); help != "" {
@@ -612,8 +610,8 @@ func (a *App) dockerAppCheckInstall(s *Session, f *dockerAppInstall) {
 				} else if app.Provides != "" {
 					finish = func() { a.dockerAppOpenDialog(s, dockerInstalledApp{app, manifest, project}, "database") }
 				}
-				a.dockerAppStartJob(s, project, locales.DockerAppInstallTitle(project.Project), true, false, func(ctx context.Context, _ func(string)) (string, error) {
-					return remote.installReviewed(ctx, project.Compose, app, rendered, manifest, registry)
+				a.dockerAppStartJob(s, project, locales.DockerAppInstallTitle(project.Project), true, false, func(ctx context.Context, report func(string)) (string, error) {
+					return remote.installReviewed(ctx, project.Compose, app, rendered, manifest, registry, report)
 				}, finish)
 			}
 			f.review = review
@@ -629,16 +627,18 @@ func dockerAppSingleInstanceExists(page *dockerAppsPage, app *appstore.App) bool
 
 var errDockerAppExternalDeployment = errors.New("external deployment failed")
 
-func (r dockerAppRemote) installReviewed(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, registry string) (string, error) {
-	// Reviewed Compose files can contain literal secrets outside the schema.
-	err := r.deploy(ctx, project, app, rendered, manifest, registry)
+func (r dockerAppRemote) installReviewed(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, registry string, report func(string)) (string, error) {
+	// The log masks the reviewed secret values; the error stays generic.
+	log := newDockerAppLog(report, rendered)
+	err := r.deploy(ctx, project, app, rendered, manifest, registry, log)
+	log.flush()
 	if err != nil && ctx.Err() == nil {
 		return "", errDockerAppExternalDeployment
 	}
 	return "", ctx.Err()
 }
 
-func (r dockerAppRemote) deploy(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, registry string) error {
+func (r dockerAppRemote) deploy(ctx context.Context, project monitor.Compose, app *appstore.App, rendered appstore.Rendered, manifest appstore.Installed, registry string, log *dockerAppLog) error {
 	manifest.Directory = project.Dir
 	if app.BaotaAppName != "" || manifest.BaotaAppName != "" || rendered.Baota != nil {
 		if !dockerBaotaSupportedCLI(r.cli) || rendered.Baota == nil || app.BaotaAppName == "" ||
@@ -646,35 +646,42 @@ func (r dockerAppRemote) deploy(ctx context.Context, project monitor.Compose, ap
 			return appstore.ErrBaotaIncompatible
 		}
 		for _, name := range rendered.Baota.Networks {
+			log.step(locales.DockerAppLogNetwork(name))
 			if err := r.ensureNetwork(ctx, name); err != nil {
 				return err
 			}
 		}
-	} else if err := r.network(ctx); err != nil {
-		return err
+	} else {
+		log.step(locales.DockerAppLogNetwork(appstore.AppNetwork))
+		if err := r.network(ctx); err != nil {
+			return err
+		}
 	}
+	log.step(locales.DockerAppLogFiles(project.Dir))
 	if _, err := r.write(ctx, project, app, rendered, manifest); err != nil {
 		return err
 	}
 	if err := registerDockerApp(registry, project, manifest.Marker); err != nil {
 		return err
 	}
-	if output, err := r.action(ctx, project, monitor.ComposeValidate, monitor.ComposeOptions{}, nil); err != nil {
+	log.step(locales.DockerAppLogValidate())
+	if output, err := r.action(ctx, project, monitor.ComposeValidate, monitor.ComposeOptions{}, log.writer()); err != nil {
 		// Older podman-compose versions do not implement config. The rendered
 		// YAML was parsed locally and up performs the engine-side validation.
 		if r.cli.Flavor != monitor.ComposePodman || !strings.Contains(output, "invalid choice: 'config'") {
 			return err
 		}
 	}
+	log.step(locales.DockerAppLogStart())
 	if r.cli.Flavor == monitor.ComposeV2 {
 		line, err := appstore.ComposeLine(r.cli, project, "up", "-d", "--pull", "missing", "--remove-orphans")
 		if err != nil {
 			return err
 		}
-		_, err = r.command(ctx, line, nil)
+		_, err = r.command(ctx, line, log.writer())
 		return err
 	}
-	_, err := r.action(ctx, project, monitor.ComposeUp, monitor.ComposeOptions{}, nil)
+	_, err := r.action(ctx, project, monitor.ComposeUp, monitor.ComposeOptions{}, log.writer())
 	return err
 }
 

@@ -15,11 +15,15 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"finallyshell/internal/pluginhost"
+
+	"golang.org/x/crypto/ssh"
 )
 
 func TestEveryPluginLoads(t *testing.T) {
@@ -500,3 +504,136 @@ func TestOSSFSLiveListsBuckets(t *testing.T) {
 		t.Logf("%v %v %v", row["bucket"], row["region"], row["mounted"])
 	}
 }
+
+// A server BaoTa mounts buckets on keeps their keys: the plugin offers to
+// import them, and keeps the one the OSS API takes.
+func TestOSSFSImportsBaoTaKeys(t *testing.T) {
+	h := newSHHost(t, true)
+	in := startOSSFS(t, h, &fakeOSS{buckets: map[string]string{"lanyu-resource": "oss-cn-shanghai"}})
+	// No key kept on the server.
+	if _, err := in.Call(context.Background(), "importKeys", nil, nil); err == nil || !strings.Contains(err.Error(), "没有找到已保存的 OSS 密钥") {
+		t.Fatalf("no passwd file: %v", err)
+	}
+	// BaoTa's mount: a stale key of one bucket, the working key of two.
+	os.WriteFile(filepath.Join(h.dir, "passwd"), []byte("old:LTAIold:gone\nlanyu-resource:LTAItest:s3cret\nother:LTAItest:s3cret\n"), 0o600)
+	os.WriteFile(filepath.Join(h.dir, "init"), []byte("#!/bin/bash\n#MOUNT#\nossfs lanyu-resource /www/ossfs/alioss/lanyu-resource -o passwd_file=/etc/passwd-alioss_ossfs -o url=https://oss-cn-shanghai-internal.aliyuncs.com\n"), 0o755)
+	f, _ := os.OpenFile(filepath.Join(h.dir, "mounts"), os.O_APPEND|os.O_WRONLY, 0)
+	f.WriteString("ossfs /www/ossfs/alioss/lanyu-resource fuse.ossfs rw 0 0\n")
+	f.Close()
+	banner := call(t, in, "list", nil)["banner"].(map[string]any)
+	button := banner["button"].(map[string]any)
+	if button["action"] != "importKeys" || !strings.Contains(button["confirm"].(string), "/etc/passwd-alioss_ossfs") {
+		t.Fatalf("banner = %v", banner)
+	}
+	var logged strings.Builder
+	got, err := in.Call(context.Background(), "importKeys", nil, func(s string) { logged.WriteString(s) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if msg := got.(map[string]any)["msg"].(string); !strings.Contains(msg, "lanyu-resource、other") {
+		t.Fatalf("msg = %q", msg)
+	}
+	if strings.Contains(logged.String(), "s3cret") || strings.Contains(fmt.Sprint(got), "s3cret") {
+		t.Fatal("the secret was shown")
+	}
+	if h.secrets["plugin/ossfs/host/h1/accessKeySecret"] != "s3cret" || !h.roots[len(h.roots)-1] {
+		t.Fatalf("secrets = %v", h.secrets)
+	}
+	list := call(t, in, "list", nil)
+	rows := rowsOf(t, list)
+	if list["banner"] != nil || len(rows) != 1 || rows[0]["mounted"] != true || rows[0]["intranet"] != true {
+		t.Fatalf("after import: %#v", list)
+	}
+	// Only keys the API refuses: none is kept.
+	h2 := newSHHost(t, true)
+	in2 := startOSSFS(t, h2, &fakeOSS{buckets: map[string]string{}})
+	os.WriteFile(filepath.Join(h2.dir, "passwd"), []byte("b:LTAIold:gone\n"), 0o600)
+	if _, err := in2.Call(context.Background(), "importKeys", nil, nil); err == nil || !strings.Contains(err.Error(), "无法使用") {
+		t.Fatalf("refused keys: %v", err)
+	}
+	if len(h2.secrets) != 0 {
+		t.Fatal("a refused key was kept")
+	}
+}
+
+// readOnlySSH runs only the plugin's read-only scripts on a real server,
+// as root over SSH: anything else is refused before it reaches the server.
+type readOnlySSH struct {
+	client  *ssh.Client
+	allowed []string
+}
+
+func (r *readOnlySSH) Run(ctx context.Context, script string, root bool, output func(string)) (string, string, int, error) {
+	if !slices.Contains(r.allowed, script) {
+		return "", "", 0, errors.New("the live test runs only read-only scripts")
+	}
+	s, err := r.client.NewSession()
+	if err != nil {
+		return "", "", 0, err
+	}
+	defer s.Close()
+	s.Stdin = strings.NewReader(script)
+	var stdout, stderr strings.Builder
+	s.Stdout, s.Stderr = &stdout, &stderr
+	err = s.Run("sh -s")
+	var exit *ssh.ExitError
+	if errors.As(err, &exit) {
+		return stdout.String(), stderr.String(), exit.ExitStatus(), nil
+	}
+	return stdout.String(), stderr.String(), 0, err
+}
+
+func (r *readOnlySSH) HTTPClient() *http.Client               { return http.DefaultClient }
+func (r *readOnlySSH) SecretGet(string) (string, bool, error) { return "", false, nil }
+func (r *readOnlySSH) SecretSet(string, string) error         { return nil }
+func (r *readOnlySSH) HostID() string                         { return "live" }
+func (r *readOnlySSH) HostTitle() string                      { return "live" }
+func (r *readOnlySSH) Lang() string                           { return "zh-Hans" }
+
+// TestOSSFSLiveBaoTaServer imports the keys of a real BaoTa server's
+// mounts and lists them, read only: OSSFS_LIVE_SSH_ADDR (host:22) and
+// OSSFS_LIVE_SSH_PASSWORD log in as root.
+func TestOSSFSLiveBaoTaServer(t *testing.T) {
+	addr, password := os.Getenv("OSSFS_LIVE_SSH_ADDR"), os.Getenv("OSSFS_LIVE_SSH_PASSWORD")
+	if addr == "" || password == "" {
+		t.Skip("set OSSFS_LIVE_SSH_ADDR and OSSFS_LIVE_SSH_PASSWORD to read a real BaoTa server")
+	}
+	client, err := ssh.Dial("tcp", addr, &ssh.ClientConfig{User: "root", Auth: []ssh.AuthMethod{ssh.Password(password)}, HostKeyCallback: ssh.InsecureIgnoreHostKey(), Timeout: 20 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	p, err := pluginhost.Load("ossfs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var allowed []string
+	for _, name := range []string{"scripts/status.sh", "scripts/readkeys.sh"} {
+		data, _ := p.File(name)
+		allowed = append(allowed, string(data))
+	}
+	host := &readOnlySSH{client: client, allowed: allowed}
+	mem := &shHost{secrets: map[string]string{}}
+	store, _ := pluginhost.OpenStore(t.TempDir())
+	in, err := pluginhost.Start(p, liveHost{host, mem}, store.Data(p.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	list := call(t, in, "list", nil)
+	t.Logf("before import: banner %v, rows %d", list["banner"], len(list["rows"].([]any)))
+	got := call(t, in, "importKeys", nil)
+	t.Logf("import: %v", got["msg"])
+	for _, row := range rowsOf(t, call(t, in, "list", nil)) {
+		t.Logf("%v | %v | %v | mounted=%v intranet=%v", row["bucket"], row["path"], row["regionTitle"], row["mounted"], row["intranet"])
+	}
+}
+
+// liveHost is a real server's commands with secrets in memory.
+type liveHost struct {
+	*readOnlySSH
+	mem *shHost
+}
+
+func (l liveHost) SecretGet(key string) (string, bool, error) { return l.mem.SecretGet(key) }
+func (l liveHost) SecretSet(key, value string) error          { return l.mem.SecretSet(key, value) }

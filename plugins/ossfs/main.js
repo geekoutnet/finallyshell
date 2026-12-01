@@ -299,6 +299,18 @@ exports.list = function () {
         defaultPath: m ? m.path : MOUNT_ROOT + "/" + b.name, intranet: !!(m && m.intranet)
       });
     }
+  } else if (st.mounts.length > 0 || st.boot.length > 0) {
+    // Mounts made by BaoTa (or by hand): their keys are on the server.
+    banner = {
+      text: T("服务器上已有对象存储挂载（如宝塔所挂），可直接从服务器导入它们使用的 AccessKey，无需重新填写",
+        "The server has buckets mounted already (by BaoTa, say): import the AccessKey they use from the server instead of typing it"),
+      kind: "info",
+      button: {
+        label: T("从服务器导入密钥", "Import Keys from the Server"), action: "importKeys",
+        confirm: T("以 root 读取服务器上的 " + PASSWD + "，验证密钥可用后保存到本机？",
+          "Read " + PASSWD + " on the server as root, and keep its key on this computer once it works?")
+      }
+    };
   } else {
     banner = {
       text: T("请先在「密钥配置」中填写阿里云 AccessKey，才能列出账号下的存储桶", "Add the Alibaba Cloud AccessKey under Access Keys to list the account's buckets"),
@@ -338,6 +350,50 @@ exports.checkKeys = function (values) {
   var k = {id: values.accessKeyId, secret: values.accessKeySecret};
   checkKeyChars(k);
   listBuckets(k);
+};
+
+// importKeys takes the AccessKey of the server's mounts, which BaoTa keeps
+// in its passwd file: of the pairs there, the one most buckets use that
+// the OSS API takes.
+exports.importKeys = function () {
+  var r = run(plugin.file("scripts/readkeys.sh"), true, false);
+  if (r.code === 3) {
+    throw new Error(T("服务器上没有找到已保存的 OSS 密钥（" + PASSWD + "）", "No OSS key is kept on the server (" + PASSWD + ")"));
+  }
+  if (r.code !== 0) throw failed(r);
+  var pairs = [], index = {};
+  var lines = r.stdout.split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    var f = lines[i].replace(/\r$/, "").trim().split(":");
+    if (f.length !== 2 && f.length !== 3) continue;
+    var bucket = f.length === 3 ? f[0] : "";
+    var k = {id: f[f.length - 2], secret: f[f.length - 1]};
+    if (!k.id || !k.secret || /[:\s'"\\]/.test(k.id + k.secret)) continue;
+    var at = index[k.id + ":" + k.secret];
+    if (at === undefined) {
+      at = index[k.id + ":" + k.secret] = pairs.length;
+      pairs.push({keys: k, buckets: []});
+    }
+    if (bucket) pairs[at].buckets.push(bucket);
+  }
+  if (pairs.length === 0) {
+    throw new Error(T("服务器上没有找到已保存的 OSS 密钥（" + PASSWD + "）", "No OSS key is kept on the server (" + PASSWD + ")"));
+  }
+  pairs.sort(function (a, b) { return b.buckets.length - a.buckets.length; });
+  var last = null;
+  for (var j = 0; j < pairs.length; j++) {
+    try {
+      listBuckets(pairs[j].keys);
+    } catch (e) {
+      last = e;
+      continue;
+    }
+    settings.set("accessKeyId", pairs[j].keys.id);
+    settings.set("accessKeySecret", pairs[j].keys.secret);
+    var used = pairs[j].buckets.length ? pairs[j].buckets.join("、") : T("全部", "all");
+    return {msg: T("已从服务器导入密钥（存储桶：" + used + "）", "Imported the key of the server's buckets: " + used)};
+  }
+  throw new Error(T("服务器上保存的密钥都无法使用：", "None of the server's keys works: ") + (last ? last.message : ""));
 };
 
 exports.createBucket = function (args) {

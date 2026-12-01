@@ -79,15 +79,13 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.59 | Connection manager: checking a folder checks everything in it, subfolders included, and unchecking it unchecks them; a folder is checked when all of it is and shows a dash when only some is. Clicking a folder's row still selects only the folder. |
 | v2.0.60 | Tables whose rows the app lays out itself (Docker containers, Trash, quick connect) resize like a splitter: the grip sits on the border between two columns, the border follows the pointer, the column before it gains what the one after it loses and no other column moves. Before, widening a column right of the name took the room from the name, so dragging looked reversed. |
 | v2.0.62 | Mihomo subscriptions and node proxies: a "Mihomo" window beside the proxy library imports subscriptions, share links, Clash YAML and Xray JSON, with picking, refresh and auto refresh, delay tests and deleting; hosts can go through a Mihomo node, run by an app-managed mihomo v1.19.34 on loopback SOCKS5 ports opened on demand, without the system proxy or TUN |
+| v2.0.63 | Docker App Store online sources: manage BaoTa-format HTTPS sources (add, edit, delete, enable, disable, sync). The built-in BaoTa address makes no request until the user chooses "Enable and sync BaoTa"; a failed sync keeps the last directory, and a template is downloaded only for the application being installed. |
 | v2.0.64 | Read-only Nginx instances: "Instances and configuration" lists the Nginx masters the SSH session can see, shows the current systemd declaration, previews a chosen disk file and verifies a signed startup witness against the authenticated host key. Legacy Nginx site, settings, certificate and service writes and reloads are closed until a verified targeted write backend exists; the Docker website wizard only previews Nginx sites, and certificate deployment no longer reloads Nginx. The Mihomo subscription URL is shown and edited as plain text |
 | v2.0.65 | Reopening an SSH connection for editing restores the saved Mihomo node source; if the source cannot be recovered, the app keeps the node and shows all sources. |
 | v2.0.66 | Finallyshell-managed Nginx: explicit Docker installation, lifecycle, pinned image update and rollback, recent logs, and HTTP static sites, reverse proxies, and redirects. External Nginx remains read-only. A verified official BaoTa instance can open its original panel through the SSH desktop browser. Docker App Store deploys BaoTa templates as published, with risk review. |
+| v2.0.67 | The App Store installation form shows passwords in plain text. Installing streams each step and the Compose output (image pulls, container start) to the job window, with the chosen passwords masked. |
 
 ## In progress
-
-### Docker app store sources
-
-Manage BaoTa-format online sources (add, edit, delete, enable, disable and sync). The preconfigured BaoTa address stays disabled until the user chooses to sync. Keep the last successful directory on failure and fetch a template only for the selected installation. Local imports and installed projects remain independent.
 
 | Feature | Notes |
 |---|---|

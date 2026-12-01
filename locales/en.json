@@ -7397,5 +7397,8 @@
   "pluginSecretKept": "Saved: leave empty to keep it",
   "pluginFieldRequired": "{field} cannot be empty.",
   "pluginFieldInvalid": "{field} is not valid.",
-  "pluginNoKeychain": "The system has no credential store to keep the key in."
+  "pluginNoKeychain": "The system has no credential store to keep the key in.",
+  "pluginSettingsClear": "Clear Settings",
+  "pluginSettingsClearAsk": "Delete these settings and keys this computer keeps for this server? Your other devices delete them too when they sync. What the plugin did on the server stays.",
+  "pluginSettingsCleared": "Settings cleared."
 }

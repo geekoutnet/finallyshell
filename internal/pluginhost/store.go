@@ -375,6 +375,38 @@ func (d *Data) SecretKeys() []string {
 	return slices.Clone(d.values.Secrets)
 }
 
+// ForgetSecret forgets that the credential store holds secretKey, once it
+// was deleted from it.
+func (d *Data) ForgetSecret(secretKey string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.load()
+	if !slices.Contains(d.values.Secrets, secretKey) {
+		return nil
+	}
+	d.values.Secrets = slices.DeleteFunc(slices.Clone(d.values.Secrets), func(k string) bool { return k == secretKey })
+	return d.save()
+}
+
+// Delete removes the value of key for host ("" for a global setting).
+func (d *Data) Delete(host, key string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.load()
+	m := d.values.Global
+	if host != "" {
+		m = d.values.Hosts[host]
+	}
+	if _, ok := m[key]; !ok {
+		return nil
+	}
+	delete(m, key)
+	if host != "" && len(m) == 0 {
+		delete(d.values.Hosts, host)
+	}
+	return d.save()
+}
+
 // ForgetHost removes host's settings, as the host is deleted for good,
 // and returns the credential store keys of its passwords.
 func (d *Data) ForgetHost(host string) []string {

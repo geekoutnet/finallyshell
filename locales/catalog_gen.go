@@ -58935,3 +58935,33 @@ func PluginNoKeychain() string { return In(i18n.Locale()).PluginNoKeychain() }
 func (msgs Messages) PluginNoKeychain() string {
 	return Catalog.Format(msgs.locale, "pluginNoKeychain", nil)
 }
+
+// PluginSettingsClear says "Clear Settings"
+// in the language the app shows.
+func PluginSettingsClear() string { return In(i18n.Locale()).PluginSettingsClear() }
+
+// PluginSettingsClear says "Clear Settings"
+// in the language of msgs.
+func (msgs Messages) PluginSettingsClear() string {
+	return Catalog.Format(msgs.locale, "pluginSettingsClear", nil)
+}
+
+// PluginSettingsClearAsk says "Delete these settings and keys this computer keeps for this server? Your other devices delete them too when they sync…"
+// in the language the app shows.
+func PluginSettingsClearAsk() string { return In(i18n.Locale()).PluginSettingsClearAsk() }
+
+// PluginSettingsClearAsk says "Delete these settings and keys this computer keeps for this server? Your other devices delete them too when they sync…"
+// in the language of msgs.
+func (msgs Messages) PluginSettingsClearAsk() string {
+	return Catalog.Format(msgs.locale, "pluginSettingsClearAsk", nil)
+}
+
+// PluginSettingsCleared says "Settings cleared."
+// in the language the app shows.
+func PluginSettingsCleared() string { return In(i18n.Locale()).PluginSettingsCleared() }
+
+// PluginSettingsCleared says "Settings cleared."
+// in the language of msgs.
+func (msgs Messages) PluginSettingsCleared() string {
+	return Catalog.Format(msgs.locale, "pluginSettingsCleared", nil)
+}

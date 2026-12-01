@@ -70,6 +70,13 @@ func (h *fakeHost) SecretSet(key, value string) error {
 	return nil
 }
 
+func (h *fakeHost) SecretDelete(key string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.secrets, key)
+	return nil
+}
+
 func (h *fakeHost) HostID() string    { return "h1" }
 func (h *fakeHost) HostTitle() string { return "web-1" }
 func (h *fakeHost) Lang() string      { return "zh-Hans" }
@@ -523,5 +530,31 @@ func TestStoreSyncValues(t *testing.T) {
 	os.WriteFile(filepath.Join(store.Root(), "data", "broken", "settings.json"), []byte("{"), 0o600)
 	if _, err := store.SyncValues(); err == nil {
 		t.Fatal("an unreadable settings file read as none")
+	}
+}
+
+func TestClearSettings(t *testing.T) {
+	host := &fakeHost{}
+	in, store := startDemo(t, host)
+	if err := in.SaveSettings(context.Background(), map[string]string{"user": "ada", "token": "t0ken", "mode": "slow"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.ClearSettings(); err != nil {
+		t.Fatal(err)
+	}
+	d := store.Data("demo")
+	if _, ok := d.Get("h1", "user"); ok {
+		t.Fatal("the per-host setting stayed")
+	}
+	if _, ok := host.secrets["plugin/demo/host/h1/token"]; ok || len(d.SecretKeys()) != 0 {
+		t.Fatalf("the password stayed: %v %v", host.secrets, d.SecretKeys())
+	}
+	// A server plugin's global setting serves every server: it stays.
+	if v, _ := d.Get("", "mode"); v != "slow" {
+		t.Fatal("the global setting went")
+	}
+	st, _ := in.Settings()
+	if st.Saved["token"] || st.Values["user"] != "" {
+		t.Fatalf("settings after clearing = %+v", st)
 	}
 }

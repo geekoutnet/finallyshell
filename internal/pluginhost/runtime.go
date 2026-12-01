@@ -31,10 +31,11 @@ type Host interface {
 	Run(ctx context.Context, script string, root bool, output func(string)) (stdout, stderr string, code int, err error)
 	// HTTPClient sends the plugin's requests.
 	HTTPClient() *http.Client
-	// SecretGet and SecretSet read and keep a secret in the system's
-	// credential store.
+	// SecretGet, SecretSet and SecretDelete read, keep and delete a secret
+	// in the system's credential store.
 	SecretGet(key string) (string, bool, error)
 	SecretSet(key, value string) error
+	SecretDelete(key string) error
 	// HostID and HostTitle are the connection's host ("" for a global
 	// plugin); Lang is the UI's language, as "zh-Hans".
 	HostID() string
@@ -473,6 +474,34 @@ func (in *Instance) Settings() (SettingsState, error) {
 
 // ErrRequired is wrapped by the error of a required setting left empty.
 var ErrRequired = errors.New("required")
+
+// ClearSettings deletes the settings the settings form shows for this
+// host: a server plugin's per-host ones (its global ones serve every
+// server), every one of a global plugin. Its passwords leave the
+// credential store, and the sync deletes them on the other devices too.
+// It waits for the calls before it.
+func (in *Instance) ClearSettings() error {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	for _, s := range in.p.Settings {
+		if in.p.Scope == ScopeServer && in.p.SettingScope(s) != ScopeHost {
+			continue
+		}
+		host := in.settingHost(s)
+		if s.Secret() {
+			key := in.data.SecretKey(host, s.Key)
+			if err := in.host.SecretDelete(key); err != nil {
+				return err
+			}
+			if err := in.data.ForgetSecret(key); err != nil {
+				return err
+			}
+		} else if err := in.data.Delete(host, s.Key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // SaveSettings keeps the settings' values from the form: an empty
 // password keeps the one saved. Before, the settings form's Validate

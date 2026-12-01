@@ -461,6 +461,15 @@ func (h *pluginHost) SecretSet(key, value string) error {
 	return nil
 }
 
+func (h *pluginHost) SecretDelete(key string) error {
+	done := make(chan error, 1)
+	h.a.secrets.queue.do(func() { done <- h.a.plat.SecretDelete(key) })
+	if err := <-done; err != nil && !errors.Is(err, errors.ErrUnsupported) {
+		return err
+	}
+	return nil
+}
+
 func (h *pluginHost) HostID() string    { return h.id }
 func (h *pluginHost) HostTitle() string { return h.title }
 func (h *pluginHost) Lang() string {

@@ -5866,5 +5866,8 @@
   "pluginSecretKept": "已保存，留空则不修改",
   "pluginFieldRequired": "{field}不能为空。",
   "pluginFieldInvalid": "{field}格式不正确。",
-  "pluginNoKeychain": "系统没有可用的凭据库，无法保存密钥。"
+  "pluginNoKeychain": "系统没有可用的凭据库，无法保存密钥。",
+  "pluginSettingsClear": "清除配置",
+  "pluginSettingsClearAsk": "删除本机为这台服务器保存的这些配置和密钥？其他设备同步后也会一并删除。插件在服务器上已做的事不受影响。",
+  "pluginSettingsCleared": "配置已清除。"
 }

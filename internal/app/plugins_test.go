@@ -188,7 +188,8 @@ func TestPluginCenterInstallsAndRunsOSSFS(t *testing.T) {
 	saveShot(t, tt, "plugins-store-en.png")
 
 	click(t, tt, locales.PluginInstall())
-	wantTexts(t, tt, "install question", locales.PluginInstallTitle("Object Storage Mount", "1.0.0"), locales.PluginInstallPerms())
+	version := a.plugins.index.Plugin("ossfs").Latest().Version
+	wantTexts(t, tt, "install question", locales.PluginInstallTitle("Object Storage Mount", version), locales.PluginInstallPerms())
 	click(t, tt, locales.PluginInstallNow())
 	p.until(t, "the install", func() bool { return a.plugins.registered["ossfs"] })
 	app := desktopAppByID(pluginAppID("ossfs"))
@@ -196,7 +197,7 @@ func TestPluginCenterInstallsAndRunsOSSFS(t *testing.T) {
 		t.Fatalf("app = %+v", app)
 	}
 	tt.Frame()
-	wantTexts(t, tt, "installed", locales.PluginInstalled("1.0.0"), locales.PluginOpen())
+	wantTexts(t, tt, "installed", locales.PluginInstalled(version), locales.PluginOpen())
 
 	// Open it: no keys yet, so its banner asks for them.
 	click(t, tt, locales.PluginOpen())
@@ -353,11 +354,12 @@ func TestPluginDevModeReloads(t *testing.T) {
 	// A change to its files reloads it, closing its window.
 	manifest := filepath.Join(dir, "plugin.json")
 	data, _ := os.ReadFile(manifest)
-	os.WriteFile(manifest, []byte(strings.Replace(string(data), `"1.0.0"`, `"1.0.1"`, 1)), 0o644)
+	old := `"version": "` + a.plugins.loaded["ossfs"].Version + `"`
+	os.WriteFile(manifest, []byte(strings.Replace(string(data), old, `"version": "99.0.0"`, 1)), 0o644)
 	future := a.plugins.devSeen["ossfs"].Add(2e9)
 	os.Chtimes(manifest, future, future)
 	a.pluginDevTick()
-	if a.plugins.loaded["ossfs"].Version != "1.0.1" || !a.plugins.loaded["ossfs"].Dev || len(a.desktopOf(s).windowsOf(pluginAppID("ossfs"))) != 0 {
+	if a.plugins.loaded["ossfs"].Version != "99.0.0" || !a.plugins.loaded["ossfs"].Dev || len(a.desktopOf(s).windowsOf(pluginAppID("ossfs"))) != 0 {
 		t.Fatal("the dev plugin did not reload")
 	}
 	// Uninstalling it leaves the folder.
@@ -458,5 +460,53 @@ func TestDesktopOffersThePluginCenterToSavedLayouts(t *testing.T) {
 	a.openDesktop(s)
 	if has() {
 		t.Fatal("the plugin center came back after the user removed it")
+	}
+}
+
+// The settings dialog clears the keys after asking; the table then shows
+// the server's state without the account's buckets.
+func TestPluginWindowClearsSettings(t *testing.T) {
+	a, p, tt, s, _ := pluginTestApp(t)
+	a.desktopOpen(s, appPluginCenter, nil)
+	p.until(t, "the index", func() bool { return a.plugins.index != nil })
+	a.installPlugin("ossfs", *a.plugins.index.Plugin("ossfs").Latest())
+	p.until(t, "the install", func() bool { return a.plugins.registered["ossfs"] })
+	for _, cw := range a.desktopOf(s).windowsOf(appPluginCenter) {
+		a.desktopClose(cw)
+	}
+	w := a.desktopOpen(s, pluginAppID("ossfs"), nil)
+	pluginPlace(a, s, pluginAppID("ossfs"))
+	pw := w.state.(*pluginWindow)
+	if err := pw.inst.SaveSettings(context.Background(), map[string]string{"accessKeyId": "LTAItest", "accessKeySecret": "s3cret"}); err != nil {
+		t.Fatal(err)
+	}
+	a.pluginRefresh(w, pw)
+	p.until(t, "the list", func() bool { return !pw.loading && len(pw.rows) == 1 })
+	pw.row = 0
+	tt.Frame()
+	wantTexts(t, tt, "the actions column", "Actions", "Delete", "Mount")
+	saveShot(t, tt, "plugins-ossfs-selected-en.png")
+
+	click(t, tt, "Access Keys")
+	d := pw.dialog
+	p.until(t, "the settings", func() bool { return d.loading == 0 })
+	if !d.stored {
+		t.Fatal("the dialog found nothing to clear")
+	}
+	click(t, tt, locales.PluginSettingsClear())
+	if !d.clearAsk {
+		t.Fatal("clearing did not ask first")
+	}
+	wantTexts(t, tt, "the question", locales.PluginSettingsClearAsk())
+	click(t, tt, locales.PluginSettingsClear())
+	p.until(t, "the clearing", func() bool { return pw.dialog == nil && !pw.loading })
+	if _, ok, _ := p.SecretGet("plugin/ossfs/host/" + s.Host.ID + "/accessKeySecret"); ok {
+		t.Fatal("the secret stayed")
+	}
+	if v, ok := a.plugins.store.Data("ossfs").Get(s.Host.ID, "accessKeyId"); ok {
+		t.Fatalf("the key ID stayed: %q", v)
+	}
+	if len(pw.rows) != 0 || pw.toast != locales.PluginSettingsCleared() {
+		t.Fatalf("rows %v, toast %q", pw.rows, pw.toast)
 	}
 }

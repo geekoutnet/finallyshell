@@ -70,11 +70,14 @@ type pluginDialog struct {
 	bools   map[string]bool
 	options map[string][]pluginhost.Option
 	saved   map[string]bool
-	row     map[string]any
-	help    []pluginhost.Link
-	loading int
-	busy    bool
-	err     string
+	// stored says the settings dialog found settings to clear; clearAsk
+	// that the user asked to clear them, to confirm.
+	stored, clearAsk bool
+	row              map[string]any
+	help             []pluginhost.Link
+	loading          int
+	busy             bool
+	err              string
 
 	button pluginhost.Button
 
@@ -375,8 +378,41 @@ func (a *App) pluginOpenSettings(w *desktopWindow, pw *pluginWindow) {
 			for k, v := range st.Values {
 				d.values[k] = v
 				d.bools[k] = v == "true"
+				d.stored = d.stored || v != ""
 			}
 			d.saved = st.Saved
+			for _, saved := range st.Saved {
+				d.stored = d.stored || saved
+			}
+		})
+	}()
+}
+
+// pluginClearSettings deletes the settings of the window's host, after the
+// user agreed in the settings dialog d.
+func (a *App) pluginClearSettings(w *desktopWindow, pw *pluginWindow, d *pluginDialog) {
+	if d.busy {
+		return
+	}
+	d.busy, d.err = true, ""
+	inst := pw.inst
+	pw.host.update(w.session)
+	go func() {
+		err := inst.ClearSettings()
+		a.post(func() {
+			if pw.life.Err() != nil {
+				return
+			}
+			d.busy = false
+			if err != nil {
+				d.err = pluginErrText(err)
+				return
+			}
+			if pw.dialog == d {
+				pw.dialog = nil
+			}
+			pw.toast, pw.toastErr = locales.PluginSettingsCleared(), false
+			a.pluginRefresh(w, pw)
 		})
 	}()
 }
@@ -599,17 +635,26 @@ func (a *App) pluginBanner(c *ui.Context, w *desktopWindow, pw *pluginWindow) {
 	})
 }
 
-// pluginLink is a link in a table's cell.
-func pluginLink(c *ui.Context, label string, danger bool) bool {
+// pluginLink is a link in a table's cell; selected says its row is, whose
+// background is the accent.
+func pluginLink(c *ui.Context, label string, danger, selected bool) bool {
 	color := theme.Accent
 	if danger {
 		color = theme.Danger
 	}
+	if selected {
+		color = ui.RGB(255, 255, 255)
+	}
 	b := ui.ButtonBase(c).Label(label).Radius(3).PaddingX(2)
 	if b.Hovered() {
-		b.Background(color.Alpha(0.1))
+		b.Background(color.Alpha(0.15))
 	}
-	b.Children(func() { ui.Text(c, label).TextColor(color).SingleLine() })
+	b.Children(func() {
+		t := ui.Text(c, label).TextColor(color).SingleLine()
+		if selected {
+			t.Underline()
+		}
+	})
 	return b.Clicked()
 }
 
@@ -673,7 +718,7 @@ func (a *App) pluginTable(c *ui.Context, w *desktopWindow, pw *pluginWindow, t *
 					ui.Text(c, "|").TextColor(theme.TextMuted)
 				}
 				first = false
-				if pluginLink(c.Key(li), b.Label.In(lang), b.Danger) && pw.busy == "" {
+				if pluginLink(c.Key(li), b.Label.In(lang), b.Danger, pw.row == i) && pw.busy == "" {
 					a.pluginButton(w, pw, b, row)
 				}
 			}
@@ -810,7 +855,28 @@ func (a *App) pluginFormView(c *ui.Context, w *desktopWindow, pw *pluginWindow, 
 	if d.err != "" {
 		ui.Text(c, d.err).TextColor(theme.Danger).Selectable()
 	}
+	if d.clearAsk {
+		ui.Text(c, locales.PluginSettingsClearAsk()).TextColor(theme.Danger).FillWidth()
+		ui.Row(c).FillWidth().Justify(ui.End).Gap(8).AlignItems(ui.Center).Children(func() {
+			if d.busy {
+				ui.Spinner(c).Size(14, 14).Label(locales.DuWorking())
+			}
+			if ui.Button(c, locales.Cancel()).Disabled(d.busy).Clicked() {
+				d.clearAsk = false
+			}
+			if ui.PrimaryButton(c, locales.PluginSettingsClear()).Background(theme.Danger).Disabled(d.busy).Clicked() {
+				a.pluginClearSettings(w, pw, d)
+			}
+		})
+		return
+	}
 	ui.Row(c).FillWidth().Justify(ui.End).Gap(8).AlignItems(ui.Center).Children(func() {
+		if d.kind == pluginDialogSettings && d.stored {
+			if ui.Button(c, locales.PluginSettingsClear()).TextColor(theme.Danger).Disabled(d.busy || d.loading > 0).Clicked() {
+				d.clearAsk = true
+			}
+			ui.Spacer(c)
+		}
 		if d.loading > 0 || d.busy {
 			ui.Spinner(c).Size(14, 14).Label(locales.DuWorking())
 		}

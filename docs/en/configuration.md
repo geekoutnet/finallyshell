@@ -46,6 +46,7 @@ instead.
 | `browser-profiles/` | Local Server Browser profiles, isolated by SSH host ID. Chromium-family browsers retain their ordinary browser data in that profile; Firefox uses a temporary profile removed after it stops. Profiles are not synced. |
 | `log-paths/<host-hash>.json` | Up to 12 recently entered remote log paths per connection; local only. No log contents are stored here. Previous versions use the `.bak-YYYYMMDDHHMMSS` suffix. |
 | `known_hosts` | Host keys you have trusted. |
+| `nginx-docker-operations.ledger`, `nginx-docker-operations.lock` | Local managed Nginx operation IDs, request digests, authenticated SSH targets and results. Not synced. Keep both files; they are required to recognize a deployment and reconcile an interrupted operation. They contain no log, configuration, or credential content. |
 | `background-<time>.<extension>` | The copy of the terminal background image. |
 | `icon-themes/` | File icon themes installed from VSIX files, as `<publisher>.<name>.vsix`. |
 | `sync-state.json` | What the last sync synced (see [Sync](#sync)). |
@@ -881,7 +882,8 @@ The selected folder or outer ZIP root must contain exactly one `index.json`
 contain `apptags.json` and `templates/<appname>.zip`. The ordinary ZIP and
 its application directory must match the original `appname` exactly. A BaoTa
 project registration adds the optional `baotaAppName` field and keeps the
-exact source ID. When a service uses environment parameters, the renderer
-writes their selected values to `baota-container.env` with mode `0600`.
-The project's `.env` keeps project metadata. Directory backups also contain
-the private service environment file.
+exact source ID. A BaoTa project directory holds `compose.yaml` (the
+template's `docker-compose.yml`), `.env` with mode `0600` and the template's
+other files with mode `0755`; its data directories have mode `0777`, as the
+BaoTa panel sets them. `.env` contains the chosen values, passwords included,
+with `APP_PATH='.'`; the project registration leaves passwords out.

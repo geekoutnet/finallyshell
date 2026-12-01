@@ -17016,6 +17016,476 @@ func (msgs Messages) SiteReadonlyTitle() string {
 	return Catalog.Format(msgs.locale, "siteReadonlyTitle", nil)
 }
 
+// SiteManagedTitle says "Managed Nginx"
+// in the language the app shows.
+func SiteManagedTitle() string { return In(i18n.Locale()).SiteManagedTitle() }
+
+// SiteManagedTitle says "Managed Nginx"
+// in the language of msgs.
+func (msgs Messages) SiteManagedTitle() string {
+	return Catalog.Format(msgs.locale, "siteManagedTitle", nil)
+}
+
+// SiteManagedScope says "Only Nginx deployed by this app on the current host. BaoTa and other instances remain separate."
+// in the language the app shows.
+func SiteManagedScope() string { return In(i18n.Locale()).SiteManagedScope() }
+
+// SiteManagedScope says "Only Nginx deployed by this app on the current host. BaoTa and other instances remain separate."
+// in the language of msgs.
+func (msgs Messages) SiteManagedScope() string {
+	return Catalog.Format(msgs.locale, "siteManagedScope", nil)
+}
+
+// SiteManagedAbsent says "No managed Nginx is installed on this Docker Engine."
+// in the language the app shows.
+func SiteManagedAbsent() string { return In(i18n.Locale()).SiteManagedAbsent() }
+
+// SiteManagedAbsent says "No managed Nginx is installed on this Docker Engine."
+// in the language of msgs.
+func (msgs Messages) SiteManagedAbsent() string {
+	return Catalog.Format(msgs.locale, "siteManagedAbsent", nil)
+}
+
+// SiteManagedBlocked says "An operation is unresolved. Do not run it again or make other changes."
+// in the language the app shows.
+func SiteManagedBlocked() string { return In(i18n.Locale()).SiteManagedBlocked() }
+
+// SiteManagedBlocked says "An operation is unresolved. Do not run it again or make other changes."
+// in the language of msgs.
+func (msgs Messages) SiteManagedBlocked() string {
+	return Catalog.Format(msgs.locale, "siteManagedBlocked", nil)
+}
+
+// SiteManagedUnowned says "Deployment ownership or settings could not be verified. Management is unavailable."
+// in the language the app shows.
+func SiteManagedUnowned() string { return In(i18n.Locale()).SiteManagedUnowned() }
+
+// SiteManagedUnowned says "Deployment ownership or settings could not be verified. Management is unavailable."
+// in the language of msgs.
+func (msgs Messages) SiteManagedUnowned() string {
+	return Catalog.Format(msgs.locale, "siteManagedUnowned", nil)
+}
+
+// SiteManagedUnavailable says "Requires an authenticated SSH session with access to a local Linux Docker Engine 28 or later and Python 3."
+// in the language the app shows.
+func SiteManagedUnavailable() string { return In(i18n.Locale()).SiteManagedUnavailable() }
+
+// SiteManagedUnavailable says "Requires an authenticated SSH session with access to a local Linux Docker Engine 28 or later and Python 3."
+// in the language of msgs.
+func (msgs Messages) SiteManagedUnavailable() string {
+	return Catalog.Format(msgs.locale, "siteManagedUnavailable", nil)
+}
+
+// SiteManagedInvalid says "Check the listen address or the site settings."
+// in the language the app shows.
+func SiteManagedInvalid() string { return In(i18n.Locale()).SiteManagedInvalid() }
+
+// SiteManagedInvalid says "Check the listen address or the site settings."
+// in the language of msgs.
+func (msgs Messages) SiteManagedInvalid() string {
+	return Catalog.Format(msgs.locale, "siteManagedInvalid", nil)
+}
+
+// SiteManagedExpired says "This confirmation expired or the target changed. Refresh and review it again."
+// in the language the app shows.
+func SiteManagedExpired() string { return In(i18n.Locale()).SiteManagedExpired() }
+
+// SiteManagedExpired says "This confirmation expired or the target changed. Refresh and review it again."
+// in the language of msgs.
+func (msgs Messages) SiteManagedExpired() string {
+	return Catalog.Format(msgs.locale, "siteManagedExpired", nil)
+}
+
+// SiteManagedSucceeded says "The requested operation completed and the target state was verified."
+// in the language the app shows.
+func SiteManagedSucceeded() string { return In(i18n.Locale()).SiteManagedSucceeded() }
+
+// SiteManagedSucceeded says "The requested operation completed and the target state was verified."
+// in the language of msgs.
+func (msgs Messages) SiteManagedSucceeded() string {
+	return Catalog.Format(msgs.locale, "siteManagedSucceeded", nil)
+}
+
+// SiteManagedRestored says "The change failed and the previous running instance was verified after restoration."
+// in the language the app shows.
+func SiteManagedRestored() string { return In(i18n.Locale()).SiteManagedRestored() }
+
+// SiteManagedRestored says "The change failed and the previous running instance was verified after restoration."
+// in the language of msgs.
+func (msgs Messages) SiteManagedRestored() string {
+	return Catalog.Format(msgs.locale, "siteManagedRestored", nil)
+}
+
+// SiteManagedNotDispatched says "The local intent was never sent to the server."
+// in the language the app shows.
+func SiteManagedNotDispatched() string { return In(i18n.Locale()).SiteManagedNotDispatched() }
+
+// SiteManagedNotDispatched says "The local intent was never sent to the server."
+// in the language of msgs.
+func (msgs Messages) SiteManagedNotDispatched() string {
+	return Catalog.Format(msgs.locale, "siteManagedNotDispatched", nil)
+}
+
+// SiteManagedConflict says "The requested port is in use. No other service was stopped."
+// in the language the app shows.
+func SiteManagedConflict() string { return In(i18n.Locale()).SiteManagedConflict() }
+
+// SiteManagedConflict says "The requested port is in use. No other service was stopped."
+// in the language of msgs.
+func (msgs Messages) SiteManagedConflict() string {
+	return Catalog.Format(msgs.locale, "siteManagedConflict", nil)
+}
+
+// SiteManagedLedger says "The local operation ledger is unavailable. The request was not sent."
+// in the language the app shows.
+func SiteManagedLedger() string { return In(i18n.Locale()).SiteManagedLedger() }
+
+// SiteManagedLedger says "The local operation ledger is unavailable. The request was not sent."
+// in the language of msgs.
+func (msgs Messages) SiteManagedLedger() string {
+	return Catalog.Format(msgs.locale, "siteManagedLedger", nil)
+}
+
+// SiteManagedRejected says "The server rejected the requested operation."
+// in the language the app shows.
+func SiteManagedRejected() string { return In(i18n.Locale()).SiteManagedRejected() }
+
+// SiteManagedRejected says "The server rejected the requested operation."
+// in the language of msgs.
+func (msgs Messages) SiteManagedRejected() string {
+	return Catalog.Format(msgs.locale, "siteManagedRejected", nil)
+}
+
+// SiteManagedInstall says "Install managed Nginx"
+// in the language the app shows.
+func SiteManagedInstall() string { return In(i18n.Locale()).SiteManagedInstall() }
+
+// SiteManagedInstall says "Install managed Nginx"
+// in the language of msgs.
+func (msgs Messages) SiteManagedInstall() string {
+	return Catalog.Format(msgs.locale, "siteManagedInstall", nil)
+}
+
+// SiteManagedStart says "Start"
+// in the language the app shows.
+func SiteManagedStart() string { return In(i18n.Locale()).SiteManagedStart() }
+
+// SiteManagedStart says "Start"
+// in the language of msgs.
+func (msgs Messages) SiteManagedStart() string {
+	return Catalog.Format(msgs.locale, "siteManagedStart", nil)
+}
+
+// SiteManagedStop says "Stop"
+// in the language the app shows.
+func SiteManagedStop() string { return In(i18n.Locale()).SiteManagedStop() }
+
+// SiteManagedStop says "Stop"
+// in the language of msgs.
+func (msgs Messages) SiteManagedStop() string {
+	return Catalog.Format(msgs.locale, "siteManagedStop", nil)
+}
+
+// SiteManagedRestart says "Restart"
+// in the language the app shows.
+func SiteManagedRestart() string { return In(i18n.Locale()).SiteManagedRestart() }
+
+// SiteManagedRestart says "Restart"
+// in the language of msgs.
+func (msgs Messages) SiteManagedRestart() string {
+	return Catalog.Format(msgs.locale, "siteManagedRestart", nil)
+}
+
+// SiteManagedUpdate says "Update image"
+// in the language the app shows.
+func SiteManagedUpdate() string { return In(i18n.Locale()).SiteManagedUpdate() }
+
+// SiteManagedUpdate says "Update image"
+// in the language of msgs.
+func (msgs Messages) SiteManagedUpdate() string {
+	return Catalog.Format(msgs.locale, "siteManagedUpdate", nil)
+}
+
+// SiteManagedRollback says "Restore previous version"
+// in the language the app shows.
+func SiteManagedRollback() string { return In(i18n.Locale()).SiteManagedRollback() }
+
+// SiteManagedRollback says "Restore previous version"
+// in the language of msgs.
+func (msgs Messages) SiteManagedRollback() string {
+	return Catalog.Format(msgs.locale, "siteManagedRollback", nil)
+}
+
+// SiteManagedApplySites says "Apply site changes"
+// in the language the app shows.
+func SiteManagedApplySites() string { return In(i18n.Locale()).SiteManagedApplySites() }
+
+// SiteManagedApplySites says "Apply site changes"
+// in the language of msgs.
+func (msgs Messages) SiteManagedApplySites() string {
+	return Catalog.Format(msgs.locale, "siteManagedApplySites", nil)
+}
+
+// SiteManagedReceipt says "Check original operation"
+// in the language the app shows.
+func SiteManagedReceipt() string { return In(i18n.Locale()).SiteManagedReceipt() }
+
+// SiteManagedReceipt says "Check original operation"
+// in the language of msgs.
+func (msgs Messages) SiteManagedReceipt() string {
+	return Catalog.Format(msgs.locale, "siteManagedReceipt", nil)
+}
+
+// SiteManagedBind says "Host IPv4 address and port"
+// in the language the app shows.
+func SiteManagedBind() string { return In(i18n.Locale()).SiteManagedBind() }
+
+// SiteManagedBind says "Host IPv4 address and port"
+// in the language of msgs.
+func (msgs Messages) SiteManagedBind() string {
+	return Catalog.Format(msgs.locale, "siteManagedBind", nil)
+}
+
+// SiteManagedBindNote says "Defaults to 127.0.0.1:18080. Specify a concrete IPv4 address and a port above 1023. Other Nginx instances are not mod…"
+// in the language the app shows.
+func SiteManagedBindNote() string { return In(i18n.Locale()).SiteManagedBindNote() }
+
+// SiteManagedBindNote says "Defaults to 127.0.0.1:18080. Specify a concrete IPv4 address and a port above 1023. Other Nginx instances are not mod…"
+// in the language of msgs.
+func (msgs Messages) SiteManagedBindNote() string {
+	return Catalog.Format(msgs.locale, "siteManagedBindNote", nil)
+}
+
+// SiteManagedPublished says "This address can be reached outside the host if its network permits it."
+// in the language the app shows.
+func SiteManagedPublished() string { return In(i18n.Locale()).SiteManagedPublished() }
+
+// SiteManagedPublished says "This address can be reached outside the host if its network permits it."
+// in the language of msgs.
+func (msgs Messages) SiteManagedPublished() string {
+	return Catalog.Format(msgs.locale, "siteManagedPublished", nil)
+}
+
+// SiteManagedConfirmNote says "This changes only the displayed managed deployment. Actions that replace or restart it can briefly interrupt its sites."
+// in the language the app shows.
+func SiteManagedConfirmNote() string { return In(i18n.Locale()).SiteManagedConfirmNote() }
+
+// SiteManagedConfirmNote says "This changes only the displayed managed deployment. Actions that replace or restart it can briefly interrupt its sites."
+// in the language of msgs.
+func (msgs Messages) SiteManagedConfirmNote() string {
+	return Catalog.Format(msgs.locale, "siteManagedConfirmNote", nil)
+}
+
+// SiteManagedAddSite says "Add HTTP site"
+// in the language the app shows.
+func SiteManagedAddSite() string { return In(i18n.Locale()).SiteManagedAddSite() }
+
+// SiteManagedAddSite says "Add HTTP site"
+// in the language of msgs.
+func (msgs Messages) SiteManagedAddSite() string {
+	return Catalog.Format(msgs.locale, "siteManagedAddSite", nil)
+}
+
+// SiteManagedEnableSite says "Enable"
+// in the language the app shows.
+func SiteManagedEnableSite() string { return In(i18n.Locale()).SiteManagedEnableSite() }
+
+// SiteManagedEnableSite says "Enable"
+// in the language of msgs.
+func (msgs Messages) SiteManagedEnableSite() string {
+	return Catalog.Format(msgs.locale, "siteManagedEnableSite", nil)
+}
+
+// SiteManagedDisableSite says "Disable"
+// in the language the app shows.
+func SiteManagedDisableSite() string { return In(i18n.Locale()).SiteManagedDisableSite() }
+
+// SiteManagedDisableSite says "Disable"
+// in the language of msgs.
+func (msgs Messages) SiteManagedDisableSite() string {
+	return Catalog.Format(msgs.locale, "siteManagedDisableSite", nil)
+}
+
+// SiteManagedDomains says "Domain names, separated by commas"
+// in the language the app shows.
+func SiteManagedDomains() string { return In(i18n.Locale()).SiteManagedDomains() }
+
+// SiteManagedDomains says "Domain names, separated by commas"
+// in the language of msgs.
+func (msgs Messages) SiteManagedDomains() string {
+	return Catalog.Format(msgs.locale, "siteManagedDomains", nil)
+}
+
+// SiteManagedRoute says "Request path"
+// in the language the app shows.
+func SiteManagedRoute() string { return In(i18n.Locale()).SiteManagedRoute() }
+
+// SiteManagedRoute says "Request path"
+// in the language of msgs.
+func (msgs Messages) SiteManagedRoute() string {
+	return Catalog.Format(msgs.locale, "siteManagedRoute", nil)
+}
+
+// SiteManagedRouteKind says "Route type"
+// in the language the app shows.
+func SiteManagedRouteKind() string { return In(i18n.Locale()).SiteManagedRouteKind() }
+
+// SiteManagedRouteKind says "Route type"
+// in the language of msgs.
+func (msgs Messages) SiteManagedRouteKind() string {
+	return Catalog.Format(msgs.locale, "siteManagedRouteKind", nil)
+}
+
+// SiteManagedDestination says "Static directory or HTTP(S) URL"
+// in the language the app shows.
+func SiteManagedDestination() string { return In(i18n.Locale()).SiteManagedDestination() }
+
+// SiteManagedDestination says "Static directory or HTTP(S) URL"
+// in the language of msgs.
+func (msgs Messages) SiteManagedDestination() string {
+	return Catalog.Format(msgs.locale, "siteManagedDestination", nil)
+}
+
+// SiteManagedRedirect says "Redirect"
+// in the language the app shows.
+func SiteManagedRedirect() string { return In(i18n.Locale()).SiteManagedRedirect() }
+
+// SiteManagedRedirect says "Redirect"
+// in the language of msgs.
+func (msgs Messages) SiteManagedRedirect() string {
+	return Catalog.Format(msgs.locale, "siteManagedRedirect", nil)
+}
+
+// SiteManagedRouteNote says "Static directories must be in the managed data volume. Proxy addresses must be reachable from the Nginx container."
+// in the language the app shows.
+func SiteManagedRouteNote() string { return In(i18n.Locale()).SiteManagedRouteNote() }
+
+// SiteManagedRouteNote says "Static directories must be in the managed data volume. Proxy addresses must be reachable from the Nginx container."
+// in the language of msgs.
+func (msgs Messages) SiteManagedRouteNote() string {
+	return Catalog.Format(msgs.locale, "siteManagedRouteNote", nil)
+}
+
+// SiteManagedReview says "Review changes"
+// in the language the app shows.
+func SiteManagedReview() string { return In(i18n.Locale()).SiteManagedReview() }
+
+// SiteManagedReview says "Review changes"
+// in the language of msgs.
+func (msgs Messages) SiteManagedReview() string {
+	return Catalog.Format(msgs.locale, "siteManagedReview", nil)
+}
+
+// SiteManagedConfigPreview says "Proposed Nginx configuration"
+// in the language the app shows.
+func SiteManagedConfigPreview() string { return In(i18n.Locale()).SiteManagedConfigPreview() }
+
+// SiteManagedConfigPreview says "Proposed Nginx configuration"
+// in the language of msgs.
+func (msgs Messages) SiteManagedConfigPreview() string {
+	return Catalog.Format(msgs.locale, "siteManagedConfigPreview", nil)
+}
+
+// SiteManagedLogs says "Recent logs"
+// in the language the app shows.
+func SiteManagedLogs() string { return In(i18n.Locale()).SiteManagedLogs() }
+
+// SiteManagedLogs says "Recent logs"
+// in the language of msgs.
+func (msgs Messages) SiteManagedLogs() string {
+	return Catalog.Format(msgs.locale, "siteManagedLogs", nil)
+}
+
+// SiteManagedLogEmpty says "No recent log entries."
+// in the language the app shows.
+func SiteManagedLogEmpty() string { return In(i18n.Locale()).SiteManagedLogEmpty() }
+
+// SiteManagedLogEmpty says "No recent log entries."
+// in the language of msgs.
+func (msgs Messages) SiteManagedLogEmpty() string {
+	return Catalog.Format(msgs.locale, "siteManagedLogEmpty", nil)
+}
+
+// SiteManagedLogFailed says "Logs could not be read from the verified container."
+// in the language the app shows.
+func SiteManagedLogFailed() string { return In(i18n.Locale()).SiteManagedLogFailed() }
+
+// SiteManagedLogFailed says "Logs could not be read from the verified container."
+// in the language of msgs.
+func (msgs Messages) SiteManagedLogFailed() string {
+	return Catalog.Format(msgs.locale, "siteManagedLogFailed", nil)
+}
+
+// SiteBaoTaCheck says "Check BaoTa installation source"
+// in the language the app shows.
+func SiteBaoTaCheck() string { return In(i18n.Locale()).SiteBaoTaCheck() }
+
+// SiteBaoTaCheck says "Check BaoTa installation source"
+// in the language of msgs.
+func (msgs Messages) SiteBaoTaCheck() string {
+	return Catalog.Format(msgs.locale, "siteBaoTaCheck", nil)
+}
+
+// SiteBaoTaChecking says "Checking the selected instance…"
+// in the language the app shows.
+func SiteBaoTaChecking() string { return In(i18n.Locale()).SiteBaoTaChecking() }
+
+// SiteBaoTaChecking says "Checking the selected instance…"
+// in the language of msgs.
+func (msgs Messages) SiteBaoTaChecking() string {
+	return Catalog.Format(msgs.locale, "siteBaoTaChecking", nil)
+}
+
+// SiteBaoTaUnknown says "BaoTa installation could not be confirmed."
+// in the language the app shows.
+func SiteBaoTaUnknown() string { return In(i18n.Locale()).SiteBaoTaUnknown() }
+
+// SiteBaoTaUnknown says "BaoTa installation could not be confirmed."
+// in the language of msgs.
+func (msgs Messages) SiteBaoTaUnknown() string {
+	return Catalog.Format(msgs.locale, "siteBaoTaUnknown", nil)
+}
+
+// SiteBaoTaVerified says "BaoTa image source verified · Read-only"
+// in the language the app shows.
+func SiteBaoTaVerified() string { return In(i18n.Locale()).SiteBaoTaVerified() }
+
+// SiteBaoTaVerified says "BaoTa image source verified · Read-only"
+// in the language of msgs.
+func (msgs Messages) SiteBaoTaVerified() string {
+	return Catalog.Format(msgs.locale, "siteBaoTaVerified", nil)
+}
+
+// SiteBaoTaOpen says "Open BaoTa panel"
+// in the language the app shows.
+func SiteBaoTaOpen() string { return In(i18n.Locale()).SiteBaoTaOpen() }
+
+// SiteBaoTaOpen says "Open BaoTa panel"
+// in the language of msgs.
+func (msgs Messages) SiteBaoTaOpen() string {
+	return Catalog.Format(msgs.locale, "siteBaoTaOpen", nil)
+}
+
+// SiteBaoTaAddress says "Full panel URL"
+// in the language the app shows.
+func SiteBaoTaAddress() string { return In(i18n.Locale()).SiteBaoTaAddress() }
+
+// SiteBaoTaAddress says "Full panel URL"
+// in the language of msgs.
+func (msgs Messages) SiteBaoTaAddress() string {
+	return Catalog.Format(msgs.locale, "siteBaoTaAddress", nil)
+}
+
+// SiteBaoTaBrowserNote says "Opens the original panel through this SSH session. Sign in in the browser as usual."
+// in the language the app shows.
+func SiteBaoTaBrowserNote() string { return In(i18n.Locale()).SiteBaoTaBrowserNote() }
+
+// SiteBaoTaBrowserNote says "Opens the original panel through this SSH session. Sign in in the browser as usual."
+// in the language of msgs.
+func (msgs Messages) SiteBaoTaBrowserNote() string {
+	return Catalog.Format(msgs.locale, "siteBaoTaBrowserNote", nil)
+}
+
 // SiteReadonlyBadge says "Read-only"
 // in the language the app shows.
 func SiteReadonlyBadge() string { return In(i18n.Locale()).SiteReadonlyBadge() }
@@ -35866,21 +36336,21 @@ func (msgs Messages) DockerAppBaotaDiagnostics(source string, count int) string 
 	return Catalog.Format(msgs.locale, "dockerAppBaotaDiagnostics", map[string]any{"source": source, "count": count})
 }
 
-// DockerAppBaotaReviewImage says "Image to deploy"
+// DockerAppBaotaReviewImage says "Images to deploy"
 // in the language the app shows.
 func DockerAppBaotaReviewImage() string { return In(i18n.Locale()).DockerAppBaotaReviewImage() }
 
-// DockerAppBaotaReviewImage says "Image to deploy"
+// DockerAppBaotaReviewImage says "Images to deploy"
 // in the language of msgs.
 func (msgs Messages) DockerAppBaotaReviewImage() string {
 	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewImage", nil)
 }
 
-// DockerAppBaotaReviewPorts says "Published TCP bindings"
+// DockerAppBaotaReviewPorts says "Published port bindings"
 // in the language the app shows.
 func DockerAppBaotaReviewPorts() string { return In(i18n.Locale()).DockerAppBaotaReviewPorts() }
 
-// DockerAppBaotaReviewPorts says "Published TCP bindings"
+// DockerAppBaotaReviewPorts says "Published port bindings"
 // in the language of msgs.
 func (msgs Messages) DockerAppBaotaReviewPorts() string {
 	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewPorts", nil)
@@ -35914,6 +36384,154 @@ func DockerAppBaotaManualUpdate() string { return In(i18n.Locale()).DockerAppBao
 // in the language of msgs.
 func (msgs Messages) DockerAppBaotaManualUpdate() string {
 	return Catalog.Format(msgs.locale, "dockerAppBaotaManualUpdate", nil)
+}
+
+// DockerAppBaotaReviewNetworks says "Shared networks, created if missing"
+// in the language the app shows.
+func DockerAppBaotaReviewNetworks() string { return In(i18n.Locale()).DockerAppBaotaReviewNetworks() }
+
+// DockerAppBaotaReviewNetworks says "Shared networks, created if missing"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaReviewNetworks() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaReviewNetworks", nil)
+}
+
+// DockerAppBaotaRisks says "This template asks for access beyond its own directory and can affect the whole server:"
+// in the language the app shows.
+func DockerAppBaotaRisks() string { return In(i18n.Locale()).DockerAppBaotaRisks() }
+
+// DockerAppBaotaRisks says "This template asks for access beyond its own directory and can affect the whole server:"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRisks() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRisks", nil)
+}
+
+// DockerAppBaotaRiskConfirm says "I understand and want to install it anyway"
+// in the language the app shows.
+func DockerAppBaotaRiskConfirm() string { return In(i18n.Locale()).DockerAppBaotaRiskConfirm() }
+
+// DockerAppBaotaRiskConfirm says "I understand and want to install it anyway"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskConfirm() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskConfirm", nil)
+}
+
+// DockerAppBaotaDatabase says "This application connects to an existing database: enter its address, database name and password yourself."
+// in the language the app shows.
+func DockerAppBaotaDatabase() string { return In(i18n.Locale()).DockerAppBaotaDatabase() }
+
+// DockerAppBaotaDatabase says "This application connects to an existing database: enter its address, database name and password yourself."
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaDatabase() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaDatabase", nil)
+}
+
+// DockerAppBaotaRiskPrivileged says "Privileged mode (full access to the host)"
+// in the language the app shows.
+func DockerAppBaotaRiskPrivileged() string { return In(i18n.Locale()).DockerAppBaotaRiskPrivileged() }
+
+// DockerAppBaotaRiskPrivileged says "Privileged mode (full access to the host)"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskPrivileged() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskPrivileged", nil)
+}
+
+// DockerAppBaotaRiskHostNetwork says "Host network (listens directly on the server)"
+// in the language the app shows.
+func DockerAppBaotaRiskHostNetwork() string { return In(i18n.Locale()).DockerAppBaotaRiskHostNetwork() }
+
+// DockerAppBaotaRiskHostNetwork says "Host network (listens directly on the server)"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskHostNetwork() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskHostNetwork", nil)
+}
+
+// DockerAppBaotaRiskHostNamespace says "Host processes, IPC or cgroups"
+// in the language the app shows.
+func DockerAppBaotaRiskHostNamespace() string {
+	return In(i18n.Locale()).DockerAppBaotaRiskHostNamespace()
+}
+
+// DockerAppBaotaRiskHostNamespace says "Host processes, IPC or cgroups"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskHostNamespace() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskHostNamespace", nil)
+}
+
+// DockerAppBaotaRiskDockerSocket says "Docker socket (controls every container on the server)"
+// in the language the app shows.
+func DockerAppBaotaRiskDockerSocket() string {
+	return In(i18n.Locale()).DockerAppBaotaRiskDockerSocket()
+}
+
+// DockerAppBaotaRiskDockerSocket says "Docker socket (controls every container on the server)"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskDockerSocket() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskDockerSocket", nil)
+}
+
+// DockerAppBaotaRiskHostPath says "Folders of the server outside the application directory"
+// in the language the app shows.
+func DockerAppBaotaRiskHostPath() string { return In(i18n.Locale()).DockerAppBaotaRiskHostPath() }
+
+// DockerAppBaotaRiskHostPath says "Folders of the server outside the application directory"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskHostPath() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskHostPath", nil)
+}
+
+// DockerAppBaotaRiskCapabilities says "Extra Linux capabilities"
+// in the language the app shows.
+func DockerAppBaotaRiskCapabilities() string {
+	return In(i18n.Locale()).DockerAppBaotaRiskCapabilities()
+}
+
+// DockerAppBaotaRiskCapabilities says "Extra Linux capabilities"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskCapabilities() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskCapabilities", nil)
+}
+
+// DockerAppBaotaRiskDevices says "Host devices"
+// in the language the app shows.
+func DockerAppBaotaRiskDevices() string { return In(i18n.Locale()).DockerAppBaotaRiskDevices() }
+
+// DockerAppBaotaRiskDevices says "Host devices"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskDevices() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskDevices", nil)
+}
+
+// DockerAppBaotaRiskSecurity says "Changed security options"
+// in the language the app shows.
+func DockerAppBaotaRiskSecurity() string { return In(i18n.Locale()).DockerAppBaotaRiskSecurity() }
+
+// DockerAppBaotaRiskSecurity says "Changed security options"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskSecurity() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskSecurity", nil)
+}
+
+// DockerAppBaotaRiskGPU says "GPU or a special container runtime"
+// in the language the app shows.
+func DockerAppBaotaRiskGPU() string { return In(i18n.Locale()).DockerAppBaotaRiskGPU() }
+
+// DockerAppBaotaRiskGPU says "GPU or a special container runtime"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskGPU() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskGPU", nil)
+}
+
+// DockerAppBaotaRiskAllInterfaces says "Ports open on every network interface"
+// in the language the app shows.
+func DockerAppBaotaRiskAllInterfaces() string {
+	return In(i18n.Locale()).DockerAppBaotaRiskAllInterfaces()
+}
+
+// DockerAppBaotaRiskAllInterfaces says "Ports open on every network interface"
+// in the language of msgs.
+func (msgs Messages) DockerAppBaotaRiskAllInterfaces() string {
+	return Catalog.Format(msgs.locale, "dockerAppBaotaRiskAllInterfaces", nil)
 }
 
 // DockerAppDockerOnly says "This action is available only with Docker."

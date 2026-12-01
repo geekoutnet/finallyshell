@@ -45,6 +45,13 @@ type siteReadonlyModel struct {
 	HistoricalFailed  bool
 	OnImportHistory   func()
 
+	BaoTaFor                    monitor.NginxProcess
+	BaoTaChecked, BaoTaPending  bool
+	BaoTaConfirmed              bool
+	BaoTaAddress                string
+	OnCheckBaoTa                func()
+	OnBaoTaAddress, OnOpenBaoTa func(string)
+
 	ManualPath     string
 	Preview        *siteReadonlyPreview
 	PreviewPending bool
@@ -84,6 +91,7 @@ func siteReadonlyView(c *ui.Context, model siteReadonlyModel) {
 						widgets.Muted(c, locales.SiteReadonlyUnbound()).FillWidth()
 						siteReadonlyHint(c, model)
 						siteReadonlyHistory(c, model)
+						siteReadonlyBaoTa(c, model)
 					} else {
 						ui.Text(c, locales.SiteReadonlyNoSelection()).FontSize(15).Bold()
 					}

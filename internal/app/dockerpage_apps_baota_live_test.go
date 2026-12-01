@@ -33,7 +33,6 @@ const (
 	baotaLiveImage       = "nginx:alpine"
 	baotaLiveSecretField = "Offline probe secret"
 	baotaLiveEnvKey      = "OFFLINE_PROBE_SECRET"
-	baotaLiveEnvFile     = "baota-container.env"
 )
 
 func TestDockerAppBaotaImportLive(t *testing.T) { runDockerAppBaotaLive(t, false) }
@@ -234,8 +233,12 @@ func runDockerAppBaotaLive(t *testing.T, online bool) {
 	assertPrivate("默认部署预览")
 	click(ui.RoleCheckBox, locales.DockerAppBaotaShowCompose())
 	assertPrivate("展开的 Compose 预览")
-	if !tt.HasText(baotaLiveImage) || !tt.HasText("127.0.0.1:"+port+":80") || !tt.HasText(baotaLiveEnvFile) {
-		t.Fatal("Compose 预览缺少缓存镜像、回环绑定或容器环境文件引用")
+	if !tt.HasText(baotaLiveImage) || !tt.HasText("127.0.0.1:"+port+":80") || !tt.HasText("baota_net") ||
+		tt.HasText(locales.DockerAppBaotaRiskConfirm()) {
+		t.Fatal("部署预览缺少缓存镜像、回环绑定或共享网络，或误报了高权限")
+	}
+	if text := strings.Join(tt.Texts(), "\n"); !strings.Contains(text, "${PROBE_SECRET}") || strings.Contains(text, "BT_SERVICE_NAME") {
+		t.Fatal("Compose 预览未引用 .env 中的值，或保留了宝塔服务名占位符")
 	}
 
 	run("确认前复核箱内 Docker", baotaAppTestboxCheck(host.Name, engine))
@@ -267,12 +270,15 @@ func runDockerAppBaotaLive(t *testing.T, online bool) {
 	}
 	probe := "/?probe=" + project
 	body := run("从箱内请求 Nginx", "curl -q -fsS --noproxy '*' --retry 6 --retry-connrefused --retry-max-time 20 --max-time 3 "+q("http://127.0.0.1:"+port+probe))
-	if !strings.Contains(body, "<title>Welcome to nginx!</title>") {
-		t.Fatal("回环 HTTP 请求未取得 Nginx 欢迎页")
+	if !strings.Contains(body, "<title>"+title+"</title>") {
+		t.Fatal("回环 HTTP 请求未取得模板随附的页面")
 	}
-	envFile := q(path.Join(dir, baotaLiveEnvFile))
-	if run("核对远端容器环境文件权限", "test -f "+envFile+"\ntest ! -L "+envFile+"\nstat -c '%a' -- "+envFile) != "600" {
-		t.Fatal("远端容器环境文件权限不是 0600")
+	if run("核对模板文件、数据目录和 .env 的权限", "cd "+q(dir)+"\ntest ! -L site/index.html\ntest ! -L data\ntest ! -L .env\n"+
+		"stat -c '%a' -- site/index.html data .env | tr '\\n' ' '") != "755 777 600" {
+		t.Fatal("模板文件、数据目录或 .env 的权限与宝塔做法不符")
+	}
+	if run("核对容器挂载的数据目录", engine.Line("container", "exec", id, "sh", "-c", "touch /data/probe && ls /data")) != "probe" {
+		t.Fatal("容器无法写入宝塔声明的数据目录")
 	}
 	expectedHash := fmt.Sprintf("%x  -", sha256.Sum256([]byte(secret+"\n")))
 	if run("从容器内读取合成环境值的摘要", engine.Line("container", "exec", id, "printenv", baotaLiveEnvKey)+" | sha256sum") != expectedHash {
@@ -396,8 +402,12 @@ func writeBaotaAppTestCatalog(t *testing.T, title, port string) string {
 	metadata := fmt.Sprintf(`[{
   "appid": 1, "appname": "offline-probe", "appstatus": 1, "apptitle": %q,
   "appdesc": "Synthetic local Nginx probe",
-  "field": [{"attr": "PROBE_SECRET", "name": %q, "type": "text"}]
-}]`, title, baotaLiveSecretField)
+  "field": [{"attr": "probe_secret", "name": %q, "type": "%s"},
+    {"attr": "probe_port", "name": "Probe port", "type": "number", "default": %s}],
+  "env": [{"key": "probe_secret", "type": "%s"}, {"key": "probe_port", "type": "port"},
+    {"key": "app_path", "type": "path"}, {"key": "host_ip", "type": "string"}],
+  "volumes": {"data": {"type": "path"}}
+}]`, title, baotaLiveSecretField, "pass"+"word", port, "pass"+"word")
 	if err := os.WriteFile(filepath.Join(root, "apps.json"), []byte(metadata), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -408,13 +418,38 @@ func writeBaotaAppTestCatalog(t *testing.T, title, port string) string {
 		t.Fatal(err)
 	}
 	if _, err := fmt.Fprintf(member, `services:
-  web:
+  BT_SERVICE_NAME6:
     image: %s
-    ports: ['127.0.0.1:%s:80']
+    restart: always
     environment:
-      %s: '${PROBE_SECRET}'
-`, baotaLiveImage, port, baotaLiveEnvKey); err != nil {
+      %s: ${PROBE_SECRET}
+    ports:
+      - ${HOST_IP}:${PROBE_PORT}:80
+    volumes:
+      - ${APP_PATH}/site:/usr/share/nginx/html:ro
+      - ${APP_PATH}/data:/data
+    labels:
+      createdBy: "bt_apps"
+    networks:
+      - baota_net
+
+networks:
+  baota_net:
+    external: true
+`, baotaLiveImage, baotaLiveEnvKey); err != nil {
 		t.Fatal(err)
+	}
+	for name, content := range map[string]string{
+		"offline-probe/.env":            "CONTAINER_NAME=CONTAINER_NAME\nPROBE_SECRET=VENDOR_PLACEHOLDER\nHOST_IP=127.0.0.1\nPROBE_PORT=8080\nAPP_PATH=/www/dk_project/dk_app/offline-probe\n",
+		"offline-probe/site/index.html": "<!doctype html><title>" + title + "</title>\n",
+	} {
+		member, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := member.Write([]byte(content)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)
@@ -440,7 +475,7 @@ label="label=com.docker.compose.project=$project"
 containers=$(docker container ls -aq --no-trunc --filter "$label")
 for id in $containers; do
   identity=$(docker container inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}} {{index .Config.Labels "com.docker.compose.service"}}' "$id")
-  test "$identity" = "$root/project web"
+  test "$identity" = "$root/project $project"
   docker container rm -f -- "$id" >/dev/null
 done
 networks=$(docker network ls -q --no-trunc --filter "$label")

@@ -23,6 +23,7 @@ type serverSitesPage struct {
 	processScan         monitor.NginxProcessScan
 	selectedProcess     monitor.NginxProcess
 	readOnly            bool
+	managed             bool
 	readOnlyView        siteReadOnlyViewState
 	processKnown        bool
 	generation          uint64
@@ -185,7 +186,7 @@ func (a *App) syncSiteSession(s *Session) {
 	}
 	s.server.siteQueries.invalidate()
 	a.stopSiteLegacyReads(page)
-	*page = serverSitesPage{client: s.client, readOnly: page.readOnly, generation: page.generation + 1,
+	*page = serverSitesPage{client: s.client, readOnly: page.readOnly, managed: page.managed, generation: page.generation + 1,
 		tabs: page.tabs, read: page.read, localTLS: page.localTLS}
 }
 
@@ -418,6 +419,10 @@ func readSitesCertificates(ctx context.Context, root systemRunner, status monito
 func (a *App) serverSitesSection(c *ui.Context, s *Session) {
 	a.syncSiteSession(s)
 	page := &s.server.sites
+	if page.managed {
+		a.siteManagedSection(c, s)
+		return
+	}
 	if a.sitesPageVisible(s) {
 		a.noteSiteProcessesVisible(page)
 		if !page.processStarted && sitesCanRead(s, page.client) {

@@ -38,6 +38,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `browser-profiles/` | 服务器浏览器的本机配置目录，按 SSH 主机 ID 隔离。基于 Chromium 的浏览器在对应配置中保存常规浏览数据；Firefox 使用停止后删除的临时配置。不参与同步。 |
 | `log-paths/<连接哈希>.json` | 每个连接最近输入的最多 12 个远程日志路径，仅存本机，不保存日志内容。旧版本以 `.bak-YYYYMMDDHHMMSS` 为后缀。 |
 | `known_hosts` | 信任过的主机指纹。 |
+| `nginx-docker-operations.ledger`、`nginx-docker-operations.lock` | 自管 Nginx 的本机操作号、请求摘要、已认证 SSH 目标和结果，不参与同步。请保留两个文件，部署归属核验和断线对账都依赖它们。不保存日志、配置内容或凭据。 |
 | `background-<时间>.<扩展名>` | 终端背景图片的副本。 |
 | `icon-themes/` | 从 VSIX 文件安装的文件图标主题，存成 `<发布者>.<名称>.vsix`。 |
 | `sync-state.json` | 上次同步的状态（见[同步](#同步)）。 |
@@ -539,4 +540,4 @@ Docker 设置页把守护进程配置写入 SSH 服务器的 `/etc/docker/daemon
 在线目录配置和最近一次成功的元数据缓存保存在本机 `<配置目录>/appstore-online/`。HTTPS 目录下应有 `apps.json`，可选 `apptags.json` 和 `templates/<appname>.zip`。地址不能包含凭据、查询参数或片段。修改地址会改变来源标识，仅修改显示名称不会。安装时才下载所选模板 ZIP，不写入目录缓存。
 
 从本地文件夹或 ZIP 压缩包导入的目录会复制到本机的 `<配置目录>/appstore/<来源>/`。
-选定文件夹或外层 ZIP 的根目录须有 `index.json`（通用目录）或 `apps.json`（宝塔目录），两者同在会报格式歧义。宝塔目录还可包含 `apptags.json` 和 `templates/<appname>.zip`。普通 ZIP 文件名及包内应用目录均须精确匹配原始 `appname`。宝塔项目清单通过可选字段 `baotaAppName` 保存原始应用名，并记录精确来源标识。服务引用环境参数时，渲染器将确认的值写入权限为 `0600` 的 `baota-container.env`。项目 `.env` 保留项目元数据，目录备份也包含私有服务环境文件。
+选定文件夹或外层 ZIP 的根目录须有 `index.json`（通用目录）或 `apps.json`（宝塔目录），两者同在会报格式歧义。宝塔目录还可包含 `apptags.json` 和 `templates/<appname>.zip`。普通 ZIP 文件名及包内应用目录均须精确匹配原始 `appname`。宝塔项目清单通过可选字段 `baotaAppName` 保存原始应用名，并记录精确来源标识。宝塔项目目录包含 `compose.yaml`（即模板的 `docker-compose.yml`）、权限为 `0600` 的 `.env`，以及权限为 `0755` 的模板其他文件；数据目录权限为 `0777`，与宝塔面板一致。`.env` 保存所填的值（含密码），其中 `APP_PATH='.'`；项目清单不记录密码。

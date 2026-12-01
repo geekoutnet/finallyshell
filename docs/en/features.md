@@ -1502,12 +1502,24 @@ categories. **Install** reads a local template ZIP or downloads only the
 selected application’s ZIP from an online source, then verifies it. Missing,
 damaged or incompatible templates stay in the list with a reason.
 BaoTa installation requires Docker Compose v2
-(`docker compose`). A compatible template is converted to a single-service
-Compose file with a known image tag, TCP bindings and supported container
-environment parameters. The review shows the exact image and host-to-container
-bindings before confirmation. GPU, template-defined websites, mounts, scripts,
-database setup and installation-time Compose overrides are unavailable for
-BaoTa templates.
+(`docker compose`). A template is deployed the way the BaoTa panel deploys
+it: its Compose file, `.env` and bundled files (configuration files, plugins)
+go to the project directory, which is `${APP_PATH}`; the form fields come
+from the template's variables and are written to `.env`, with empty passwords
+and `{{SECRET_…}}` keys generated; the service placeholder becomes the
+instance name; declared data directories are created writable for container
+users; and the external `baota_net` network is created if missing. Ports
+bind to `127.0.0.1` unless you allow external access. MySQL gets the
+configuration file of its major version, without the option that MySQL 8.4
+removed. The review lists the images, port bindings and networks. A template
+that asks for more than its own directory (privileged mode, the host network
+or processes, the Docker socket, other server folders, extra capabilities,
+devices, changed security options, a GPU, or ports open on every interface)
+lists that access, and installing it needs an extra confirmation. Templates
+that build images or use `extends`, `include` or Compose `configs` stay
+browse-only. Applications that depend on a database installed by the BaoTa
+panel need its address, database and password entered by hand; scripts the
+panel runs on the host and template-defined websites are not run.
 
 For general catalogs, choose an instance name, version and remote directory,
 fill in the template parameters and review the installation options. Ports bind to `127.0.0.1`
@@ -2798,6 +2810,10 @@ The System tab of the bottom panel manages the connected server itself: a row at
 ### System tab › Sites and certificates
 
 - **Instances and configuration:** In the System tab or the desktop Sites window, select **Instances and configuration** to open the read-only instance view. It only lists Nginx masters visible to this SSH session. Select one to see a candidate from the current systemd declaration; the file is not opened automatically. You can also import signed evidence from a separately trusted observer. It must be at most 24 hours old and match the authenticated SSH destination and selected process. The view shows when the observer saw the main configuration opened, its path and the signer. This does not prove the current execution generation, loaded bytes or management owner, and does not enable changes. Separately, enter an absolute `.conf` path to preview one supported disk file without following includes. The checks use existing server tools without installation or elevation. If Linux prevents the SSH account from reading a root-owned master’s identity, the master may not be listed and its evidence cannot be verified.
+
+- **Managed Nginx:** Open **Managed Nginx** to install an independent Nginx container through the current SSH session. It uses an already authorized local Linux Docker Engine (28 or later, amd64 or arm64) and Python 3. It does not install Docker, change the host firewall, or take over BaoTa or system Nginx. The default bind is `127.0.0.1:18080`; explicitly confirm a concrete host IPv4 address and a high port to publish outside loopback. An existing listener or Docker publication on the same port blocks the action rather than stopping another service.
+- **Managed lifecycle and sites:** Start, stop, restart, update to the image pinned in the app, restore the previous image and configuration, or view recent logs. Add, edit, enable, disable or delete HTTP sites with static, reverse-proxy or redirect routes. Review the generated configuration before applying it. Proxy targets must be reachable from the container and resolvable during isolated configuration validation; use a reachable IP address when isolated DNS cannot resolve a name. Put static content in the managed data volume. Arbitrary configuration imports and TLS are not supported here. Replacements can briefly interrupt service. An unresolved operation blocks changes; reconnect to the original SSH host and use **Check original operation** instead of submitting it again.
+- **BaoTa panel:** In **Instances and configuration**, explicitly check the selected instance's source. When checks recognize the supported official BaoTa container image and associate its Nginx with a running panel, enter the full HTTP(S) panel URL and open it in the SSH desktop browser. The app does not guess the address or call the panel API. The supported reference is the pinned Linux amd64 `lnmp-trixie` container with Overlay2. This establishes installation source, not runtime-code integrity; generated Python caches are not authenticated. Other BaoTa installations or insufficient evidence may remain unknown; the general desktop browser still accepts a known address.
 
 - **Websites:** Inspect the Nginx version, service state, master PID and default site inventory. The inventory describes configuration on disk, not the selected instance's runtime state. View site details, configuration and logs, or connect to the site and its backends from the server in the desktop browser.
 - **Configuration:** Site creation, saving, enabling, disabling and backup restoration are unavailable without a verified targeted write backend. BaoTa-managed configuration is not written directly.

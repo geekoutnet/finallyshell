@@ -23,13 +23,27 @@ import (
 const dockerBaotaTestName = "web_sample"
 const dockerBaotaTestID = "baota-7765625f73616d706c65"
 const dockerBaotaTestCompose = `services:
-  demo:
-    image: example.invalid/synthetic:1.4
-    ports: ['127.0.0.1:${PUBLIC_PORT}:8080']
+  BT_SERVICE_NAME6:
+    image: example.invalid/synthetic:${VERSION}
+    restart: always
+    command: synthetic-server --conf /etc/synthetic.conf
+    ports: ['${HOST_IP}:${PUBLIC_PORT}:8080']
     environment:
       SAMPLE_TOKEN: '${SAMPLE_TOKEN}'
       SAMPLE_TEXT: '${SAMPLE_TEXT}'
+    volumes:
+      - ${APP_PATH}/data:/data
+      - ${APP_PATH}/synthetic.conf:/etc/synthetic.conf
+    networks: [baota_net]
+networks:
+  baota_net:
+    external: true
 `
+
+// dockerBaotaTestService adds service fields to the synthetic template.
+func dockerBaotaTestService(fields string) string {
+	return strings.Replace(dockerBaotaTestCompose, "    networks: [baota_net]\n", fields+"    networks: [baota_net]\n", 1)
+}
 
 func dockerBaotaTestArchive(t *testing.T, compose string) []byte {
 	t.Helper()
@@ -37,8 +51,8 @@ func dockerBaotaTestArchive(t *testing.T, compose string) []byte {
 	w := zip.NewWriter(&archive)
 	for name, value := range map[string]string{
 		"docker-compose.yml":  compose,
-		".env":                "SAMPLE_TOKEN=synthetic-vendor-default\n",
-		"baota-container.env": "SAMPLE_TOKEN=synthetic-archive-file\n",
+		".env":           "VERSION=1.4\nSAMPLE_TOKEN=synthetic-vendor-default\nAPP_PATH=/www/dk_project/dk_app/web_sample\n",
+		"synthetic.conf": "listen 8080\n",
 	} {
 		if value == "" {
 			continue
@@ -62,7 +76,9 @@ func dockerBaotaTestFolder(t *testing.T, title string, archive []byte) string {
 	dir := t.TempDir()
 	apps := `[{"appid":3,"appname":"web_sample","apptitle":"` + title + `","appdesc":"Local synthetic app",` +
 		`"appstatus":1,"apptype":"web","field":[{"attr":"PUBLIC_PORT","type":"port","default":17892}],` +
-		`"env":[{"key":"SAMPLE_TOKEN","type":"text"},{"key":"SAMPLE_TEXT","type":"text"}]},` +
+		`"env":[{"key":"public_port","type":"port"},{"key":"sample_token","type":"` + "pass" + "word" + `"},` +
+		`{"key":"sample_text","type":"text"},{"key":"app_path","type":"path"},{"key":"host_ip","type":"string"}],` +
+		`"volumes":{"data":{"type":"path"},"synthetic.conf":{"type":"file"}}},` +
 		`{"appid":"invalid","appname":"discarded","appstatus":1}]`
 	for name, content := range map[string]string{
 		"apps.json": apps, "apptags.json": `[{"type":"web","desc":"Local Web","sort":1}]`,
@@ -125,7 +141,7 @@ func TestDockerAppBaotaRejectsUnverifiedTemplate(t *testing.T) {
 			return dockerBaotaTestArchive(t, "")
 		}},
 		{"unsupported", "The BaoTa template format is incompatible.", "宝塔模板格式不兼容。", func(t *testing.T) []byte {
-			return dockerBaotaTestArchive(t, dockerBaotaTestCompose+"    command: [synthetic-vendor-default]\n")
+			return dockerBaotaTestArchive(t, dockerBaotaTestService("    build: synthetic-vendor-default\n"))
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -166,13 +182,13 @@ func TestDockerAppBaotaReviewPinsLocalDeployment(t *testing.T) {
 	if f.app.ID != dockerBaotaTestID || f.app.Source != catalog.Source || f.in.Version != "1.4" {
 		t.Fatal("installation form came from the wrong row or source")
 	}
-	if f.in.Values["BAOTA_PARAM_SAMPLE_TOKEN"] == "" || len(calls) != 0 {
+	if f.in.Values["SAMPLE_TOKEN"] == "" || f.in.Values["SAMPLE_TOKEN"] == "synthetic-vendor-default" || len(calls) != 0 {
 		t.Fatal("opening the verified local form did not generate its private value locally")
 	}
 	wantTexts(t, tt, "verified local template", "Verified template, ready to install")
-	const chosen, chosenText = "synthetic-chosen-$SAMPLE_TOKEN", "synthetic chosen text"
-	f.in.Values["BAOTA_PARAM_SAMPLE_TOKEN"] = chosen
-	f.in.Values["BAOTA_PARAM_SAMPLE_TEXT"] = chosenText
+	const chosen, chosenText = "synthetic-chosen-token", "synthetic chosen text"
+	f.in.Values["SAMPLE_TOKEN"] = chosen
+	f.in.Values["SAMPLE_TEXT"] = chosenText
 	f.advanced = true
 	tt.Frame()
 	if tt.HasText(locales.DockerAppEditCompose()) {
@@ -181,11 +197,6 @@ func TestDockerAppBaotaReviewPinsLocalDeployment(t *testing.T) {
 	f.in.CustomCompose = different
 	if _, _, reason := f.render(); reason == "" {
 		t.Error("BaoTa accepted an injected Compose override")
-	}
-	a.dockerAppCheckInstall(s, f)
-	p.until(t, "injected Compose rejected", func() bool { return !f.checking })
-	if f.review != nil || f.reason != "The BaoTa template format is incompatible." {
-		t.Fatal("Compose override entered deployment review")
 	}
 	f.in.CustomCompose = ""
 	converted := f.app.Compose
@@ -204,25 +215,30 @@ func TestDockerAppBaotaReviewPinsLocalDeployment(t *testing.T) {
 	tt.Frame()
 	composeClickButton(t, tt, locales.DockerAppReviewDeployment())
 	p.until(t, "reviewed local deployment", func() bool { return f.review != nil })
-	wantTexts(t, tt, "actual deployment values", "example.invalid/synthetic:1.4", "127.0.0.1:17892:8080")
+	wantTexts(t, tt, "actual deployment values", "example.invalid/synthetic:1.4", "127.0.0.1:17892:8080", "baota_net")
+	if tt.HasText(locales.DockerAppBaotaRiskConfirm()) {
+		t.Fatal("a template without extra access asked for a risk confirmation")
+	}
 	clickNamed(t, tt, "Show rendered Compose")
 	text := strings.Join(tt.Texts(), "\n")
-	if !strings.Contains(text, "baota-container.env") || strings.Contains(text, "SAMPLE_TOKEN=") ||
-		strings.Contains(text, chosen) || strings.Contains(text, chosenText) || remoteFiles.made || len(calls) != 0 {
-		t.Fatal("review exposed a secret, wrote files or ran Docker")
+	if !strings.Contains(text, "${SAMPLE_TOKEN}") || strings.Contains(text, chosen) || strings.Contains(text, "BT_SERVICE_NAME") ||
+		remoteFiles.made || len(calls) != 0 {
+		t.Fatal("review exposed a secret, kept the placeholder service name, wrote files or ran Docker")
 	}
 	_, rendered, reason := f.render()
 	if reason != "" {
 		t.Fatal(reason)
 	}
-	f.in.Values["BAOTA_PARAM_SAMPLE_TOKEN"] = "synthetic-later-value"
-	f.in.Values["BAOTA_PARAM_PUBLIC_PORT"] = "17893"
 	f.app.Compose = different
 	p.SetLocale("zh-Hans")
 	tt.Frame()
-	wantTexts(t, tt, "BaoTa confirmation in Chinese", "将部署的镜像", "实际 TCP 端口绑定", "信任此来源并安装")
+	wantTexts(t, tt, "BaoTa confirmation in Chinese", "将部署的镜像", "端口绑定", "信任此来源并安装")
 	composeClickButton(t, tt, locales.DockerAppTrustInstall())
-	call := waitDockerAction(t, calls, "'config' '-q'")
+	call := waitDockerAction(t, calls, "'network' 'inspect' 'baota_net'")
+	call.reply <- ""
+	call = waitDockerAction(t, calls, "chmod 777")
+	call.reply <- ""
+	call = waitDockerAction(t, calls, "'config' '-q'")
 	call.reply <- ""
 	call = waitDockerAction(t, calls, "'up' '-d'")
 	if call.progress != nil || strings.Contains(call.script, chosen) {
@@ -234,23 +250,60 @@ func TestDockerAppBaotaReviewPinsLocalDeployment(t *testing.T) {
 		t.Fatal("deployment failed or exposed unfiltered output")
 	}
 	project := composeDefaultDir(f.in.Name)
-	if remoteFiles.files[project+"/compose.yaml"] != string(rendered.Files[appstore.ComposeFile]) {
+	compose := remoteFiles.files[project+"/compose.yaml"]
+	if compose != string(rendered.Files[appstore.ComposeFile]) || !strings.Contains(compose, "\n  "+f.in.Name+":\n") {
 		t.Fatal("deployed Compose did not match the review")
 	}
-	if env := remoteFiles.files[project+"/baota-container.env"]; env != "SAMPLE_TEXT='"+chosenText+"'\nSAMPLE_TOKEN='"+chosen+"'\n" {
-		t.Fatal("container environment was not generated from the reviewed values")
+	if remoteFiles.files[project+"/synthetic.conf"] != "listen 8080\n" {
+		t.Fatal("template asset was not deployed next to the Compose file")
 	}
-	if env := remoteFiles.files[project+"/.env"]; strings.Contains(env, "SAMPLE_TOKEN") || strings.Contains(env, "SAMPLE_TEXT") || !strings.Contains(env, "APP_NAME=") {
-		t.Fatal("project dotenv exposed the container environment or lost the project identity")
+	env := remoteFiles.files[project+"/.env"]
+	if !strings.Contains(env, "SAMPLE_TOKEN='"+chosen+"'") || !strings.Contains(env, "SAMPLE_TEXT='"+chosenText+"'") ||
+		!strings.Contains(env, "APP_PATH='.'") || !strings.Contains(env, "HOST_IP='127.0.0.1'") || !strings.Contains(env, "VERSION='1.4'") {
+		t.Fatalf("project dotenv was not generated from the reviewed values: %q", env)
 	}
 	manifest := remoteFiles.files[project+"/"+appstore.ManifestFile]
 	if !strings.Contains(manifest, `"baotaAppName": "web_sample"`) || !strings.Contains(manifest, `"source": "`+catalog.Source+`"`) ||
-		strings.Contains(manifest, chosen) || strings.Contains(manifest, chosenText) {
-		t.Fatal("manifest lost the original identity or exposed the service environment")
+		strings.Contains(manifest, chosen) {
+		t.Fatal("manifest lost the original identity or exposed the secret")
 	}
 	composeClickButton(t, tt, locales.Close())
 	if s.docker.apps.siteAfterInstall != nil || s.docker.apps.dialog != nil {
 		t.Fatal("BaoTa installation opened a website or database setup")
+	}
+}
+
+func TestDockerAppBaotaRiskNeedsConfirmation(t *testing.T) {
+	a, s, p, tt, calls := dockerAppsTest(t)
+	s.docker.compose.files = &fakeComposeFiles{files: make(map[string]string)}
+	a.network.api = &fakeNetwork{}
+	risky := dockerBaotaTestService("    privileged: true\n")
+	dockerBaotaTestImport(t, s, p, tt, dockerBaotaTestFolder(t, "Synthetic Web", dockerBaotaTestArchive(t, risky)))
+	composeClickButton(t, tt, locales.DockerAppInstall())
+	p.until(t, "verified local template form", func() bool { return s.docker.apps.install != nil })
+	f := s.docker.apps.install
+	f.in.Values["SAMPLE_TEXT"] = "sample text"
+	tt.Frame()
+	composeClickButton(t, tt, locales.DockerAppReviewDeployment())
+	p.until(t, "reviewed risky deployment", func() bool { return f.review != nil })
+	wantTexts(t, tt, "risk listed", locales.DockerAppBaotaRiskPrivileged(), locales.DockerAppBaotaRiskConfirm())
+	saveShot(t, tt, "docker-baota-risk-en.png")
+	button, ok := tt.AccessByRole(ui.RoleButton, locales.DockerAppTrustInstall())
+	if !ok || !button.Disabled {
+		t.Fatal("a privileged template could be installed without confirmation")
+	}
+	f.review.deploy()
+	if s.docker.apps.job != nil || len(calls) != 0 {
+		t.Fatal("deploy ran before the risk was confirmed")
+	}
+	p.SetLocale("zh-Hans")
+	tt.Frame()
+	wantTexts(t, tt, "risk listed in Chinese", "特权模式（可完全控制服务器）", "我了解风险，仍要安装")
+	saveShot(t, tt, "docker-baota-risk-zh-CN.png")
+	clickNamed(t, tt, "我了解风险，仍要安装")
+	button, ok = tt.AccessByRole(ui.RoleButton, "信任此来源并安装")
+	if !ok || button.Disabled {
+		t.Fatal("confirming the risk did not enable installation")
 	}
 }
 
@@ -276,7 +329,7 @@ func TestDockerAppBaotaReviewChecksPublishedPort(t *testing.T) {
 	composeClickButton(t, tt, locales.DockerAppInstall())
 	p.until(t, "verified local template form", func() bool { return s.docker.apps.install != nil })
 	f := s.docker.apps.install
-	f.in.Values["BAOTA_PARAM_SAMPLE_TEXT"] = "sample text"
+	f.in.Values["SAMPLE_TEXT"] = "sample text"
 	s.overview.docker.d.Containers = []monitor.Container{{Ports: []monitor.PortBinding{{HostPort: 17892, Proto: "tcp"}}}}
 	tt.Frame()
 	composeClickButton(t, tt, locales.DockerAppReviewDeployment())

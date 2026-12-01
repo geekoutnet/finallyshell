@@ -64,6 +64,7 @@ instead.
 | `geo/` | IP location data, downloaded only when you agree: `ip2region_v4.xdb`, `ip2region_v6.xdb`, and `cache.json`, the online lookups' answers (see [IP locations](features.md#ip-locations)). |
 | `certs/` | The SSL certificates app's certificates and private keys, and its Let's Encrypt accounts (see [SSL certificates](#ssl-certificates)). Not synced. |
 | `mihomo.json` | The Mihomo node library: subscriptions and their nodes (see [mihomo.json](#mihomojson)). Not synced. |
+| `plugins/` | Plugins: `installed.json` (which plugins, their versions, on or off, developer folders, the Plugin Center's network), each plugin's files in `<id>/<version>/`, and `data/<id>/settings.json`, its settings but passwords (see [Plugins](#plugins)). |
 | `mihomo/` | The Mihomo kernel: `kernel/v1.19.34/` with the executable and `kernel.json`, and `run/config.yaml` (mode 600) while it runs, deleted when it stops. Not synced. |
 
 `mygo dev`, `go run` and the installed app all use the same directory, so
@@ -887,3 +888,13 @@ template's `docker-compose.yml`), `.env` with mode `0600` and the template's
 other files with mode `0755`; its data directories have mode `0777`, as the
 BaoTa panel sets them. `.env` contains the chosen values, passwords included,
 with `APP_PATH='.'`; the project registration leaves passwords out.
+
+## Plugins
+
+`plugins/` in the config directory holds the installed plugins:
+
+- `installed.json`: `plugins`, by ID, with `version`, `disabled` and, for a plugin loaded in developer mode, `dev`, its folder; `via` and `viaNode`, the network Plugin Center downloads through (`""` direct, `"system"`, `"node"` with a node of `mihomo.json`).
+- `<id>/<version>/`: a plugin's files, as published (`plugin.json`, `ui.json`, `main.js`, `scripts/`). Updating replaces the folder; uninstalling deletes it. A developer mode plugin runs from its own folder, which uninstalling leaves.
+- `data/<id>/settings.json`: its settings but passwords, `global` and `hosts` by host ID, and `secrets`, the keys of its passwords in the system's credential store: `plugin/<id>/host/<host ID>/<key>`, or `plugin/<id>/global/<key>`.
+
+The settings sync as the list `pluginSettings` of the sync file, and the passwords with the other passwords when sync includes them. A build without plugins leaves both as they are.

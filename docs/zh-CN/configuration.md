@@ -56,6 +56,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `geo/` | IP 位置数据，只在你同意时下载：`ip2region_v4.xdb`、`ip2region_v6.xdb`，以及在线查询结果的缓存 `cache.json`（见 [IP 归属地](features.md#ip-归属地)）。 |
 | `certs/` | SSL 证书应用的证书、私钥和 Let's Encrypt 账户（见 [SSL 证书](#ssl-证书)），不参与同步。 |
 | `mihomo.json` | Mihomo 节点库：订阅和它们的节点（见 [mihomo.json](#mihomojson)）。不同步。 |
+| `plugins/` | 插件：`installed.json`（装了哪些插件、版本、是否启用、开发者模式的文件夹、插件中心的网络），每个插件的文件在 `<id>/<版本>/`，`data/<id>/settings.json` 是它除密码外的配置（见[插件](#插件)）。 |
 | `mihomo/` | Mihomo 内核：`kernel/v1.19.34/` 下是可执行文件和 `kernel.json`；运行时有 `run/config.yaml`（权限 600），退出时删除。不同步。 |
 
 `mygo dev`、`go run` 和安装版用的是同一个目录，所以共用主机和设置。
@@ -541,3 +542,13 @@ Docker 设置页把守护进程配置写入 SSH 服务器的 `/etc/docker/daemon
 
 从本地文件夹或 ZIP 压缩包导入的目录会复制到本机的 `<配置目录>/appstore/<来源>/`。
 选定文件夹或外层 ZIP 的根目录须有 `index.json`（通用目录）或 `apps.json`（宝塔目录），两者同在会报格式歧义。宝塔目录还可包含 `apptags.json` 和 `templates/<appname>.zip`。普通 ZIP 文件名及包内应用目录均须精确匹配原始 `appname`。宝塔项目清单通过可选字段 `baotaAppName` 保存原始应用名，并记录精确来源标识。宝塔项目目录包含 `compose.yaml`（即模板的 `docker-compose.yml`）、权限为 `0600` 的 `.env`，以及权限为 `0755` 的模板其他文件；数据目录权限为 `0777`，与宝塔面板一致。`.env` 保存所填的值（含密码），其中 `APP_PATH='.'`；项目清单不记录密码。
+
+## 插件
+
+配置目录下的 `plugins/` 保存已安装的插件：
+
+- `installed.json`：`plugins` 按 ID 记录 `version`、`disabled`，开发者模式加载的插件还有 `dev`（它的文件夹）；`via` 和 `viaNode` 是插件中心下载走的网络（`""` 直连、`"system"` 系统代理、`"node"` 加上 `mihomo.json` 里的节点）。
+- `<id>/<版本>/`：插件的文件，与发布的相同（`plugin.json`、`ui.json`、`main.js`、`scripts/`）。更新时替换整个文件夹，卸载时删除。开发者模式的插件从它自己的文件夹运行，卸载不会删除该文件夹。
+- `data/<id>/settings.json`：除密码外的配置，`global` 是全局的，`hosts` 按主机 ID 分开；`secrets` 是它存在系统凭据库里的密码的键：`plugin/<id>/host/<主机 ID>/<键>` 或 `plugin/<id>/global/<键>`。
+
+配置作为同步文件里的 `pluginSettings` 列表同步，密码在同步包含密码时随其他密码一起同步。没有插件功能的旧版本不会改动这两者。

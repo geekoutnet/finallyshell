@@ -216,6 +216,11 @@ func (a *App) syncLists() map[string][]json.RawMessage {
 		}
 		lists[cloudsync.ListHistoryPrefix+id] = items
 	}
+	// The plugins' settings: none when they do not read, so that this
+	// sync leaves them as they are.
+	if items, ok := a.pluginSyncList(); ok {
+		lists[cloudsync.ListPluginSettings] = items
+	}
 	return lists
 }
 
@@ -249,6 +254,9 @@ func (a *App) applySyncLists(lists, before map[string][]json.RawMessage) error {
 		} else if a.db.loaded {
 			a.db.profiles = next
 		}
+	}
+	if items, ok := lists[cloudsync.ListPluginSettings]; ok {
+		errs = append(errs, a.applyPluginSyncList(items))
 	}
 	// The trusted host keys.
 	if err := applyKnownHosts(knownHostLines(lists[cloudsync.ListKnownHosts]), knownHostLines(before[cloudsync.ListKnownHosts])); err != nil {
@@ -410,6 +418,7 @@ func (a *App) extraSecretKeys() []string {
 			}
 		}
 	}
+	keys = append(keys, a.pluginSecretKeys()...)
 	return keys
 }
 
@@ -417,7 +426,7 @@ func (a *App) extraSecretKeys() []string {
 // one of syncSecretKeys, or the private key of a host's key path, which
 // this device may lack.
 func (a *App) syncKeyAllowed(allowed map[string]bool, key string) bool {
-	if allowed[key] {
+	if allowed[key] || a.pluginSecretAllowed(key) {
 		return true
 	}
 	name, _, ok := sshKeyOf(key)

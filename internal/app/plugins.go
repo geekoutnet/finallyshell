@@ -341,7 +341,7 @@ func (a *App) forgetHostPlugins(id string) {
 	if st.store == nil {
 		return
 	}
-	for _, pid := range st.store.IDs() {
+	for _, pid := range st.store.DataIDs() {
 		for _, key := range st.store.Data(pid).ForgetHost(id) {
 			a.deleteSecret(key)
 		}

@@ -365,3 +365,60 @@ func TestPluginDevModeReloads(t *testing.T) {
 		t.Fatal("uninstalling removed the developer's folder")
 	}
 }
+
+// A plugin's settings and passwords reach a new computer with the sync,
+// before the plugin is even installed there, and their deletion follows.
+func TestSyncPluginSettings(t *testing.T) {
+	r := &memRemote{}
+	one := newDevice(t, r)
+	one.a.settings.Sync.Passwords = true
+	one.addHost("h1", "web")
+	one.a.saveHosts(one.a.hosts)
+	d := one.a.plugins.store.Data("ossfs")
+	d.Set("h1", "accessKeyId", "LTAIsync")
+	key := d.SecretKey("h1", "accessKeySecret")
+	one.p.stored[key] = "s3cret"
+	d.NoteSecret(key)
+	one.sync(t)
+
+	two := newDevice(t, r)
+	two.a.settings.Sync.Passwords = true
+	two.sync(t)
+	two.p.until(t, "the store", storeSettled(two.a, two.p))
+	if v, _ := two.a.plugins.store.Data("ossfs").Get("h1", "accessKeyId"); v != "LTAIsync" {
+		t.Fatalf("setting %q", v)
+	}
+	if two.p.stored[key] != "s3cret" || !slices.Contains(two.a.plugins.store.Data("ossfs").SecretKeys(), key) {
+		t.Fatalf("password: %v %v", two.p.stored, two.a.plugins.store.Data("ossfs").SecretKeys())
+	}
+
+	// Deleting the host for good on one deletes its plugin settings on two.
+	one.use(t)
+	one.a.forgetHostPlugins("h1")
+	one.p.until(t, "the store", storeSettled(one.a, one.p))
+	one.sync(t)
+	two.sync(t)
+	two.p.until(t, "the store", storeSettled(two.a, two.p))
+	if _, ok := two.a.plugins.store.Data("ossfs").Get("h1", "accessKeyId"); ok {
+		t.Fatal("the setting stayed")
+	}
+	if _, ok := two.p.stored[key]; ok {
+		t.Fatal("the password stayed")
+	}
+}
+
+func TestPluginSecretKeyShapes(t *testing.T) {
+	for key, want := range map[string][2]string{
+		"plugin/ossfs/host/h1/accessKeySecret": {"ossfs", "h1"},
+		"plugin/demo/global/token":             {"demo", ""},
+	} {
+		if p, h, ok := pluginSecretHost(key); !ok || p != want[0] || h != want[1] {
+			t.Errorf("%s: %s %s %v", key, p, h, ok)
+		}
+	}
+	for _, key := range []string{"plugin/ossfs/host/h1", "plugin//global/x", "host/h1/password", "plugin/ossfs/other/h1/x"} {
+		if _, _, ok := pluginSecretHost(key); ok {
+			t.Errorf("%s accepted", key)
+		}
+	}
+}

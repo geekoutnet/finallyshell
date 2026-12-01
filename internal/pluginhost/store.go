@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 )
 
@@ -275,6 +276,7 @@ type Data struct {
 
 	mu     sync.Mutex
 	loaded bool
+	err    error // why the file did not read
 	values dataFile
 }
 
@@ -289,9 +291,13 @@ func (d *Data) load() {
 		return
 	}
 	d.loaded = true
-	if data, err := os.ReadFile(d.file); err == nil {
-		_ = json.Unmarshal(data, &d.values)
+	data, err := os.ReadFile(d.file)
+	if err == nil {
+		err = json.Unmarshal(data, &d.values)
+	} else if errors.Is(err, os.ErrNotExist) {
+		err = nil
 	}
+	d.err = err
 }
 
 func (d *Data) save() error {
@@ -389,4 +395,113 @@ func (d *Data) ForgetHost(host string) []string {
 		_ = d.save()
 	}
 	return gone
+}
+
+// SyncValue is a plugin's setting but a password, as cloud sync carries
+// it: Host is "" for a global setting.
+type SyncValue struct {
+	Plugin, Host, Key, Value string
+}
+
+// DataIDs are the plugins whose settings are kept, installed or not.
+func (s *Store) DataIDs() []string {
+	entries, _ := os.ReadDir(filepath.Join(s.root, "data"))
+	var ids []string
+	for _, e := range entries {
+		if e.IsDir() && idPattern.MatchString(e.Name()) {
+			ids = append(ids, e.Name())
+		}
+	}
+	return ids
+}
+
+// SyncValues are every plugin's settings but passwords, sorted. It fails
+// when a settings file does not read, rather than take it for none.
+func (s *Store) SyncValues() ([]SyncValue, error) {
+	var out []SyncValue
+	for _, id := range s.DataIDs() {
+		d := s.Data(id)
+		d.mu.Lock()
+		d.load()
+		err := d.err
+		for _, k := range slices.Sorted(maps.Keys(d.values.Global)) {
+			out = append(out, SyncValue{Plugin: id, Key: k, Value: d.values.Global[k]})
+		}
+		for _, host := range slices.Sorted(maps.Keys(d.values.Hosts)) {
+			for _, k := range slices.Sorted(maps.Keys(d.values.Hosts[host])) {
+				out = append(out, SyncValue{Plugin: id, Host: host, Key: k, Value: d.values.Hosts[host][k]})
+			}
+		}
+		d.mu.Unlock()
+		if err != nil {
+			return nil, fmt.Errorf("plugin %s settings: %w", id, err)
+		}
+	}
+	return out, nil
+}
+
+// ApplySync makes every plugin's settings but passwords those of values,
+// as another device synced them: a setting missing from values is
+// deleted.
+func (s *Store) ApplySync(values []SyncValue) error {
+	type settings struct {
+		global map[string]string
+		hosts  map[string]map[string]string
+	}
+	next := map[string]*settings{}
+	for _, v := range values {
+		if !idPattern.MatchString(v.Plugin) || !keyPattern.MatchString(v.Key) || strings.ContainsAny(v.Host, "/\\") {
+			continue
+		}
+		st := next[v.Plugin]
+		if st == nil {
+			st = &settings{global: map[string]string{}, hosts: map[string]map[string]string{}}
+			next[v.Plugin] = st
+		}
+		if v.Host == "" {
+			st.global[v.Key] = v.Value
+		} else {
+			if st.hosts[v.Host] == nil {
+				st.hosts[v.Host] = map[string]string{}
+			}
+			st.hosts[v.Host][v.Key] = v.Value
+		}
+	}
+	ids := s.DataIDs()
+	for id := range next {
+		if !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	var errs []error
+	for _, id := range ids {
+		st := next[id]
+		if st == nil {
+			st = &settings{}
+		}
+		if err := s.Data(id).replace(st.global, st.hosts); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// replace makes the settings global and hosts, keeping the passwords'
+// keys, and writes the file only when they changed.
+func (d *Data) replace(global map[string]string, hosts map[string]map[string]string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.load()
+	if d.err != nil {
+		return d.err
+	}
+	same := maps.Equal(d.values.Global, global) && len(d.values.Hosts) == len(hosts)
+	for host, m := range hosts {
+		same = same && maps.Equal(d.values.Hosts[host], m)
+	}
+	if same || len(d.values.Global) == 0 && len(global) == 0 && len(d.values.Hosts) == 0 && len(hosts) == 0 {
+		return nil
+	}
+	d.values.Global, d.values.Hosts = global, hosts
+	return d.save()
 }

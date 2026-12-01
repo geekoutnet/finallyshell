@@ -490,3 +490,38 @@ func TestFillAndTruthy(t *testing.T) {
 		t.Fatal("Truthy")
 	}
 }
+
+func TestStoreSyncValues(t *testing.T) {
+	store, _ := OpenStore(t.TempDir())
+	d := store.Data("demo")
+	d.Set("", "mode", "slow")
+	d.Set("h1", "user", "ada")
+	d.NoteSecret(d.SecretKey("h1", "token"))
+	values, err := store.SyncValues()
+	if err != nil || len(values) != 2 || values[0] != (SyncValue{"demo", "", "mode", "slow"}) || values[1] != (SyncValue{"demo", "h1", "user", "ada"}) {
+		t.Fatal(values, err)
+	}
+	// Another device's settings replace these, adding and deleting.
+	other, _ := OpenStore(t.TempDir())
+	if err := other.ApplySync(values); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := other.Data("demo").Get("h1", "user"); v != "ada" {
+		t.Fatal("not applied")
+	}
+	if err := store.ApplySync([]SyncValue{{"demo", "h2", "user", "grace"}, {"bad id!", "", "x", "y"}, {"demo", "../x", "user", "z"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := d.Get("h1", "user"); ok {
+		t.Fatal("a setting deleted on another device stayed")
+	}
+	if v, _ := d.Get("h2", "user"); v != "grace" || len(d.SecretKeys()) != 1 {
+		t.Fatal("applied wrong", v, d.SecretKeys())
+	}
+	// A settings file that does not read stops the sync of them.
+	os.MkdirAll(filepath.Join(store.Root(), "data", "broken"), 0o755)
+	os.WriteFile(filepath.Join(store.Root(), "data", "broken", "settings.json"), []byte("{"), 0o600)
+	if _, err := store.SyncValues(); err == nil {
+		t.Fatal("an unreadable settings file read as none")
+	}
+}

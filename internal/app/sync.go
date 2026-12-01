@@ -601,6 +601,7 @@ func (a *App) syncDone(res *cloudsync.Result, err error, run syncRun) {
 	}
 	if run.secrets != nil {
 		a.applySyncedSecrets(run.secrets, res.Merged.Secrets, st)
+		a.notePluginSecrets(res.Merged.Secrets)
 	}
 	st.err, st.done = nil, res
 	nextState := config.SyncState{

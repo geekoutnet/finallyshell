@@ -20,7 +20,9 @@ The macOS app is not notarized by Apple yet, so macOS blocks the `.dmg`'s app th
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Finallyshell.app
-``` Windows SmartScreen may also warn about the unsigned installer: click "More info", then "Run anyway".
+```
+
+Windows SmartScreen may also warn about the unsigned installer: click "More info", then "Run anyway".
 
 On Intel Macs the app draws its frames in memory rather than with the GPU, where some drivers leave the window blank and a frame that never finishes takes the whole session with it. If your Mac's GPU is fine with Metal, `MYGO_GPU=1` uses it.
 
@@ -54,7 +56,9 @@ macOS 版还没有经过 Apple 公证，`.dmg` 里的应用第一次打开会被
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Finallyshell.app
-```Windows 的 SmartScreen 可能会提示安装程序没有签名，点“更多信息”，再点“仍要运行”。
+```
+
+Windows 的 SmartScreen 可能会提示安装程序没有签名，点“更多信息”，再点“仍要运行”。
 
 在 Intel Mac 上应用用内存绘制，不经过 GPU：有些驱动会让窗口一片空白，一帧画不完还会拖住整个应用。如果你的 Mac 的 GPU 用 Metal 正常，`MYGO_GPU=1` 可以用回它。
 

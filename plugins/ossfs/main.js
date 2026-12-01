@@ -106,7 +106,9 @@ var ERRORS = {
   AccessDenied: ["该 AccessKey 没有权限执行此操作", "The AccessKey has no permission for this"],
   BucketAlreadyExists: ["存储桶名已被占用（存储桶名在阿里云全局唯一）", "The bucket name is taken (names are unique across Alibaba Cloud)"],
   TooManyBuckets: ["存储桶数量已达上限", "The account has as many buckets as it may"],
-  InvalidBucketName: ["存储桶名不合法", "The bucket name is not valid"]
+  InvalidBucketName: ["存储桶名不合法", "The bucket name is not valid"],
+  BucketNotEmpty: ["存储桶不为空：请先在阿里云控制台清空其中的文件和碎片，再删除", "The bucket is not empty: empty it in the Alibaba Cloud console first"],
+  NoSuchBucket: ["存储桶不存在", "The bucket does not exist"]
 };
 
 function apiError(r) {
@@ -294,7 +296,7 @@ exports.list = function () {
       var m = mountOf(st, b.name);
       seen[b.name] = true;
       rows.push({
-        bucket: b.name, region: b.region, regionTitle: regionTitle(b.region),
+        bucket: b.name, region: b.region, regionTitle: regionTitle(b.region), owned: true,
         mounted: !!(m && m.mounted), path: m && m.mounted ? m.path : "",
         defaultPath: m ? m.path : MOUNT_ROOT + "/" + b.name, intranet: !!(m && m.intranet)
       });
@@ -404,6 +406,37 @@ exports.createBucket = function (args) {
   var body = '<?xml version="1.0" encoding="UTF-8"?>\n<CreateBucketConfiguration><StorageClass>Standard</StorageClass></CreateBucketConfiguration>';
   oss(k, "PUT", "https://" + args.bucket + "." + region + ".aliyuncs.com/", "/" + args.bucket + "/", "application/xml", body);
   return {msg: T("创建存储桶成功：", "Bucket created: ") + args.bucket};
+};
+
+// deleteBucket deletes an empty bucket of the account, unmounting it from
+// this server first: every mount and boot line of it, with its keys.
+exports.deleteBucket = function (row) {
+  var k = keys();
+  if (!k.ready) throw new Error(T("请先配置密钥", "Add the access keys first"));
+  checkBucket(row.bucket);
+  if (!row.region) throw new Error(T("未知的存储桶地区", "The bucket's region is unknown"));
+  var base = "https://" + row.bucket + "." + row.region + ".aliyuncs.com/";
+  var resource = "/" + row.bucket + "/";
+  var objects = xml.parse(oss(k, "GET", base + "?max-keys=1", resource)).ListBucketResult || {};
+  if (list(objects.Contents).length > 0) {
+    throw new Error(T("存储桶【" + row.bucket + "】不为空，没有删除：请先在阿里云控制台清空其中的文件，再删除",
+      "The bucket " + row.bucket + " is not empty and was not deleted: empty it in the Alibaba Cloud console first"));
+  }
+  var st = status();
+  var paths = [];
+  var mounts = st.mounts.concat(st.boot);
+  for (var i = 0; i < mounts.length; i++) {
+    if (mounts[i].bucket === row.bucket && paths.indexOf(mounts[i].path) < 0) paths.push(mounts[i].path);
+  }
+  for (var j = 0; j < paths.length; j++) {
+    checkPath(paths[j]);
+    log(T("卸载 ", "Unmounting ") + paths[j]);
+    var r = run("B=" + sh.quote(row.bucket) + "\nP=" + sh.quote(paths[j]) + "\n" + plugin.file("scripts/unmount.sh"), true, true);
+    if (r.code !== 0) throw failed(r);
+  }
+  oss(k, "DELETE", base, resource);
+  log(T("已删除存储桶 ", "Deleted the bucket ") + row.bucket);
+  return {msg: T("已删除存储桶：", "Deleted the bucket: ") + row.bucket};
 };
 
 exports.mountForm = function (row) {

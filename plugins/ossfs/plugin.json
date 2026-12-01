@@ -5,7 +5,7 @@
     "zh-Hans": "将阿里云 OSS 存储桶挂载到服务器的本地目录，像使用本地文件系统一样直接读写对象存储中的文件，重启后自动挂载",
     "en": "Mounts Alibaba Cloud OSS buckets on the server as local folders, to use their files like local ones, mounted again at boot"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "icon": "cloud-check",
   "tint": "#16a34a",
   "scope": "server",

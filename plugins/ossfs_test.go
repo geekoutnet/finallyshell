@@ -149,6 +149,12 @@ func (h *shHost) SecretSet(key, value string) error {
 	h.secrets[key] = value
 	return nil
 }
+func (h *shHost) SecretDelete(key string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.secrets, key)
+	return nil
+}
 func (h *shHost) HostID() string    { return "h1" }
 func (h *shHost) HostTitle() string { return "web-1" }
 func (h *shHost) Lang() string      { return "zh-Hans" }
@@ -164,6 +170,10 @@ type fakeOSS struct {
 	mu      sync.Mutex
 	buckets map[string]string // name → region
 	created []string
+	// objects are how many files each bucket holds; deleted the buckets
+	// deleted.
+	objects map[string]int
+	deleted []string
 }
 
 func (o *fakeOSS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -181,6 +191,31 @@ func (o *fakeOSS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Authorization") != "OSS LTAItest:"+base64.StdEncoding.EncodeToString(mac.Sum(nil)) {
 		w.WriteHeader(http.StatusForbidden)
 		io.WriteString(w, `<Error><Code>SignatureDoesNotMatch</Code><Message>bad</Message></Error>`)
+		return
+	}
+	if bucket, _, ok := strings.Cut(strings.TrimSuffix(host, ".aliyuncs.com"), "."); ok && r.Method != http.MethodPut {
+		if _, exists := o.buckets[bucket]; !exists {
+			w.WriteHeader(http.StatusNotFound)
+			io.WriteString(w, `<Error><Code>NoSuchBucket</Code><Message>no</Message></Error>`)
+			return
+		}
+		switch r.Method {
+		case http.MethodDelete:
+			if o.objects[bucket] > 0 {
+				w.WriteHeader(http.StatusConflict)
+				io.WriteString(w, `<Error><Code>BucketNotEmpty</Code><Message>not empty</Message></Error>`)
+				return
+			}
+			delete(o.buckets, bucket)
+			o.deleted = append(o.deleted, bucket)
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			io.WriteString(w, `<ListBucketResult><Name>`+bucket+`</Name>`)
+			if o.objects[bucket] > 0 {
+				io.WriteString(w, `<Contents><Key>a.txt</Key></Contents>`)
+			}
+			io.WriteString(w, `</ListBucketResult>`)
+		}
 		return
 	}
 	if r.Method == http.MethodPut {
@@ -651,3 +686,68 @@ type liveHost struct {
 
 func (l liveHost) SecretGet(key string) (string, bool, error) { return l.mem.SecretGet(key) }
 func (l liveHost) SecretSet(key, value string) error          { return l.mem.SecretSet(key, value) }
+func (l liveHost) SecretDelete(key string) error              { return l.mem.SecretDelete(key) }
+
+// Deleting a bucket refuses one with files, leaving its mount, and
+// unmounts an empty one from the server before deleting it.
+func TestOSSFSDeletesBuckets(t *testing.T) {
+	h := newSHHost(t, true)
+	oss := &fakeOSS{buckets: map[string]string{"full": "oss-cn-hangzhou", "empty": "oss-cn-shanghai"}, objects: map[string]int{"full": 3}}
+	in := startOSSFS(t, h, oss)
+	in.SaveSettings(context.Background(), map[string]string{"accessKeyId": "LTAItest", "accessKeySecret": "s3cret"})
+	for _, b := range []map[string]any{{"bucket": "full", "region": "oss-cn-hangzhou", "path": "/data/full"}, {"bucket": "empty", "region": "oss-cn-shanghai", "path": "/data/empty"}} {
+		if _, err := in.Call(context.Background(), "mount", b, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows := rowsOf(t, call(t, in, "list", nil))
+	if len(rows) != 2 || rows[0]["owned"] != true {
+		t.Fatalf("rows = %v", rows)
+	}
+	row := func(name string) map[string]any {
+		for _, r := range rowsOf(t, call(t, in, "list", nil)) {
+			if r["bucket"] == name {
+				return r
+			}
+		}
+		return nil
+	}
+	if _, err := in.Call(context.Background(), "deleteBucket", row("full"), nil); err == nil || !strings.Contains(err.Error(), "不为空") {
+		t.Fatalf("full bucket: %v", err)
+	}
+	if row("full")["mounted"] != true || len(oss.deleted) != 0 {
+		t.Fatal("a bucket with files was unmounted or deleted")
+	}
+	var logged strings.Builder
+	if _, err := in.Call(context.Background(), "deleteBucket", row("empty"), func(s string) { logged.WriteString(s) }); err != nil {
+		t.Fatalf("empty bucket: %v\n%s", err, logged.String())
+	}
+	if len(oss.deleted) != 1 || oss.deleted[0] != "empty" {
+		t.Fatalf("deleted = %v", oss.deleted)
+	}
+	if strings.Contains(h.read("passwd"), "empty:") || strings.Contains(h.read("init"), "ossfs empty ") || strings.Contains(h.read("mounts"), "/data/empty") {
+		t.Fatalf("the deleted bucket stayed on the server: %q %q", h.read("passwd"), h.read("init"))
+	}
+	if !strings.Contains(h.read("passwd"), "full:") || row("empty") != nil {
+		t.Fatal("the other bucket was touched, or the deleted one is still listed")
+	}
+	if !strings.Contains(logged.String(), "unmounted /data/empty") {
+		t.Fatalf("log = %q", logged.String())
+	}
+	// Clearing the keys: the account's buckets are no longer listed.
+	if err := in.ClearSettings(); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.secrets) != 0 {
+		t.Fatalf("secrets = %v", h.secrets)
+	}
+	list := call(t, in, "list", nil)
+	for _, r := range rowsOf(t, list) {
+		if r["owned"] == true {
+			t.Fatalf("buckets listed without keys: %v", r)
+		}
+	}
+	if list["banner"] == nil {
+		t.Fatal("no banner after clearing the keys")
+	}
+}

@@ -2795,14 +2795,14 @@ Certificates and their private keys stay on this computer: they are never synced
 
 ### Desktop mode › Plugins
 
-Plugins add apps to the desktop without updating Finallyshell. **Plugin Center**, in the **Plugins** group of the App Center, has two pages:
+Plugins add apps to the desktop without updating Finallyshell. **Plugin Center**, in the **Plugins** group of the App Center and on the desktop (put once on desktops arranged before it), has two pages:
 
 - **Store** lists the published plugins with their version, what they do and what they may do: run commands on the server (as root or not) and reach which Internet hosts. **Install** asks once more with those permissions, then downloads the plugin, checks it against the signed list and adds it to the Plugins group, with no restart. A newer version shows **Update to …**; a plugin that needs a newer app says so instead.
 - **Installed** turns each plugin on or off (off hides it and closes its windows, keeping its settings), opens it, or uninstalls it, optionally with its settings and keys. Uninstalling never undoes what a plugin did on servers, such as mounted buckets.
 
 The list and the plugins are downloaded from this project's GitHub release `plugins`, through the network chosen at the top: direct, the system proxy or a Mihomo node, as subscriptions are. The list is signed, and each download must match its size and SHA-256.
 
-A plugin runs on this computer and works on the connected server over the session's SSH connection, only when you use it: nothing of the plugin is installed on the server. Its settings, such as keys, are kept per server on this computer, passwords in the system's credential store, and sync with **Sync** and the account when they include passwords; a server deleted for good takes its plugin settings with it. What a plugin does on the server stays the server's, read from it each time.
+A plugin runs on this computer and works on the connected server over the session's SSH connection, only when you use it: nothing of the plugin is installed on the server. Its settings, such as keys, are kept per server on this computer, passwords in the system's credential store, and sync with **Sync** and the account when they include passwords; a server deleted for good takes its plugin settings with it. **Clear Settings** in a plugin's settings deletes those of the server after asking, on the other devices too once they sync; what the plugin did on the server stays. What a plugin does on the server stays the server's, read from it each time.
 
 **Developer mode** (at the bottom of Installed) loads a plugin from a folder of yours, unsigned and marked **In development**; while Plugin Center is open it reloads the plugin whenever a file in the folder changes. How to write one: [development.md](development.md#writing-a-plugin).
 
@@ -2815,8 +2815,9 @@ The **Object Storage Mount** plugin mounts Alibaba Cloud OSS buckets on the serv
 - **Mount** takes the folder, `/www/ossfs/alioss/<bucket>` by default, which must be empty, and **Use the internal network**, for a server of Alibaba Cloud in the bucket's region (no traffic fees). It keeps the bucket's keys in `/etc/passwd-alioss_ossfs` (mode 600), runs ossfs, checks the mount and adds its line to `/etc/init.d/ossfs`, enabled at boot, so it mounts again after a restart.
 - **Unmount** asks first, unmounts, removes the line from `/etc/init.d/ossfs` and the bucket's keys once nothing else uses them.
 - **Add Bucket** creates a private bucket of standard storage in the chosen region.
+- **Delete** (Actions) deletes a bucket of the account after asking. OSS deletes only an empty bucket, so the plugin checks first and refuses one with files without touching anything; an empty one mounted on this server is unmounted first, its boot lines and keys removed, then deleted.
 - A server with buckets mounted already, by BaoTa say, but no keys set here offers **Import Keys from the Server**: it reads `/etc/passwd-alioss_ossfs` as root and keeps the key that OSS accepts, the one most buckets use first.
-- Without ossfs, **Install ossfs** installs Alibaba Cloud's official ossfs 1.91.12 package for the system (CentOS 7 and 8, Rocky, Alma and other RHEL 9 and later, Alibaba Cloud Linux 2 to 4, Ubuntu 20.04 to 24.04, Debian 11 to 13) with the package manager, which brings FUSE. Other systems need ossfs 1.x installed by hand.
+- Selected rows show their links in white. Without ossfs, **Install ossfs** installs Alibaba Cloud's official ossfs 1.91.12 package for the system (CentOS 7 and 8, Rocky, Alma and other RHEL 9 and later, Alibaba Cloud Linux 2 to 4, Ubuntu 20.04 to 24.04, Debian 11 to 13) with the package manager, which brings FUSE. Other systems need ossfs 1.x installed by hand.
 
 Mounting, unmounting and installing need root, through the same escalation as other features; each shows its output as it runs.
 

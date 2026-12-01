@@ -83,6 +83,10 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 
 ## In progress
 
+### Restore the Mihomo node source
+
+When reopening an SSH connection for editing, restore the source from the saved node ID and the local library without adding a configuration field. Fall back to All sources if the source cannot be found, without changing the saved node. Verify that reopening preserves the selected node and limits the choices to available nodes from its source.
+
 ### Docker app store sources
 
 Manage BaoTa-format online sources (add, edit, delete, enable, disable and sync). The preconfigured BaoTa address stays disabled until the user chooses to sync. Keep the last successful directory on failure and fetch a template only for the selected installation. Local imports and installed projects remain independent.

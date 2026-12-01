@@ -61,6 +61,11 @@ func (a *App) proxyFieldsOf(h *config.Host) proxyFields {
 	pf.saved = p
 	pf.kind, pf.addr, pf.user, pf.jump = p.Kind, p.Addr, p.User, p.JumpHost
 	pf.nodeID = p.NodeID
+	if pf.kind == config.ProxyMihomo {
+		if node := a.mihomo.store.Node(pf.nodeID); node != nil {
+			pf.nodeSource = node.Source
+		}
+	}
 	if lib := a.hosts.LinkedProxy(h); lib != nil {
 		pf.kind, pf.lib = proxyLibrary, lib.ID
 	}

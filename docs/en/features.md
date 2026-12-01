@@ -1236,7 +1236,9 @@ nodes imported from subscriptions, files and pasted text, and runs them
 with the app's own mihomo kernel (v1.19.34, downloaded on first use and
 checked against its SHA256, or a local mihomo of that version). On a
 host's Proxy page, Mihomo node picks one node for that host; each host
-picks its own, and they run side by side.
+picks its own, and they run side by side. Reopening the connection editor
+filters the node list to the saved node's source if that source is still
+in the local library.
 
 - **Import**: a subscription URL, a file or pasted text: Clash / mihomo
   YAML, Base64 or plain share links (ss, vmess, vless, trojan, hysteria2,

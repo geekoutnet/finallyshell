@@ -90,7 +90,25 @@ func TestMihomoEditorSelectAndSave(t *testing.T) {
 			}
 			a.editConnection(h)
 			tt = editorWindow(t, a, p)
-			tt.Click(locales.EditorPageProxy())
+			if err := tt.Click(locales.EditorPageProxy()); err != nil {
+				t.Fatal(err)
+			}
+			sel, ok := tt.AccessByRole(ui.RolePopUpButton, source)
+			if !ok || sel.Value != "Travel" {
+				t.Fatalf("reopening did not restore the node source: got %q, want Travel", sel.Value)
+			}
+			combo, ok = tt.AccessByRole(ui.RoleComboBox, node)
+			if !ok || !strings.Contains(combo.Value, "Tokyo · Travel") {
+				t.Fatalf("reopening did not restore the chosen node: got %q", combo.Value)
+			}
+			saveShot(t, tt, "mihomo-editor-reopen-"+lang+".png")
+			b = combo.Bounds
+			tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+			tt.Frame()
+			if !tt.HasText("Osaka · Travel") || tt.HasText("Tokyo · Office") {
+				t.Fatalf("the reopened chooser did not filter by the restored source: %q", tt.Texts())
+			}
+			tt.Key(0, ui.KeyEscape)
 			choose(t, tt, locales.FieldProxyType(), "HTTP")
 			typeInto(t, tt, locales.FieldHost(), "http.example.test")
 			tt.Click(locales.Ok())

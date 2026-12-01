@@ -99,6 +99,9 @@ func (a *App) sitesHeader(c *ui.Context, s *Session) {
 		if ui.Button(c.Key("instances"), locales.SiteReadonlyTitle()).Shrink(0).Disabled(reason != "").Tooltip(reason).Clicked() {
 			a.setSiteReadOnly(s, true)
 		}
+		if ui.Button(c.Key("managed"), locales.SiteManagedTitle()).Shrink(0).Disabled(reason != "").Tooltip(reason).Clicked() && a.setSiteReadOnly(s, true) {
+			page.managed = true
+		}
 		if page.reading {
 			ui.Spinner(c).Label(locales.SiteReading())
 		}

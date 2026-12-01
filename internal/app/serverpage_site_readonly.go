@@ -20,6 +20,10 @@ type siteReadOnlyViewState struct {
 	preview                    *siteReadonlyPreview
 	previewPending             bool
 	previewFailed              bool
+	baotaFor                   monitor.NginxProcess
+	baotaChecked, baotaPending bool
+	baotaConfirmed             bool
+	baotaAddress               string
 }
 
 func clearSiteReadOnlyView(s *Session) {
@@ -66,6 +70,7 @@ func (a *App) siteReadOnlySection(c *ui.Context, s *Session) {
 	if view.selectionGeneration != scope.selectionGeneration {
 		q.hint.invalidate()
 		q.startup.invalidate()
+		q.baota.invalidate()
 		view.changeSelection(scope.selectionGeneration)
 	}
 	model := siteReadonlyModel{
@@ -76,6 +81,7 @@ func (a *App) siteReadOnlySection(c *ui.Context, s *Session) {
 		ManualPath: view.manualPath, Preview: view.preview, PreviewPending: view.previewPending, PreviewFailed: view.previewFailed,
 	}
 	if current() {
+		a.setSiteReadonlyBaoTaModel(s, scope, &model, current)
 		model.OnBack = func() {
 			if current() {
 				a.setSiteReadOnly(s, false)
@@ -94,6 +100,7 @@ func (a *App) siteReadOnlySection(c *ui.Context, s *Session) {
 			if selected.selectionGeneration != scope.selectionGeneration {
 				q.hint.invalidate()
 				q.startup.invalidate()
+				q.baota.invalidate()
 				view.changeSelection(selected.selectionGeneration)
 			}
 			view.candidateFor, view.candidatePath, view.candidateChecked = selected.process, "", false
@@ -150,6 +157,8 @@ func (view *siteReadOnlyViewState) changeSelection(generation uint64) {
 	view.candidateFor = monitor.NginxProcess{}
 	view.candidatePath, view.candidatePending, view.candidateChecked = "", false, false
 	view.history, view.historyPending, view.historyFailed = siteStartupHistory{}, false, false
+	view.baotaFor = monitor.NginxProcess{}
+	view.baotaChecked, view.baotaPending, view.baotaConfirmed, view.baotaAddress = false, false, false, ""
 }
 
 func (page *serverSitesPage) siteReadOnlyScanState() siteReadonlyScanState {

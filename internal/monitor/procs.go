@@ -86,7 +86,24 @@ func RunScript(ctx context.Context, client *ssh.Client, script string) (stdout, 
 	return runScript(ctx, client, script, nil)
 }
 
-func runScript(ctx context.Context, client *ssh.Client, script string, progress func(string)) (stdout, stderr string, err error) {
+// ErrScriptNotDispatched means no exec request was attempted. A transport
+// failure during or after Start is not proof that the script never ran.
+var ErrScriptNotDispatched = errors.New("SSH script was not dispatched")
+
+func RunScriptTracked(ctx context.Context, client *ssh.Client, script string) (string, string, error) {
+	attempted := false
+	out, stderr, err := runScriptWithDispatch(ctx, client, script, nil, &attempted)
+	if err != nil && !attempted {
+		err = errors.Join(ErrScriptNotDispatched, err)
+	}
+	return out, stderr, err
+}
+
+func runScript(ctx context.Context, client *ssh.Client, script string, progress func(string)) (string, string, error) {
+	return runScriptWithDispatch(ctx, client, script, progress, nil)
+}
+
+func runScriptWithDispatch(ctx context.Context, client *ssh.Client, script string, progress func(string), attempted *bool) (stdout, stderr string, err error) {
 	if client == nil {
 		return "", "", errors.New("not connected")
 	}
@@ -110,6 +127,9 @@ func runScript(ctx context.Context, client *ssh.Client, script string, progress 
 	}
 	if err := ctx.Err(); err != nil {
 		return "", "", err
+	}
+	if attempted != nil {
+		*attempted = true
 	}
 	if err := s.Start("sh -s"); err != nil {
 		return "", "", err

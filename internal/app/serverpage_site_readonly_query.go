@@ -23,6 +23,7 @@ const (
 type siteReadOnlyQueries struct {
 	file, hint siteReadOnlyQuery[string]
 	startup    siteReadOnlyQuery[siteStartupHistory]
+	baota      siteReadOnlyQuery[bool]
 	visible    func() bool // optional guard for the presenting window or tab
 }
 
@@ -86,6 +87,7 @@ func (q *siteReadOnlyQueries) invalidate() {
 	q.file.invalidate()
 	q.hint.invalidate()
 	q.startup.invalidate()
+	q.baota.invalidate()
 }
 
 func (q *siteReadOnlyQuery[T]) invalidate() {

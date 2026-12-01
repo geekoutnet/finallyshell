@@ -46,6 +46,7 @@ instead.
 | `browser-profiles/` | Local Server Browser profiles, isolated by SSH host ID. Chromium-family browsers retain their ordinary browser data in that profile; Firefox uses a temporary profile removed after it stops. Profiles are not synced. |
 | `log-paths/<host-hash>.json` | Up to 12 recently entered remote log paths per connection; local only. No log contents are stored here. Previous versions use the `.bak-YYYYMMDDHHMMSS` suffix. |
 | `known_hosts` | Host keys you have trusted. |
+| `nginx-docker-operations.ledger`, `nginx-docker-operations.lock` | Local managed Nginx operation IDs, request digests, authenticated SSH targets and results. Not synced. Keep both files; they are required to recognize a deployment and reconcile an interrupted operation. They contain no log, configuration, or credential content. |
 | `background-<time>.<extension>` | The copy of the terminal background image. |
 | `icon-themes/` | File icon themes installed from VSIX files, as `<publisher>.<name>.vsix`. |
 | `sync-state.json` | What the last sync synced (see [Sync](#sync)). |

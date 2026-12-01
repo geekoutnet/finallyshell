@@ -38,6 +38,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `browser-profiles/` | 服务器浏览器的本机配置目录，按 SSH 主机 ID 隔离。基于 Chromium 的浏览器在对应配置中保存常规浏览数据；Firefox 使用停止后删除的临时配置。不参与同步。 |
 | `log-paths/<连接哈希>.json` | 每个连接最近输入的最多 12 个远程日志路径，仅存本机，不保存日志内容。旧版本以 `.bak-YYYYMMDDHHMMSS` 为后缀。 |
 | `known_hosts` | 信任过的主机指纹。 |
+| `nginx-docker-operations.ledger`、`nginx-docker-operations.lock` | 自管 Nginx 的本机操作号、请求摘要、已认证 SSH 目标和结果，不参与同步。请保留两个文件，部署归属核验和断线对账都依赖它们。不保存日志、配置内容或凭据。 |
 | `background-<时间>.<扩展名>` | 终端背景图片的副本。 |
 | `icon-themes/` | 从 VSIX 文件安装的文件图标主题，存成 `<发布者>.<名称>.vsix`。 |
 | `sync-state.json` | 上次同步的状态（见[同步](#同步)）。 |

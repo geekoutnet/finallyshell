@@ -30,17 +30,28 @@ if [ -n "$(ls -A "$R$P" 2>/dev/null)" ]; then
   exit 5
 fi
 touch "$F" && chmod 600 "$F" || exit 6
+# undo takes back the bucket's keys after a failed mount, unless they were
+# there before.
+had=
+if grep -q "^$B:" "$F"; then had=1; fi
+undo() {
+  if [ -z "$had" ]; then
+    grep -v "^$B:" "$F" > "$F.tmp"
+    chmod 600 "$F.tmp" && mv -f "$F.tmp" "$F"
+  fi
+}
 { grep -v "^$B:" "$F"; printf '%s:%s:%s\n' "$B" "$K" "$Z"; } > "$F.tmp" && chmod 600 "$F.tmp" && mv -f "$F.tmp" "$F" || exit 6
 
 echo "\$ $line"
 # The fields are checked (no spaces nor shell characters): split on purpose.
-$line || exit 7
+$line || { undo; exit 7; }
 i=0
 while ! mounted "$P"; do
   i=$((i + 1))
   if [ "$i" -gt 15 ]; then
     echo "ossfs did not mount $P: check the AccessKey, the region and the bucket name" >&2
     tail -n 20 /var/log/messages /var/log/syslog 2>/dev/null | grep -i ossfs | tail -n 5 >&2
+    undo
     exit 8
   fi
   sleep 1

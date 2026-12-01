@@ -94,6 +94,7 @@ func newSHHost(t *testing.T, withOSSFS bool) *shHost {
 	}
 	if withOSSFS {
 		stubs["ossfs"] = `if [ "$1" = --version ]; then echo 'Aliyun Open Storage Service File System V1.91.12'; exit 0; fi
+if [ "$1" = failing ]; then echo 'ossfs: Failed to check bucket : Bucket not found' >&2; exit 1; fi
 echo "$*" >> "$OSSFS_LOG"
 echo "ossfs $2 fuse.ossfs rw,nosuid,nodev 0 0" >> "$OSSFS_MOUNTS"`
 	}
@@ -394,6 +395,19 @@ func TestOSSFSRefusesBadInput(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(h.dir, "passwd")); err == nil {
 		t.Fatal("a refused mount wrote the passwd file")
 	}
+	// A mount ossfs refuses leaves no keys behind, and keeps keys that were
+	// there before.
+	os.WriteFile(filepath.Join(h.dir, "passwd"), []byte("other:ID:SECRET\n"), 0o600)
+	if _, err := in.Call(context.Background(), "mount", map[string]any{"bucket": "failing", "region": "oss-cn-hangzhou", "path": "/data/failing"}, nil); err == nil || !strings.Contains(err.Error(), "Bucket not found") {
+		t.Fatalf("failing mount: %v", err)
+	}
+	if got := h.read("passwd"); got != "other:ID:SECRET\n" {
+		t.Fatalf("passwd after a failed mount = %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(h.dir, "init")); err == nil {
+		t.Fatal("a failed mount was added to the init script")
+	}
+	os.Remove(filepath.Join(h.dir, "passwd"))
 	// A non-empty folder is refused by the script.
 	os.MkdirAll(filepath.Join(h.dir, "root", "data", "full"), 0o755)
 	os.WriteFile(filepath.Join(h.dir, "root", "data", "full", "f"), nil, 0o644)

@@ -1,0 +1,494 @@
+package plugins
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha1"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"testing"
+
+	"finallyshell/internal/pluginhost"
+)
+
+func TestEveryPluginLoads(t *testing.T) {
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		p, err := pluginhost.Load(e.Name())
+		if err != nil {
+			t.Errorf("%s: %v", e.Name(), err)
+			continue
+		}
+		if p.ID != e.Name() {
+			t.Errorf("folder %s holds plugin %s", e.Name(), p.ID)
+		}
+		for _, lang := range []string{"en", "zh-Hans"} {
+			if p.Name.In(lang) == "" || p.Description.In(lang) == "" {
+				t.Errorf("%s: no name or description in %s", p.ID, lang)
+			}
+		}
+		n++
+	}
+	if n == 0 {
+		t.Fatal("no plugins")
+	}
+}
+
+// shHost runs the plugin's scripts with the real sh, in a sandbox: the
+// files of BaoTa's plugin are under dir, and stubs stand for ossfs,
+// fusermount, ps and chkconfig.
+type shHost struct {
+	t      *testing.T
+	dir    string
+	env    []string
+	client *http.Client
+
+	mu      sync.Mutex
+	secrets map[string]string
+	roots   []bool
+}
+
+func newSHHost(t *testing.T, withOSSFS bool) *shHost {
+	t.Helper()
+	if _, err := exec.LookPath("sh"); err != nil {
+		t.Skip("no sh")
+	}
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bin")
+	os.MkdirAll(bin, 0o755)
+	slash := filepath.ToSlash
+	stubs := map[string]string{
+		"fusermount": `grep -v " $2 fuse.ossfs " "$OSSFS_MOUNTS" > "$OSSFS_MOUNTS.tmp"; mv "$OSSFS_MOUNTS.tmp" "$OSSFS_MOUNTS"`,
+		"ps":         `exit 0`,
+		"chkconfig":  `echo "$*" >> "$OSSFS_LOG"`,
+	}
+	if withOSSFS {
+		stubs["ossfs"] = `if [ "$1" = --version ]; then echo 'Aliyun Open Storage Service File System V1.91.12'; exit 0; fi
+echo "$*" >> "$OSSFS_LOG"
+echo "ossfs $2 fuse.ossfs rw,nosuid,nodev 0 0" >> "$OSSFS_MOUNTS"`
+	}
+	for name, body := range stubs {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	os.WriteFile(filepath.Join(dir, "mounts"), []byte("proc /proc proc rw 0 0\n"), 0o644)
+	h := &shHost{t: t, dir: dir, secrets: map[string]string{}}
+	h.env = append(os.Environ(),
+		"PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
+		"OSSFS_MOUNTS="+slash(filepath.Join(dir, "mounts")),
+		"OSSFS_PASSWD="+slash(filepath.Join(dir, "passwd")),
+		"OSSFS_INIT="+slash(filepath.Join(dir, "init")),
+		"OSSFS_ROOT="+slash(filepath.Join(dir, "root")),
+		"OSSFS_LOG="+slash(filepath.Join(dir, "log")),
+	)
+	return h
+}
+
+func (h *shHost) Run(ctx context.Context, script string, root bool, output func(string)) (string, string, int, error) {
+	h.mu.Lock()
+	h.roots = append(h.roots, root)
+	h.mu.Unlock()
+	cmd := exec.CommandContext(ctx, "sh", "-s")
+	cmd.Stdin = strings.NewReader(script)
+	cmd.Env = h.env
+	var stdout, stderr strings.Builder
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	if output != nil {
+		output(stdout.String())
+	}
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return stdout.String(), stderr.String(), exit.ExitCode(), nil
+	}
+	return stdout.String(), stderr.String(), 0, err
+}
+
+func (h *shHost) HTTPClient() *http.Client { return h.client }
+func (h *shHost) SecretGet(key string) (string, bool, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	v, ok := h.secrets[key]
+	return v, ok, nil
+}
+func (h *shHost) SecretSet(key, value string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.secrets[key] = value
+	return nil
+}
+func (h *shHost) HostID() string    { return "h1" }
+func (h *shHost) HostTitle() string { return "web-1" }
+func (h *shHost) Lang() string      { return "zh-Hans" }
+
+func (h *shHost) read(name string) string {
+	data, _ := os.ReadFile(filepath.Join(h.dir, name))
+	return strings.ReplaceAll(string(data), "\r\n", "\n")
+}
+
+// fakeOSS is the OSS API for the keys LTAItest / s3cret: it checks each
+// request's signature, lists its buckets and creates new ones.
+type fakeOSS struct {
+	mu      sync.Mutex
+	buckets map[string]string // name → region
+	created []string
+}
+
+func (o *fakeOSS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	host := r.Header.Get("X-Original-Host")
+	resource := "/"
+	if bucket, region, ok := strings.Cut(strings.TrimSuffix(host, ".aliyuncs.com"), "."); ok {
+		resource = "/" + bucket + "/"
+		_ = region
+	}
+	toSign := r.Method + "\n\n" + r.Header.Get("Content-Type") + "\n" + r.Header.Get("Date") + "\n" + resource
+	mac := hmac.New(sha1.New, []byte("s3cret"))
+	mac.Write([]byte(toSign))
+	if r.Header.Get("Authorization") != "OSS LTAItest:"+base64.StdEncoding.EncodeToString(mac.Sum(nil)) {
+		w.WriteHeader(http.StatusForbidden)
+		io.WriteString(w, `<Error><Code>SignatureDoesNotMatch</Code><Message>bad</Message></Error>`)
+		return
+	}
+	if r.Method == http.MethodPut {
+		bucket, region, _ := strings.Cut(strings.TrimSuffix(host, ".aliyuncs.com"), ".")
+		if _, taken := o.buckets[bucket]; taken {
+			w.WriteHeader(http.StatusConflict)
+			io.WriteString(w, `<Error><Code>BucketAlreadyExists</Code><Message>taken</Message></Error>`)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		if !strings.Contains(string(body), "<StorageClass>Standard</StorageClass>") {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		o.buckets[bucket] = region
+		o.created = append(o.created, bucket+"@"+region)
+		return
+	}
+	var b strings.Builder
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?><ListAllMyBucketsResult><Buckets>`)
+	for name, region := range o.buckets {
+		fmt.Fprintf(&b, `<Bucket><Name>%s</Name><Location>%s</Location></Bucket>`, name, region)
+	}
+	b.WriteString(`</Buckets></ListAllMyBucketsResult>`)
+	io.WriteString(w, b.String())
+}
+
+// toServer sends every request to the test server, keeping its host in a
+// header.
+type toServer struct{ target *url.URL }
+
+func (s toServer) RoundTrip(req *http.Request) (*http.Response, error) {
+	req = req.Clone(req.Context())
+	req.Header.Set("X-Original-Host", req.URL.Host)
+	req.URL.Scheme, req.URL.Host = s.target.Scheme, s.target.Host
+	return http.DefaultTransport.RoundTrip(req)
+}
+
+func startOSSFS(t *testing.T, h *shHost, oss *fakeOSS) *pluginhost.Instance {
+	t.Helper()
+	server := httptest.NewServer(oss)
+	t.Cleanup(server.Close)
+	target, _ := url.Parse(server.URL)
+	h.client = &http.Client{Transport: toServer{target}}
+	p, err := pluginhost.Load("ossfs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, _ := pluginhost.OpenStore(t.TempDir())
+	in, err := pluginhost.Start(p, h, store.Data(p.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(in.Close)
+	return in
+}
+
+func call(t *testing.T, in *pluginhost.Instance, action string, args map[string]any) map[string]any {
+	t.Helper()
+	got, err := in.Call(context.Background(), action, args, nil)
+	if err != nil {
+		t.Fatalf("%s: %v", action, err)
+	}
+	m, _ := got.(map[string]any)
+	return m
+}
+
+func rowsOf(t *testing.T, list map[string]any) []map[string]any {
+	t.Helper()
+	var rows []map[string]any
+	for _, r := range list["rows"].([]any) {
+		rows = append(rows, r.(map[string]any))
+	}
+	return rows
+}
+
+func TestOSSFSMountsAndUnmountsLikeBaoTa(t *testing.T) {
+	h := newSHHost(t, true)
+	oss := &fakeOSS{buckets: map[string]string{"lanyu-resource": "oss-cn-shanghai"}}
+	in := startOSSFS(t, h, oss)
+
+	// No keys: an empty list that asks for them.
+	list := call(t, in, "list", nil)
+	if len(list["rows"].([]any)) != 0 || list["banner"].(map[string]any)["kind"] != "info" {
+		t.Fatalf("without keys: %#v", list)
+	}
+	// Keys the API refuses are not kept.
+	err := in.SaveSettings(context.Background(), map[string]string{"accessKeyId": "LTAItest", "accessKeySecret": "wrong"})
+	if err == nil || !strings.Contains(err.Error(), "AccessKey Secret 不正确") {
+		t.Fatalf("bad keys: %v", err)
+	}
+	if err := in.SaveSettings(context.Background(), map[string]string{"accessKeyId": "LTAItest", "accessKeySecret": "s3cret"}); err != nil {
+		t.Fatal(err)
+	}
+	if h.secrets["plugin/ossfs/host/h1/accessKeySecret"] != "s3cret" {
+		t.Fatalf("secrets = %v", h.secrets)
+	}
+
+	list = call(t, in, "list", nil)
+	rows := rowsOf(t, list)
+	if len(rows) != 1 || rows[0]["bucket"] != "lanyu-resource" || rows[0]["regionTitle"] != "华东2（上海）" || rows[0]["mounted"] != false ||
+		rows[0]["defaultPath"] != "/www/ossfs/alioss/lanyu-resource" || list["banner"] != nil {
+		t.Fatalf("list = %#v", list)
+	}
+	form := call(t, in, "mountForm", rows[0])["values"].(map[string]any)
+	if form["path"] != "/www/ossfs/alioss/lanyu-resource" || form["intranet"] != false {
+		t.Fatalf("mountForm = %#v", form)
+	}
+
+	// Mount, as the form submits it: the row's fields and the form's.
+	args := map[string]any{}
+	for k, v := range rows[0] {
+		args[k] = v
+	}
+	args["path"], args["intranet"] = "/www/ossfs/alioss/lanyu-resource", true
+	var logged strings.Builder
+	if _, err := in.Call(context.Background(), "mount", args, func(s string) { logged.WriteString(s) }); err != nil {
+		t.Fatalf("mount: %v\n%s", err, logged.String())
+	}
+	passwdPath := filepath.ToSlash(filepath.Join(h.dir, "passwd"))
+	line := "ossfs lanyu-resource /www/ossfs/alioss/lanyu-resource -o passwd_file=" + passwdPath + " -o url=https://oss-cn-shanghai-internal.aliyuncs.com"
+	if got := h.read("passwd"); got != "lanyu-resource:LTAItest:s3cret\n" {
+		t.Fatalf("passwd = %q", got)
+	}
+	init := h.read("init")
+	if !strings.HasPrefix(init, "#!/bin/bash\n# chkconfig: 2345 90 10") || !strings.HasSuffix(init, "#MOUNT#\n"+line+"\n") {
+		t.Fatalf("init = %q", init)
+	}
+	if log := h.read("log"); !strings.Contains(log, "--add ossfs") || !strings.Contains(log, "lanyu-resource /www/ossfs/alioss/lanyu-resource -o passwd_file=") {
+		t.Fatalf("log = %q", log)
+	}
+	if strings.Contains(logged.String(), "s3cret") || !strings.Contains(logged.String(), "mounted /www/ossfs/alioss/lanyu-resource") {
+		t.Fatalf("mount output = %q", logged.String())
+	}
+	for _, root := range h.roots[len(h.roots)-1:] {
+		if !root {
+			t.Fatal("mount did not run as root")
+		}
+	}
+
+	rows = rowsOf(t, call(t, in, "list", nil))
+	if len(rows) != 1 || rows[0]["mounted"] != true || rows[0]["path"] != "/www/ossfs/alioss/lanyu-resource" || rows[0]["intranet"] != true {
+		t.Fatalf("after mount: %#v", rows)
+	}
+	// Mounting it again on the same folder is refused.
+	if _, err := in.Call(context.Background(), "mount", args, nil); err == nil || !strings.Contains(err.Error(), "already a mount point") {
+		t.Fatalf("second mount: %v", err)
+	}
+
+	if _, err := in.Call(context.Background(), "unmount", rows[0], nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.read("passwd"); got != "" {
+		t.Fatalf("passwd after unmount = %q", got)
+	}
+	if init := h.read("init"); strings.Contains(init, "ossfs lanyu-resource") || !strings.HasSuffix(init, "#MOUNT#\n") {
+		t.Fatalf("init after unmount = %q", init)
+	}
+	rows = rowsOf(t, call(t, in, "list", nil))
+	if rows[0]["mounted"] != false {
+		t.Fatalf("after unmount: %#v", rows)
+	}
+}
+
+func TestOSSFSKeepsOtherBucketsAndBaoTaMounts(t *testing.T) {
+	h := newSHHost(t, true)
+	in := startOSSFS(t, h, &fakeOSS{buckets: map[string]string{}})
+	// A mount BaoTa made, of a bucket of another account, is listed.
+	os.WriteFile(filepath.Join(h.dir, "passwd"), []byte("other:ID:SECRET\n"), 0o600)
+	os.WriteFile(filepath.Join(h.dir, "init"), []byte("#!/bin/bash\n#MOUNT#\nossfs other /data/other -o passwd_file=/etc/passwd-alioss_ossfs -o url=https://oss-cn-beijing.aliyuncs.com\n"), 0o755)
+	f, _ := os.OpenFile(filepath.Join(h.dir, "mounts"), os.O_APPEND|os.O_WRONLY, 0)
+	f.WriteString("ossfs /data/other fuse.ossfs rw 0 0\n")
+	f.Close()
+	in.SaveSettings(context.Background(), map[string]string{"accessKeyId": "LTAItest", "accessKeySecret": "s3cret"})
+	rows := rowsOf(t, call(t, in, "list", nil))
+	if len(rows) != 1 || rows[0]["bucket"] != "other" || rows[0]["regionTitle"] != "华北2（北京）" || rows[0]["mounted"] != true {
+		t.Fatalf("rows = %#v", rows)
+	}
+	// Mounting a new bucket keeps the other's keys and line.
+	if _, err := in.Call(context.Background(), "mount", map[string]any{"bucket": "mine", "region": "oss-cn-hangzhou", "path": "/data/mine"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.read("passwd"); got != "other:ID:SECRET\nmine:LTAItest:s3cret\n" {
+		t.Fatalf("passwd = %q", got)
+	}
+	if init := h.read("init"); !strings.Contains(init, "ossfs other /data/other") || !strings.Contains(init, "ossfs mine /data/mine") {
+		t.Fatalf("init = %q", init)
+	}
+	if _, err := in.Call(context.Background(), "unmount", map[string]any{"bucket": "other", "path": "/data/other"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.read("passwd"); got != "mine:LTAItest:s3cret\n" {
+		t.Fatalf("passwd after unmounting other = %q", got)
+	}
+}
+
+func TestOSSFSRefusesBadInput(t *testing.T) {
+	h := newSHHost(t, true)
+	in := startOSSFS(t, h, &fakeOSS{buckets: map[string]string{}})
+	in.SaveSettings(context.Background(), map[string]string{"accessKeyId": "LTAItest", "accessKeySecret": "s3cret"})
+	for _, args := range []map[string]any{
+		{"bucket": "Bad_Name", "region": "oss-cn-hangzhou", "path": "/data/x"},
+		{"bucket": "good", "region": "oss-cn-hangzhou", "path": "/etc"},
+		{"bucket": "good", "region": "oss-cn-hangzhou", "path": "/data/x;reboot"},
+		{"bucket": "good", "region": "oss-cn-hangzhou", "path": "/data/../etc"},
+		{"bucket": "good", "region": "", "path": "/data/x"},
+	} {
+		if _, err := in.Call(context.Background(), "mount", args, nil); err == nil {
+			t.Errorf("mount %v ran", args)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(h.dir, "passwd")); err == nil {
+		t.Fatal("a refused mount wrote the passwd file")
+	}
+	// A non-empty folder is refused by the script.
+	os.MkdirAll(filepath.Join(h.dir, "root", "data", "full"), 0o755)
+	os.WriteFile(filepath.Join(h.dir, "root", "data", "full", "f"), nil, 0o644)
+	if _, err := in.Call(context.Background(), "mount", map[string]any{"bucket": "good", "region": "oss-cn-hangzhou", "path": "/data/full"}, nil); err == nil || !strings.Contains(err.Error(), "not empty") {
+		t.Fatalf("non-empty folder: %v", err)
+	}
+}
+
+func TestOSSFSCreatesBuckets(t *testing.T) {
+	h := newSHHost(t, true)
+	oss := &fakeOSS{buckets: map[string]string{"taken": "oss-cn-hangzhou"}}
+	in := startOSSFS(t, h, oss)
+	if _, err := in.Call(context.Background(), "createBucket", map[string]any{"bucket": "new-one", "region": "oss-cn-beijing"}, nil); err == nil {
+		t.Fatal("created without keys")
+	}
+	in.SaveSettings(context.Background(), map[string]string{"accessKeyId": "LTAItest", "accessKeySecret": "s3cret"})
+	if got := call(t, in, "createBucket", map[string]any{"bucket": "new-one", "region": "oss-cn-beijing"}); !strings.Contains(got["msg"].(string), "new-one") {
+		t.Fatal(got)
+	}
+	if len(oss.created) != 1 || oss.created[0] != "new-one@oss-cn-beijing" {
+		t.Fatalf("created = %v", oss.created)
+	}
+	if _, err := in.Call(context.Background(), "createBucket", map[string]any{"bucket": "taken", "region": "oss-cn-hangzhou"}, nil); err == nil || !strings.Contains(err.Error(), "已被占用") {
+		t.Fatalf("taken: %v", err)
+	}
+	regions, _ := in.Call(context.Background(), "regions", nil, nil)
+	if r := regions.([]any); len(r) != 27 || r[0].(map[string]any)["value"] != "oss-ap-south-1" || r[0].(map[string]any)["label"] != "印度（孟买）" {
+		t.Fatalf("regions = %v", regions)
+	}
+}
+
+func TestOSSFSOffersTheInstall(t *testing.T) {
+	h := newSHHost(t, false)
+	in := startOSSFS(t, h, &fakeOSS{buckets: map[string]string{}})
+	if runtime.GOOS == "linux" {
+		if _, err := os.Stat("/etc/os-release"); err == nil {
+			banner := call(t, in, "list", nil)["banner"].(map[string]any)
+			if banner["kind"] != "warning" || !strings.Contains(banner["text"].(string), "ossfs") {
+				t.Fatalf("banner = %v", banner)
+			}
+		}
+	}
+	for os, want := range map[string]string{
+		"centos 7 x86_64":       "ossfs_1.91.12_centos7.0_x86_64.rpm",
+		"centos 8 x86_64":       "ossfs_1.91.12_centos8.0_x86_64.rpm",
+		"rocky 9.4 x86_64":      "ossfs_1.91.12_rockylinux9_x86_64.rpm",
+		"almalinux 10.0 x86_64": "ossfs_1.91.12_rockylinux9_x86_64.rpm",
+		"opencloudos 8.8 x86_64": "ossfs_1.91.12_centos8.0_x86_64.rpm",
+		"alinux 3 aarch64":      "ossfs_1.91.12_alinux3_aarch64.rpm",
+		"alinux 2 x86_64":       "ossfs_1.91.12_alinux2_x86_64.rpm",
+		"ubuntu 20.04 x86_64":   "ossfs_1.91.12_ubuntu20.04_amd64.deb",
+		"ubuntu 22.04 x86_64":   "ossfs_1.91.12_ubuntu22.04_amd64.deb",
+		"ubuntu 24.10 x86_64":   "ossfs_1.91.12_ubuntu24.04_amd64.deb",
+		"debian 11 x86_64":      "ossfs_1.91.12_ubuntu20.04_amd64.deb",
+		"debian 12 x86_64":      "ossfs_1.91.12_ubuntu22.04_amd64.deb",
+		"debian 13 x86_64":      "ossfs_1.91.12_ubuntu24.04_amd64.deb",
+		"ubuntu 22.04 aarch64":  "",
+		"centos 7 aarch64":      "",
+		"alpine 3.20 x86_64":    "",
+		"centos 6 x86_64":       "",
+	} {
+		f := strings.Fields(os)
+		got, err := in.Call(context.Background(), "_packageFor", map[string]any{"id": f[0], "versionID": f[1], "arch": f[2]}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want == "" {
+			if got != nil {
+				t.Errorf("%s: %v", os, got)
+			}
+			continue
+		}
+		m, _ := got.(map[string]any)
+		if m == nil || m["url"] != "https://gosspublic.alicdn.com/ossfs/"+want || m["deb"] != strings.HasSuffix(want, ".deb") {
+			t.Errorf("%s: %v", os, got)
+		}
+	}
+}
+
+// TestOSSFSLiveListsBuckets lists a real account's buckets through the
+// plugin, read only: OSSFS_LIVE_ID and OSSFS_LIVE_SECRET give its keys.
+func TestOSSFSLiveListsBuckets(t *testing.T) {
+	id, secret := os.Getenv("OSSFS_LIVE_ID"), os.Getenv("OSSFS_LIVE_SECRET")
+	if id == "" || secret == "" {
+		t.Skip("set OSSFS_LIVE_ID and OSSFS_LIVE_SECRET to list a real account's buckets")
+	}
+	h := newSHHost(t, true)
+	p, err := pluginhost.Load("ossfs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, _ := pluginhost.OpenStore(t.TempDir())
+	h.client = http.DefaultClient
+	in, err := pluginhost.Start(p, h, store.Data(p.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	if err := in.SaveSettings(context.Background(), map[string]string{"accessKeyId": id, "accessKeySecret": secret + "x"}); err == nil {
+		t.Fatal("a wrong secret was accepted")
+	} else {
+		t.Logf("wrong secret: %v", err)
+	}
+	if err := in.SaveSettings(context.Background(), map[string]string{"accessKeyId": id, "accessKeySecret": secret}); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rowsOf(t, call(t, in, "list", nil)) {
+		t.Logf("%v %v %v", row["bucket"], row["region"], row["mounted"])
+	}
+}

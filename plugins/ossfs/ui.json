@@ -1,0 +1,95 @@
+{
+  "menu": [
+    {"id": "alioss", "label": {"zh-Hans": "阿里云", "en": "Alibaba Cloud"}}
+  ],
+  "toolbar": [
+    {"label": {"zh-Hans": "添加存储桶", "en": "Add Bucket"}, "primary": true, "form": "addBucket"},
+    {"label": {"zh-Hans": "密钥配置", "en": "Access Keys"}, "settings": true}
+  ],
+  "table": {
+    "source": "list",
+    "key": "bucket",
+    "empty": {"zh-Hans": "列表数据为空", "en": "No buckets"},
+    "columns": [
+      {"field": "bucket", "title": {"zh-Hans": "存储桶名", "en": "Bucket"}, "width": 170},
+      {
+        "field": "path",
+        "title": {"zh-Hans": "挂载目录", "en": "Mount Folder"},
+        "links": [
+          {"label": {"zh-Hans": "点击挂载", "en": "Mount"}, "unless": "mounted", "form": "mount"},
+          {
+            "label": {"zh-Hans": "卸载", "en": "Unmount"},
+            "when": "mounted",
+            "danger": true,
+            "action": "unmount",
+            "confirm": {"zh-Hans": "是否卸载[{bucket}]？", "en": "Unmount {bucket}?"},
+            "log": true
+          }
+        ]
+      },
+      {"field": "regionTitle", "title": {"zh-Hans": "所在地区", "en": "Region"}, "width": 160}
+    ]
+  },
+  "forms": {
+    "addBucket": {
+      "title": {"zh-Hans": "添加【阿里云OSS】挂载桶", "en": "Add an Alibaba Cloud OSS Bucket"},
+      "description": {
+        "zh-Hans": "在所选地区新建一个私有、标准存储类型的存储桶。存储桶名在阿里云全局唯一。",
+        "en": "Creates a private bucket of standard storage in the region. Bucket names are unique across Alibaba Cloud."
+      },
+      "submit": "createBucket",
+      "submitLabel": {"zh-Hans": "添加", "en": "Add"},
+      "fields": [
+        {
+          "name": "bucket",
+          "label": {"zh-Hans": "存储桶名", "en": "Bucket"},
+          "type": "text",
+          "required": true,
+          "placeholder": {"zh-Hans": "请输入存储桶名", "en": "Bucket name"},
+          "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+          "message": {
+            "zh-Hans": "存储桶名只能包含小写字母、数字和短横线（-），以小写字母或数字开头和结尾，长度为 3–63 个字符",
+            "en": "Use 3 to 63 lowercase letters, digits and hyphens, starting and ending with a letter or digit"
+          }
+        },
+        {"name": "region", "label": {"zh-Hans": "地区", "en": "Region"}, "type": "select", "optionsAction": "regions"}
+      ]
+    },
+    "mount": {
+      "title": {"zh-Hans": "将【{bucket}】挂载到本机", "en": "Mount {bucket} on This Server"},
+      "description": {
+        "zh-Hans": "内网挂载：云服务器与存储桶所在地域和提供商相同时可用内网传输，减少流量费用，加快传输速度。挂载信息写入 /etc/init.d/ossfs，重启后自动挂载。",
+        "en": "Internal network: a server of Alibaba Cloud in the bucket's region reaches it without traffic fees, and faster. The mount goes into /etc/init.d/ossfs and comes back at boot."
+      },
+      "load": "mountForm",
+      "submit": "mount",
+      "submitLabel": {"zh-Hans": "挂载", "en": "Mount"},
+      "log": true,
+      "fields": [
+        {
+          "name": "path",
+          "label": {"zh-Hans": "挂载目录", "en": "Folder"},
+          "type": "text",
+          "required": true,
+          "placeholder": {"zh-Hans": "请选择文件目录", "en": "Folder on the server"},
+          "pattern": "^/[A-Za-z0-9._@+/-]+$",
+          "message": {
+            "zh-Hans": "目录须为绝对路径，只能包含字母、数字和 . _ - @ +",
+            "en": "Use an absolute path of letters, digits and . _ - @ +"
+          }
+        },
+        {"name": "intranet", "label": {"zh-Hans": "开启内网挂载", "en": "Use the internal network"}, "type": "checkbox"}
+      ]
+    }
+  },
+  "settings": {
+    "title": {"zh-Hans": "【阿里云OSS】密钥配置", "en": "Alibaba Cloud OSS Access Keys"},
+    "validate": "checkKeys",
+    "help": [
+      {
+        "label": {"zh-Hans": "如何获取存储桶密钥信息？", "en": "How do I get an AccessKey?"},
+        "url": "https://help.aliyun.com/zh/ram/user-guide/create-an-accesskey-pair"
+      }
+    ]
+  }
+}

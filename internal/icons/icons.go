@@ -5,6 +5,7 @@ package icons
 
 import (
 	"embed"
+	"io/fs"
 	"sync"
 	"testing"
 
@@ -23,6 +24,16 @@ var (
 // name with no file is a bug in the app: tests panic on it, while the
 // app draws a blank icon rather than crash over a decoration.
 func Get(name string) *ui.SVG { return get("svg/" + name + ".svg") }
+
+// Has says whether there is an icon called name, for names that come
+// from outside the app, as a plugin's.
+func Has(name string) bool {
+	if name == "" {
+		return false
+	}
+	_, err := fs.Stat(files, "svg/"+name+".svg")
+	return err == nil
+}
 
 // Agent returns the logo of a coding agent, named after its file in
 // agents/ as monitor.Agent's Icon names it, single-colored, to draw as

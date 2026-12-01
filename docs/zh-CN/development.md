@@ -235,6 +235,7 @@ tools/screenshots/   从 internal/app 的测试重新生成 docs/screenshots/ �
 internal/
   config/            主机和文件夹（hosts.json）、设置的读写，背景图片的副本，配置目录；proxy.go 是代理设置和跳板机链（找循环）；tunnels.go 是隧道设置；keys.go 是退格键和删除键发送什么；sync.go 是“同步”页的设置、哪些设置要同步、sync-state.json 和同步前 hosts.json 的副本；history.go 是命令输入框的历史文件，以及读取 bash 和 zsh 的历史文件；quickcommands.go 是“命令”页的 quickcommands.json；cmdeditor.go 是命令编辑器的 commandeditor.txt；localshell.go 把本地终端程序（localShell）分成参数
   certs/             SSL 证书应用里与界面无关的部分：certs.go 是 Bundle（私钥和证书链，以及 PEM 格式）、NormalizeDomains 和密钥类型；selfsigned.go 是 SelfSigned；store.go 是存在配置目录里的证书 Store（meta.json、fullchain.pem、privkey.pem，权限 600）和 PFX、JKS 的密码；export.go 是 Nginx、Apache、IIS（PFX，用 go-pkcs12 的 Modern2023）和 Tomcat（JKS，用 keystore-go）几种格式的 ZIP；issue.go 是 Issuer，通过 lego 申请 Let's Encrypt 证书（每个 CA 保存一个 ACME 账户、Progress 进度、经由 HTTP 客户端和等待 DNS 记录时的取消），以及 ManualDNS，即手动添加的 TXT 记录；dns.go 是 DNS 服务商（Cloudflare、阿里云、腾讯云 DNSPod、华为云：各自的字段和 lego provider），以及根据 NS 判断域名托管商的 HostedBy 和 Nameservers
+  pluginhost/        插件中与界面无关的部分：manifest.go 读取 plugin.json（权限、配置项）并检查插件；ui.go 是 ui.json，即声明式窗口；index.go 是已发布插件的签名列表（Ed25519、PublicKey）、版本和校验和；store.go 是配置目录里已安装的插件、它们的配置和同步；runtime.go 在 goja 里运行 main.js 并提供宿主接口（ssh.run、只能访问声明过的地址的 http.fetch、crypto、xml、settings），一次一个调用，到时限即中断；zip.go 打包和安全解包
   account/          通过 OAuth 设备授权流程登录第三方账号：account.go 是 Provider 接口、Token 和 Profile、Wait（轮询）和 MaskEmail；github.go 是 GitHub 的实现（设备码、令牌、无需 client secret 的续期、用户信息和主邮箱）
   cloudsync/         通过用户自己的存储同步：crypto.go 加密文件（Argon2id、AES-256-GCM），merge.go 做三方合并，sync.go 读取、合并、写回（冲突时重试）；choice.go 是可能保存着旧数据时的询问，password.go 是密码类型标注和备选密码，reencrypt.go 用于修改密码；gist.go、webdav.go、s3.go 是各个服务（s3.go 手写 SigV4 签名），remotehttp.go 是它们共用的 HTTP 代码
   importer/          读其他客户端的连接：importer.go 是来源列表（readers）、读出的连接和问题、文本解码（UTF-8、UTF-16、GB18030）、判重、按文件夹导入；finalshell.go 找 FinalShell 的目录、读 conn 里的连接和文件夹；xshell.go 找 Xshell 的 Sessions 文件夹、读 .xsh 会话文件和 .xts 导出文件；securecrt.go 找 SecureCRT 的配置目录、读它 Sessions 文件夹里的 .ini 文件；mobaxterm.go 找 MobaXterm.ini、读里面的书签段，以及 .mxtsessions 和 .moba 导出文件；sshconfig.go 读 OpenSSH 的 ~/.ssh/config（Host 块和通配模式、Include、ProxyJump）；table.go 读 CSV 文件或 .xlsx 第一个工作表里的服务器列表，.xlsx 由自己写的 xlsx.go 读（archive/zip 和 encoding/xml，有防 zip 炸弹的限制）；testdata 是编造的样例
@@ -428,3 +429,14 @@ var xshellReader = &Reader{
 2. 运行 `go tool mygo generate`（`mygo dev` 会自动做），代码里用 `locales.Key(...)`。提交重新生成的 `locales/catalog_gen.go`。
 
 格式是 ICU MessageFormat，见 MyGo 的 [i18n 文档](https://github.com/egoist/mygo/blob/main/docs/i18n.md)。
+
+## 编写插件
+
+插件是 `plugins/<id>/` 下的一个文件夹，`plugins/ossfs` 是完整示例，不需要写 Go，也不需要编译：
+
+- `plugin.json`：`id`（小写）、`name` 和 `description`（字符串，或 `{"en": …, "zh-Hans": …}`）、`version`（`1.2.3`）、`app`（最低应用版本，可选）、`icon`（应用自带的 Lucide 图标名）和 `tint`、`scope`（`server` 表示属于某个连接的窗口，或 `global`）、`permissions`（`ssh`：`exec`、`root`；`http`：`api.example.com` 或 `*.example.com` 形式的地址）、`settings`（每项有 `key`、`label`、`type`：`text`、`password`、`select`、`checkbox` 或 `number`，以及 `scope`：`host` 或 `global`）和 `window`（`width`、`height`）。
+- `ui.json`：`menu`（左侧菜单，选中项作为 `menu` 传给每个动作）、`toolbar`（按钮）、`table`（`source` 是返回 `{rows, banner}` 的动作，`columns` 每列有 `field` 和 `links`）、`forms`（`title` 可用行的 `{字段}`，`load`、`submit`、`fields`，`log` 表示实时显示输出）和 `settings`（配置表单的标题和 `validate` 校验动作）。按钮、链接或横幅上的按钮可以打开 `form`、打开 `settings`，或在 `confirm` 确认后执行 `action`；`when` 和 `unless` 让链接只在该字段有值（或没有值）的行显示。
+- `main.js`：每个动作是一个导出，`exports.list = function (args) { … }`，`args` 包含行的字段、表单的值和 `menu`。抛出 `Error` 告诉用户哪里出错，返回 `{msg}` 告诉用户做了什么。它运行在 goja 中（ECMAScript 5.1 加大部分 ES6），可用：`ssh.run(script, {root, log})` → `{ok, code, stdout, stderr, error}`、`http.fetch(url, {method, headers, body})` → `{status, ok, body, headers}`、`crypto.hmac(alg, key, data, "base64"|"hex")`、`crypto.hash(alg, data, enc)`（`sha1`、`sha256`、`md5`）、`base64`、`xml.parse`、`clock.httpDate()`、`settings.get/set(key)`、`plugin.file("scripts/x.sh")`、`sh.quote`、`host.id`、`host.title`、`app.lang` 和 `log`。每次调用都有时限，同一窗口的调用依次执行。
+- `scripts/`：在服务器上运行的 shell 脚本，用 `plugin.file` 读取、`ssh.run` 执行。保持 POSIX sh 和 LF 换行（`.gitattributes` 会保证），参数放在用 `sh.quote` 引用的变量里传入，绝不要打印密钥：输出可能显示在日志弹窗里。
+
+测试插件时直接用运行时，参照 `plugins/ossfs_test.go`：`pluginhost.Load`，用假的 `Host` 调 `pluginhost.Start`，再 `Call` 它的动作；脚本可以用 `sh` 在临时文件夹里的文件上运行。`TestEveryPluginLoads` 检查每个插件文件夹。在应用里用插件中心的开发者模式试用，用 plugin-release skill（`.claude/skills/plugin-release`）发布：`go run ./tools/plugins status | bump | pack | publish`。

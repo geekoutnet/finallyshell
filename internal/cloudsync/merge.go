@@ -61,7 +61,25 @@ const (
 	// ListHistoryPrefix + host ID, {"id": "<hash>", "cmd": "..."} each,
 	// oldest first.
 	ListHistoryPrefix = "history/"
+	// ListPluginSettings are the plugins' settings but passwords, as
+	// {"id": "<plugin>/<host ID or empty>/<key>", "value": "..."}; the
+	// passwords are Secrets under PluginSecretPrefix.
+	ListPluginSettings = "pluginSettings"
 )
+
+// PluginSecretPrefix starts the keys of the plugins' passwords in Secrets.
+const PluginSecretPrefix = "plugin/"
+
+// lateList says whether a build that writes Lists may not know the list
+// k, added later: a side without it says nothing of it, rather than that
+// it is empty.
+func lateList(k string) bool { return k == ListComposeTemplates || k == ListPluginSettings }
+
+// knowsPlugins says whether a side's Lists come from a build with plugins.
+func knowsPlugins(lists map[string][]json.RawMessage) bool {
+	_, ok := lists[ListPluginSettings]
+	return ok
+}
 
 // NewLists is Lists of a build that syncs them, with none in them.
 func NewLists() map[string][]json.RawMessage { return map[string][]json.RawMessage{} }
@@ -141,7 +159,7 @@ func mergeLists(base, local, remote map[string][]json.RawMessage) (map[string][]
 	out, conflicts := NewLists(), 0
 	for k := range keys {
 		left, right := local[k], remote[k]
-		if k == ListComposeTemplates {
+		if lateList(k) {
 			// Older builds already have Lists but do not know this library.
 			if _, ok := local[k]; !ok {
 				left = base[k]
@@ -152,10 +170,10 @@ func mergeLists(base, local, remote map[string][]json.RawMessage) (map[string][]
 		}
 		merged, n := mergeItems(base[k], left, right)
 		conflicts += n
-		if k == ListComposeTemplates && len(merged) == 0 {
+		if lateList(k) && len(merged) == 0 {
 			merged = []json.RawMessage{}
 		}
-		if len(merged) > 0 || k == ListComposeTemplates {
+		if len(merged) > 0 || lateList(k) {
 			out[k] = merged
 		}
 	}
@@ -209,12 +227,18 @@ const ProxySecretPrefix = "proxy/"
 // a side that knows no library leaves them, where secrets has none: a
 // payload without secrets stays without.
 func withProxySecrets(secrets, base map[string]string) map[string]string {
+	return withBaseSecrets(secrets, base, ProxySecretPrefix)
+}
+
+// withBaseSecrets is secrets with base's under prefix where secrets has
+// none: a side that knows nothing of them leaves them as they were.
+func withBaseSecrets(secrets, base map[string]string, prefix string) map[string]string {
 	if secrets == nil {
 		return nil
 	}
 	out := maps.Clone(secrets)
 	for k, v := range base {
-		if strings.HasPrefix(k, ProxySecretPrefix) {
+		if strings.HasPrefix(k, prefix) {
 			if _, ok := out[k]; !ok {
 				out[k] = v
 			}
@@ -261,6 +285,14 @@ func Merge(base, local, remote *Payload) (merged *Payload, conflicts int) {
 	}
 	if remoteProxies == nil {
 		remoteProxies, remoteSecrets = base.Proxies, withProxySecrets(remote.Secrets, base.Secrets)
+	}
+	// A side a build without plugins wrote left their passwords as they
+	// were.
+	if !knowsPlugins(local.Lists) {
+		localSecrets = withBaseSecrets(localSecrets, base.Secrets, PluginSecretPrefix)
+	}
+	if !knowsPlugins(remote.Lists) {
+		remoteSecrets = withBaseSecrets(remoteSecrets, base.Secrets, PluginSecretPrefix)
 	}
 	m.Proxies, n = mergeItems(base.Proxies, localProxies, remoteProxies)
 	conflicts += n

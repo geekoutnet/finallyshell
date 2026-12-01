@@ -1,0 +1,33 @@
+{
+  "id": "ossfs",
+  "name": {"zh-Hans": "对象存储自动挂载", "en": "Object Storage Mount"},
+  "description": {
+    "zh-Hans": "将阿里云 OSS 存储桶挂载到服务器的本地目录，像使用本地文件系统一样直接读写对象存储中的文件，重启后自动挂载",
+    "en": "Mounts Alibaba Cloud OSS buckets on the server as local folders, to use their files like local ones, mounted again at boot"
+  },
+  "version": "1.0.0",
+  "icon": "cloud-check",
+  "tint": "#16a34a",
+  "scope": "server",
+  "permissions": {
+    "ssh": ["exec", "root"],
+    "http": ["*.aliyuncs.com"]
+  },
+  "settings": [
+    {
+      "key": "accessKeyId",
+      "label": "key_id",
+      "type": "text",
+      "required": true,
+      "placeholder": {"zh-Hans": "请输入access_key_id", "en": "access_key_id"}
+    },
+    {
+      "key": "accessKeySecret",
+      "label": "key_secret",
+      "type": "password",
+      "required": true,
+      "placeholder": {"zh-Hans": "请输入access_key_secret", "en": "access_key_secret"}
+    }
+  ],
+  "window": {"width": 820, "height": 500}
+}

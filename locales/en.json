@@ -7335,5 +7335,67 @@
   "mihomoUseDownloaded": "Use managed kernel",
   "mihomoValidationFailed": "Could not validate these nodes with the Mihomo kernel.",
   "mihomoViaNode": "Mihomo node",
-  "mihomoWrongVersion": "This executable must be mihomo {version}."
+  "mihomoWrongVersion": "This executable must be mihomo {version}.",
+  "desktopCenterPlugins": "Plugins",
+  "desktopShellPlugins": "Plugins",
+  "pluginCenter": "Plugin Center",
+  "pluginCenterAbout": "Install, update and remove plugins: features added without updating the app",
+  "pluginStore": "Store",
+  "pluginInstalledTab": "{count, plural, =0 {Installed} one {Installed (#)} other {Installed (#)}}",
+  "@pluginInstalledTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginStoreNote": "Plugins are published with the app on GitHub (geekoutnet/finallyshell, the plugins release) and signed. An installed plugin opens from the Plugins group of the app center.",
+  "pluginStoreBroken": "The plugins folder cannot be opened: {error}",
+  "pluginIndexFailed": "Could not read the plugin list: {error}",
+  "pluginIndexMissing": "No plugins are published yet.",
+  "pluginIndexNone": "Refresh to read the plugin list.",
+  "pluginIndexEmpty": "The plugin list is empty.",
+  "pluginInstallNow": "Install Now",
+  "pluginInstall": "Install",
+  "pluginUpdate": "Update to {version}",
+  "pluginOpen": "Open",
+  "pluginNeedsApp": "Needs app {version} or later",
+  "pluginInstalling": "Installing…",
+  "pluginInstalled": "Installed {version}.",
+  "pluginInstallTitle": "Install {name} {version}?",
+  "pluginInstallPerms": "This plugin may:",
+  "pluginPermRoot": "Run commands on the server as root",
+  "pluginPermExec": "Run commands on the server",
+  "pluginPermHTTP": "Reach {hosts}",
+  "pluginPermNone": "Nothing outside its window",
+  "pluginNoneInstalled": "No plugins are installed.",
+  "pluginEnabled": "On",
+  "pluginUninstall": "Uninstall",
+  "pluginUninstallTitle": "Uninstall {name}?",
+  "pluginUninstallNote": "What the plugin did on your servers stays, as buckets it mounted: undo it in the plugin first if needed.",
+  "pluginUninstallPurge": "Also delete its settings and keys",
+  "pluginDevTitle": "Developer mode",
+  "pluginDevNote": "Load a plugin from a folder of yours, unsigned: it reloads as its files change, while the plugin center is open.",
+  "pluginDevAdd": "Load a Plugin Folder…",
+  "pluginDevChoose": "Choose a plugin's folder",
+  "pluginDevBadge": "In development",
+  "pluginDevLoaded": "Loaded from the folder.",
+  "pluginDevReloaded": "Reloaded: its files changed.",
+  "pluginViaNode": "Node: {name}",
+  "pluginNotInstalled": "This plugin is no longer installed.",
+  "pluginLoadFailed": "The plugin does not load: {error}",
+  "pluginRows": "{count, plural, one {# item} other {# items}}",
+  "@pluginRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginSettings": "{name} Settings",
+  "pluginSettingsSaved": "Settings saved.",
+  "pluginSecretKept": "Saved: leave empty to keep it",
+  "pluginFieldRequired": "{field} cannot be empty.",
+  "pluginFieldInvalid": "{field} is not valid.",
+  "pluginNoKeychain": "The system has no credential store to keep the key in."
 }

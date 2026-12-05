@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"finallyshell/internal/ai"
 )
 
 // The Claude Code driver: one claude -p process for the session, a user
@@ -331,7 +333,7 @@ func (s *claudeSession) SetModel(ctx context.Context, id string) error {
 	return nil
 }
 
-func (s *claudeSession) Prompt(ctx context.Context, text string, event func(Event)) error {
+func (s *claudeSession) Prompt(ctx context.Context, text string, images []ai.Image, event func(Event)) error {
 	s.turnMu.Lock()
 	defer s.turnMu.Unlock()
 	// What is left of turns cancelled before their ends.
@@ -347,9 +349,17 @@ func (s *claudeSession) Prompt(ctx context.Context, text string, event func(Even
 			s.skip--
 		}
 	}
+	var content any = text
+	if len(images) > 0 {
+		var blocks []any
+		for _, image := range images {
+			blocks = append(blocks, map[string]any{"type": "image", "source": map[string]any{"type": "base64", "media_type": image.MIME, "data": image.Base64()}})
+		}
+		content = append(blocks, map[string]any{"type": "text", "text": text})
+	}
 	line, _ := json.Marshal(map[string]any{
 		"type":               "user",
-		"message":            map[string]any{"role": "user", "content": text},
+		"message":            map[string]any{"role": "user", "content": content},
 		"parent_tool_use_id": nil,
 		"session_id":         "",
 	})

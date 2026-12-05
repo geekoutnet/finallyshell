@@ -42,7 +42,7 @@ func EstimateTokens(text string) int {
 func EstimateMessages(messages []Message) int {
 	n := 0
 	for _, m := range messages {
-		n += 4 + EstimateTokens(m.Content)
+		n += 4 + EstimateTokens(m.Content) + len(m.Images)*ImageTokens
 		for _, call := range m.ToolCalls {
 			n += 8 + EstimateTokens(call.Function.Name) + EstimateTokens(call.Function.Arguments)
 		}

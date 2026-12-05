@@ -36,6 +36,14 @@ type anthropicBlock struct {
 	Input     json.RawMessage `json:"input,omitempty"`
 	ToolUseID string          `json:"tool_use_id,omitempty"`
 	Content   string          `json:"content,omitempty"`
+	Source    *anthropicImage `json:"source,omitempty"`
+}
+
+// anthropicImage is an image block's source, base64-encoded.
+type anthropicImage struct {
+	Type      string `json:"type"`
+	MediaType string `json:"media_type"`
+	Data      string `json:"data"`
 }
 
 type anthropicTool struct {
@@ -72,9 +80,15 @@ func anthropicBody(model string, messages []Message, tools []Tool) anthropicRequ
 				system = append(system, message.Content)
 			}
 		case "user":
-			if message.Content != "" {
-				add("user", anthropicBlock{Type: "text", Text: message.Content})
+			// Images before the text, as Anthropic advises.
+			var blocks []anthropicBlock
+			for _, image := range message.Images {
+				blocks = append(blocks, anthropicBlock{Type: "image", Source: &anthropicImage{"base64", image.MIME, image.Base64()}})
 			}
+			if message.Content != "" {
+				blocks = append(blocks, anthropicBlock{Type: "text", Text: message.Content})
+			}
+			add("user", blocks...)
 		case "assistant":
 			var blocks []anthropicBlock
 			if message.Content != "" {

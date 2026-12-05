@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 
+	"finallyshell/internal/ai"
 	"finallyshell/internal/aicli"
 	"finallyshell/internal/aicli/mcp"
 	"finallyshell/internal/config"
@@ -27,6 +28,7 @@ type fakeCLI struct {
 	model   string
 	mu      sync.Mutex
 	prompts []string
+	images  [][]ai.Image
 	results []string
 	closed  bool
 	conn    net.Conn
@@ -40,9 +42,10 @@ func (f *fakeCLI) SetModel(_ context.Context, id string) error {
 	f.model = id
 	return nil
 }
-func (f *fakeCLI) Prompt(ctx context.Context, text string, event func(aicli.Event)) error {
+func (f *fakeCLI) Prompt(ctx context.Context, text string, images []ai.Image, event func(aicli.Event)) error {
 	f.mu.Lock()
 	f.prompts = append(f.prompts, text)
+	f.images = append(f.images, images)
 	f.mu.Unlock()
 	return f.turn(f, ctx, text, event)
 }

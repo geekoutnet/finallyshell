@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"finallyshell/internal/ai"
 )
 
 // The Codex CLI driver: codex app-server, JSON-RPC over stdio. One thread
@@ -290,13 +292,14 @@ func (e *codexTurnError) err(agent Agent) error {
 	return fmt.Errorf("%s: %s", agent.Name, e.Message)
 }
 
-func (s *codexSession) Prompt(ctx context.Context, text string, event func(Event)) error {
+func (s *codexSession) Prompt(ctx context.Context, text string, images []ai.Image, event func(Event)) error {
 	s.turnMu.Lock()
 	defer s.turnMu.Unlock()
-	params := map[string]any{
-		"threadId": s.thread,
-		"input":    []any{map[string]any{"type": "text", "text": text, "text_elements": []any{}}},
+	input := []any{map[string]any{"type": "text", "text": text, "text_elements": []any{}}}
+	for _, image := range images {
+		input = append(input, map[string]any{"type": "image", "url": image.DataURL()})
 	}
+	params := map[string]any{"threadId": s.thread, "input": input}
 	if model := s.Model(); model != "" {
 		params["model"] = model
 	}

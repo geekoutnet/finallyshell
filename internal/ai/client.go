@@ -98,6 +98,8 @@ type Message struct {
 	Content    string     `json:"content"`
 	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
+	// Images go with a user's message, after its text (image.go).
+	Images []Image `json:"-"`
 }
 
 // ToolCall is the model asking to call a function, its arguments JSON.

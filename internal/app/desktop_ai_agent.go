@@ -205,7 +205,7 @@ func (a *App) aiTurn(run *aiRun) {
 			run.chat.removeMessage(reply)
 		}
 		switch {
-		case err != nil && len(tools) > 0 && run.steps == 0 && text == "" && aiToolsRefused(err):
+		case err != nil && len(tools) > 0 && run.steps == 0 && text == "" && aiToolsRefused(err) && !ai.HasImages(run.messages):
 			// The model or the provider takes no tools: the question again,
 			// for advice alone, as for every question to it from now on.
 			if a.ai.noTools == nil {
@@ -216,7 +216,11 @@ func (a *App) aiTurn(run *aiRun) {
 			state.status = locales.DesktopAINoTools()
 			a.aiTurn(run)
 		case err != nil:
-			a.aiFinish(run, aiRequestError(err), true)
+			message := aiRequestError(err)
+			if ai.HasImages(run.messages) && aiToolsRefused(err) {
+				message += "\n" + locales.DesktopAIAttachNoVision()
+			}
+			a.aiFinish(run, message, true)
 		case len(calls) == 0 && text == "":
 			a.aiFinish(run, locales.AiEmptyReply(), true)
 		case len(calls) == 0:

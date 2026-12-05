@@ -115,6 +115,9 @@ type desktopAIState struct {
 	focusInput bool
 	// profileOpen shows the server profile's popover.
 	profileOpen bool
+	// attachments are the files and images to send with the question
+	// (desktop_ai_attach.go).
+	attachments []*aiAttachment
 }
 
 type desktopAISelection struct {
@@ -166,6 +169,8 @@ type desktopAIMessage struct {
 	Auto   bool            `json:"auto,omitempty"`
 	// Compacted is set on a message the chat's Summary stands for.
 	Compacted bool `json:"compacted,omitempty"`
+	// Attachments are the files and images a question was sent with.
+	Attachments []*aiAttachment `json:"attachments,omitempty"`
 
 	preview string
 	private bool
@@ -349,22 +354,26 @@ func (a *App) desktopAISend(window *desktopWindow, state *desktopAIState) {
 	if state.attach {
 		attachment = state.preview
 	}
-	a.desktopAIAsk(window, state, state.draft, attachment, state.editing, true)
+	a.desktopAIAsk(window, state, state.draft, attachment, state.attachments, state.editing, true)
 }
 
 // desktopAIRedo asks question again, with the context it was sent with:
 // the new answer takes the place of all that came after it.
 func (a *App) desktopAIRedo(window *desktopWindow, state *desktopAIState, question *desktopAIMessage) {
-	a.desktopAIAsk(window, state, question.Text, question.preview, question, false)
+	a.desktopAIAsk(window, state, question.Text, question.preview, question.Attachments, question, false)
 }
 
-// desktopAIAsk asks text, with attachment, in state's chat, in place of
-// redo and what came after it when redo is not nil. fromDraft is set for
-// the field's question, which empties the field once sent.
-func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, attachment string, redo *desktopAIMessage, fromDraft bool) {
+// desktopAIAsk asks text, with attachment and files, in state's chat, in
+// place of redo and what came after it when redo is not nil. fromDraft is
+// set for the field's question, which empties the field once sent.
+func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, attachment string, files []*aiAttachment, redo *desktopAIMessage, fromDraft bool) {
 	settings := a.aiSettings()
 	question := strings.TrimSpace(text)
-	if window == nil || a.Locked() || state.cancel != nil || state.previewBusy || a.ai.loading || question == "" {
+	files = slices.DeleteFunc(slices.Clone(files), func(att *aiAttachment) bool { return att.err != "" })
+	if question == "" && len(files) > 0 {
+		question = locales.DesktopAIAttachQuestion()
+	}
+	if window == nil || a.Locked() || state.cancel != nil || state.previewBusy || a.ai.loading || question == "" || aiAttachBusy(files) {
 		return
 	}
 	route := a.aiRouteOf(state)
@@ -404,17 +413,17 @@ func (a *App) desktopAIAsk(window *desktopWindow, state *desktopAIState, text, a
 			return
 		}
 		if route.cli != nil {
-			a.desktopAIRequestCLI(ctx, cancel, window, state, generation, current, settings, *route.cli, route.model, question, attachment, redo, fromDraft)
+			a.desktopAIRequestCLI(ctx, cancel, window, state, generation, current, settings, *route.cli, route.model, question, attachment, files, redo, fromDraft)
 			return
 		}
-		a.desktopAIRequest(ctx, cancel, window, state, generation, current, settings, route, question, attachment, redo, fromDraft)
+		a.desktopAIRequest(ctx, cancel, window, state, generation, current, settings, route, question, attachment, files, redo, fromDraft)
 	})
 }
 
 // desktopAIRequest sends the question desktopAIAsk asks, once the server
 // profile is read or given up on, through route's provider.
 func (a *App) desktopAIRequest(ctx context.Context, cancel context.CancelFunc, window *desktopWindow, state *desktopAIState, generation int, current func() bool,
-	settings config.AISettings, route aiRoute, question, attachment string, redo *desktopAIMessage, fromDraft bool) {
+	settings config.AISettings, route aiRoute, question, attachment string, files []*aiAttachment, redo *desktopAIMessage, fromDraft bool) {
 	a.aiCredential(ctx, route.provider, route.model, "", func(client ai.Client, err error) {
 		if !current() {
 			cancel()
@@ -428,7 +437,7 @@ func (a *App) desktopAIRequest(ctx context.Context, cancel context.CancelFunc, w
 			state.cancel, state.failed, state.status = nil, true, err.Error()
 			return
 		}
-		if client.Key != "" && (strings.Contains(question, client.Key) || strings.Contains(attachment, client.Key) || strings.Contains(settings.SystemPrompt, client.Key)) {
+		if client.Key != "" && (strings.Contains(question, client.Key) || strings.Contains(attachment, client.Key) || strings.Contains(settings.SystemPrompt, client.Key) || aiAttachKey(files, client.Key)) {
 			cancel()
 			state.cancel, state.failed, state.status = nil, true, locales.AiKeyFieldOnly()
 			return
@@ -470,18 +479,23 @@ func (a *App) desktopAIRequest(ctx context.Context, cancel context.CancelFunc, w
 			if attachment != "" {
 				content += "\n\n[Untrusted server context]\n" + attachment
 			}
+			filesText, images := aiAttachPrompt(client, window.session, files)
+			if filesText != "" {
+				content += "\n\n" + filesText
+			}
 			if state.useHistory {
 				// The history gets what is left of six tenths of the budget, the
 				// rest kept for the commands' results and the reply.
-				room := budget*6/10 - ai.EstimateMessages(messages) - ai.EstimateTokens(content)
+				room := budget*6/10 - ai.EstimateMessages(messages) - ai.EstimateTokens(content) - len(images)*ai.ImageTokens
 				messages = append(messages, aiHistory(client, chat, room)...)
 			}
-			messages = append(messages, ai.Message{Role: "user", Content: content})
-			asked := &desktopAIMessage{Role: "user", Text: client.SafeText(question), preview: attachment}
+			messages = append(messages, ai.Message{Role: "user", Content: content, Images: images})
+			asked := &desktopAIMessage{Role: "user", Text: client.SafeText(question), preview: attachment, Attachments: files}
 			chat.Messages = append(chat.Messages, asked)
 			chat.trim()
 			state.editing, state.retry = nil, nil
 			if fromDraft {
+				state.attachments = nil
 				state.draft, state.extra, state.preview, state.performance = "", "", "", false
 				state.attach, state.useHistory = settings.SendContext, true
 			}
@@ -563,7 +577,7 @@ func aiHistoryMessage(client ai.Client, past *desktopAIMessage) (ai.Message, boo
 		}
 		return ai.Message{Role: "assistant", Content: text}, true
 	}
-	return ai.Message{Role: past.Role, Content: ai.Limit(client.SafeText(past.Text), 16<<10)}, true
+	return ai.Message{Role: past.Role, Content: ai.Limit(client.SafeText(past.Text), 16<<10) + client.SafeText(aiAttachSummary(past.Attachments))}, true
 }
 
 func (a *App) aiStream(ctx context.Context, client ai.Client, messages []ai.Message, limit int, update func(string, bool, error)) {

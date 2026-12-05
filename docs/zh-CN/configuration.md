@@ -31,7 +31,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `hosts.v1.json` | 迁移第 1 版的 `hosts.json` 时保留的原文件。 |
 | `hosts.json.broken-<日期-时间>` | 读不出来的 `hosts.json` 的副本。 |
 | `settings.json` | 选项（见下面）。 |
-| `chats.json` | 按主机 ID 保存的本地 AI 对话，包括助手执行过的命令和退出码；不含命令输出、上下文附件、基于附件生成的回复或 API 密钥，不参与同步。 |
+| `chats.json` | 按主机 ID 保存的本地 AI 对话，包括助手执行过的命令和退出码；不含命令输出、上下文附件、基于附件生成的回复或 API 密钥，不参与同步。提问附带的文件和图片只保存名称、位置（`path`、`server`、`uploaded`）和大小，不保存内容。 |
 | `sysproxy-backup.json` | 隧道接管系统代理前的本机设置恢复快照。 |
 | `db.json` | 按 SSH 主机 ID 保存的本机数据库连接配置，不含凭据和查询历史。 |
 | `browser-kernels/` | 服务器浏览器下载的浏览器：`chrome/`、`firefox/` 和 `camoufox/`，各含 `kernel.json`（版本、可执行文件、大小）和解压后的浏览器 `app/`。安装时先解压到 `.tmp-*` 目录，再整体替换；删除时先把目录移到 `.trash-*`。中断留下的目录在应用启动后首次打开窗口时清除（`.tmp-*` 要放满一天）。不参与同步。 |

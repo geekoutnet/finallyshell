@@ -56,7 +56,7 @@ func prompt(t *testing.T, s Session, text string) (turn, error) {
 	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
 	defer stop()
 	var got turn
-	err := s.Prompt(ctx, text, func(ev Event) {
+	err := s.Prompt(ctx, text, nil, func(ev Event) {
 		switch ev.Kind {
 		case EventText:
 			got.text += ev.Text
@@ -78,7 +78,7 @@ func cancelMidTurn(t *testing.T, s Session) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	start := time.Now()
-	err := s.Prompt(ctx, "slow", func(ev Event) {
+	err := s.Prompt(ctx, "slow", nil, func(ev Event) {
 		if ev.Kind == EventText {
 			cancel()
 		}

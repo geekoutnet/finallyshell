@@ -28054,6 +28054,220 @@ func (msgs Messages) DesktopAIStopped() string {
 	return Catalog.Format(msgs.locale, "desktopAIStopped", nil)
 }
 
+// DesktopAIAttachFiles says "Attach files"
+// in the language the app shows.
+func DesktopAIAttachFiles() string { return In(i18n.Locale()).DesktopAIAttachFiles() }
+
+// DesktopAIAttachFiles says "Attach files"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachFiles() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachFiles", nil)
+}
+
+// DesktopAIAttachHint says "Attach files. You can also paste (Ctrl+V) a screenshot or copied files, or drop files here"
+// in the language the app shows.
+func DesktopAIAttachHint() string { return In(i18n.Locale()).DesktopAIAttachHint() }
+
+// DesktopAIAttachHint says "Attach files. You can also paste (Ctrl+V) a screenshot or copied files, or drop files here"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachHint() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachHint", nil)
+}
+
+// DesktopAIAttachFolder says "Folders can't be attached"
+// in the language the app shows.
+func DesktopAIAttachFolder() string { return In(i18n.Locale()).DesktopAIAttachFolder() }
+
+// DesktopAIAttachFolder says "Folders can't be attached"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachFolder() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachFolder", nil)
+}
+
+// DesktopAIAttachTooMany says "At most {count} attachments"
+// in the language the app shows.
+func DesktopAIAttachTooMany(count int) string { return In(i18n.Locale()).DesktopAIAttachTooMany(count) }
+
+// DesktopAIAttachTooMany says "At most {count} attachments"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachTooMany(count int) string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachTooMany", map[string]any{"count": count})
+}
+
+// DesktopAIAttachTooLarge says "Too large: images up to {size}"
+// in the language the app shows.
+func DesktopAIAttachTooLarge(size string) string {
+	return In(i18n.Locale()).DesktopAIAttachTooLarge(size)
+}
+
+// DesktopAIAttachTooLarge says "Too large: images up to {size}"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachTooLarge(size string) string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachTooLarge", map[string]any{"size": size})
+}
+
+// DesktopAIAttachNoSFTP says "The server's file transfer (SFTP) isn't ready"
+// in the language the app shows.
+func DesktopAIAttachNoSFTP() string { return In(i18n.Locale()).DesktopAIAttachNoSFTP() }
+
+// DesktopAIAttachNoSFTP says "The server's file transfer (SFTP) isn't ready"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachNoSFTP() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachNoSFTP", nil)
+}
+
+// DesktopAIAttachLocal says "This computer"
+// in the language the app shows.
+func DesktopAIAttachLocal() string { return In(i18n.Locale()).DesktopAIAttachLocal() }
+
+// DesktopAIAttachLocal says "This computer"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachLocal() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachLocal", nil)
+}
+
+// DesktopAIAttachLocalNote says "On this computer, not on the server: the assistant sees what is sent of it, but commands on the server can't read thi…"
+// in the language the app shows.
+func DesktopAIAttachLocalNote() string { return In(i18n.Locale()).DesktopAIAttachLocalNote() }
+
+// DesktopAIAttachLocalNote says "On this computer, not on the server: the assistant sees what is sent of it, but commands on the server can't read thi…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachLocalNote() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachLocalNote", nil)
+}
+
+// DesktopAIAttachServer says "Server {name}"
+// in the language the app shows.
+func DesktopAIAttachServer(name string) string { return In(i18n.Locale()).DesktopAIAttachServer(name) }
+
+// DesktopAIAttachServer says "Server {name}"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachServer(name string) string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachServer", map[string]any{"name": name})
+}
+
+// DesktopAIAttachServerNote says "On the server: the assistant gets its content, and commands there can read this path."
+// in the language the app shows.
+func DesktopAIAttachServerNote() string { return In(i18n.Locale()).DesktopAIAttachServerNote() }
+
+// DesktopAIAttachServerNote says "On the server: the assistant gets its content, and commands there can read this path."
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachServerNote() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachServerNote", nil)
+}
+
+// DesktopAIAttachPasted says "Pasted"
+// in the language the app shows.
+func DesktopAIAttachPasted() string { return In(i18n.Locale()).DesktopAIAttachPasted() }
+
+// DesktopAIAttachPasted says "Pasted"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachPasted() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachPasted", nil)
+}
+
+// DesktopAIAttachUpload says "Upload to the server"
+// in the language the app shows.
+func DesktopAIAttachUpload() string { return In(i18n.Locale()).DesktopAIAttachUpload() }
+
+// DesktopAIAttachUpload says "Upload to the server"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachUpload() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachUpload", nil)
+}
+
+// DesktopAIAttachUploading says "Uploading…"
+// in the language the app shows.
+func DesktopAIAttachUploading() string { return In(i18n.Locale()).DesktopAIAttachUploading() }
+
+// DesktopAIAttachUploading says "Uploading…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachUploading() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachUploading", nil)
+}
+
+// DesktopAIAttachUploaded says "Uploaded to {path}"
+// in the language the app shows.
+func DesktopAIAttachUploaded(path string) string {
+	return In(i18n.Locale()).DesktopAIAttachUploaded(path)
+}
+
+// DesktopAIAttachUploaded says "Uploaded to {path}"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachUploaded(path string) string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachUploaded", map[string]any{"path": path})
+}
+
+// DesktopAIAttachReading says "Reading…"
+// in the language the app shows.
+func DesktopAIAttachReading() string { return In(i18n.Locale()).DesktopAIAttachReading() }
+
+// DesktopAIAttachReading says "Reading…"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachReading() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachReading", nil)
+}
+
+// DesktopAIAttachTruncated says "only its start is sent"
+// in the language the app shows.
+func DesktopAIAttachTruncated() string { return In(i18n.Locale()).DesktopAIAttachTruncated() }
+
+// DesktopAIAttachTruncated says "only its start is sent"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachTruncated() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachTruncated", nil)
+}
+
+// DesktopAIAttachBinary says "content not sent"
+// in the language the app shows.
+func DesktopAIAttachBinary() string { return In(i18n.Locale()).DesktopAIAttachBinary() }
+
+// DesktopAIAttachBinary says "content not sent"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachBinary() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachBinary", nil)
+}
+
+// DesktopAIAttachRemove says "Remove attachment"
+// in the language the app shows.
+func DesktopAIAttachRemove() string { return In(i18n.Locale()).DesktopAIAttachRemove() }
+
+// DesktopAIAttachRemove says "Remove attachment"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachRemove() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachRemove", nil)
+}
+
+// DesktopAIAttachDrop says "Drop files to attach them"
+// in the language the app shows.
+func DesktopAIAttachDrop() string { return In(i18n.Locale()).DesktopAIAttachDrop() }
+
+// DesktopAIAttachDrop says "Drop files to attach them"
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachDrop() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachDrop", nil)
+}
+
+// DesktopAIAttachQuestion says "Please look at the attachments."
+// in the language the app shows.
+func DesktopAIAttachQuestion() string { return In(i18n.Locale()).DesktopAIAttachQuestion() }
+
+// DesktopAIAttachQuestion says "Please look at the attachments."
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachQuestion() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachQuestion", nil)
+}
+
+// DesktopAIAttachNoVision says "The model may not take images: try one that does."
+// in the language the app shows.
+func DesktopAIAttachNoVision() string { return In(i18n.Locale()).DesktopAIAttachNoVision() }
+
+// DesktopAIAttachNoVision says "The model may not take images: try one that does."
+// in the language of msgs.
+func (msgs Messages) DesktopAIAttachNoVision() string {
+	return Catalog.Format(msgs.locale, "desktopAIAttachNoVision", nil)
+}
+
 // DesktopAIContextSent says "Included a reviewed context attachment"
 // in the language the app shows.
 func DesktopAIContextSent() string { return In(i18n.Locale()).DesktopAIContextSent() }

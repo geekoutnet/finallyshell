@@ -120,7 +120,7 @@ const aiCLIToolNote = "You run inside Finallyshell, an SSH client, on the user's
 // it first if it is not running: the question goes with the
 // conversation so far the first time, the tool keeping it after.
 func (a *App) desktopAIRequestCLI(ctx context.Context, cancel context.CancelFunc, window *desktopWindow, state *desktopAIState, generation int, current func() bool,
-	settings config.AISettings, cli config.AICLISettings, model, question, attachment string, redo *desktopAIMessage, fromDraft bool) {
+	settings config.AISettings, cli config.AICLISettings, model, question, attachment string, files []*aiAttachment, redo *desktopAIMessage, fromDraft bool) {
 	agent, err := aiCLIAgent(&cli)
 	if err != nil {
 		cancel()
@@ -146,6 +146,10 @@ func (a *App) desktopAIRequestCLI(ctx context.Context, cancel context.CancelFunc
 	if attachment != "" {
 		content += "\n\n[Untrusted server context]\n" + attachment
 	}
+	filesText, images := aiAttachPrompt(ai.Client{}, window.session, files)
+	if filesText != "" {
+		content += "\n\n" + filesText
+	}
 	// The conversation so far, for a tool that has not had it: as text,
 	// the tool keeping it from then on.
 	cs := a.ai.cli[chat]
@@ -159,11 +163,12 @@ func (a *App) desktopAIRequestCLI(ctx context.Context, cancel context.CancelFunc
 			content = "[The conversation so far]\n" + history + "\n\n[The user's new message]\n" + content
 		}
 	}
-	asked := &desktopAIMessage{Role: "user", Text: question, preview: attachment}
+	asked := &desktopAIMessage{Role: "user", Text: question, preview: attachment, Attachments: files}
 	chat.Messages = append(chat.Messages, asked)
 	chat.trim()
 	state.editing, state.retry = nil, nil
 	if fromDraft {
+		state.attachments = nil
 		state.draft, state.extra, state.preview, state.performance = "", "", "", false
 		state.attach, state.useHistory = settings.SendContext, true
 	}
@@ -187,7 +192,7 @@ func (a *App) desktopAIRequestCLI(ctx context.Context, cancel context.CancelFunc
 					return
 				}
 			}
-			err := session.Prompt(ctx, content, func(event aicli.Event) {
+			err := session.Prompt(ctx, content, images, func(event aicli.Event) {
 				a.post(func() { a.aiCLIEvent(run, reply, event) })
 			})
 			a.post(func() { a.aiCLIDone(run, err) })
@@ -413,6 +418,9 @@ func aiCLIError(err error) string {
 	if errors.Is(err, aicli.ErrNotLoggedIn) {
 		return locales.AiCLINotLoggedIn() + "\n" + err.Error()
 	}
+	if errors.Is(err, aicli.ErrNoImages) {
+		return locales.DesktopAIAttachNoVision() + "\n" + err.Error()
+	}
 	return locales.AiCLIFailed() + "\n" + err.Error()
 }
 
@@ -454,7 +462,7 @@ func aiCLIHistory(chat *desktopAIChat) string {
 		}
 		switch message.Role {
 		case "user":
-			b.WriteString("User: " + message.Text + "\n")
+			b.WriteString("User: " + message.Text + aiAttachSummary(message.Attachments) + "\n")
 		case "assistant":
 			b.WriteString("Assistant: " + message.Text + "\n")
 		case "command":
@@ -518,7 +526,7 @@ func aiCLIOneShot(ctx context.Context, agent aicli.Agent, path, model, system, q
 		return "", err
 	}
 	var reply strings.Builder
-	err := cs.session.Prompt(ctx, question, func(event aicli.Event) {
+	err := cs.session.Prompt(ctx, question, nil, func(event aicli.Event) {
 		if event.Kind == aicli.EventText {
 			reply.WriteString(event.Text)
 		}

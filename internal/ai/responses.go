@@ -17,11 +17,11 @@ type responsesRequest struct {
 }
 
 // responsesItem is an input item: a message, a function call or its
-// output.
+// output. A message's content is its text, or parts with its images.
 type responsesItem struct {
 	Type      string  `json:"type,omitempty"`
 	Role      string  `json:"role,omitempty"`
-	Content   string  `json:"content,omitempty"`
+	Content   any     `json:"content,omitempty"`
 	CallID    string  `json:"call_id,omitempty"`
 	Name      string  `json:"name,omitempty"`
 	Arguments string  `json:"arguments,omitempty"`
@@ -51,7 +51,16 @@ func responsesBody(model string, messages []Message, tools []Tool) responsesRequ
 				system = append(system, message.Content)
 			}
 		case "user", "assistant":
-			if message.Content != "" {
+			if len(message.Images) > 0 {
+				var parts []map[string]string
+				if message.Content != "" {
+					parts = append(parts, map[string]string{"type": "input_text", "text": message.Content})
+				}
+				for _, image := range message.Images {
+					parts = append(parts, map[string]string{"type": "input_image", "image_url": image.DataURL()})
+				}
+				request.Input = append(request.Input, responsesItem{Role: message.Role, Content: parts})
+			} else if message.Content != "" {
 				request.Input = append(request.Input, responsesItem{Role: message.Role, Content: message.Content})
 			}
 			for _, call := range message.ToolCalls {

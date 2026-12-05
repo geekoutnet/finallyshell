@@ -21,6 +21,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+
+	"finallyshell/internal/ai"
 )
 
 // Kind is the machine interface a tool speaks.
@@ -154,11 +156,11 @@ type Session interface {
 	Model() string
 	// SetModel has the next turns use the model id.
 	SetModel(ctx context.Context, id string) error
-	// Prompt sends the user's text as the next turn and returns when the
-	// tool has finished replying, calling event, on Prompt's goroutine, as
-	// the reply comes. Cancelling ctx stops the turn: the session stays
-	// usable.
-	Prompt(ctx context.Context, text string, event func(Event)) error
+	// Prompt sends the user's text, with images, as the next turn and
+	// returns when the tool has finished replying, calling event, on
+	// Prompt's goroutine, as the reply comes. Cancelling ctx stops the
+	// turn: the session stays usable.
+	Prompt(ctx context.Context, text string, images []ai.Image, event func(Event)) error
 	// Close stops the tool's process.
 	Close() error
 }
@@ -166,6 +168,9 @@ type Session interface {
 // ErrNotLoggedIn is a tool that needs its user to log in first, in a
 // terminal: the error wrapping it says how.
 var ErrNotLoggedIn = errors.New("the tool is not logged in")
+
+// ErrNoImages is a tool that takes no images in a prompt.
+var ErrNoImages = errors.New("the tool takes no images")
 
 // program is the program to run for path, or for command when path is
 // empty: a name found as Detect finds it, on PATH or where the tools'

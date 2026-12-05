@@ -39,7 +39,7 @@ instead.
 | `hosts.v1.json` | The original file, kept when a version 1 `hosts.json` is migrated. |
 | `hosts.json.broken-<date-time>` | A copy of a `hosts.json` that could not be read. |
 | `settings.json` | The options (see below). |
-| `chats.json` | Local AI conversations by host ID, with the commands the assistant ran and their exit codes; no command output, context attachments, replies based on attachments, or API keys. Does not sync. |
+| `chats.json` | Local AI conversations by host ID, with the commands the assistant ran and their exit codes; no command output, context attachments, replies based on attachments, or API keys. A question's attached files and images keep their names, places (`path`, `server`, `uploaded`) and sizes, not their contents. Does not sync. |
 | `sysproxy-backup.json` | Local recovery snapshot of this computer’s system proxy before a tunnel replaces it. |
 | `db.json` | Local database connection profiles by SSH host ID; no credentials or query history. |
 | `browser-kernels/` | Browsers the Server Browser downloaded: `chrome/`, `firefox/` and `camoufox/`, each with `kernel.json` (version, executable, size) and the unpacked browser in `app/`. Installing unpacks into a `.tmp-*` folder and swaps it in whole; deleting moves the folder to `.trash-*` first. Leftovers of an interrupted run are removed when the window first opens after the app starts (`.tmp-*` once a day old). Not synced. |

@@ -70,7 +70,7 @@ func liveTurn(t *testing.T, found Found) {
 	var text, thinking strings.Builder
 	var calls, refused []string
 	start := time.Now()
-	err = s.Prompt(ctx, "Call the echo tool once with the text ping-42, then tell me in one short sentence what it returned.", func(ev Event) {
+	err = s.Prompt(ctx, "Call the echo tool once with the text ping-42, then tell me in one short sentence what it returned.", nil, func(ev Event) {
 		switch ev.Kind {
 		case EventText:
 			text.WriteString(ev.Text)

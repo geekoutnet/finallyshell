@@ -71,7 +71,17 @@ func (a *App) desktopAIView(c *ui.Context, window *desktopWindow) {
 			if wide && state.sidebar && (a.ai.ready || len(a.desktopAIChats(window.session)) > 0) {
 				a.desktopAISidebar(c, window, state)
 			}
-			ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
+			// Files dropped on the chat are attached to the question.
+			chat := ui.Column(c).Grow(1).MinWidth(0).MinHeight(0)
+			if a.ai.ready {
+				if files := chat.DroppedFiles(); len(files) > 0 {
+					a.aiAttachLocal(state, files)
+				}
+				if chat.FileDragOver() {
+					chat.Border(2, desktopAIAccent()).Tooltip(locales.DesktopAIAttachDrop())
+				}
+			}
+			chat.Children(func() {
 				if !a.ai.ready && state.chat == nil {
 					a.desktopAISetup(c)
 					return
@@ -424,6 +434,9 @@ func (a *App) desktopAIMessageView(c *ui.Context, window *desktopWindow, state *
 			}
 			bubble.Children(func() {
 				ui.Text(c, message.Text).MaxWidthPercent(100).Selectable()
+				if len(message.Attachments) > 0 {
+					a.desktopAIAttachList(c, window, state, message.Attachments, false)
+				}
 				if message.preview != "" {
 					ui.Text(c, locales.DesktopAIContextSent()).TextColor(desktopAIAccent()).FontSize(11).Tooltip(message.preview)
 				}
@@ -433,6 +446,7 @@ func (a *App) desktopAIMessageView(c *ui.Context, window *desktopWindow, state *
 			a.desktopAICopyButton(c, state, message)
 			if widgets.IconButton(c, "pencil", locales.DesktopAIEditQuestion()).Disabled(state.cancel != nil).Clicked() {
 				state.draft, state.editing, state.focusInput = message.Text, message, true
+				state.attachments = slices.Clone(message.Attachments)
 			}
 		})
 		return
@@ -739,7 +753,7 @@ func (a *App) desktopAIComposer(c *ui.Context, window *desktopWindow, state *des
 				ui.Icon(c, icons.Get("pencil")).FontSize(12).TextColor(desktopAIAccent())
 				widgets.Muted(c, locales.DesktopAIEditing()).FontSize(12).Grow(1).MinWidth(0).Shrink(1)
 				if widgets.IconButton(c, "x", locales.Cancel()).Clicked() {
-					state.editing, state.draft = nil, ""
+					state.editing, state.draft, state.attachments = nil, "", nil
 				}
 			})
 		}
@@ -752,19 +766,26 @@ func (a *App) desktopAIComposer(c *ui.Context, window *desktopWindow, state *des
 		if state.attach && !busy {
 			desktopAIContextChip(c, state)
 		}
+		if len(state.attachments) > 0 {
+			a.desktopAIAttachList(c, window, state, state.attachments, true)
+		}
 		// The bar above the question: dragging it makes the field taller or
 		// shorter, a double click lets it grow with its text again.
 		grip := ui.Box(c.Key("input-grip")).FillWidth().Height(8).Margin(-4, 0, -2, 0).Cursor(ui.CursorResizeNS).
 			Role(ui.RoleSplitter).Label(locales.DesktopAIResizeInput()).Tooltip(locales.DesktopAIResizeInput())
+		services := c.Services()
 		input := ui.TextArea(c, &state.draft).FillWidth().MinWidth(0).Label(locales.DesktopAIQuestion()).
 			Placeholder(locales.DesktopAIComposerHint()).Disabled(busy).OnTextKey(func(k ui.TextKey) bool {
 			if k.Key != ui.KeyEnter || k.Mods != 0 {
 				return false // Shift+Enter breaks the line
 			}
-			if strings.TrimSpace(k.Text()) != "" {
+			if strings.TrimSpace(k.Text()) != "" || len(state.attachments) > 0 {
 				state.submit = true
 			}
 			return true
+		}).OnPaste(func(text string) bool {
+			// A screenshot or files pasted are attached, not typed.
+			return a.desktopAIPasted(services, window, state, text)
 		})
 		if state.inputH > 0 {
 			input.Height(state.inputH)
@@ -792,6 +813,9 @@ func (a *App) desktopAIComposer(c *ui.Context, window *desktopWindow, state *des
 			p.Fill(ui.Rect{X: r.X + r.W/2 - 16, Y: r.Y + r.H/2 - 1, W: 32, H: 2}, color, 1)
 		})
 		ui.Row(c).Gap(5).Wrap().AlignItems(ui.Center).Children(func() {
+			if widgets.IconButton(c, "paperclip", locales.DesktopAIAttachHint()).Clicked() {
+				a.desktopAIChooseFiles(state)
+			}
 			if ui.Checkbox(c, &state.attach, locales.DesktopAIAttach()).Disabled(busy).Changed() {
 				a.desktopAIPreview(window.session, state)
 			}
@@ -811,7 +835,8 @@ func (a *App) desktopAIComposer(c *ui.Context, window *desktopWindow, state *des
 					a.desktopAIStop(state)
 				}
 			} else {
-				ready := !state.previewBusy && !a.ai.loading && strings.TrimSpace(state.draft) != ""
+				ready := !state.previewBusy && !a.ai.loading && !aiAttachBusy(state.attachments) &&
+					(strings.TrimSpace(state.draft) != "" || len(state.attachments) > 0)
 				if ui.PrimaryButton(c, locales.DesktopAISend()).Disabled(!ready).Clicked() {
 					a.desktopAISend(window, state)
 				}

@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"finallyshell/internal/ai"
 	"finallyshell/internal/config"
@@ -60,6 +61,8 @@ func readAIChats(file string) ([]*desktopAIChat, error) {
 				}
 				messages = append(messages, message)
 			case "assistant", "user":
+				message.Attachments = message.Attachments[:min(aiAttachMax, len(message.Attachments))]
+				message.Attachments = slices.DeleteFunc(message.Attachments, func(att *aiAttachment) bool { return att == nil })
 				messages = append(messages, message)
 			}
 		}
@@ -81,7 +84,8 @@ func (a *App) aiSaveChats() {
 			if message.Text != "" && !message.private {
 				// A command's output stays in memory.
 				copy.Messages = append(copy.Messages, &desktopAIMessage{Role: message.Role, Text: message.Text, Model: message.Model,
-					Reason: message.Reason, Status: message.Status, Exit: message.Exit, Millis: message.Millis, Auto: message.Auto})
+					Reason: message.Reason, Status: message.Status, Exit: message.Exit, Millis: message.Millis, Auto: message.Auto,
+					Attachments: aiAttachSaved(message.Attachments)})
 			}
 		}
 		if len(copy.Messages) != 0 {

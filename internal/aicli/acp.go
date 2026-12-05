@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"finallyshell/internal/ai"
 )
 
 // The Agent Client Protocol driver (agy acp, opencode acp, gemini --acp,
@@ -35,6 +37,8 @@ type acpSession struct {
 	// "set_config_option", or "" for not at all.
 	switcher string
 	canClose bool
+	// images is set for an agent that takes images in a prompt.
+	images bool
 
 	turnMu sync.Mutex
 
@@ -49,6 +53,9 @@ type acpSession struct {
 type acpInitResult struct {
 	ProtocolVersion   int `json:"protocolVersion"`
 	AgentCapabilities struct {
+		PromptCapabilities struct {
+			Image bool `json:"image"`
+		} `json:"promptCapabilities"`
 		SessionCapabilities struct {
 			Close  json.RawMessage `json:"close"`
 			Delete json.RawMessage `json:"delete"`
@@ -222,6 +229,7 @@ func (s *acpSession) start(ctx context.Context) error {
 		return err
 	}
 	s.canClose = len(init.AgentCapabilities.SessionCapabilities.Close) > 0
+	s.images = init.AgentCapabilities.PromptCapabilities.Image
 	params := map[string]any{"cwd": s.opt.Dir, "mcpServers": acpMCPServers(s.opt.MCP)}
 	switch {
 	case s.opt.SystemPrompt == "" || s.file != "":
@@ -361,15 +369,22 @@ func (s *acpSession) setModel(ctx context.Context, id string) error {
 	return nil
 }
 
-func (s *acpSession) Prompt(ctx context.Context, text string, event func(Event)) error {
+func (s *acpSession) Prompt(ctx context.Context, text string, images []ai.Image, event func(Event)) error {
 	s.turnMu.Lock()
 	defer s.turnMu.Unlock()
+	if len(images) > 0 && !s.images {
+		return fmt.Errorf("%s: %w", s.opt.Agent.Name, ErrNoImages)
+	}
 	if s.prefix != "" {
 		text = "<system-instructions>\n" + s.prefix + "\n</system-instructions>\n\n" + text
 	}
+	prompt := []any{map[string]any{"type": "text", "text": text}}
+	for _, image := range images {
+		prompt = append(prompt, map[string]any{"type": "image", "mimeType": image.MIME, "data": image.Base64()})
+	}
 	id, err := s.conn.startQueued("session/prompt", map[string]any{
 		"sessionId": s.id,
-		"prompt":    []any{map[string]any{"type": "text", "text": text}},
+		"prompt":    prompt,
 	})
 	if err != nil {
 		return err

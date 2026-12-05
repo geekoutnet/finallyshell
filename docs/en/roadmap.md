@@ -85,6 +85,7 @@ Every push to `dev` builds and publishes `v2.0.N`; downloads are on GitHub Relea
 | v2.0.66 | Finallyshell-managed Nginx: explicit Docker installation, lifecycle, pinned image update and rollback, recent logs, and HTTP static sites, reverse proxies, and redirects. External Nginx remains read-only. A verified official BaoTa instance can open its original panel through the SSH desktop browser. Docker App Store deploys BaoTa templates as published, with risk review. |
 | v2.0.67 | The App Store installation form shows passwords in plain text. Installing streams each step and the Compose output (image pulls, container start) to the job window, with the chosen passwords masked. |
 
+| v2.0.70 | AI Assistant attachments: paste a screenshot or copied files (Ctrl+V), drop files or pick them with the paperclip; files copied in the desktop's Files app paste as files on that server. Images go to the model to see (OpenAI, Responses, Anthropic and the command-line tools), text files send their start (UTF-8 or GB18030, masked), other files their name and type. Each attachment says whether it is on this computer or a server, and the model is told a local path does not exist on the server; **Upload to the server** puts a local file in `/tmp/finallyshell-ai`. |
 ## In progress
 
 | Feature | Notes |

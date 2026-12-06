@@ -2823,6 +2823,17 @@ The **Object Storage Mount** plugin mounts Alibaba Cloud OSS buckets on the serv
 
 Mounting, unmounting and installing need root, through the same escalation as other features; each shows its output as it runs.
 
+### Desktop mode › Linux Toolbox
+
+The **Linux Toolbox** plugin gathers a server's everyday system settings in one window, in four groups on the left, read live from the server each time it opens or refreshes:
+
+- **System**: the **host name** (the old name in `/etc/hosts`'s lines for this server becomes the new one, and cloud-init on a cloud server is told to keep it); the **time zone** (common ones first); **time sync** (whether chrony or systemd-timesyncd runs and is in sync, with an NTP server of your choice, such as `ntp.aliyun.com` in China; chrony is installed when neither is there, and the clock is set at once); the **open-file limit** (in `/etc/security/limits.d` and systemd's default, for new logins). The time zone's row shows the server's time too, in yellow when it is 3 seconds or more off this computer's clock.
+- **Network**: **DNS** (up to three servers, or one of the common ones: Alibaba, Tencent, 114, Cloudflare, Google; under systemd-resolved in its settings, else in `/etc/resolv.conf` with NetworkManager told to leave it; the first change keeps the old settings, which **Restore** puts back); **hosts** (edit `/etc/hosts`, checked before saving, the localhost line required, with **Undo**); **BBR** (on, with the fq queue, when the kernel has it, kept after a reboot; when it does not, the row says why).
+- **Swap**: every swap area (file, partition, zram) and its use; **Add** a swap file of the size suggested for the memory (on at once and in `/etc/fstab`; in `/www/swap` on a server with BaoTa); **Delete** a swap file, after checking that free memory can take back what it holds; change **swappiness**. Partitions and zram are shown, never deleted.
+- **Cleanup**: measures and cleans the package cache, the systemd journal (down to its newest 200 MB), logs logrotate set aside in `/var/log`, files of `/tmp` and `/var/tmp` untouched for ten days, and Docker's dangling images and build cache; **Clean all** cleans all but Docker, and says how much it freed.
+
+What the toolbox sets goes in files of its own, named `99-finallyshell*` and marked (`/etc/sysctl.d/99-finallyshell-bbr.conf`), never in lines of the system's or of other tools; deleting the file undoes the setting. `/etc/hosts`, `/etc/hostname` and `/etc/resolv.conf` mounted on their own, as containers do, are written in place. Changes need root, which goes through elevation as elsewhere, after a confirmation, with the output of long ones shown as they run. In a container (Docker, OpenVZ), what the kernel refuses there (BBR, swap) fails with a message, and what was done is taken back.
+
 ## System tab
 
 The System tab of the bottom panel manages the connected server itself: a row at its top switches between Services, Logs, Scheduled jobs, Disk, Updates, Security, Firewall and Websites. Each section reads the server when it shows, over SSH; what needs root goes through the same escalation as the other features, and every change asks first. Not available for local terminals, nor when the host's monitor is off. On OpenWrt it shows the sections of [System tab › OpenWrt](#system-tab--openwrt) instead.

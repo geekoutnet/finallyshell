@@ -1,0 +1,16 @@
+{
+  "id": "toolbox",
+  "name": {"zh-Hans": "Linux 工具箱", "en": "Linux Toolbox"},
+  "description": {
+    "zh-Hans": "常用系统设置一处搞定：主机名、时区与时间同步、文件句柄上限、DNS、hosts、BBR 加速、Swap 管理和垃圾清理",
+    "en": "Everyday system settings in one place: host name, time zone and time sync, open-file limit, DNS, hosts, BBR, swap and cleanup"
+  },
+  "version": "1.0.0",
+  "icon": "cpu",
+  "tint": "#0891b2",
+  "scope": "server",
+  "permissions": {
+    "ssh": ["exec", "root"]
+  },
+  "window": {"width": 960, "height": 540}
+}

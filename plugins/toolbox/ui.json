@@ -1,0 +1,184 @@
+{
+  "menu": [
+    {"id": "system", "label": {"zh-Hans": "系统设置", "en": "System"}},
+    {"id": "network", "label": {"zh-Hans": "网络", "en": "Network"}},
+    {"id": "swap", "label": {"zh-Hans": "Swap 虚拟内存", "en": "Swap"}},
+    {"id": "clean", "label": {"zh-Hans": "垃圾清理", "en": "Cleanup"}}
+  ],
+  "table": {
+    "source": "list",
+    "key": "id",
+    "empty": {"zh-Hans": "没有内容", "en": "Nothing here"},
+    "columns": [
+      {"field": "name", "title": {"zh-Hans": "项目", "en": "Item"}, "width": 140},
+      {"field": "value", "title": {"zh-Hans": "当前", "en": "Now"}, "width": 220, "color": "color"},
+      {"field": "note", "title": {"zh-Hans": "说明", "en": "Notes"}},
+      {
+        "title": {"zh-Hans": "操作", "en": "Actions"},
+        "width": 110,
+        "links": [
+          {"label": {"zh-Hans": "修改", "en": "Change"}, "when": "editHostname", "form": "hostname"},
+          {"label": {"zh-Hans": "修改", "en": "Change"}, "when": "editTimezone", "form": "timezone"},
+          {"label": {"zh-Hans": "设置并同步", "en": "Set and Sync"}, "when": "editNtp", "form": "ntp"},
+          {"label": {"zh-Hans": "修改", "en": "Change"}, "when": "editNofile", "form": "nofile"},
+          {"label": {"zh-Hans": "修改", "en": "Change"}, "when": "editDns", "form": "dns"},
+          {
+            "label": {"zh-Hans": "恢复", "en": "Restore"}, "when": "dnsRestorable", "action": "restoreDns",
+            "confirm": {"zh-Hans": "恢复系统原来的 DNS 设置？", "en": "Put back the system's own DNS settings?"}
+          },
+          {"label": {"zh-Hans": "编辑", "en": "Edit"}, "when": "editHosts", "form": "hosts"},
+          {
+            "label": {"zh-Hans": "撤销修改", "en": "Undo"}, "when": "hostsRestorable", "action": "restoreHosts",
+            "confirm": {"zh-Hans": "把 /etc/hosts 恢复为上次修改前的内容？", "en": "Put back /etc/hosts as it was before the last change?"}
+          },
+          {
+            "label": {"zh-Hans": "开启", "en": "Turn On"}, "when": "bbrCanOn", "action": "bbrOn", "log": true,
+            "confirm": {"zh-Hans": "开启 BBR 拥塞控制（同时把队列算法设为 fq）？立即生效，重启后保持。", "en": "Turn on BBR congestion control (with the fq queue)? It takes effect now and stays after a reboot."}
+          },
+          {
+            "label": {"zh-Hans": "关闭", "en": "Turn Off"}, "when": "bbrOn", "action": "bbrOff", "danger": true, "log": true,
+            "confirm": {"zh-Hans": "关闭 BBR，改回 cubic？", "en": "Turn off BBR and go back to cubic?"}
+          },
+          {"label": {"zh-Hans": "添加", "en": "Add"}, "when": "addSwap", "form": "swapAdd"},
+          {
+            "label": {"zh-Hans": "删除", "en": "Delete"}, "when": "deletable", "action": "swapDelete", "danger": true, "log": true,
+            "confirm": {"zh-Hans": "停用并删除 Swap 文件【{name}】，同时从 /etc/fstab 移除？已用的 Swap 会先移回内存。", "en": "Turn off and delete the swap file {name}, and take it out of /etc/fstab? What it holds moves back to memory first."}
+          },
+          {"label": {"zh-Hans": "修改", "en": "Change"}, "when": "editSwappiness", "form": "swappiness"},
+          {
+            "label": {"zh-Hans": "清理", "en": "Clean"}, "when": "cleanable", "action": "clean", "log": true,
+            "confirm": {"zh-Hans": "清理【{name}】？{note}。删除后无法恢复。", "en": "Clean {name}? {note}. This cannot be undone."}
+          }
+        ]
+      }
+    ]
+  },
+  "forms": {
+    "hostname": {
+      "title": {"zh-Hans": "修改主机名", "en": "Change the Host Name"},
+      "description": {
+        "zh-Hans": "立即生效，写入 /etc/hostname，并把 /etc/hosts 中指向本机的旧主机名改为新主机名。云服务器的 cloud-init 会被设置为保留此主机名。",
+        "en": "Takes effect now: written to /etc/hostname, and the old name in /etc/hosts's lines for this server becomes the new one. cloud-init is told to keep it."
+      },
+      "load": "hostnameForm",
+      "submit": "setHostname",
+      "submitLabel": {"zh-Hans": "保存", "en": "Save"},
+      "fields": [
+        {
+          "name": "hostname", "label": {"zh-Hans": "主机名", "en": "Host name"}, "type": "text", "required": true,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$",
+          "message": {"zh-Hans": "只能包含字母、数字、短横线和点，以字母或数字开头和结尾", "en": "Use letters, digits, hyphens and dots, starting and ending with a letter or digit"}
+        }
+      ]
+    },
+    "timezone": {
+      "title": {"zh-Hans": "修改时区", "en": "Change the Time Zone"},
+      "description": {"zh-Hans": "立即生效。已在运行的程序（如数据库、cron）可能要重启后才会使用新时区。", "en": "Takes effect now. Programs already running (databases, cron) may need a restart to use it."},
+      "load": "timezoneForm",
+      "submit": "setTimezone",
+      "submitLabel": {"zh-Hans": "保存", "en": "Save"},
+      "fields": [
+        {"name": "zone", "label": {"zh-Hans": "时区", "en": "Time zone"}, "type": "select", "optionsAction": "timezones"}
+      ]
+    },
+    "ntp": {
+      "title": {"zh-Hans": "时间同步", "en": "Time Sync"},
+      "description": {
+        "zh-Hans": "开启自动时间同步并立即校时：优先使用 chrony，其次 systemd-timesyncd，都没有时自动安装 chrony。国内服务器访问默认的国外 NTP 服务器可能不稳定，可填写 ntp.aliyun.com 或 ntp.tencent.com。",
+        "en": "Turns on time sync and sets the clock now: chrony when there, else systemd-timesyncd, else chrony installed. Servers in China may not reach the default servers: use ntp.aliyun.com or ntp.tencent.com."
+      },
+      "load": "ntpForm",
+      "submit": "setNtp",
+      "submitLabel": {"zh-Hans": "开启并同步", "en": "Turn On and Sync"},
+      "log": true,
+      "fields": [
+        {
+          "name": "server", "label": {"zh-Hans": "NTP 服务器", "en": "NTP server"}, "type": "text",
+          "placeholder": {"zh-Hans": "留空使用系统默认服务器", "en": "Empty for the system's own servers"},
+          "pattern": "^[A-Za-z0-9.:-]{1,253}$",
+          "message": {"zh-Hans": "请输入域名或 IP 地址", "en": "Enter a host name or an IP address"}
+        }
+      ]
+    },
+    "nofile": {
+      "title": {"zh-Hans": "文件句柄上限", "en": "Open-File Limit"},
+      "description": {
+        "zh-Hans": "设置所有用户（含 root）可同时打开的文件数，写入 /etc/security/limits.d 和 systemd 默认值。重新登录后生效；已运行的服务需重启服务器或执行 systemctl daemon-reexec 后再重启服务。",
+        "en": "How many files every user, root too, may have open, in /etc/security/limits.d and systemd's default. New logins get it; running services after a reboot, or systemctl daemon-reexec and a restart of the service."
+      },
+      "load": "nofileForm",
+      "submit": "setNofile",
+      "submitLabel": {"zh-Hans": "保存", "en": "Save"},
+      "fields": [
+        {"name": "limit", "label": {"zh-Hans": "上限", "en": "Limit"}, "type": "number", "required": true, "help": {"zh-Hans": "1024–1048576，常用 65535", "en": "1024 to 1048576; 65535 is common"}}
+      ]
+    },
+    "dns": {
+      "title": {"zh-Hans": "修改 DNS", "en": "Change DNS"},
+      "description": {
+        "zh-Hans": "最多 3 个。使用 systemd-resolved 的系统写入其配置；其他系统写入 /etc/resolv.conf，并让 NetworkManager 不再覆盖它。首次修改前会备份原设置，可随时「恢复」。",
+        "en": "Up to three. Under systemd-resolved they go in its settings; else in /etc/resolv.conf, with NetworkManager told to leave it. The first change keeps the old settings, which Restore puts back."
+      },
+      "load": "dnsForm",
+      "submit": "setDns",
+      "submitLabel": {"zh-Hans": "保存", "en": "Save"},
+      "log": true,
+      "fields": [
+        {
+          "name": "preset", "label": {"zh-Hans": "常用 DNS", "en": "Common DNS"}, "type": "select",
+          "options": [
+            {"value": "custom", "label": {"zh-Hans": "自定义（填写下方）", "en": "Custom (below)"}},
+            {"value": "223.5.5.5 223.6.6.6", "label": {"zh-Hans": "阿里 DNS 223.5.5.5", "en": "Alibaba 223.5.5.5"}},
+            {"value": "119.29.29.29 182.254.116.116", "label": {"zh-Hans": "腾讯 DNSPod 119.29.29.29", "en": "Tencent DNSPod 119.29.29.29"}},
+            {"value": "114.114.114.114 114.114.115.115", "label": {"zh-Hans": "114 DNS", "en": "114 DNS"}},
+            {"value": "1.1.1.1 1.0.0.1", "label": {"zh-Hans": "Cloudflare 1.1.1.1", "en": "Cloudflare 1.1.1.1"}},
+            {"value": "8.8.8.8 8.8.4.4", "label": {"zh-Hans": "Google 8.8.8.8", "en": "Google 8.8.8.8"}}
+          ]
+        },
+        {
+          "name": "servers", "label": {"zh-Hans": "DNS 服务器", "en": "DNS servers"}, "type": "text",
+          "placeholder": {"zh-Hans": "多个用空格分隔，如 223.5.5.5 1.1.1.1", "en": "Separated by spaces: 223.5.5.5 1.1.1.1"}
+        }
+      ]
+    },
+    "hosts": {
+      "title": {"zh-Hans": "编辑 /etc/hosts", "en": "Edit /etc/hosts"},
+      "description": {"zh-Hans": "每行一条：IP 地址，空格，一个或多个主机名；# 开头为注释。保存前会备份，可「撤销修改」。", "en": "One entry a line: an IP address, a space, one or more names; # starts a comment. Saving keeps the old file for Undo."},
+      "load": "hostsForm",
+      "submit": "setHosts",
+      "submitLabel": {"zh-Hans": "保存", "en": "Save"},
+      "fields": [
+        {"name": "content", "label": {"zh-Hans": "内容", "en": "Content"}, "type": "textarea", "required": true}
+      ]
+    },
+    "swapAdd": {
+      "title": {"zh-Hans": "添加 Swap 文件", "en": "Add a Swap File"},
+      "description": {
+        "zh-Hans": "在磁盘上创建 Swap 文件，立即启用并写入 /etc/fstab 开机自动启用。需要至少再留 512 MB 磁盘空间。",
+        "en": "Makes a swap file on the disk, turned on now and at boot (/etc/fstab). 512 MB of disk must stay free besides."
+      },
+      "load": "swapForm",
+      "submit": "swapAdd",
+      "submitLabel": {"zh-Hans": "创建", "en": "Create"},
+      "log": true,
+      "fields": [
+        {"name": "size", "label": {"zh-Hans": "大小（MB）", "en": "Size (MB)"}, "type": "number", "required": true, "help": {"zh-Hans": "128–65536", "en": "128 to 65536"}},
+        {
+          "name": "path", "label": {"zh-Hans": "文件路径", "en": "File"}, "type": "text", "required": true,
+          "pattern": "^/[A-Za-z0-9._/-]+$",
+          "message": {"zh-Hans": "须为绝对路径，只能包含字母、数字和 . _ -", "en": "Use an absolute path of letters, digits and . _ -"}
+        }
+      ]
+    },
+    "swappiness": {
+      "title": {"zh-Hans": "修改 swappiness", "en": "Change swappiness"},
+      "description": {"zh-Hans": "0–100，越小越晚使用 Swap。系统默认 60；内存较小的网站服务器常用 10–30。立即生效，重启后保持。", "en": "0 to 100: lower uses swap later. The default is 60; small web servers often use 10 to 30. Takes effect now and at boot."},
+      "load": "swappinessForm",
+      "submit": "setSwappiness",
+      "submitLabel": {"zh-Hans": "保存", "en": "Save"},
+      "fields": [
+        {"name": "value", "label": {"zh-Hans": "swappiness", "en": "swappiness"}, "type": "number", "required": true}
+      ]
+    }
+  }
+}

@@ -62,9 +62,15 @@ printf '%s\tfile\t262144\t0\t-2\n' "${1#$TB_ROOT}" >> "$TB_ROOT/proc/swaps"`,
 	"journalctl": `echo "journalctl $*" >> "$TB_LOG"`,
 	"docker":     `exit 1`,
 	"resolvectl": `exit 1`,
-	"getent":     `exit 0`,
-	"uname":      `if [ "$1" = -r ]; then echo 6.1.0-test; else echo Linux; fi`,
-	"sleep":      `exit 0`,
+	// getent resolves for the system when system-ok is there.
+	"getent": `[ "$1" = ahostsv4 ] && [ -f "$TB_ROOT/system-ok" ] && echo "1.2.3.4 STREAM $2"; exit 0`,
+	// dig answers as dns-ok says: "server milliseconds address" lines.
+	"dig": `s=${1#@}; line=$(awk -v s="$s" '$1 == s' "$TB_ROOT/dns-ok" 2>/dev/null)
+if [ -z "$line" ]; then echo ";; connection timed out; no servers could be reached"; exit 9; fi
+set -- $line
+printf '%s.\t300\tIN\tA\t%s\n;; Query time: %s msec\n' "$Q_NAME" "$3" "$2"`,
+	"uname": `if [ "$1" = -r ]; then echo 6.1.0-test; else echo Linux; fi`,
+	"sleep": `exit 0`,
 }
 
 func newTBHost(t *testing.T, stubs ...string) *tbHost {
@@ -309,32 +315,8 @@ func TestToolboxNetwork(t *testing.T) {
 	h.write("lib/modules/6.1.0-test/kernel/net/ipv4/tcp_bbr.ko", "")
 	in := startToolbox(t, h)
 	rows := tbRows(t, in, "network")
-	if rows["dns"]["value"] != "10.0.0.1" || rows["dns"]["dnsRestorable"] == true || rows["hosts"]["value"] != "3 条记录" {
+	if rows["dns"] != nil || rows["hosts"]["value"] != "3 条记录" {
 		t.Fatalf("network rows: %v", rows)
-	}
-
-	// DNS: checked, then written with the file's other lines, kept once.
-	tbFails(t, in, "setDns", map[string]any{"preset": "custom", "servers": "1.1.1.1 8.8.8.8 9.9.9.9 223.5.5.5"}, "3")
-	tbFails(t, in, "setDns", map[string]any{"preset": "custom", "servers": "1.2.3"}, "1.2.3")
-	tbFails(t, in, "setDns", map[string]any{"preset": "custom", "servers": "1.1.1.1;reboot"}, "reboot")
-	h.write("active", "NetworkManager\n")
-	call(t, in, "setDns", map[string]any{"preset": "223.5.5.5 223.6.6.6"})
-	if got := h.file("etc/resolv.conf"); got != "search lan\n# finallyshell toolbox\nnameserver 223.5.5.5\nnameserver 223.6.6.6\n" {
-		t.Errorf("resolv.conf: %q", got)
-	}
-	if !strings.Contains(h.file("etc/NetworkManager/conf.d/99-finallyshell-dns.conf"), "dns=none") {
-		t.Error("NetworkManager was not told to leave resolv.conf")
-	}
-	call(t, in, "setDns", map[string]any{"preset": "custom", "servers": "1.1.1.1, 2606:4700:4700::1111"})
-	if got := h.file("etc/resolv.conf"); got != "search lan\n# finallyshell toolbox\nnameserver 1.1.1.1\nnameserver 2606:4700:4700::1111\n" {
-		t.Errorf("resolv.conf again: %q", got)
-	}
-	if rows = tbRows(t, in, "network"); rows["dns"]["dnsRestorable"] != true {
-		t.Errorf("no restore: %v", rows["dns"])
-	}
-	call(t, in, "restoreDns", nil)
-	if h.file("etc/resolv.conf") != "search lan\nnameserver 10.0.0.1\n" || h.exists("etc/resolv.conf.finallyshell.bak") || h.exists("etc/NetworkManager/conf.d/99-finallyshell-dns.conf") {
-		t.Errorf("restored resolv.conf: %q", h.file("etc/resolv.conf"))
 	}
 
 	// hosts: read, checked, written with a copy for undo.
@@ -369,6 +351,130 @@ func TestToolboxNetwork(t *testing.T) {
 	call(t, in, "bbrOff", nil)
 	if h.exists("etc/sysctl.d/99-finallyshell-bbr.conf") || h.file("proc/sys/net/ipv4/tcp_congestion_control") != "cubic\n" {
 		t.Error("bbr off")
+	}
+}
+
+func nameservers(h *tbHost) string {
+	var out []string
+	for _, line := range strings.Split(h.file("etc/resolv.conf"), "\n") {
+		if f := strings.Fields(line); len(f) == 2 && f[0] == "nameserver" {
+			out = append(out, f[1])
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func TestToolboxDNS(t *testing.T) {
+	h := newTBHost(t)
+	h.write("dns-ok", "10.0.0.1 3 1.2.3.4\n223.5.5.5 12 1.2.3.4\n223.6.6.6 15 1.2.3.4\n119.29.29.29 30 1.2.3.4\n1.1.1.1 180 1.2.3.4\n8.8.8.8 350 1.2.3.4\nfe80::5%ens224 2 1.2.3.4\n")
+	h.env = append(h.env, "Q_NAME=www.baidu.com")
+	in := startToolbox(t, h)
+	rows := tbRows(t, in, "dns")
+	if rows["ns:10.0.0.1"]["name"] != "主要 DNS" || rows["ns:10.0.0.1"]["note"] != "未测试" || rows["ns:10.0.0.1"]["canDelete"] == true ||
+		rows["add"]["addDns"] != true || rows["system"]["dnsRestorable"] == true || rows["preset:1.1.1.1"] != nil {
+		t.Fatalf("dns rows: %v", rows)
+	}
+
+	// Adding: checked, tested from the server, refused when it fails.
+	tbFails(t, in, "addDns", map[string]any{"preset": "custom", "server": "1.2.3", "test": true}, "IP")
+	tbFails(t, in, "addDns", map[string]any{"preset": "custom", "server": "1.1.1.1;reboot", "test": true}, "IP")
+	tbFails(t, in, "addDns", map[string]any{"preset": "custom", "server": "10.0.0.1", "test": true}, "已经在")
+	tbFails(t, in, "addDns", map[string]any{"preset": "custom", "server": "192.0.2.53", "test": true}, "没有保存")
+	if nameservers(h) != "10.0.0.1" || h.exists("etc/resolv.conf.finallyshell.bak") {
+		t.Fatalf("a failed test changed resolv.conf: %q", h.file("etc/resolv.conf"))
+	}
+	h.write("active", "NetworkManager\n")
+	call(t, in, "addDns", map[string]any{"preset": "223.5.5.5", "position": "primary", "test": true})
+	if got := h.file("etc/resolv.conf"); got != "search lan\n# finallyshell toolbox\nnameserver 223.5.5.5\nnameserver 10.0.0.1\n" {
+		t.Errorf("resolv.conf: %q", got)
+	}
+	if !strings.Contains(h.file("etc/NetworkManager/conf.d/99-finallyshell-dns.conf"), "dns=none") {
+		t.Error("NetworkManager was not told to leave resolv.conf")
+	}
+	// A LAN IPv6 server with its interface, as BaoTa's form takes; untested.
+	call(t, in, "addDns", map[string]any{"preset": "custom", "server": "fe80::5%ens224", "test": false})
+	if nameservers(h) != "223.5.5.5 10.0.0.1 fe80::5%ens224" {
+		t.Errorf("nameservers: %q", nameservers(h))
+	}
+	tbFails(t, in, "addDns", map[string]any{"preset": "custom", "server": "2001:db8::1%eth0", "test": false}, "IP")
+	rows = tbRows(t, in, "dns")
+	if rows["add"]["addDns"] == true || rows["ns:223.5.5.5"]["note"] == "未测试" || rows["ns:223.5.5.5"]["color"] != "success" ||
+		rows["system"]["dnsRestorable"] != true || rows["ns:10.0.0.1"]["name"] != "备用 DNS 1" {
+		t.Fatalf("dns rows after adding: %v", rows)
+	}
+	tbFails(t, in, "addDns", map[string]any{"preset": "1.1.1.1", "test": false}, "最多 3 个")
+
+	// Testing, one and all, the system's resolver with them.
+	msg := call(t, in, "testDns", rows["ns:10.0.0.1"])["msg"]
+	if !strings.Contains(pluginhost.Str(msg), "3 ms · www.baidu.com → 1.2.3.4") {
+		t.Errorf("test one: %v", msg)
+	}
+	tbFails(t, in, "testAllDns", nil, "系统解析失败")
+	h.write("system-ok", "")
+	if msg := call(t, in, "testAllDns", nil)["msg"]; msg != "3 个 DNS 可用；系统解析正常" {
+		t.Errorf("test all: %v", msg)
+	}
+
+	// Order and deleting.
+	call(t, in, "dnsUp", tbRows(t, in, "dns")["ns:fe80::5%ens224"])
+	if nameservers(h) != "223.5.5.5 fe80::5%ens224 10.0.0.1" {
+		t.Errorf("after up: %q", nameservers(h))
+	}
+	call(t, in, "dnsDelete", tbRows(t, in, "dns")["ns:fe80::5%ens224"])
+	if nameservers(h) != "223.5.5.5 10.0.0.1" {
+		t.Errorf("after delete: %q", nameservers(h))
+	}
+
+	// An answer from the canary, as from a transparent DNS proxy, says the
+	// tests mean nothing.
+	h.write("dns-ok", h.file("dns-ok")+"192.0.2.1 1 1.2.3.4\n")
+	if msg := call(t, in, "testAllDns", nil)["msg"]; !strings.Contains(pluginhost.Str(msg), "劫持") {
+		t.Errorf("test all with a hijack: %v", msg)
+	}
+	if banner, _ := call(t, in, "list", map[string]any{"menu": "dns"})["banner"].(map[string]any); !strings.Contains(pluginhost.Str(banner["text"]), "劫持") {
+		t.Errorf("no hijack banner: %v", banner)
+	}
+	h.write("dns-ok", strings.Replace(h.file("dns-ok"), "192.0.2.1 1 1.2.3.4\n", "", 1))
+
+	// The speed test: fastest first, those that fail last, each offered.
+	tbFails(t, in, "speedTest", map[string]any{"domain": "bad domain"}, "域名")
+	msg = call(t, in, "speedTest", map[string]any{"domain": "www.baidu.com"})["msg"]
+	if !strings.Contains(pluginhost.Str(msg), "阿里 DNS 223.5.5.5（12 ms）") {
+		t.Errorf("speed test: %v", msg)
+	}
+	if call(t, in, "list", map[string]any{"menu": "dns"})["banner"] != nil {
+		t.Error("the hijack banner stayed once the canary was silent")
+	}
+	var order []string
+	for _, row := range rowsOf(t, call(t, in, "list", map[string]any{"menu": "dns"})) {
+		if id := pluginhost.Str(row["id"]); strings.HasPrefix(id, "preset:") {
+			order = append(order, strings.TrimPrefix(id, "preset:"))
+		}
+	}
+	if len(order) != 10 || strings.Join(order[:5], " ") != "223.5.5.5 223.6.6.6 119.29.29.29 1.1.1.1 8.8.8.8" {
+		t.Errorf("preset order: %v", order)
+	}
+	rows = tbRows(t, in, "dns")
+	if rows["preset:223.5.5.5"]["canAddPreset"] == true || rows["preset:223.5.5.5"]["canPrimary"] == true ||
+		rows["preset:119.29.29.29"]["canAddPreset"] != true || rows["preset:9.9.9.9"]["canAddPreset"] == true || rows["preset:8.8.8.8"]["color"] != "warning" {
+		t.Errorf("preset rows: %v %v %v", rows["preset:223.5.5.5"], rows["preset:119.29.29.29"], rows["preset:9.9.9.9"])
+	}
+	call(t, in, "addPreset", rows["preset:119.29.29.29"])
+	call(t, in, "primaryPreset", tbRows(t, in, "dns")["preset:223.6.6.6"])
+	if nameservers(h) != "223.6.6.6 223.5.5.5 10.0.0.1" {
+		t.Errorf("after the presets: %q", nameservers(h))
+	}
+
+	// Setting all at once; then back to the system's own.
+	tbFails(t, in, "setDns", map[string]any{"preset": "custom", "servers": "1.1.1.1 8.8.8.8 9.9.9.9 223.5.5.5", "test": false}, "3")
+	tbFails(t, in, "setDns", map[string]any{"preset": "custom", "servers": "1.1.1.1 9.9.9.9", "test": true}, "9.9.9.9")
+	call(t, in, "setDns", map[string]any{"preset": "custom", "servers": "1.1.1.1, 2606:4700:4700::1111", "test": false})
+	if nameservers(h) != "1.1.1.1 2606:4700:4700::1111" {
+		t.Errorf("set all: %q", nameservers(h))
+	}
+	call(t, in, "restoreDns", nil)
+	if h.file("etc/resolv.conf") != "search lan\nnameserver 10.0.0.1\n" || h.exists("etc/resolv.conf.finallyshell.bak") || h.exists("etc/NetworkManager/conf.d/99-finallyshell-dns.conf") {
+		t.Errorf("restored resolv.conf: %q", h.file("etc/resolv.conf"))
 	}
 }
 

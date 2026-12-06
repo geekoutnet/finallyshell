@@ -82,13 +82,21 @@ function size(bytes) {
 // ---- checks ----
 
 var IPV4 = /^(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}$/;
-var IPV6 = /^[0-9A-Fa-f:]{2,39}$/;
+var IPV6 = /^[0-9A-Fa-f:.]{2,45}$/;
 var LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 var ZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+){0,2}$/;
 var SWAP_PATH = /^\/[A-Za-z0-9._\/-]+$/;
 var NOT_FOR_SWAP = ["/proc", "/sys", "/dev", "/run", "/tmp", "/boot", "/etc", "/bin", "/sbin", "/lib", "/lib64", "/usr"];
 
+// isIP takes an IPv4 or IPv6 address; a link-local IPv6 one may name its
+// interface (fe80::5%ens224), which a DNS server on the LAN needs.
 function isIP(s) {
+  s = String(s || "");
+  var zone = s.indexOf("%");
+  if (zone >= 0) {
+    if (!/^fe80:/i.test(s) || !/^%[A-Za-z0-9_.-]{1,15}$/.test(s.slice(zone))) return false;
+    s = s.slice(0, zone);
+  }
   return IPV4.test(s) || (IPV6.test(s) && s.indexOf(":") >= 0);
 }
 
@@ -206,33 +214,6 @@ function systemRows() {
 function networkRows() {
   var rec = read("network", false);
   var rows = [];
-  var resolved = first(rec, "resolved") === "1" && /systemd\/resolve/.test(first(rec, "resolvlink"));
-  var servers = all(rec, "ns");
-  var shown = servers.join(", ");
-  var manager = "";
-  if (resolved) {
-    var up = all(rec, "upstream");
-    var list = [];
-    for (var i = 0; i < up.length; i++) {
-      var ips = up[i].replace(/^[^:]*\):|^Global:/, "").trim();
-      if (ips) list.push(ips);
-    }
-    var conf = first(rec, "dnsconf");
-    shown = conf || list.join(" ; ") || shown;
-    manager = T("由 systemd-resolved 管理", "Managed by systemd-resolved");
-  } else if (first(rec, "resolvlink")) {
-    manager = T("/etc/resolv.conf 链接到 ", "/etc/resolv.conf links to ") + first(rec, "resolvlink");
-  } else if (first(rec, "nm") === "1") {
-    manager = T("NetworkManager 运行中，修改后将不再由它覆盖", "NetworkManager runs: it will leave the file after a change");
-  } else {
-    manager = "/etc/resolv.conf";
-  }
-  rows.push({
-    id: "dns", name: "DNS", value: shown || T("未设置", "None"), color: shown ? "" : "danger", note: manager,
-    servers: resolved ? first(rec, "dnsconf") : servers.join(" "),
-    editDns: true, dnsRestorable: first(rec, "dnsbackup") === "1" || first(rec, "dnsconf") !== ""
-  });
-
   rows.push({
     id: "hosts", name: "hosts", value: T(first(rec, "hosts") + " 条记录", first(rec, "hosts") + " entries"),
     note: T("本机自己解析的域名，优先于 DNS", "Names this server resolves itself, before DNS"),
@@ -361,6 +342,8 @@ function cleanRows() {
 
 exports.list = function (args) {
   switch (args.menu) {
+  case "dns":
+    return dnsRows();
   case "network":
     return networkRows();
   case "swap":
@@ -447,29 +430,327 @@ exports.setNofile = function (args) {
   return {msg: T("文件句柄上限已设为 " + n + "，重新登录后生效", "The open-file limit is " + n + " for new logins")};
 };
 
-// ---- network ----
+// ---- DNS ----
 
-exports.dnsForm = function (row) {
-  return {values: {preset: "custom", servers: row.servers || ""}};
+// The public DNS servers the speed test tries, and the add form offers.
+var DNS_PRESETS = [
+  ["223.5.5.5", "阿里 DNS", "Alibaba DNS"],
+  ["223.6.6.6", "阿里 DNS（备）", "Alibaba DNS (2)"],
+  ["119.29.29.29", "腾讯 DNSPod", "Tencent DNSPod"],
+  ["180.76.76.76", "百度 DNS", "Baidu DNS"],
+  ["180.184.1.1", "火山引擎 DNS", "Volcano Engine DNS"],
+  ["114.114.114.114", "114 DNS", "114 DNS"],
+  ["1.1.1.1", "Cloudflare", "Cloudflare"],
+  ["8.8.8.8", "Google", "Google"],
+  ["9.9.9.9", "Quad9", "Quad9"],
+  ["208.67.222.222", "OpenDNS", "OpenDNS"]
+];
+
+// What the window's tests found, by server ("" for the system's
+// resolver), kept while the window is open; presetTested once the speed
+// test ran; testDomain the name the tests look up.
+var tests = {};
+var presetTested = false;
+var testDomain = "www.baidu.com";
+
+// CANARY is an address no DNS server has (RFC 5737's TEST-NET-1): when
+// it answers, something on the way answers for every server (a
+// transparent DNS proxy, or an operator hijacking DNS), and the tests
+// say nothing of the servers. hijacked is set once the canary answered.
+var CANARY = "192.0.2.1";
+var hijacked = false;
+
+function hijackText() {
+  return T("检测到 DNS 劫持或透明代理：连不存在的 " + CANARY + " 也有应答，所有 53 端口的查询都被中途代答，测试结果不代表 DNS 真实可用。",
+    "DNS is intercepted: even " + CANARY + ", which is no server, answers, so something on the way answers every query on port 53 and the tests say nothing of the servers.");
+}
+
+function presetName(ip) {
+  for (var i = 0; i < DNS_PRESETS.length; i++) {
+    if (DNS_PRESETS[i][0] === ip) return zh() ? DNS_PRESETS[i][1] : DNS_PRESETS[i][2];
+  }
+  return "";
+}
+
+// dnsState is the server's DNS: its servers in order, how it keeps them,
+// and how many it may have (glibc reads three of resolv.conf).
+function dnsState() {
+  var rec = read("network", false);
+  var resolved = first(rec, "resolved") === "1" && /systemd\/resolve/.test(first(rec, "resolvlink"));
+  var list = [];
+  var manager;
+  if (resolved) {
+    var conf = first(rec, "dnsconf");
+    var words = conf ? conf.split(/\s+/) : [];
+    if (!conf) {
+      var up = all(rec, "upstream");
+      for (var i = 0; i < up.length; i++) words = words.concat(up[i].replace(/^[^:]*\):|^Global:/, "").trim().split(/\s+/));
+    }
+    for (var j = 0; j < words.length; j++) {
+      var w = words[j].replace(/#.*$/, "");
+      if (w && list.indexOf(w) < 0) list.push(w);
+    }
+    manager = T("由 systemd-resolved 管理", "Kept by systemd-resolved");
+  } else {
+    list = all(rec, "ns");
+    if (first(rec, "resolvlink")) {
+      manager = T("/etc/resolv.conf 链接到 ", "/etc/resolv.conf links to ") + first(rec, "resolvlink");
+    } else if (first(rec, "nm") === "1") {
+      manager = T("/etc/resolv.conf（NetworkManager 运行中，保存后不再覆盖它）", "/etc/resolv.conf (NetworkManager runs: it leaves the file after a change)");
+    } else {
+      manager = "/etc/resolv.conf";
+    }
+  }
+  return {
+    list: list, resolved: resolved, manager: manager, max: resolved ? 6 : 3,
+    restorable: first(rec, "dnsbackup") === "1" || first(rec, "dnsconf") !== ""
+  };
+}
+
+function checkDomain(d) {
+  if (!/^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(d || "") || d.indexOf(".") < 0) {
+    throw new Error(T("测试域名不正确：", "Not a domain name: ") + d);
+  }
+}
+
+// runTests asks each of servers for testDomain from the server, and the
+// system's resolver when system says, keeping what they answered.
+function runTests(servers, system, canary) {
+  var r = run("dnstest", {SERVERS: servers.concat(canary ? [CANARY] : []).join(" "), Q: testDomain, SYSTEM: system ? "1" : "0"}, false, false);
+  if (r.code !== 0) throw failed(r);
+  var rec = records(r.stdout);
+  var out = {};
+  var lines = rec.r || [];
+  for (var i = 0; i < lines.length; i++) {
+    var f = lines[i];
+    out[f[0]] = {ms: /^[0-9]+$/.test(f[1] || "") ? f[1] : "", answer: f[2] || "", error: f[3] || "", domain: testDomain};
+    tests[f[0]] = out[f[0]];
+  }
+  if (rec.s) {
+    var s = rec.s[0];
+    tests[""] = out[""] = {ms: /^[0-9]+$/.test(s[1] || "") ? s[1] : "", answer: s[2] || "", error: s[3] || "", domain: testDomain};
+  }
+  if (canary) {
+    hijacked = !!(out[CANARY] && out[CANARY].answer);
+    delete tests[CANARY];
+  }
+  return out;
+}
+
+function testNote(t) {
+  if (!t) return {note: T("未测试", "Not tested"), color: "muted"};
+  if (t.answer) {
+    var slow = t.ms !== "" && Number(t.ms) >= 200;
+    return {
+      note: (t.ms !== "" ? t.ms + " ms · " : T("可用 · ", "Works · ")) + t.domain + " → " + t.answer,
+      color: slow ? "warning" : "success"
+    };
+  }
+  return {note: T("不可用：", "Fails: ") + (t.error || T("无应答", "no answer")), color: "danger"};
+}
+
+function failures(list, results) {
+  var bad = [];
+  for (var i = 0; i < list.length; i++) {
+    var t = results[list[i]];
+    if (!t || !t.answer) bad.push(list[i] + T("（", " (") + ((t && t.error) || T("无应答", "no answer")) + T("）", ")"));
+  }
+  return bad;
+}
+
+// saveDns writes list as the server's DNS, after testing it when test
+// says: then a server that does not answer keeps everything as it was.
+function saveDns(list, test) {
+  var st = dnsState();
+  if (list.length === 0) throw new Error(T("至少要保留一个 DNS 服务器", "Keep at least one DNS server"));
+  if (list.length > st.max) {
+    throw new Error(st.resolved ? T("最多 " + st.max + " 个 DNS 服务器", st.max + " DNS servers at most")
+      : T("最多 3 个 DNS 服务器（/etc/resolv.conf 只有前 3 个生效）", "Three DNS servers at most: /etc/resolv.conf uses no more"));
+  }
+  for (var i = 0; i < list.length; i++) {
+    if (!isIP(list[i])) throw new Error(T("不是 IP 地址：", "Not an IP address: ") + list[i]);
+  }
+  if (test) {
+    var bad = failures(list, runTests(list, false));
+    if (bad.length) {
+      throw new Error(T("以下 DNS 测试不通，没有保存：", "These DNS servers do not answer, so nothing was saved: ") + bad.join(T("、", ", ")) +
+        T("。确认要用它们，请取消勾选「保存前先测试」。", ". To use them anyway, untick Test before saving."));
+    }
+  }
+  change("dns", {D: list.join(" ")}, true);
+  return list;
+}
+
+function dnsSaved(list) {
+  return {msg: T("DNS 已保存：", "DNS saved: ") + list.join(", ")};
+}
+
+function dnsRows() {
+  var st = dnsState();
+  var rows = [];
+  for (var i = 0; i < st.list.length; i++) {
+    var s = st.list[i];
+    var t = testNote(tests[s]);
+    var label = presetName(s);
+    rows.push({
+      id: "ns:" + s, name: i === 0 ? T("主要 DNS", "Primary DNS") : T("备用 DNS ", "Backup DNS ") + i,
+      value: s + (label ? T("（" + label + "）", " (" + label + ")") : ""), server: s,
+      note: t.note, color: t.color, nsServer: true, canUp: i > 0, canDelete: st.list.length > 1
+    });
+  }
+  if (st.list.length === 0) {
+    rows.push({id: "none", name: "DNS", value: T("未设置", "None"), color: "danger",
+      note: T("服务器无法解析域名，请添加 DNS", "The server cannot resolve names: add a DNS server")});
+  }
+  rows.push({
+    id: "add", name: T("添加 DNS", "Add DNS"), value: st.list.length + " / " + st.max,
+    note: st.list.length < st.max ? T("可选常用 DNS 或手动填写，默认先测试再保存", "A common one or your own, tested before it is saved")
+      : T("已达上限，可先删除再添加", "As many as it may have: delete one first"),
+    addDns: st.list.length < st.max, editAllDns: true
+  });
+  var sys = testNote(tests[""]);
+  rows.push({
+    id: "system", name: T("系统解析", "System resolver"),
+    value: tests[""] ? (tests[""].answer ? T("正常", "Works") : T("失败", "Fails")) : T("未测试", "Not tested"),
+    color: tests[""] ? sys.color : "muted",
+    note: (tests[""] ? sys.note + "；" : "") + st.manager,
+    testAllDns: true, dnsRestorable: st.restorable
+  });
+  rows.push({
+    id: "speed", name: T("公共 DNS 测速", "Public DNS speed"),
+    value: presetTested ? T("已测 " + DNS_PRESETS.length + " 个", DNS_PRESETS.length + " tested") : "",
+    note: T("从这台服务器测常用公共 DNS 的速度，结果按快慢排在下面", "Times the common public DNS servers from this server, fastest first below"),
+    speedTest: true
+  });
+  if (presetTested) {
+    var presets = DNS_PRESETS.slice().sort(function (a, b) {
+      var x = tests[a[0]], y = tests[b[0]];
+      var mx = x && x.answer ? (x.ms === "" ? 9998 : Number(x.ms)) : 99999;
+      var my = y && y.answer ? (y.ms === "" ? 9998 : Number(y.ms)) : 99999;
+      return mx - my;
+    });
+    for (var k = 0; k < presets.length; k++) {
+      var p = presets[k];
+      var pt = testNote(tests[p[0]]);
+      var works = !!(tests[p[0]] && tests[p[0]].answer);
+      rows.push({
+        id: "preset:" + p[0], name: "  " + (zh() ? p[1] : p[2]), value: p[0], server: p[0], label: zh() ? p[1] : p[2],
+        note: pt.note, color: pt.color,
+        canAddPreset: works && st.list.indexOf(p[0]) < 0 && st.list.length < st.max,
+        canPrimary: works && st.list[0] !== p[0]
+      });
+    }
+  }
+  return {rows: rows, banner: hijacked ? {text: hijackText(), kind: "warning"} : null};
+}
+
+exports.testDns = function (row) {
+  var t = runTests([row.server], false)[row.server];
+  var n = testNote(t);
+  if (!t || !t.answer) throw new Error(row.server + " " + n.note);
+  return {msg: row.server + "：" + n.note};
+};
+
+exports.testAllDns = function () {
+  var st = dnsState();
+  var results = runTests(st.list, true, true);
+  var bad = failures(st.list, results);
+  var sys = results[""] && results[""].answer;
+  var msg = T((st.list.length - bad.length) + " 个 DNS 可用", (st.list.length - bad.length) + " DNS servers work") +
+    (bad.length ? T("，" + bad.length + " 个不可用", ", " + bad.length + " fail") : "") +
+    T("；系统解析" + (sys ? "正常" : "失败"), "; the system resolver " + (sys ? "works" : "fails"));
+  if (hijacked) msg += T("。", ". ") + hijackText();
+  if (!sys || bad.length) throw new Error(msg);
+  return {msg: msg};
+};
+
+exports.dnsUp = function (row) {
+  var list = dnsState().list;
+  var i = list.indexOf(row.server);
+  if (i <= 0) throw new Error(T("它已经在最前面", "It is first already"));
+  list.splice(i, 1);
+  list.splice(i - 1, 0, row.server);
+  return dnsSaved(saveDns(list, false));
+};
+
+exports.dnsDelete = function (row) {
+  var list = dnsState().list;
+  var i = list.indexOf(row.server);
+  if (i < 0) throw new Error(T("服务器上已没有这个 DNS：", "The server has no such DNS server: ") + row.server);
+  list.splice(i, 1);
+  delete tests[row.server];
+  return dnsSaved(saveDns(list, false));
+};
+
+exports.addDnsForm = function () {
+  return {values: {preset: "custom", server: "", position: "backup", test: true}};
+};
+
+exports.addDns = function (args) {
+  var server = args.preset && args.preset !== "custom" ? args.preset : String(args.server || "").trim();
+  if (!isIP(server)) throw new Error(T("请填写 DNS 服务器的 IP 地址：", "Enter the DNS server's IP address: ") + server);
+  var list = dnsState().list;
+  if (list.indexOf(server) >= 0) throw new Error(T("已经在 DNS 列表中：", "It is in the list already: ") + server);
+  if (args.position === "primary") list.unshift(server);
+  else list.push(server);
+  return dnsSaved(saveDns(list, args.test !== false));
+};
+
+exports.dnsForm = function () {
+  return {values: {preset: "custom", servers: dnsState().list.join(" "), test: true}};
 };
 
 exports.setDns = function (args) {
   var text = args.preset && args.preset !== "custom" ? args.preset : String(args.servers || "");
-  var list = text.trim().split(/[\s,;]+/);
-  if (text.trim() === "") list = [];
+  var list = text.trim() === "" ? [] : text.trim().split(/[\s,;]+/);
   if (list.length === 0) throw new Error(T("请填写至少一个 DNS 服务器", "Enter at least one DNS server"));
-  if (list.length > 3) throw new Error(T("最多 3 个 DNS 服务器（系统只会使用前 3 个）", "Three DNS servers at most: the system uses no more"));
-  for (var i = 0; i < list.length; i++) {
-    if (!isIP(list[i])) throw new Error(T("不是 IP 地址：", "Not an IP address: ") + list[i]);
+  return dnsSaved(saveDns(list, args.test !== false));
+};
+
+exports.speedForm = function () {
+  return {values: {domain: testDomain}};
+};
+
+exports.speedTest = function (args) {
+  var d = String(args.domain || "").trim() || "www.baidu.com";
+  checkDomain(d);
+  testDomain = d;
+  var ips = [];
+  for (var i = 0; i < DNS_PRESETS.length; i++) ips.push(DNS_PRESETS[i][0]);
+  var results = runTests(ips, false, true);
+  presetTested = true;
+  var best = null;
+  for (var j = 0; j < ips.length; j++) {
+    var t = results[ips[j]];
+    if (t && t.answer && t.ms !== "" && (!best || Number(t.ms) < Number(results[best].ms))) best = ips[j];
   }
-  change("dns", {D: list.join(" ")}, true);
-  return {msg: T("DNS 已设为 ", "DNS is now ") + list.join(", ")};
+  if (hijacked) return {msg: T("测速完成，但", "Done, but ") + hijackText()};
+  if (!best) return {msg: T("测速完成：没有可用的公共 DNS，服务器可能封锁了外部 DNS", "Done: no public DNS answers; the server may block outside DNS")};
+  return {msg: T("测速完成，最快的是 ", "Done: the fastest is ") + presetName(best) + " " + best + "（" + results[best].ms + " ms）"};
+};
+
+exports.addPreset = function (row) {
+  var list = dnsState().list;
+  if (list.indexOf(row.server) < 0) list.push(row.server);
+  return dnsSaved(saveDns(list, false));
+};
+
+exports.primaryPreset = function (row) {
+  var st = dnsState();
+  var list = [row.server];
+  for (var i = 0; i < st.list.length && list.length < st.max; i++) {
+    if (st.list[i] !== row.server) list.push(st.list[i]);
+  }
+  return dnsSaved(saveDns(list, false));
 };
 
 exports.restoreDns = function () {
   change("restore", {W: "dns"}, false);
+  tests = {};
   return {msg: T("已恢复原来的 DNS 设置", "The DNS settings are as they were")};
 };
+
+// ---- network ----
 
 exports.hostsForm = function () {
   var c = ssh.run(plugin.file("scripts/lib.sh") + "\ncat \"$R/etc/hosts\"", {root: false});
@@ -543,5 +824,6 @@ exports.clean = function (row) {
 };
 
 // For the tests.
+exports._isIP = isIP;
 exports._checkHosts = checkHosts;
 exports._checkSwapPath = checkSwapPath;

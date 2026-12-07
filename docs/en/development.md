@@ -527,6 +527,9 @@ internal/
     fileeditor.go    editing remote files: tabs, reading, saving, conflicts, asking before closing, opening with the default app
     fileeditor_view.go, fileeditor_text.go
                      the editor window's UI (tabs, toolbar, notices, status bar, questions), encodings and line endings, detecting the language from #!
+    codelang.go, codelang_extra.go
+                     the editors' languages: by name, path and #! line, the app's lexers (Caddyfile, Nginx, systemd, PowerShell, batch, Perl, HCL, Groovy, CMake, logs) and the language menu
+    mdpreview.go     the Markdown preview of both editors: its three modes, scrolling with the editor, images over SFTP
     tunnels.go       a session's tunnels: started after connecting, stopped on disconnect, the Tunnels tab
     network.go       the Network tab: the table of listening sockets and processes, the tabs of their connections
     network_trace.go trace route in the Network tab: its tabs, the missing NextTrace notice, the dialog for a typed address

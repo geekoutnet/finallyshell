@@ -283,6 +283,9 @@ internal/
     fileeditor.go    编辑远程文件：标签、读取、保存、冲突、关闭前询问、用默认程序打开
     fileeditor_view.go、fileeditor_text.go
                      编辑器窗口的界面（标签、工具栏、提示、状态栏、询问框），编码和换行符、按 #! 认语言
+    codelang.go、codelang_extra.go
+                     两个编辑器的语言：按文件名、路径和 #! 认，本应用的词法器（Caddyfile、Nginx、systemd、PowerShell、批处理、Perl、HCL、Groovy、CMake、日志）和语言菜单
+    mdpreview.go     两个编辑器的 Markdown 预览：三种模式、跟着编辑器滚动、通过 SFTP 读图片
     tunnels.go       会话的隧道：连接后启动、断开时停止，“隧道”页
     network.go       “网络”页：监听 socket 和进程的表格，它们的连接标签
     network_trace.go 网络页的路由追踪：标签、没有 NextTrace 时的提示、输入地址的对话框

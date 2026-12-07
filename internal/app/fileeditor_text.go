@@ -149,6 +149,10 @@ func languageOf(p, text string) *editor.Language {
 		return editor.LanguageNamed("Python")
 	case prog == "ruby", prog == "lua", prog == "php", prog == "node":
 		return editor.LanguageNamed(prog)
+	case prog == "perl":
+		return perlCodeLanguage
+	case prog == "pwsh":
+		return powershellCodeLanguage
 	}
 	return nil
 }

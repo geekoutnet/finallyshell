@@ -6,6 +6,9 @@ import (
 	"regexp"
 	"strings"
 
+	"finallyshell/locales"
+
+	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
@@ -59,7 +62,7 @@ func codeLanguage(file, text, preferred string) *editor.Language {
 		if strings.EqualFold(preferred, "plain") {
 			return nil
 		}
-		for _, lang := range configCodeLanguages {
+		for _, lang := range appCodeLanguages {
 			if strings.EqualFold(preferred, lang.Name) || lang == iniCodeLanguage && (strings.EqualFold(preferred, "ini") || strings.EqualFold(preferred, "dotenv") || strings.EqualFold(preferred, "env")) {
 				return lang
 			}
@@ -77,8 +80,10 @@ func codeLanguage(file, text, preferred string) *editor.Language {
 		return systemdCodeLanguage
 	case strings.HasPrefix(base, ".env."):
 		return iniCodeLanguage
+	case logFileName.MatchString(base), strings.HasPrefix(lower, "/var/log/") && editor.LanguageFor(base) == nil:
+		return logCodeLanguage
 	}
-	for _, lang := range configCodeLanguages {
+	for _, lang := range appCodeLanguages {
 		for _, name := range lang.Filenames {
 			if strings.EqualFold(base, name) {
 				return lang
@@ -90,7 +95,37 @@ func codeLanguage(file, text, preferred string) *editor.Language {
 			}
 		}
 	}
-	return languageOf(file, text)
+	if lang := languageOf(file, text); lang != nil {
+		return lang
+	}
+	if name, ok := codeAliases[ext]; ok {
+		return editor.LanguageNamed(name)
+	}
+	if name, ok := codeAliases[base]; ok {
+		return editor.LanguageNamed(name)
+	}
+	return nil
+}
+
+// logFileName is a log's name, rotated or not: app.log, app.log.1.
+var logFileName = regexp.MustCompile(`\.log(\.\d+)?$`)
+
+// codeLanguageMenu lists the languages to choose from in m: plain text,
+// the app's own, then MyGo's; choose takes the one chosen.
+func codeLanguageMenu(m *ui.Menu, current *editor.Language, choose func(*editor.Language)) {
+	item := func(label string, lang *editor.Language) {
+		if m.Item(label).Checked(current == lang).Chosen() {
+			choose(lang)
+		}
+	}
+	item(locales.EditorPlainText(), nil)
+	for _, lang := range appCodeLanguages {
+		item(lang.Name, lang)
+	}
+	m.Separator()
+	for _, lang := range editor.Languages() {
+		item(lang.Name, lang)
+	}
 }
 
 func lexCaddyCode(line string, state uint64, tokens []editor.Token) ([]editor.Token, uint64) {

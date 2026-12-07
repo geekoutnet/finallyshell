@@ -13,6 +13,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/pkg/sftp"
 )
 
 func (window *codeEditorWindow) view(c *ui.Context) {
@@ -58,6 +59,9 @@ func (window *codeEditorWindow) keys(c *ui.Context) {
 			window.app.closeWindow(window.kind)
 		}
 	}
+	if doc := window.active; doc != nil && window.app.markdownKeys(c, &doc.tab) {
+		window.refocus = true
+	}
 	if len(window.tabs) > 1 {
 		index := slices.Index(window.tabs, window.active)
 		if c.Shortcut(ui.Ctrl|ui.Shift, ui.KeyTab) {
@@ -75,7 +79,10 @@ func (window *codeEditorWindow) toolbar(c *ui.Context) {
 	idle, online := window.cancel == nil, window.online()
 	width, _ := c.Size()
 	command := func(cmd editor.Command) func() {
-		return func() { doc.tab.code.Run(cmd) }
+		return func() {
+			window.app.revealMarkdownEditor(&doc.tab)
+			doc.tab.code.Run(cmd)
+		}
 	}
 	button := func(icon, label string, enabled bool, action func()) ui.Element {
 		item := widgets.IconButton(c.Key(label), icon, label).Disabled(!enabled)
@@ -131,6 +138,12 @@ func (window *codeEditorWindow) toolbar(c *ui.Context) {
 		size := window.font().Size
 		fontButton(locales.CeditFontSmaller(), "A−", -1, size > 9)
 		fontButton(locales.CeditFontLarger(), "A+", 1, size < 36)
+		if ready && isMarkdown(doc.tab.code) {
+			ui.Box(c).Grow(1)
+			if window.app.markdownModes(c, &doc.tab) {
+				window.refocus = true
+			}
+		}
 	})
 }
 
@@ -201,7 +214,13 @@ func (window *codeEditorWindow) editView(c *ui.Context, doc *codeEditorDoc) {
 		menu.Separator()
 		window.saveMenu(menu, doc)
 	}
-	view := editor.View(c.Key(doc.tab.path), state).Grow(1).MinHeight(0).FillWidth().AutoFocus()
+	var client *sftp.Client
+	if session := window.session(); session != nil && session.status == statusConnected {
+		client = session.sftp
+	}
+	view := window.app.codeWithPreview(c, &doc.tab, client, func() ui.Element {
+		return editor.View(c.Key(doc.tab.path), state).Grow(1).MinHeight(0).FillWidth().AutoFocus()
+	})
 	if window.refocus {
 		window.refocus = false
 		view.Focus()
@@ -296,6 +315,7 @@ func (window *codeEditorWindow) status(c *ui.Context, doc *codeEditorDoc) {
 		position := state.CursorPos()
 		column := utf8.RuneCountInString(state.Buffer.Line(position.Line)[:position.Col]) + 1
 		if widget(fmt.Sprintf("%d:%d", position.Line+1, column), locales.EditorGoToLine()).Clicked() {
+			window.app.revealMarkdownEditor(&doc.tab)
 			state.Run(editor.GoToLine)
 		}
 		name := locales.EditorPlainText()
@@ -303,20 +323,10 @@ func (window *codeEditorWindow) status(c *ui.Context, doc *codeEditorDoc) {
 			name = lang.Name
 		}
 		widget(name, locales.EditorLanguage()).Menu(func(menu *ui.Menu) {
-			choose := func(label string, lang *editor.Language) {
-				if menu.Item(label).Checked(state.Buffer.Language() == lang).Chosen() {
-					state.Buffer.SetLanguage(lang)
-					window.refocus = true
-				}
-			}
-			choose(locales.EditorPlainText(), nil)
-			for _, lang := range configCodeLanguages {
-				choose(lang.Name, lang)
-			}
-			menu.Separator()
-			for _, lang := range editor.Languages() {
-				choose(lang.Name, lang)
-			}
+			codeLanguageMenu(menu, state.Buffer.Language(), func(lang *editor.Language) {
+				state.Buffer.SetLanguage(lang)
+				window.refocus = true
+			})
 		})
 		encoding := "UTF-8"
 		if doc.tab.bom {

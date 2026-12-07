@@ -149,6 +149,7 @@ type Platform interface {
 
 // App is the state of the window.
 type App struct {
+	mdMode             mdMode // what Markdown files show, as chosen last
 	desktopWall        desktopWallpaperState
 	desktopWindowSizes map[desktopAppID]desktopSize
 	sysProxy           systemProxyRuntime

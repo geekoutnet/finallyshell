@@ -2302,12 +2302,28 @@ As in FinalShell, double-clicking a file in the file table (or selecting
 it and pressing Enter), or choosing "Edit" in the context menu, opens it
 in the editor window. Double-clicking a folder still opens the folder.
 
-The editor is MyGo's code editor (`ui/editor`): syntax highlighting for
-more than 30 languages, find and replace, go to line, undo, multiple
-cursors and folding. The language is chosen by file name; a script without
-an extension is recognized by its `#!` line. Languages it does not have,
-such as nginx or systemd files, are shown as plain text, and `.conf` is
-treated as TOML by MyGo.
+The editor is MyGo's code editor (`ui/editor`): syntax highlighting, find
+and replace, go to line, undo, multiple cursors and folding. It highlights:
+
+- MyGo's 30-odd languages: Java, C#, Python, Rust, Go, C/C++, Kotlin,
+  Scala, Swift, Dart, PHP, Ruby, Lua, R, Zig, JavaScript/JSX,
+  TypeScript/TSX, HTML (with Vue and Svelte), CSS/SCSS/Less, Markdown,
+  JSON, YAML, TOML, XML, SQL, Shell, Dockerfile, Makefile, Protobuf,
+  GraphQL and Diff.
+- The app's own: Caddyfile, Nginx, systemd units, dotenv/INI, PowerShell,
+  batch files (`.bat`/`.cmd`), Perl, HCL/Terraform, Groovy (with
+  `Jenkinsfile` and `.gradle`), CMake, and logs (`.log`, rotated `.log.1`,
+  files under `/var/log/`, `nohup.out`: times muted, levels such as ERROR,
+  WARN and INFO in their own colors).
+- `.jsonl` and `.ndjson` as JSON, `.config`, `.xaml`, `.csproj` and the
+  like as XML, `.cshtml`, `.razor` and `.jsp` as HTML, `Vagrantfile` as
+  Ruby.
+
+The language is chosen by file name and path (a `.conf` under
+`/etc/nginx/` is Nginx, one under `/systemd/` is systemd); a script
+without an extension is recognized by its `#!` line (`bash`, `python`,
+`perl`, `pwsh` and others). When it is wrong or missing, click the
+language in the status bar to choose another.
 
 ### Window
 
@@ -2320,7 +2336,30 @@ switches to its tab.
 The toolbar has Save, Undo, Redo, Find, Replace, Go to line, Soft wrap and
 Reload from the server. The status bar at the bottom shows "Saved" or the
 error from saving, the language, line and column, the encoding and the
-line endings (click the encoding or line endings to change them).
+line endings (click the language, encoding or line endings to change
+them).
+
+### Markdown preview
+
+For a Markdown file (in both editors), three buttons at the right of the
+toolbar choose what shows, as in WebStorm and VS Code:
+
+- **Editor only**: the text.
+- **Editor and preview**: the text on the left and how it reads on the
+  right, following the edits, the two scrolling together. Files open this
+  way at first.
+- **Preview only**: how it reads, in a column of comfortable width.
+  `Ctrl+Shift+V` (`Cmd+Shift+V` on macOS) goes to the preview only and
+  back to the mode before. Find, Replace or Go to line from the preview
+  only goes back to the editor and preview.
+
+The mode chosen last is the one Markdown files open in next, until the
+app quits. Code blocks in the preview are highlighted by their language
+and have a Copy button at the top right that copies the whole block.
+`http`, `https` and `mailto` links open in the system's browser, and
+`#heading` links scroll to the heading. Images by a relative or absolute
+path load from the server over SFTP (up to 16 MiB); images on the web do
+not load, and show their description.
 
 ### Keys
 
@@ -2428,7 +2467,7 @@ the code editor to edit with elevated permissions.
 ### Code editor
 
 - In the file list, choose **Open in code editor** or **Edit as root in code editor**. Each invocation opens a separate window. When a tool opens several files (such as a Caddyfile and its imports), a collapsible tree lets you open them in tabs. Modified files have a dot.
-- The editor highlights Caddyfile, Nginx, systemd units, dotenv and INI files, as well as MyGo's built-in languages. For Caddyfile, use `Ctrl+Space` for directives, global options and matchers, `Tab` to move between snippet fields, and `Ctrl+/` (`Cmd+/` on macOS) to toggle comments. The toolbar provides search, replace, line navigation, undo/redo, wrapping, folding and font sizing. The status bar lets you choose the language, indentation and LF or CRLF; UTF-8 BOMs are preserved.
+- It highlights the same languages as the editor above (see "Remote file editor"), and Markdown files have the same preview. For Caddyfile, use `Ctrl+Space` for directives, global options and matchers, `Tab` to move between snippet fields, and `Ctrl+/` (`Cmd+/` on macOS) to toggle comments. The toolbar provides search, replace, line navigation, undo/redo, wrapping, folding and font sizing. The status bar lets you choose the language, indentation and LF or CRLF; UTF-8 BOMs are preserved.
 - **Save** (`Ctrl+S` / `Cmd+S`) and **Save All** show the exact paths and a split or unified diff before writing. The editor shows pending operations and their results, including validation output and backups. The Caddy save hook receives all modified files as one batch, with their original bytes for conflict detection. A rejected validation leaves edits unsaved; Caddy does not offer a bypass.
 - Without a save hook, the editor refuses changed files and symlinks, backs up each original as `<file>.bak-<yyyymmddHHMMSS>` and replaces it atomically, preserving owner and permissions. SSH-user saves require the SFTP server's atomic rename extension; root saves go through the shared escalation layer. Ordinary multi-file saves are atomic per file, not a single transaction. Files larger than 5 MiB open as a read-only preview of the first 256 KiB; non-UTF-8 text and binary files are not editable.
 - Disconnecting keeps edits in memory. Reconnect to the same host and retry; for an editor opened by a tool with its own checks, reconnect the original SSH session. A conflicting file is never overwritten. Closing a modified tab or window asks whether to save, discard or cancel.

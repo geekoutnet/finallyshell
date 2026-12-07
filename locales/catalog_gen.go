@@ -12368,6 +12368,46 @@ func (msgs Messages) EditorLanguage() string {
 	return Catalog.Format(msgs.locale, "editorLanguage", nil)
 }
 
+// EditorMarkdownPreview says "Markdown preview"
+// in the language the app shows.
+func EditorMarkdownPreview() string { return In(i18n.Locale()).EditorMarkdownPreview() }
+
+// EditorMarkdownPreview says "Markdown preview"
+// in the language of msgs.
+func (msgs Messages) EditorMarkdownPreview() string {
+	return Catalog.Format(msgs.locale, "editorMarkdownPreview", nil)
+}
+
+// EditorMdEditorOnly says "Editor only"
+// in the language the app shows.
+func EditorMdEditorOnly() string { return In(i18n.Locale()).EditorMdEditorOnly() }
+
+// EditorMdEditorOnly says "Editor only"
+// in the language of msgs.
+func (msgs Messages) EditorMdEditorOnly() string {
+	return Catalog.Format(msgs.locale, "editorMdEditorOnly", nil)
+}
+
+// EditorMdSplit says "Editor and preview"
+// in the language the app shows.
+func EditorMdSplit() string { return In(i18n.Locale()).EditorMdSplit() }
+
+// EditorMdSplit says "Editor and preview"
+// in the language of msgs.
+func (msgs Messages) EditorMdSplit() string {
+	return Catalog.Format(msgs.locale, "editorMdSplit", nil)
+}
+
+// EditorMdPreviewOnly says "Preview only ({key})"
+// in the language the app shows.
+func EditorMdPreviewOnly(key string) string { return In(i18n.Locale()).EditorMdPreviewOnly(key) }
+
+// EditorMdPreviewOnly says "Preview only ({key})"
+// in the language of msgs.
+func (msgs Messages) EditorMdPreviewOnly(key string) string {
+	return Catalog.Format(msgs.locale, "editorMdPreviewOnly", map[string]any{"key": key})
+}
+
 // EditorLineCol says "Ln {line}, Col {col}"
 // in the language the app shows.
 func EditorLineCol(line int, col int) string { return In(i18n.Locale()).EditorLineCol(line, col) }

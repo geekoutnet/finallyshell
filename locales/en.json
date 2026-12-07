@@ -1413,6 +1413,10 @@
   },
   "editorPlainText": "Plain Text",
   "editorLanguage": "Language",
+  "editorMarkdownPreview": "Markdown preview",
+  "editorMdEditorOnly": "Editor only",
+  "editorMdSplit": "Editor and preview",
+  "editorMdPreviewOnly": "Preview only ({key})",
   "editorLineCol": "Ln {line}, Col {col}",
   "@editorLineCol": {
     "placeholders": {

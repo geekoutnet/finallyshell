@@ -264,6 +264,9 @@ func (doc *codeEditorDoc) reset(language string) {
 	tab.modKnown = false
 	tab.code = &editor.State{Buffer: buf, Font: codeFont, Label: tab.name(), ReadOnly: doc.limited}
 	tab.code.OnCompletion = doc.complete
+	if tab.md != nil {
+		tab.md.version = ^uint64(0) // another buffer: take its text
+	}
 }
 
 func (doc *codeEditorDoc) content() string {

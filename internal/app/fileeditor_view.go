@@ -39,7 +39,9 @@ func (a *App) fileEditorView(c *ui.Context) {
 				t.code.SoftWrap = fe.wrap
 				t.code.Theme = codeTheme()
 				// Keyed, so that a banner coming or going keeps it.
-				code := editor.View(c.Key("code"), t.code).Grow(1).FillWidth().AutoFocus()
+				code := a.codeWithPreview(c, t, a.sftpFor(t), func() ui.Element {
+					return editor.View(c.Key("code"), t.code).Grow(1).FillWidth().AutoFocus()
+				})
 				if fe.refocus {
 					fe.refocus = false
 					code.Focus()
@@ -76,6 +78,9 @@ func (a *App) fileEditorKeys(c *ui.Context) {
 		} else {
 			a.requestCloseFileEditor()
 		}
+	}
+	if a.markdownKeys(c, t) {
+		fe.refocus = true
 	}
 	if n := len(fe.tabs); n > 0 {
 		if c.Shortcut(ui.Ctrl, ui.KeyTab) {
@@ -155,7 +160,12 @@ func (a *App) editorToolbar(c *ui.Context, t *editTab) {
 			a.fe.refocus = icon != "search" && icon != "replace" && icon != "hash"
 		}
 	}
-	run := func(cmd editor.Command) func() { return func() { t.code.Run(cmd) } }
+	run := func(cmd editor.Command) func() {
+		return func() {
+			a.revealMarkdownEditor(t)
+			t.code.Run(cmd)
+		}
+	}
 	ui.Row(c).Gap(2).Padding(3, 8).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Shrink(0).Children(func() {
 		button("save", locales.Save(), ready && !t.saving && a.sftpFor(t) != nil, func() { a.saveTab(t, false) })
 		sep := func() { ui.Box(c).Size(1, 16).Background(colors.line).Margin(0, 4) }
@@ -184,6 +194,9 @@ func (a *App) editorToolbar(c *ui.Context, t *editTab) {
 		ui.Box(c).Grow(1)
 		if t != nil && (t.saving || t.state == tabLoading) {
 			ui.Spinner(c)
+		}
+		if t != nil && t.state == tabReady && a.markdownModes(c, t) {
+			a.fe.refocus = true
 		}
 	})
 }
@@ -334,23 +347,29 @@ func (a *App) editorStatusBar(c *ui.Context, t *editTab) {
 		item := func(s, label string) ui.Element {
 			return small(s).TextColor(theme.TextMuted).Padding(1, 6).Tooltip(label)
 		}
-		lang := locales.EditorPlainText()
-		if l := t.code.Buffer.Language(); l != nil {
-			lang = l.Name
-		}
-		item(lang, locales.EditorLanguage())
-		pos := t.code.CursorPos()
-		line := t.code.Buffer.Line(pos.Line)
-		col := utf8.RuneCountInString(line[:min(pos.Col, len(line))]) + 1
-		if item(locales.EditorLineCol(pos.Line+1, col), locales.EditorGoToLine()).Role(ui.RoleButton).Clicked() {
-			t.code.Run(editor.GoToLine)
-		}
 		menu := func(s, label string, build func(m *ui.Menu)) {
 			b := item(s, label).Role(ui.RoleButton).Radius(4)
 			if b.Hovered() {
 				b.Background(theme.Text.Alpha(0.07))
 			}
 			b.Menu(build)
+		}
+		lang := locales.EditorPlainText()
+		if l := t.code.Buffer.Language(); l != nil {
+			lang = l.Name
+		}
+		menu(lang, locales.EditorLanguage(), func(m *ui.Menu) {
+			codeLanguageMenu(m, t.code.Buffer.Language(), func(l *editor.Language) {
+				t.code.Buffer.SetLanguage(l)
+				a.fe.refocus = true
+			})
+		})
+		pos := t.code.CursorPos()
+		line := t.code.Buffer.Line(pos.Line)
+		col := utf8.RuneCountInString(line[:min(pos.Col, len(line))]) + 1
+		if item(locales.EditorLineCol(pos.Line+1, col), locales.EditorGoToLine()).Role(ui.RoleButton).Clicked() {
+			a.revealMarkdownEditor(t)
+			t.code.Run(editor.GoToLine)
 		}
 		enc := string(t.enc)
 		if t.bom {

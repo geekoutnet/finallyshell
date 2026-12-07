@@ -99,6 +99,8 @@ type editTab struct {
 	modKnown bool
 	modAt    uint64
 	modBuf   bool
+
+	md *mdPreview // a Markdown file's preview, once shown
 }
 
 func (t *editTab) name() string { return path.Base(t.path) }
@@ -292,9 +294,12 @@ func (a *App) fillEditTab(t *editTab, data []byte, fi fs.FileInfo) {
 	t.notUTF8 = !utf8.Valid(data)
 	buf := editor.NewBuffer(d.text)
 	buf.SetLineEnding(d.ending)
-	buf.SetLanguage(languageOf(t.path, d.text))
+	buf.SetLanguage(codeLanguage(t.path, d.text, ""))
 	t.bom, t.savedEnding = d.bom, d.ending
 	t.code = &editor.State{Buffer: buf, Font: codeFont, Label: t.name()}
+	if t.md != nil {
+		t.md.version = ^uint64(0) // another buffer: take its text
+	}
 	t.decodedAt = buf.Version()
 	t.modKnown = false
 	t.state = tabReady

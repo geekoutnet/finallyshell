@@ -119,7 +119,7 @@ free_ports() {
     else
         die 'Install Python 3 to pick free ports.'
     fi
-    used=$(docker ps -a --filter name=fs-testbox --format '{{.Ports}}' | grep -oE '127\.0\.0\.1:[0-9]+' | cut -d: -f2 | tr '\n' ' ')
+    used=$(docker ps -a --filter name=fs-testbox --format '{{.Ports}}' | grep -oE '127\.0\.0\.1:[0-9]+' | cut -d: -f2 | tr '\n' ' ' || true)
     "$python" - $used <<'PY'
 import random, socket, sys
 used = {int(p) for p in sys.argv[1:]}

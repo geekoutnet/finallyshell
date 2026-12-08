@@ -1352,6 +1352,15 @@ Let's Encrypt 只给能证明归你所有的域名签发证书，所以应用会
 
 工具箱写入的配置都是它自己的文件，名为 `99-finallyshell*` 并带标记（如 `/etc/sysctl.d/99-finallyshell-bbr.conf`），不改动系统或其他工具写的行；删掉这个文件即可撤销对应设置。容器里单独挂载的 `/etc/hosts`、`/etc/hostname`、`/etc/resolv.conf` 会原地写入。修改操作需要 root，和其他功能一样走提权，执行前确认，耗时的操作实时显示输出。在容器（如 Docker、OpenVZ）中，内核不允许的操作（BBR、Swap）会报错并撤回已做的改动。
 
+### 桌面模式 › Cloudflare 隧道
+
+**Cloudflare 隧道** 插件在服务器上运行 [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)，多条隧道可同时运行。隧道的创建、公网主机名等配置都在 Cloudflare 控制台里完成，点 **Cloudflare 控制台** 即用浏览器打开（`https://dash.cloudflare.com/?to=/:account/tunnels`）；插件不需要 API 令牌。窗口分两页：
+
+- **本机隧道**：每条隧道一行，显示状态（运行中及连到 Cloudflare 的连接数、正在连接、已停止、启动失败；是否开机自启）、类型和详情，可 **启动**、**停止**、**重启**、看 **日志**（最近 100 到 3000 行，可只看警告和错误，之后可继续跟踪最多 5 分钟）、**编辑**、**删除**。**添加令牌隧道** 粘贴控制台给出的隧道令牌，或包含令牌的整条 `cloudflared service install` 命令，可选 cloudflared 的传输协议（QUIC，UDP 不通时用 HTTP/2）、边缘 IP 版本、日志级别和区域。**快速隧道** 无需账户，把本地服务（如 `http://localhost:8080`）映射到一个临时的 `trycloudflare.com` 地址，显示在它那一行，每次重启都会变化，只适合测试。启动后会等隧道连上 Cloudflare；连不上时（如令牌错误）直接报错并列出日志里的错误。用 `cloudflared service install` 装的服务显示为 **系统服务**，可启动、停止、看日志，**接管** 会用它的令牌创建插件管理的隧道，成功后停止并禁用原服务。**删除** 停止隧道并从服务器删除它和它的令牌；Cloudflare 上的隧道保留，可在控制台中删除。**网络诊断** 从服务器检查隧道需要的条件：Cloudflare 边缘节点的域名解析、TCP 7844、API、时间和各下载镜像。
+- **版本管理**：列出 cloudflared 最近 30 个版本，标出已安装的版本，任一版本都可安装。**安装/升级**（或缺少 cloudflared 时横幅上的按钮）默认装最新版。下载依次尝试本项目的各个镜像，最后才用 GitHub，按发布说明里的 SHA256 校验后装到 `/usr/local/bin/cloudflared`（优先于系统包装的版本），运行中的隧道随即重启到新版本。没有隧道后可 **卸载**。
+
+每条隧道是同一个 systemd 模板单元的实例 `cftunnel@<名称>.service`，配置和令牌在 `/etc/cftunnel/<名称>.env`（权限 600，只有 root 可读）。所有操作都需要 root，和其他功能一样走提权；没有 systemd 的服务器会提示无法运行隧道。
+
 ## 系统页
 
 底部面板的“系统”页管理已连接的服务器本身：顶部一行在“服务”“日志”“定时任务”“磁盘”“软件更新”“安全”“防火墙”“网站”之间切换。每个模块显示时才通过 SSH 读取服务器；需要 root 的操作和其他功能一样走提权，每次修改前都会确认。本地终端和关闭了监控的主机不可用。OpenWrt 上改为显示[系统页 › OpenWrt](#系统页--openwrt)中的模块。

@@ -87,6 +87,7 @@
 
 | v2.0.70 | AI 助手附件：粘贴截图或复制的文件（Ctrl+V）、拖入文件或点回形针选择；桌面「文件」应用里复制的文件粘贴后是该服务器上的文件。图片交给模型识图（OpenAI、Responses、Anthropic 和命令行工具），文本文件发送开头部分（UTF-8 或 GB18030，遮盖敏感信息），其他文件只发名称和类型。每个附件标明在本机还是服务器，并告诉模型本机路径在服务器上不存在；**上传到服务器** 把本机文件放到 `/tmp/finallyshell-ai`。 |
 | v2.0.71 | 编辑器：两个编辑器认语言的方式统一（文件编辑器里 nginx、systemd、.env 也有高亮），状态栏的语言可以点开切换；新增 PowerShell、批处理、Perl、HCL/Terraform、Groovy（Jenkinsfile、Gradle）、CMake 和日志（时间变灰、级别分色）的高亮，以及 .jsonl、.config、.cshtml 等别名和 perl/pwsh 的 `#!` 行。Markdown 文件有 WebStorm 式的三种模式（仅编辑器、编辑器和预览、仅预览；Ctrl+Shift+V），实时预览随编辑器滚动，代码块高亮并可一键复制，链接可点，图片通过 SFTP 从服务器读取。 |
+| v2.0.72 | Cloudflare 隧道插件（`cftunnel`，插件中心安装）：粘贴隧道令牌即可运行，多条隧道各自是 `cftunnel@<名称>.service` 同时运行，可启动、停止、重启、开机自启、看日志（可只看错误、继续跟踪）、编辑、删除；接管 `cloudflared service install` 装的服务，快速隧道，网络诊断；cloudflared 经本项目多个镜像（最后才用 GitHub）下载、按 SHA256 校验，可选任一版本。域名等配置一键用浏览器打开 Cloudflare 控制台；插件按钮为此新增 `url` |
 ## 进行中
 
 | 功能 | 说明 |
@@ -106,10 +107,6 @@ Finallyshell 不接管宝塔，只管理由应用经已认证 SSH 会话和受�
 ### 插件（feature/plugin-ossfs）
 
 插件以宝塔软件商店的方式增加应用，无需发布新版本。每个插件是 `plugins/<id>/` 下的一个文件夹：`plugin.json`（权限、配置项）、`ui.json`（由应用原生绘制的声明式窗口：菜单、工具栏、表格、表单、日志）、在内嵌 goja 引擎里运行的 `main.js`，以及在服务器上运行的 shell 脚本。插件运行在本机，经会话的 SSH 操作服务器；配置在本机按服务器保存（密码存系统凭据库）并参与同步，没有插件功能的旧版本不会把它们误删。插件中心负责安装、更新、停用和卸载，来源是本仓库的 `plugins` 发布（正式版，但从不设为最新）（签名索引和每个版本一个 zip），可直连、走系统代理或 Mihomo 节点下载；开发者模式加载本地文件夹，改动后自动重载。`tools/plugins` 和 plugin-release skill 负责升级版本、打包和发布。第一个插件“对象存储自动挂载”与宝塔 ossfs 插件 1.8 的行为和文件（`/etc/passwd-alioss_ossfs`、`/etc/init.d/ossfs`）一致，能导入宝塔挂载用的密钥，并安装阿里云官方的 ossfs 1.91.12；已在真实宝塔 11 服务器和 OSS 账号上做了只读验证。下一步：宝塔插件的其他云厂商（腾讯云、华为云、百度云、京东云、金山云、七牛云、S3），再逐个集成更多商店插件。
-
-### Cloudflare 隧道插件（feature/plugin-cftunnel）
-
-插件 `plugins/cftunnel`：粘贴控制台给出的令牌即可在服务器上运行隧道，多条隧道各自是 `cftunnel@<名称>.service`，同时运行；启动、停止、重启、开机自启、日志（可只看错误、继续跟踪）、编辑参数、删除，接管 `cloudflared service install` 装的服务，快速隧道，网络诊断。cloudflared 经本项目的多个镜像（最后才用 GitHub）下载、按 SHA256 校验，可选任一版本，升级后运行中的隧道自动重启。域名等配置不在插件里做，一键用浏览器打开 Cloudflare 控制台。插件框架为此新增按钮的 `url`（用浏览器打开 https 页面）。
 
 ### Linux 工具箱插件（feature/linux-toolbox）
 

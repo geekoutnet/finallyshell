@@ -6,6 +6,7 @@
     "en": "Cloudflare Tunnel on the server: paste a token to run one, many at once, to start, stop, restart, run at boot, read the logs of and delete; takes over cloudflared services, runs quick tunnels; installs any cloudflared version through mirrors; opens the Cloudflare dashboard for hostnames and the rest"
   },
   "version": "1.0.0",
+  "app": "2.0.72",
   "icon": "cloud",
   "tint": "#f38020",
   "scope": "server",

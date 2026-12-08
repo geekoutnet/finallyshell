@@ -88,6 +88,7 @@
 | v2.0.70 | AI 助手附件：粘贴截图或复制的文件（Ctrl+V）、拖入文件或点回形针选择；桌面「文件」应用里复制的文件粘贴后是该服务器上的文件。图片交给模型识图（OpenAI、Responses、Anthropic 和命令行工具），文本文件发送开头部分（UTF-8 或 GB18030，遮盖敏感信息），其他文件只发名称和类型。每个附件标明在本机还是服务器，并告诉模型本机路径在服务器上不存在；**上传到服务器** 把本机文件放到 `/tmp/finallyshell-ai`。 |
 | v2.0.71 | 编辑器：两个编辑器认语言的方式统一（文件编辑器里 nginx、systemd、.env 也有高亮），状态栏的语言可以点开切换；新增 PowerShell、批处理、Perl、HCL/Terraform、Groovy（Jenkinsfile、Gradle）、CMake 和日志（时间变灰、级别分色）的高亮，以及 .jsonl、.config、.cshtml 等别名和 perl/pwsh 的 `#!` 行。Markdown 文件有 WebStorm 式的三种模式（仅编辑器、编辑器和预览、仅预览；Ctrl+Shift+V），实时预览随编辑器滚动，代码块高亮并可一键复制，链接可点，图片通过 SFTP 从服务器读取。 |
 | v2.0.72 | Cloudflare 隧道插件（`cftunnel`，插件中心安装）：粘贴隧道令牌即可运行，多条隧道各自是 `cftunnel@<名称>.service` 同时运行，可启动、停止、重启、开机自启、看日志（可只看错误、继续跟踪）、编辑、删除；接管 `cloudflared service install` 装的服务，快速隧道，网络诊断；cloudflared 经本项目多个镜像（最后才用 GitHub）下载、按 SHA256 校验，可选任一版本。域名等配置一键用浏览器打开 Cloudflare 控制台；插件按钮为此新增 `url` |
+| 插件 cftunnel 1.1.0 | Cloudflare 隧道支持 cloudflared 官方有版本的所有 Linux（x86_64、i386、arm64、arm）：systemd、OpenWrt/ImmortalWrt 的 procd、Alpine 的 OpenRC，以及没有 init 系统时的后台进程（开机自启经 rc.local 或 cron）；没有 systemd 时日志轮转保存在 /var/log/cftunnel；可接管 OpenWrt 自带的 cloudflared；支持 uclient-fetch 下载、检查剩余空间、自动跳过慢镜像；MIPS 明确提示不支持；区分令牌被拒、trycloudflare 限流（429）和网络慢。已在 ImmortalWrt 24.10、Alpine 3.20（OpenRC 和纯 BusyBox）、Debian 12（systemd 和无 init）上实测 |
 ## 进行中
 
 | 功能 | 说明 |

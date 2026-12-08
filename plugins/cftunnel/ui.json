@@ -1,0 +1,1042 @@
+{
+  "menu": [
+    {
+      "id": "tunnels",
+      "label": {
+        "zh-Hans": "本机隧道",
+        "en": "Tunnels"
+      }
+    },
+    {
+      "id": "versions",
+      "label": {
+        "zh-Hans": "版本管理",
+        "en": "Versions"
+      }
+    }
+  ],
+  "toolbar": [
+    {
+      "label": {
+        "zh-Hans": "添加令牌隧道",
+        "en": "Add by Token"
+      },
+      "primary": true,
+      "form": "addToken"
+    },
+    {
+      "label": {
+        "zh-Hans": "快速隧道",
+        "en": "Quick Tunnel"
+      },
+      "form": "addQuick"
+    },
+    {
+      "label": {
+        "zh-Hans": "安装/升级",
+        "en": "Install"
+      },
+      "form": "install"
+    },
+    {
+      "label": {
+        "zh-Hans": "网络诊断",
+        "en": "Diagnose"
+      },
+      "action": "diagnose",
+      "log": true
+    },
+    {
+      "label": {
+        "zh-Hans": "Cloudflare 控制台",
+        "en": "Cloudflare Dashboard"
+      },
+      "url": "https://dash.cloudflare.com/?to=/:account/tunnels"
+    }
+  ],
+  "table": {
+    "source": "list",
+    "key": "id",
+    "empty": {
+      "zh-Hans": "没有内容",
+      "en": "Nothing here"
+    },
+    "columns": [
+      {
+        "field": "name",
+        "title": {
+          "zh-Hans": "名称",
+          "en": "Name"
+        },
+        "width": 150
+      },
+      {
+        "field": "status",
+        "title": {
+          "zh-Hans": "状态",
+          "en": "Status"
+        },
+        "width": 200,
+        "color": "color"
+      },
+      {
+        "field": "kind",
+        "title": {
+          "zh-Hans": "类型",
+          "en": "Kind"
+        },
+        "width": 100
+      },
+      {
+        "field": "detail",
+        "title": {
+          "zh-Hans": "详情",
+          "en": "Details"
+        }
+      },
+      {
+        "title": {
+          "zh-Hans": "操作",
+          "en": "Actions"
+        },
+        "width": 270,
+        "links": [
+          {
+            "label": {
+              "zh-Hans": "启动",
+              "en": "Start"
+            },
+            "when": "stopped",
+            "action": "start"
+          },
+          {
+            "label": {
+              "zh-Hans": "停止",
+              "en": "Stop"
+            },
+            "when": "running",
+            "action": "stop",
+            "confirm": {
+              "zh-Hans": "停止 {name}？使用它的网站将无法访问。",
+              "en": "Stop {name}? Sites using it go offline."
+            }
+          },
+          {
+            "label": {
+              "zh-Hans": "重启",
+              "en": "Restart"
+            },
+            "when": "running",
+            "action": "restart"
+          },
+          {
+            "label": {
+              "zh-Hans": "日志",
+              "en": "Logs"
+            },
+            "when": "unit",
+            "form": "logs"
+          },
+          {
+            "label": {
+              "zh-Hans": "开机自启",
+              "en": "At Boot"
+            },
+            "when": "sysNoBoot",
+            "action": "enable"
+          },
+          {
+            "label": {
+              "zh-Hans": "取消自启",
+              "en": "Not at Boot"
+            },
+            "when": "sysBoot",
+            "action": "disable"
+          },
+          {
+            "label": {
+              "zh-Hans": "编辑",
+              "en": "Edit"
+            },
+            "when": "isToken",
+            "form": "editToken"
+          },
+          {
+            "label": {
+              "zh-Hans": "编辑",
+              "en": "Edit"
+            },
+            "when": "isQuick",
+            "form": "editQuick"
+          },
+          {
+            "label": {
+              "zh-Hans": "接管",
+              "en": "Take Over"
+            },
+            "when": "adoptable",
+            "form": "adopt"
+          },
+          {
+            "label": {
+              "zh-Hans": "删除",
+              "en": "Delete"
+            },
+            "when": "ours",
+            "action": "deleteTunnel",
+            "danger": true,
+            "confirm": {
+              "zh-Hans": "停止并删除本机的隧道 {name} 及其令牌？Cloudflare 上的隧道和域名配置不受影响，可在控制台中删除。",
+              "en": "Stop and delete the tunnel {name} and its token here? The tunnel and its hostnames stay on Cloudflare, for the dashboard to delete."
+            }
+          },
+          {
+            "label": {
+              "zh-Hans": "安装此版本",
+              "en": "Install"
+            },
+            "when": "canInstall",
+            "action": "installVersion",
+            "log": true,
+            "confirm": {
+              "zh-Hans": "在服务器上安装 cloudflared {tag}？运行中的隧道会重启到新版本。",
+              "en": "Install cloudflared {tag} on the server? Running tunnels restart on it."
+            }
+          },
+          {
+            "label": {
+              "zh-Hans": "卸载",
+              "en": "Uninstall"
+            },
+            "when": "current",
+            "action": "uninstall",
+            "log": true,
+            "danger": true,
+            "confirm": {
+              "zh-Hans": "从服务器删除 /usr/local/bin/cloudflared？（须先删除所有隧道）",
+              "en": "Remove /usr/local/bin/cloudflared from the server? (Delete every tunnel first.)"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "forms": {
+    "install": {
+      "title": {
+        "zh-Hans": "安装 cloudflared",
+        "en": "Install cloudflared"
+      },
+      "description": {
+        "zh-Hans": "从下载镜像依次尝试（最后才用 GitHub），按发布说明里的 SHA256 校验后安装到 /usr/local/bin/cloudflared。也可在“版本管理”里选任一版本。",
+        "en": "Tries the download mirrors in turn (GitHub last), checks the SHA256 of the release notes and installs to /usr/local/bin/cloudflared. Versions lists every version too."
+      },
+      "load": "installForm",
+      "submit": "install",
+      "submitLabel": {
+        "zh-Hans": "安装",
+        "en": "Install"
+      },
+      "log": true,
+      "fields": [
+        {
+          "name": "version",
+          "label": {
+            "zh-Hans": "版本",
+            "en": "Version"
+          },
+          "type": "select",
+          "required": true,
+          "optionsAction": "versionOptions"
+        },
+        {
+          "name": "restart",
+          "label": {
+            "zh-Hans": "安装后重启运行中的隧道",
+            "en": "Restart running tunnels on it"
+          },
+          "type": "checkbox",
+          "default": "true"
+        }
+      ]
+    },
+    "addToken": {
+      "title": {
+        "zh-Hans": "添加令牌隧道",
+        "en": "Add a Tunnel by Token"
+      },
+      "description": {
+        "zh-Hans": "在 Cloudflare 控制台（网络 › 隧道）创建隧道后，复制它的令牌，或整条 cloudflared service install 命令，粘贴到下面。公网主机名等配置在控制台里修改。",
+        "en": "Make a tunnel in the Cloudflare dashboard (Networks › Tunnels), copy its token or the whole cloudflared service install command, and paste it below. Set its public hostnames and the rest in the dashboard."
+      },
+      "submit": "addToken",
+      "submitLabel": {
+        "zh-Hans": "添加",
+        "en": "Add"
+      },
+      "log": true,
+      "help": [
+        {
+          "label": {
+            "zh-Hans": "打开 Cloudflare 控制台创建隧道",
+            "en": "Make a tunnel in the Cloudflare dashboard"
+          },
+          "url": "https://dash.cloudflare.com/?to=/:account/tunnels"
+        }
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": {
+            "zh-Hans": "名称",
+            "en": "Name"
+          },
+          "type": "text",
+          "required": true,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "message": {
+            "zh-Hans": "小写字母、数字、- 和 _，以字母或数字开头，最多 32 个字符",
+            "en": "Up to 32 lowercase letters, digits, - and _, starting with a letter or digit"
+          },
+          "placeholder": {
+            "zh-Hans": "如 web、nas-home",
+            "en": "web, nas-home"
+          },
+          "help": {
+            "zh-Hans": "服务名为 cftunnel@名称.service",
+            "en": "The service is cftunnel@name.service"
+          }
+        },
+        {
+          "name": "token",
+          "label": {
+            "zh-Hans": "隧道令牌",
+            "en": "Tunnel token"
+          },
+          "type": "password",
+          "required": true,
+          "placeholder": {
+            "zh-Hans": "eyJ… 或 cloudflared service install eyJ…",
+            "en": "eyJ… or cloudflared service install eyJ…"
+          }
+        },
+        {
+          "name": "proto",
+          "label": {
+            "zh-Hans": "传输协议",
+            "en": "Protocol"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "自动（默认）",
+                "en": "Automatic (default)"
+              }
+            },
+            {
+              "value": "quic",
+              "label": {
+                "zh-Hans": "QUIC（UDP 7844）",
+                "en": "QUIC (UDP 7844)"
+              }
+            },
+            {
+              "value": "http2",
+              "label": {
+                "zh-Hans": "HTTP/2（TCP 7844，UDP 不通时用）",
+                "en": "HTTP/2 (TCP 7844, when UDP is blocked)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "edge",
+          "label": {
+            "zh-Hans": "边缘 IP 版本",
+            "en": "Edge IP version"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "默认",
+                "en": "Default"
+              }
+            },
+            {
+              "value": "auto",
+              "label": {
+                "zh-Hans": "自动",
+                "en": "Automatic"
+              }
+            },
+            {
+              "value": "4",
+              "label": "IPv4"
+            },
+            {
+              "value": "6",
+              "label": "IPv6"
+            }
+          ]
+        },
+        {
+          "name": "level",
+          "label": {
+            "zh-Hans": "日志级别",
+            "en": "Log level"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "默认（info）",
+                "en": "Default (info)"
+              }
+            },
+            {
+              "value": "debug",
+              "label": "debug"
+            },
+            {
+              "value": "info",
+              "label": "info"
+            },
+            {
+              "value": "warn",
+              "label": "warn"
+            },
+            {
+              "value": "error",
+              "label": "error"
+            },
+            {
+              "value": "fatal",
+              "label": "fatal"
+            }
+          ]
+        },
+        {
+          "name": "region",
+          "label": {
+            "zh-Hans": "区域",
+            "en": "Region"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "全球（默认）",
+                "en": "Global (default)"
+              }
+            },
+            {
+              "value": "us",
+              "label": {
+                "zh-Hans": "仅美国数据中心",
+                "en": "US data centers only"
+              }
+            }
+          ]
+        },
+        {
+          "name": "autostart",
+          "label": {
+            "zh-Hans": "开机自启",
+            "en": "Run at boot"
+          },
+          "type": "checkbox",
+          "default": "true"
+        },
+        {
+          "name": "start",
+          "label": {
+            "zh-Hans": "保存后立即启动",
+            "en": "Start it now"
+          },
+          "type": "checkbox",
+          "default": "true"
+        }
+      ]
+    },
+    "addQuick": {
+      "title": {
+        "zh-Hans": "快速隧道",
+        "en": "Quick Tunnel"
+      },
+      "description": {
+        "zh-Hans": "无需账户：Cloudflare 分配一个临时的 trycloudflare.com 域名指向本地服务，每次重启都会变化，只适合测试。",
+        "en": "No account needed: Cloudflare gives a temporary trycloudflare.com name for a local service. It changes on every restart: for testing only."
+      },
+      "submit": "addQuick",
+      "submitLabel": {
+        "zh-Hans": "创建",
+        "en": "Create"
+      },
+      "log": true,
+      "fields": [
+        {
+          "name": "name",
+          "label": {
+            "zh-Hans": "名称",
+            "en": "Name"
+          },
+          "type": "text",
+          "required": true,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "message": {
+            "zh-Hans": "小写字母、数字、- 和 _，以字母或数字开头，最多 32 个字符",
+            "en": "Up to 32 lowercase letters, digits, - and _, starting with a letter or digit"
+          },
+          "placeholder": {
+            "zh-Hans": "如 web、nas-home",
+            "en": "web, nas-home"
+          },
+          "help": {
+            "zh-Hans": "服务名为 cftunnel@名称.service",
+            "en": "The service is cftunnel@name.service"
+          }
+        },
+        {
+          "name": "url",
+          "label": {
+            "zh-Hans": "本地服务",
+            "en": "Local service"
+          },
+          "type": "text",
+          "required": true,
+          "placeholder": {
+            "zh-Hans": "如 http://localhost:8080",
+            "en": "http://localhost:8080"
+          }
+        },
+        {
+          "name": "proto",
+          "label": {
+            "zh-Hans": "传输协议",
+            "en": "Protocol"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "自动（默认）",
+                "en": "Automatic (default)"
+              }
+            },
+            {
+              "value": "quic",
+              "label": {
+                "zh-Hans": "QUIC（UDP 7844）",
+                "en": "QUIC (UDP 7844)"
+              }
+            },
+            {
+              "value": "http2",
+              "label": {
+                "zh-Hans": "HTTP/2（TCP 7844，UDP 不通时用）",
+                "en": "HTTP/2 (TCP 7844, when UDP is blocked)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "edge",
+          "label": {
+            "zh-Hans": "边缘 IP 版本",
+            "en": "Edge IP version"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "默认",
+                "en": "Default"
+              }
+            },
+            {
+              "value": "auto",
+              "label": {
+                "zh-Hans": "自动",
+                "en": "Automatic"
+              }
+            },
+            {
+              "value": "4",
+              "label": "IPv4"
+            },
+            {
+              "value": "6",
+              "label": "IPv6"
+            }
+          ]
+        },
+        {
+          "name": "autostart",
+          "label": {
+            "zh-Hans": "开机自启",
+            "en": "Run at boot"
+          },
+          "type": "checkbox"
+        },
+        {
+          "name": "start",
+          "label": {
+            "zh-Hans": "保存后立即启动",
+            "en": "Start it now"
+          },
+          "type": "checkbox",
+          "default": "true"
+        }
+      ]
+    },
+    "editToken": {
+      "title": {
+        "zh-Hans": "编辑隧道 {name}",
+        "en": "Edit {name}"
+      },
+      "description": {
+        "zh-Hans": "运行中的隧道保存后会重启。",
+        "en": "A running tunnel restarts once saved."
+      },
+      "load": "editForm",
+      "submit": "editTunnel",
+      "submitLabel": {
+        "zh-Hans": "保存",
+        "en": "Save"
+      },
+      "log": true,
+      "fields": [
+        {
+          "name": "token",
+          "label": {
+            "zh-Hans": "新令牌（留空不变）",
+            "en": "New token (empty keeps it)"
+          },
+          "type": "password"
+        },
+        {
+          "name": "proto",
+          "label": {
+            "zh-Hans": "传输协议",
+            "en": "Protocol"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "自动（默认）",
+                "en": "Automatic (default)"
+              }
+            },
+            {
+              "value": "quic",
+              "label": {
+                "zh-Hans": "QUIC（UDP 7844）",
+                "en": "QUIC (UDP 7844)"
+              }
+            },
+            {
+              "value": "http2",
+              "label": {
+                "zh-Hans": "HTTP/2（TCP 7844，UDP 不通时用）",
+                "en": "HTTP/2 (TCP 7844, when UDP is blocked)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "edge",
+          "label": {
+            "zh-Hans": "边缘 IP 版本",
+            "en": "Edge IP version"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "默认",
+                "en": "Default"
+              }
+            },
+            {
+              "value": "auto",
+              "label": {
+                "zh-Hans": "自动",
+                "en": "Automatic"
+              }
+            },
+            {
+              "value": "4",
+              "label": "IPv4"
+            },
+            {
+              "value": "6",
+              "label": "IPv6"
+            }
+          ]
+        },
+        {
+          "name": "level",
+          "label": {
+            "zh-Hans": "日志级别",
+            "en": "Log level"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "默认（info）",
+                "en": "Default (info)"
+              }
+            },
+            {
+              "value": "debug",
+              "label": "debug"
+            },
+            {
+              "value": "info",
+              "label": "info"
+            },
+            {
+              "value": "warn",
+              "label": "warn"
+            },
+            {
+              "value": "error",
+              "label": "error"
+            },
+            {
+              "value": "fatal",
+              "label": "fatal"
+            }
+          ]
+        },
+        {
+          "name": "region",
+          "label": {
+            "zh-Hans": "区域",
+            "en": "Region"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "全球（默认）",
+                "en": "Global (default)"
+              }
+            },
+            {
+              "value": "us",
+              "label": {
+                "zh-Hans": "仅美国数据中心",
+                "en": "US data centers only"
+              }
+            }
+          ]
+        },
+        {
+          "name": "autostart",
+          "label": {
+            "zh-Hans": "开机自启",
+            "en": "Run at boot"
+          },
+          "type": "checkbox",
+          "default": "true"
+        }
+      ]
+    },
+    "editQuick": {
+      "title": {
+        "zh-Hans": "编辑快速隧道 {name}",
+        "en": "Edit {name}"
+      },
+      "description": {
+        "zh-Hans": "运行中的隧道保存后会重启，临时域名也会变化。",
+        "en": "A running tunnel restarts once saved, with a new temporary name."
+      },
+      "load": "editForm",
+      "submit": "editTunnel",
+      "submitLabel": {
+        "zh-Hans": "保存",
+        "en": "Save"
+      },
+      "log": true,
+      "fields": [
+        {
+          "name": "url",
+          "label": {
+            "zh-Hans": "本地服务",
+            "en": "Local service"
+          },
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "proto",
+          "label": {
+            "zh-Hans": "传输协议",
+            "en": "Protocol"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "自动（默认）",
+                "en": "Automatic (default)"
+              }
+            },
+            {
+              "value": "quic",
+              "label": {
+                "zh-Hans": "QUIC（UDP 7844）",
+                "en": "QUIC (UDP 7844)"
+              }
+            },
+            {
+              "value": "http2",
+              "label": {
+                "zh-Hans": "HTTP/2（TCP 7844，UDP 不通时用）",
+                "en": "HTTP/2 (TCP 7844, when UDP is blocked)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "edge",
+          "label": {
+            "zh-Hans": "边缘 IP 版本",
+            "en": "Edge IP version"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "默认",
+                "en": "Default"
+              }
+            },
+            {
+              "value": "auto",
+              "label": {
+                "zh-Hans": "自动",
+                "en": "Automatic"
+              }
+            },
+            {
+              "value": "4",
+              "label": "IPv4"
+            },
+            {
+              "value": "6",
+              "label": "IPv6"
+            }
+          ]
+        },
+        {
+          "name": "level",
+          "label": {
+            "zh-Hans": "日志级别",
+            "en": "Log level"
+          },
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": {
+                "zh-Hans": "默认（info）",
+                "en": "Default (info)"
+              }
+            },
+            {
+              "value": "debug",
+              "label": "debug"
+            },
+            {
+              "value": "info",
+              "label": "info"
+            },
+            {
+              "value": "warn",
+              "label": "warn"
+            },
+            {
+              "value": "error",
+              "label": "error"
+            },
+            {
+              "value": "fatal",
+              "label": "fatal"
+            }
+          ]
+        },
+        {
+          "name": "autostart",
+          "label": {
+            "zh-Hans": "开机自启",
+            "en": "Run at boot"
+          },
+          "type": "checkbox"
+        }
+      ]
+    },
+    "logs": {
+      "title": {
+        "zh-Hans": "{name} 的日志",
+        "en": "Logs of {name}"
+      },
+      "submit": "logs",
+      "submitLabel": {
+        "zh-Hans": "查看",
+        "en": "Show"
+      },
+      "log": true,
+      "fields": [
+        {
+          "name": "lines",
+          "label": {
+            "zh-Hans": "最近行数",
+            "en": "Last lines"
+          },
+          "type": "select",
+          "default": "300",
+          "options": [
+            {
+              "value": "100",
+              "label": "100"
+            },
+            {
+              "value": "300",
+              "label": "300"
+            },
+            {
+              "value": "1000",
+              "label": "1000"
+            },
+            {
+              "value": "3000",
+              "label": "3000"
+            }
+          ]
+        },
+        {
+          "name": "only",
+          "label": {
+            "zh-Hans": "只看警告和错误",
+            "en": "Warnings and errors only"
+          },
+          "type": "checkbox"
+        },
+        {
+          "name": "follow",
+          "label": {
+            "zh-Hans": "之后继续跟踪",
+            "en": "Then follow"
+          },
+          "type": "select",
+          "default": "0",
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "zh-Hans": "不跟踪",
+                "en": "No"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "zh-Hans": "30 秒",
+                "en": "30 seconds"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "zh-Hans": "1 分钟",
+                "en": "1 minute"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "zh-Hans": "2 分钟",
+                "en": "2 minutes"
+              }
+            },
+            {
+              "value": "300",
+              "label": {
+                "zh-Hans": "5 分钟",
+                "en": "5 minutes"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "adopt": {
+      "title": {
+        "zh-Hans": "接管 {name}",
+        "en": "Take Over {name}"
+      },
+      "description": {
+        "zh-Hans": "用同一令牌创建本插件管理的隧道并启动，成功后停止并禁用原服务（其文件保留）。之后即可编辑参数、查看日志、与其他隧道并行运行。",
+        "en": "Makes a tunnel of this plugin with the same token and starts it; once it runs, the old service is stopped and disabled (its file stays). It can then be edited and run beside other tunnels."
+      },
+      "load": "adoptForm",
+      "submit": "adopt",
+      "submitLabel": {
+        "zh-Hans": "接管",
+        "en": "Take Over"
+      },
+      "log": true,
+      "fields": [
+        {
+          "name": "name",
+          "label": {
+            "zh-Hans": "名称",
+            "en": "Name"
+          },
+          "type": "text",
+          "required": true,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "message": {
+            "zh-Hans": "小写字母、数字、- 和 _，以字母或数字开头，最多 32 个字符",
+            "en": "Up to 32 lowercase letters, digits, - and _, starting with a letter or digit"
+          },
+          "placeholder": {
+            "zh-Hans": "如 web、nas-home",
+            "en": "web, nas-home"
+          },
+          "help": {
+            "zh-Hans": "服务名为 cftunnel@名称.service",
+            "en": "The service is cftunnel@name.service"
+          }
+        },
+        {
+          "name": "autostart",
+          "label": {
+            "zh-Hans": "开机自启",
+            "en": "Run at boot"
+          },
+          "type": "checkbox",
+          "default": "true"
+        }
+      ]
+    }
+  }
+}

@@ -27,7 +27,8 @@ type MenuItem struct {
 }
 
 // Button is a button of the toolbar, of a banner, or a link in a table's
-// cell. It does one of: open a form, open the settings, run an action.
+// cell. It does one of: open a form, open the settings, run an action,
+// open a web page in the browser.
 type Button struct {
 	Label    Text   `json:"label"`
 	Primary  bool   `json:"primary,omitempty"`
@@ -35,6 +36,8 @@ type Button struct {
 	Form     string `json:"form,omitempty"`
 	Settings bool   `json:"settings,omitempty"`
 	Action   string `json:"action,omitempty"`
+	// URL is an https page the browser opens.
+	URL string `json:"url,omitempty"`
 	// Confirm asks first, with the row's fields put into its {field}s.
 	Confirm Text `json:"confirm,omitempty"`
 	// Log shows the action's output as it runs, in a dialog.
@@ -180,8 +183,14 @@ func (u *UI) checkButton(b Button) error {
 			return invalid("button %q: action %q", b.Label.In("en"), b.Action)
 		}
 	}
+	if b.URL != "" {
+		n++
+		if !strings.HasPrefix(b.URL, "https://") {
+			return invalid("button %q: urls are https", b.Label.In("en"))
+		}
+	}
 	if n != 1 {
-		return invalid("button %q: one of form, settings or action", b.Label.In("en"))
+		return invalid("button %q: one of form, settings, action or url", b.Label.In("en"))
 	}
 	return nil
 }

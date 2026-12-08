@@ -172,6 +172,8 @@ func TestLoadRejectsBadPlugins(t *testing.T) {
 		"two targets":    {"ui.json": strings.Replace(testUI, `"settings": true`, `"settings": true, "action": "x"`, 1)},
 		"syntax error":   {"main.js": "exports.x = function ( {"},
 		"http help":      {"ui.json": strings.Replace(testUI, `"fields"`, `"help": [{"label": "x", "url": "http://x"}], "fields"`, 1)},
+		"http button":    {"ui.json": strings.Replace(testUI, `"settings": true`, `"url": "http://x"`, 1)},
+		"url and form":   {"ui.json": strings.Replace(testUI, `"form": "add"`, `"form": "add", "url": "https://x"`, 1)},
 	} {
 		files := demoFiles()
 		for k, v := range change {

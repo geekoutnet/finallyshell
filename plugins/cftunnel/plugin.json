@@ -1,0 +1,28 @@
+{
+  "id": "cftunnel",
+  "name": {"zh-Hans": "Cloudflare 隧道", "en": "Cloudflare Tunnel"},
+  "description": {
+    "zh-Hans": "Cloudflare Tunnel 管理：粘贴令牌即可运行，多条隧道同时运行，启动、停止、重启、开机自启、日志、删除，接管已有的 cloudflared 服务，快速隧道；多镜像一键安装、切换 cloudflared 版本；域名等配置一键打开 Cloudflare 控制台",
+    "en": "Cloudflare Tunnel on the server: paste a token to run one, many at once, to start, stop, restart, run at boot, read the logs of and delete; takes over cloudflared services, runs quick tunnels; installs any cloudflared version through mirrors; opens the Cloudflare dashboard for hostnames and the rest"
+  },
+  "version": "1.0.0",
+  "icon": "cloud",
+  "tint": "#f38020",
+  "scope": "server",
+  "permissions": {
+    "ssh": ["exec", "root"],
+    "http": [
+      "api.github.com",
+      "gh-raw.966788.xyz",
+      "gh-raw.988669.xyz",
+      "mirrors.966788.xyz",
+      "mirrors.988669.xyz",
+      "gh-raw.s03.qzz.io",
+      "gh-raw.s04.qzz.io",
+      "gh-raw.s05.qzz.io",
+      "gh-raw.s06.qzz.io",
+      "gh-raw.s07.qzz.io"
+    ]
+  },
+  "window": {"width": 1000, "height": 560}
+}

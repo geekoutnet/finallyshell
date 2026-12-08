@@ -216,13 +216,15 @@ func pluginButtonOf(v any) (pluginhost.Button, bool) {
 	if err != nil || json.Unmarshal(data, &b) != nil {
 		return b, false
 	}
-	return b, b.Settings || b.Form != "" || b.Action != ""
+	return b, b.Settings || b.Form != "" || b.Action != "" || strings.HasPrefix(b.URL, "https://")
 }
 
 // pluginButton does what a button or a link says, for row.
-func (a *App) pluginButton(w *desktopWindow, pw *pluginWindow, b pluginhost.Button, row map[string]any) {
+func (a *App) pluginButton(c *ui.Context, w *desktopWindow, pw *pluginWindow, b pluginhost.Button, row map[string]any) {
 	lang := i18n.Locale()
 	switch {
+	case b.URL != "":
+		c.OpenURL(b.URL)
 	case b.Settings:
 		a.pluginOpenSettings(w, pw)
 	case b.Form != "":
@@ -577,7 +579,7 @@ func (a *App) pluginLayout(c *ui.Context, w *desktopWindow, pw *pluginWindow) {
 						button = ui.Button(key, label)
 					}
 					if button.Disabled(pw.busy != "").Clicked() {
-						a.pluginButton(w, pw, b, nil)
+						a.pluginButton(c, w, pw, b, nil)
 					}
 				}
 				ui.Spacer(c)
@@ -629,7 +631,7 @@ func (a *App) pluginBanner(c *ui.Context, w *desktopWindow, pw *pluginWindow) {
 		ui.Text(c, text).TextColor(color).Grow(1).MinWidth(0).Selectable()
 		if button, ok := pluginButtonOf(b["button"]); ok {
 			if ui.Button(c.Key("banner"), button.Label.In(i18n.Locale())).Disabled(pw.busy != "").Clicked() {
-				a.pluginButton(w, pw, button, nil)
+				a.pluginButton(c, w, pw, button, nil)
 			}
 		}
 	})
@@ -719,7 +721,7 @@ func (a *App) pluginTable(c *ui.Context, w *desktopWindow, pw *pluginWindow, t *
 				}
 				first = false
 				if pluginLink(c.Key(li), b.Label.In(lang), b.Danger, pw.row == i) && pw.busy == "" {
-					a.pluginButton(w, pw, b, row)
+					a.pluginButton(c, w, pw, b, row)
 				}
 			}
 		})

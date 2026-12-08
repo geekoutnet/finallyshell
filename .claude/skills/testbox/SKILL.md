@@ -77,7 +77,9 @@ coordinator's host `C:/Users/Administrator/codex-briefs/testbox/openwrt.env`).
 `OPENWRT_IMAGE=<image> openwrt.sh reset` switches release:
 `openwrt/rootfs:x86-64-21.02.7` (fw3), `-22.03.7`, `-23.05.6`,
 `-24.10.4` (default), `-25.12.1` (apk), or
-`immortalwrt/rootfs:x86-64-openwrt-24.10`. Run `TestOpenWrtLive` (monitor)
+`immortalwrt/rootfs:x86-64-openwrt-24.10`. `OPENWRT_NAME` and `OPENWRT_PORT` make another box beside
+`fs-openwrt` (or one on a free port when Windows reserves 2223), with
+`reset` to create it. Run `TestOpenWrtLive` (monitor)
 and `TestLiveTour` (app) as root on each; run the process tests as
 `tester`, as root they signal PID 1 and stop the container.
 

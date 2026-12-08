@@ -1359,7 +1359,7 @@ Let's Encrypt 只给能证明归你所有的域名签发证书，所以应用会
 - **本机隧道**：每条隧道一行，显示状态（运行中及连到 Cloudflare 的连接数、正在连接、已停止、启动失败；是否开机自启）、类型和详情，可 **启动**、**停止**、**重启**、看 **日志**（最近 100 到 3000 行，可只看警告和错误，之后可继续跟踪最多 5 分钟）、**编辑**、**删除**。**添加令牌隧道** 粘贴控制台给出的隧道令牌，或包含令牌的整条 `cloudflared service install` 命令，可选 cloudflared 的传输协议（QUIC，UDP 不通时用 HTTP/2）、边缘 IP 版本、日志级别和区域。**快速隧道** 无需账户，把本地服务（如 `http://localhost:8080`）映射到一个临时的 `trycloudflare.com` 地址，显示在它那一行，每次重启都会变化，只适合测试。启动后会等隧道连上 Cloudflare；连不上时（如令牌错误）直接报错并列出日志里的错误。用 `cloudflared service install` 装的服务显示为 **系统服务**，可启动、停止、看日志，**接管** 会用它的令牌创建插件管理的隧道，成功后停止并禁用原服务。**删除** 停止隧道并从服务器删除它和它的令牌；Cloudflare 上的隧道保留，可在控制台中删除。**网络诊断** 从服务器检查隧道需要的条件：Cloudflare 边缘节点的域名解析、TCP 7844、API、时间和各下载镜像。
 - **版本管理**：列出 cloudflared 最近 30 个版本，标出已安装的版本，任一版本都可安装。**安装/升级**（或缺少 cloudflared 时横幅上的按钮）默认装最新版。下载依次尝试本项目的各个镜像，最后才用 GitHub，按发布说明里的 SHA256 校验后装到 `/usr/local/bin/cloudflared`（优先于系统包装的版本），运行中的隧道随即重启到新版本。没有隧道后可 **卸载**。
 
-每条隧道是同一个 systemd 模板单元的实例 `cftunnel@<名称>.service`，配置和令牌在 `/etc/cftunnel/<名称>.env`（权限 600，只有 root 可读）。所有操作都需要 root，和其他功能一样走提权；没有 systemd 的服务器会提示无法运行隧道。
+隧道可以在 cloudflared 官方有版本的任何 Linux 上运行（x86_64、i386、arm64、arm；不支持 MIPS），按系统自带的服务管理方式运行：systemd 用模板单元 `cftunnel@<名称>.service`，日志在 journal 里；OpenWrt、ImmortalWrt 用 `/etc/init.d/cftunnel-<名称>`，由 procd 守护并自动重启；Alpine 等 OpenRC 系统由 supervise-daemon 守护；其他系统（容器、SysV）用后台循环，退出 5 秒后自动重启，开机自启写入 `/etc/rc.local` 或 root 的 crontab（`@reboot`）。没有 systemd 时，日志由 cloudflared 写在 `/var/log/cftunnel/<名称>/`，每个文件 1 MB、最多保留 5 个，显示格式和 journal 一样。OpenWrt 自带的 cloudflared 软件包也会作为系统服务列出，可以接管。每条隧道的配置和令牌在 `/etc/cftunnel/<名称>.env`（权限 600，只有 root 可读）。下载需要 curl 或 wget（OpenWrt 的 uclient-fetch 也可以），cloudflared 所在分区至少要有 50 MB 空闲。所有操作都需要 root，和其他功能一样走提权。
 
 ## 系统页
 

@@ -1,8 +1,10 @@
 // Cloudflare 隧道 (Cloudflare Tunnel): a console for cloudflared on the
-// server. Each tunnel is an instance of one systemd template unit,
-// cftunnel@<name>.service, with its token and options in
-// /etc/cftunnel/<name>.env, so that any number run side by side. Services
-// made by `cloudflared service install` show too, and can be taken over.
+// server. Each tunnel keeps its token and options in
+// /etc/cftunnel/<name>.env and runs as a service of whatever the system
+// has (systemd, OpenWrt's procd, OpenRC, or a loop in the background: see
+// scripts/lib.sh), so that any number run side by side. Services made by
+// `cloudflared service install`, or OpenWrt's cloudflared package, show
+// too, and can be taken over.
 //
 // cloudflared comes from the project's download mirrors of GitHub's
 // releases, GitHub last, checked against the release's SHA256. Tunnels
@@ -25,10 +27,12 @@ var GITHUB_DOWNLOAD = "https://github.com/cloudflare/cloudflared/releases/downlo
 var FIRST_PORT = 20300;
 
 // The machine names of uname -m, as cloudflared's assets name them.
+// cloudflared has no build for MIPS, RISC-V or others.
 var ARCH = {
-  x86_64: "amd64", amd64: "amd64", aarch64: "arm64", arm64: "arm64",
-  armv7l: "armhf", armv7: "armhf", armv6l: "arm", i386: "386", i686: "386"
+  x86_64: "amd64", amd64: "amd64", aarch64: "arm64", arm64: "arm64", armv8l: "armhf",
+  armv7l: "armhf", armv7: "armhf", armv6l: "arm", armv5tel: "arm", i386: "386", i486: "386", i586: "386", i686: "386"
 };
+var INITS = {systemd: "systemd", procd: "procd (OpenWrt)", openrc: "OpenRC", none: ""};
 
 function zh() {
   return app.lang.indexOf("zh") === 0;
@@ -44,7 +48,8 @@ var NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 var VERSION = /^[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,3}$/;
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var ACCOUNT = /^[0-9a-f]{32}$/;
-var SYS_UNIT = /^cloudflared[A-Za-z0-9@._-]{0,64}\.service$/;
+// systemd units (cloudflared.service) or OpenWrt init scripts (cloudflared).
+var SYS_UNIT = /^cloudflared[A-Za-z0-9@._-]{0,64}$/;
 // The local service of a quick tunnel goes into its env file: no shell
 // characters, no spaces.
 var QUICK_URL = /^(https?|tcp|ssh|rdp):\/\/[A-Za-z0-9.\-_:\[\]\/%~]+$/;
@@ -124,7 +129,7 @@ function status() {
     var f = lines[i].replace(/\r$/, "").split("\t");
     switch (f[0]) {
       case "os":
-        st.os = {id: f[1] || "", versionID: f[2] || "", arch: f[3] || "", systemd: f[4] === "1"};
+        st.os = {id: f[1] || "", versionID: f[2] || "", arch: f[3] || "", init: f[4] || "none"};
         break;
       case "bin":
         st.bin = f[1] || "";
@@ -158,10 +163,7 @@ function tunnelOf(st, name) {
   return null;
 }
 
-function needSystemd(st) {
-  if (!st.os.systemd) {
-    throw new Error(T("该服务器没有运行 systemd，无法管理隧道服务", "The server does not run systemd: tunnels cannot be run as services"));
-  }
+function needBin(st) {
   if (!st.bin) throw new Error(T("请先安装 cloudflared", "Install cloudflared first"));
 }
 
@@ -238,7 +240,10 @@ function checksum(tag, asset) {
 
 function assetFor(os) {
   var a = ARCH[os.arch];
-  if (!a) throw new Error(T("cloudflared 没有该架构的版本：", "cloudflared has no build for ") + os.arch);
+  if (!a) {
+    throw new Error(T("cloudflared 官方没有 " + os.arch + " 架构的版本（只支持 x86_64、i386、arm64 和 arm）",
+      "cloudflared has no build for " + os.arch + " (only x86_64, i386, arm64 and arm)"));
+  }
   return "cloudflared-linux-" + a;
 }
 
@@ -286,7 +291,7 @@ function localRow(t) {
   if (t.edge && t.edge !== "auto") detail.push("IPv" + t.edge);
   if (running && t.since) detail.push(T("启动于 ", "up since ") + since(t.since));
   return {
-    id: "t:" + t.name, name: t.name, unit: "cftunnel@" + t.name + ".service",
+    id: "t:" + t.name, name: t.name, unit: t.name,
     status: status, color: color,
     kind: t.mode === "quick" ? T("快速隧道", "Quick") : T("令牌隧道", "Token"),
     detail: detail.join(" · "),
@@ -311,8 +316,12 @@ function systemRow(s) {
 }
 
 function installBanner(st) {
-  if (!st.os.systemd) {
-    return {text: T("该服务器没有运行 systemd（如容器或 OpenRC 系统），无法把隧道作为服务运行", "The server does not run systemd (a container, or OpenRC): tunnels cannot run as services"), kind: "danger"};
+  if (!st.bin && !ARCH[st.os.arch]) {
+    return {
+      text: T("cloudflared 官方没有 " + st.os.arch + " 架构的版本（如 MIPS 路由器），这台服务器无法运行隧道；只支持 x86_64、i386、arm64 和 arm",
+        "cloudflared has no build for " + st.os.arch + " (a MIPS router, say): tunnels cannot run on this server; only x86_64, i386, arm64 and arm"),
+      kind: "danger"
+    };
   }
   if (!st.bin) {
     return {
@@ -331,9 +340,10 @@ function listTunnels() {
   for (var j = 0; j < st.tunnels.length; j++) rows.push(localRow(st.tunnels[j]));
   for (var k = 0; k < st.system.length; k++) rows.push(systemRow(st.system[k]));
   if (!banner && st.bin) {
+    var init = INITS[st.os.init] || T("后台进程（开机自启经 rc.local 或 cron）", "background processes (at boot through rc.local or cron)");
     banner = {
-      text: T("cloudflared " + st.version + "（" + st.bin + "）· " + st.tunnels.length + " 条隧道",
-        "cloudflared " + st.version + " (" + st.bin + ") · " + st.tunnels.length + (st.tunnels.length === 1 ? " tunnel" : " tunnels")),
+      text: T("cloudflared " + st.version + "（" + st.bin + "）· " + st.tunnels.length + " 条隧道 · 服务管理：" + init,
+        "cloudflared " + st.version + " (" + st.bin + ") · " + st.tunnels.length + (st.tunnels.length === 1 ? " tunnel" : " tunnels") + " · services: " + init),
       kind: "info"
     };
   }
@@ -397,7 +407,7 @@ function install(version, restart) {
   var urls = MIRRORS.map(function (m) { return m + "/" + version + "/" + asset; });
   urls.push(GITHUB_DOWNLOAD + version + "/" + asset);
   change("install", {
-    VERSION: version, SHA: sha, URLS: urls.join(" "), RESTART: restart ? "1" : "0", SYSTEMD: st.os.systemd ? "1" : "0"
+    VERSION: version, SHA: sha, URLS: urls.join(" "), RESTART: restart ? "1" : "0"
   }, true);
   return {msg: T("已安装 cloudflared ", "Installed cloudflared ") + version};
 }
@@ -445,7 +455,7 @@ exports.addToken = function (args) {
   checkName(args.name);
   var t = tokenOf(args.token);
   var st = status();
-  needSystemd(st);
+  needBin(st);
   save(st, {NAME: args.name, MODE: "token", TOKEN: t.token, TID: t.tunnel, ACC: t.account, NEW: "1", START: startArgs(args) ? "1" : "0"}, args);
   return {msg: T("已添加隧道 ", "Added the tunnel ") + args.name};
 };
@@ -456,7 +466,7 @@ exports.addQuick = function (args) {
     throw new Error(T("本地服务地址须如 http://localhost:8080，不能含空格和特殊字符", "Use a local service such as http://localhost:8080, with no spaces or special characters"));
   }
   var st = status();
-  needSystemd(st);
+  needBin(st);
   save(st, {NAME: args.name, MODE: "quick", URL: args.url, NEW: "1", START: startArgs(args) ? "1" : "0"}, args);
   var msg = T("已添加快速隧道 ", "Added the quick tunnel ") + args.name;
   if (startArgs(args)) {
@@ -485,7 +495,7 @@ exports.editForm = function (row) {
 exports.editTunnel = function (args) {
   checkName(args.name);
   var st = status();
-  needSystemd(st);
+  needBin(st);
   var t = tunnelOf(st, args.name);
   if (!t) throw new Error(T("隧道已不存在：", "The tunnel is gone: ") + args.name);
   var boot = !(args.autostart === false || args.autostart === "false");
@@ -493,7 +503,7 @@ exports.editTunnel = function (args) {
     (args.level || "") === t.level && (args.region || "") === t.region && (t.mode !== "quick" || args.url === t.url);
   if (same) {
     // Only whether it runs at boot: no restart.
-    if (boot !== (t.enabled === "enabled")) change("ctl", {UNIT: "cftunnel@" + t.name + ".service", OP: boot ? "enable" : "disable"}, false);
+    if (boot !== (t.enabled === "enabled")) change("ctl", {NAME: t.name, UNIT: "", OP: boot ? "enable" : "disable"}, false);
     return {msg: T("已保存隧道 ", "Saved the tunnel ") + t.name};
   }
   var vars = {NAME: t.name, MODE: t.mode, START: t.active === "active" ? "1" : "0"};
@@ -516,20 +526,22 @@ exports.editTunnel = function (args) {
   return {msg: T("已保存隧道 ", "Saved the tunnel ") + t.name + (vars.START === "1" ? T("，并已重启", ", restarted") : "")};
 };
 
-function unitOf(row) {
-  var unit = String(row.unit || "");
+// target is what a row's action goes to: a tunnel of the plugin by its
+// name ({NAME}), or a service of the system ({UNIT}).
+function target(row) {
   if (row.ours) {
     checkName(row.name);
-    unit = "cftunnel@" + row.name + ".service";
-  } else if (!SYS_UNIT.test(unit)) {
-    throw new Error(T("无效的服务名：", "Not a valid service: ") + unit);
+    return {NAME: row.name, UNIT: ""};
   }
-  return unit;
+  var unit = String(row.unit || "");
+  if (!SYS_UNIT.test(unit)) throw new Error(T("无效的服务名：", "Not a valid service: ") + unit);
+  return {NAME: "", UNIT: unit};
 }
 
 function ctl(row, op, done) {
-  var unit = unitOf(row);
-  change("ctl", {UNIT: unit, OP: op}, false);
+  var vars = target(row);
+  vars.OP = op;
+  change("ctl", vars, false);
   return {msg: done + "：" + row.name};
 }
 
@@ -540,12 +552,15 @@ exports.enable = function (row) { return ctl(row, "enable", T("已设为开机�
 exports.disable = function (row) { return ctl(row, "disable", T("已取消开机自启", "No longer runs at boot")); };
 
 exports.logs = function (args) {
-  var unit = unitOf(args);
+  var vars = target(args);
   var lines = parseInt(args.lines, 10);
   var follow = parseInt(args.follow, 10) || 0;
   if ([100, 300, 1000, 3000].indexOf(lines) < 0) lines = 300;
   if ([0, 30, 60, 120, 300].indexOf(follow) < 0) follow = 0;
-  change("logs", {UNIT: unit, LINES: lines, ONLY: args.only === true || args.only === "true" ? "1" : "0", FOLLOW: follow}, true);
+  vars.LINES = lines;
+  vars.ONLY = args.only === true || args.only === "true" ? "1" : "0";
+  vars.SECS = follow;
+  change("logs", vars, true);
   return {msg: T("日志读取完成", "Done")};
 };
 
@@ -557,10 +572,10 @@ exports.adopt = function (args) {
   checkName(args.name);
   if (!SYS_UNIT.test(args.unit || "")) throw new Error(T("无效的服务名：", "Not a valid service: ") + args.unit);
   var st = status();
-  needSystemd(st);
+  needBin(st);
   var s = null;
   for (var i = 0; i < st.system.length; i++) if (st.system[i].unit === args.unit) s = st.system[i];
-  if (!s || !s.tid) throw new Error(T(args.unit + " 的启动命令里没有可用的令牌", args.unit + " runs with no token to take"));
+  if (!s || !s.tid) throw new Error(T(args.unit + " 没有可用的令牌，无法接管", args.unit + " runs with no token to take"));
   save(st, {NAME: args.name, MODE: "token", ADOPT: args.unit, TID: s.tid, ACC: s.account, NEW: "1", START: "1"}, args);
   return {msg: T("已接管 " + args.unit + "，现在是隧道 " + args.name, "Took over " + args.unit + ": it is now the tunnel " + args.name)};
 };

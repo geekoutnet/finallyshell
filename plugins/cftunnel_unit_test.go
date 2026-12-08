@@ -105,7 +105,7 @@ func newCFHost(t *testing.T) *cfHost {
 		"CFT_BIN="+slash(filepath.Join(dir, "bin2", "cloudflared")),
 		"CFT_UNIT="+slash(filepath.Join(dir, "etc", "cftunnel@.service")),
 		"CFT_OSREL="+slash(filepath.Join(dir, "etc", "os-release")),
-		"CFT_SYSTEMD=1",
+		"CFT_INIT=systemd",
 	)
 	server := httptest.NewServer(&fakeCF{})
 	t.Cleanup(server.Close)
@@ -252,11 +252,6 @@ func TestCFTunnelInstallsThroughMirrors(t *testing.T) {
 	if downloads := h.read("state/downloads"); !strings.Contains(downloads, "https://gh-raw.988669.xyz/cloudflared-releases/2026.12.0/cloudflared-linux-amd64\n") || strings.Contains(downloads, "gh-raw.966788.xyz") {
 		t.Errorf("downloads: %q", downloads)
 	}
-	unit := h.read("etc/cftunnel@.service")
-	if !strings.Contains(unit, "EnvironmentFile="+filepath.ToSlash(filepath.Join(h.dir, "etc", "cftunnel"))+"/%i.env") ||
-		!strings.Contains(unit, "/bin2/cloudflared --no-autoupdate tunnel $CFT_RUN") || !strings.Contains(unit, "Restart=on-failure") {
-		t.Errorf("unit: %s", unit)
-	}
 	_, banner = cfRows(t, in, "tunnels")
 	if !strings.Contains(pluginhost.Str(banner["text"]), "cloudflared 2026.12.0") {
 		t.Errorf("banner: %v", banner)
@@ -305,6 +300,11 @@ func TestCFTunnelRunsManyTunnels(t *testing.T) {
 	if !h.has("active/cftunnel@web.service") || !h.has("enabled/cftunnel@web.service") || !strings.Contains(out.String(), "已连接 Cloudflare（4 个连接）") {
 		t.Errorf("not started: %s", out.String())
 	}
+	unit := h.read("etc/cftunnel@.service")
+	if !strings.Contains(unit, "EnvironmentFile="+filepath.ToSlash(filepath.Join(h.dir, "etc", "cftunnel"))+"/%i.env") ||
+		!strings.Contains(unit, "/bin2/cloudflared --no-autoupdate tunnel $CFT_RUN") || !strings.Contains(unit, "Restart=on-failure") {
+		t.Errorf("unit: %s", unit)
+	}
 	cfFails(t, in, "addToken", map[string]any{"name": "web", "token": tok}, "已有名为 web")
 
 	// A second, a quick tunnel, beside it on the next metrics port.
@@ -346,10 +346,20 @@ func TestCFTunnelRunsManyTunnels(t *testing.T) {
 	os.Remove(filepath.Join(h.state, "ready"))
 	h.put("journal", "2026-12-08T10:00:00Z INF Starting tunnel\n2026-12-08T10:00:01Z ERR Register tunnel error from server side error=\"Unauthorized: Invalid tunnel secret\"\n")
 	_, err := in.Call(context.Background(), "restart", rows["web"], nil)
-	if err == nil || !strings.Contains(err.Error(), "没有连上 Cloudflare") {
+	if err == nil || !strings.Contains(err.Error(), "拒绝了它的令牌") {
 		t.Errorf("restart without a connection: %v", err)
 	}
 	h.touch("ready")
+
+	// trycloudflare.com refusing a quick tunnel (429): cloudflared says so
+	// on its terminal, which journald keeps; the plugin says what it means.
+	os.Remove(filepath.Join(h.state, "ready"))
+	h.put("journal", "2026-12-08T10:00:00Z INF Requesting new quick Tunnel on trycloudflare.com...\nquick tunnel provisioning failed with status 429\n")
+	if _, err := in.Call(context.Background(), "restart", rows["try"], nil); err == nil || !strings.Contains(err.Error(), "429") {
+		t.Errorf("quick tunnel refused: %v", err)
+	}
+	h.touch("ready")
+	h.put("journal", "2026-12-08T10:00:00Z INF Starting tunnel\n2026-12-08T10:00:01Z ERR Register tunnel error from server side error=\"Unauthorized: Invalid tunnel secret\"\n")
 
 	// Editing keeps the token when none is given, and restarts it.
 	form := call(t, in, "editForm", rows["web"])["values"].(map[string]any)
@@ -417,8 +427,21 @@ func TestCFTunnelTakesOverServiceInstall(t *testing.T) {
 	if env := h.read("etc/cftunnel/main.env"); !strings.Contains(env, "TUNNEL_TOKEN="+tok+"\n") || !strings.Contains(env, "CFT_TUNNEL_ID=11111111-2222-3333-4444-555555555555\n") {
 		t.Errorf("adopted env: %q", env)
 	}
-	if h.has("enabled/cloudflared.service") || !h.has("active/cftunnel@main.service") || !strings.Contains(h.read("log"), "systemctl disable --now cloudflared.service") {
+	if h.has("enabled/cloudflared.service") || !h.has("active/cftunnel@main.service") || !strings.Contains(h.read("log"), "systemctl stop cloudflared.service") || !strings.Contains(h.read("log"), "systemctl disable cloudflared.service") {
 		t.Errorf("take over: %s", h.read("log"))
 	}
 	cfFails(t, in, "adopt", map[string]any{"name": "two", "unit": "sshd.service"}, "无效的服务名")
+}
+
+// cloudflared has no build for MIPS routers: the plugin says so instead
+// of offering an install that cannot work.
+func TestCFTunnelRefusesMIPS(t *testing.T) {
+	h := newCFHost(t)
+	os.WriteFile(filepath.Join(h.dir, "bin", "uname"), []byte("#!/bin/sh\necho mips\n"), 0o755)
+	in := startCFTunnel(t, h)
+	_, banner := cfRows(t, in, "tunnels")
+	if banner["kind"] != "danger" || banner["button"] != nil || !strings.Contains(pluginhost.Str(banner["text"]), "mips") {
+		t.Fatalf("banner: %v", banner)
+	}
+	cfFails(t, in, "install", map[string]any{"version": "2026.12.0"}, "没有 mips 架构的版本")
 }

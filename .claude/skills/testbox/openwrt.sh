@@ -5,11 +5,11 @@ set +x
 set -euo pipefail
 
 export MSYS_NO_PATHCONV=1
-box=fs-openwrt
+box=${OPENWRT_NAME:-fs-openwrt}
 # Another release or a derivative: OPENWRT_IMAGE=openwrt/rootfs:x86-64-21.02.7
 # or immortalwrt/rootfs:x86-64-openwrt-24.10, with reset to switch.
 image=${OPENWRT_IMAGE:-openwrt/rootfs:x86-64-24.10.4}
-port=2223
+port=${OPENWRT_PORT:-2223} # another when Windows reserves 2223
 env_file=${OPENWRT_ENV:-"$HOME/.finallyshell-openwrt.env"}
 
 die() {

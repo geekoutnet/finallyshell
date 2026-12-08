@@ -1,6 +1,6 @@
 #!/bin/sh
-# uninstall: removes this plugin's cloudflared ($BIN) and its template
-# unit, when no tunnel of it is left. A package's cloudflared stays.
+# uninstall: removes this plugin's cloudflared ($BIN) and what runs its
+# tunnels, when no tunnel of it is left. A package's cloudflared stays.
 for f in "$DIR"/*.env; do
 	[ -f "$f" ] && fail 3 "还有隧道（$(basename "$f" .env)），请先删除所有隧道再卸载" "Tunnels are left ($(basename "$f" .env)): delete them all first"
 done
@@ -12,5 +12,6 @@ if [ -f "$TPL" ]; then
 	systemctl daemon-reload 2>/dev/null
 	say "已删除 $TPL" "Removed $TPL"
 fi
-rmdir "$DIR" 2>/dev/null
+rm -f "$RUNNER" "$DIR/boot.sh"
+rmdir "$DIR" "$LOGS" 2>/dev/null
 exit 0

@@ -1,19 +1,17 @@
 #!/bin/sh
-# logs: the last LINES lines of UNIT's journal, only warnings and errors
-# when ONLY=1, then FOLLOW more seconds of it as it comes.
+# logs: the last LINES lines of tunnel NAME's log (or of UNIT, a service
+# of the system), only warnings and errors when ONLY=1, then SECS more
+# seconds of it as it comes.
 pattern='.'
 [ "$ONLY" = 1 ] && pattern=' (WRN|ERR|FTL) |level=(warn|error|fatal)|failed|Failed'
-out=$(journalctl -u "$UNIT" -n "$LINES" --no-pager -o short-iso 2>&1)
+if [ -n "$UNIT" ]; then
+	out=$(sys_logs "$UNIT" "$LINES")
+else
+	out=$(logs "$NAME" "$LINES")
+fi
 printf '%s\n' "$out" | grep -E "$pattern" || say "（没有匹配的日志）" "(no matching lines)"
-if [ "${FOLLOW:-0}" -gt 0 ]; then
-	say "—— 继续跟踪 $FOLLOW 秒 ——" "-- following for $FOLLOW seconds --"
-	if have timeout; then
-		timeout "$FOLLOW" journalctl -u "$UNIT" -f -n 0 --no-pager -o short-iso 2>&1 | grep --line-buffered -E "$pattern"
-	else
-		journalctl -u "$UNIT" -f -n 0 --no-pager -o short-iso 2>&1 &
-		pid=$!
-		sleep "$FOLLOW"
-		kill "$pid" 2>/dev/null
-	fi
+if [ "${SECS:-0}" -gt 0 ] && [ -z "$UNIT" ]; then
+	say "—— 继续跟踪 $SECS 秒 ——" "-- following for $SECS seconds --"
+	follow "$NAME" | grep -E "$pattern"
 fi
 exit 0

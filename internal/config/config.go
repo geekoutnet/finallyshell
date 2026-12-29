@@ -50,6 +50,9 @@ type Settings struct {
 	MonitorHidden Names `json:"monitorHidden,omitempty"`
 	// DockerCtrHidden holds the optional container columns hidden on this device.
 	DockerCtrHidden Names `json:"dockerCtrHidden,omitempty"`
+	// TunnelLayout is how the Tunnels page shows them: "" as cards,
+	// "table", or "detail" for a list beside the chosen one.
+	TunnelLayout string `json:"tunnelLayout,omitempty"`
 
 	// The dividers of the Processes and Network tabs, in percent of the
 	// room, shared by the sessions: the process list's share above its

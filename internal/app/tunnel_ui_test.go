@@ -74,7 +74,7 @@ func TestTunnelProfessionalViews(t *testing.T) {
 				defer s.client.Close()
 				defer s.stopTunnels()
 				s.Host.Tunnels = []config.Tunnel{
-					{Kind: config.TunnelLocal, Name: "Development database", TargetHost: "127.0.0.1", TargetPort: echo, AllowFrom: []string{"127.0.0.1"}, MaxConns: 8},
+					{Kind: config.TunnelLocal, Name: "Development database", Description: "Shared by the team", TargetHost: "127.0.0.1", TargetPort: echo, AllowFrom: []string{"127.0.0.1"}, MaxConns: 8},
 					{Kind: config.TunnelRemote, Name: "Preview server", TargetHost: "127.0.0.1", TargetPort: echo},
 					{Kind: config.TunnelDynamic, Name: "Browser", Mixed: true},
 					{Kind: config.TunnelHTTP, Name: "Build network", ProxyUser: "builder", Disabled: true},
@@ -98,16 +98,16 @@ func TestTunnelProfessionalViews(t *testing.T) {
 				tt := newTester(a.View, 1280, 820)
 				wantTexts(t, tt, "tunnel status", run.spec.Name, run.address(), locales.TunnelListening())
 				saveShot(t, tt, "tengine-panel-full-"+variant+".png")
-				rowMenu(t, tt, run.spec.Name+" "+run.address(), locales.TunCopyAddress())
+				rowMenu(t, tt, run.spec.Name, locales.TunCopyAddress())
 				if tt.Clipboard() != run.address() {
 					t.Fatal("wrong clipboard address")
 				}
 				socks := s.tunnels.runs[2]
-				rowMenu(t, tt, socks.spec.Name+" "+socks.address(), locales.TunCopyCommand())
+				rowMenu(t, tt, socks.spec.Name, locales.TunCopyCommand())
 				if want := "export all_proxy='socks5h://" + socks.address() + "'"; tt.Clipboard() != want {
 					t.Fatal("wrong proxy command")
 				}
-				rowMenu(t, tt, run.spec.Name+" "+run.address(), locales.TunConnectionLog())
+				rowMenu(t, tt, run.spec.Name, locales.TunConnectionLog())
 				wantTexts(t, tt, "connection log", locales.TunLogClient(), locales.TunLogOK(), run.spec.TargetAddr())
 				saveShot(t, tt, "tengine-log-"+variant+".png")
 				clickButton(t, tt, locales.Copy())
@@ -117,29 +117,45 @@ func TestTunnelProfessionalViews(t *testing.T) {
 				typeInto(t, tt, locales.TunLogFilter(), "no match")
 				wantTexts(t, tt, "filtered log", locales.TunNoLog())
 				clickButton(t, tt, locales.Close())
-				rowMenu(t, tt, run.spec.Name+" "+run.address(), locales.TunnelStop())
-				if run.fwd == nil || s.tunnels.confirm == nil {
-					t.Fatal("stop did not wait for confirmation")
+				using, err := net.Dial("tcp", run.fwd.Addr().String())
+				if err != nil {
+					t.Fatal(err)
+				}
+				p.until(t, "a connection in use", func() bool { return run.fwd.Stats().Active == 1 })
+				rowMenu(t, tt, run.spec.Name, locales.TunnelStop())
+				if run.fwd == nil || a.tunnelPage.ask == nil {
+					t.Fatal("stopping a tunnel in use did not wait for confirmation")
 				}
 				saveShot(t, tt, "tengine-stop-confirm-"+variant+".png")
 				clickButton(t, tt, locales.Cancel())
-				if run.fwd == nil || s.tunnels.confirm != nil {
+				if run.fwd == nil || a.tunnelPage.ask != nil {
 					t.Fatal("cancel stopped tunnel")
+				}
+				using.Close()
+				p.until(t, "the connection closed", func() bool { return run.fwd.Stats().Active == 0 })
+				for _, layout := range []string{tunnelLayoutTable, tunnelLayoutDetail, tunnelLayoutCards} {
+					a.settings.TunnelLayout = layout
+					tt.Frame()
+					tt.Frame()
+					wantTexts(t, tt, "layout "+layout, run.spec.Name, run.address(), locales.TunnelListening())
+					saveShot(t, tt, "tengine-panel-layout-"+layout+"-"+variant+".png")
 				}
 				a.active, a.bottomTab, a.terminalPct = 0, tabTunnels, 64
 				tt.Frame()
 				saveShot(t, tt, "tengine-panel-short-"+variant+".png")
 				a.bottomSide, a.rightWidth = config.PanelRight, 460
 				tt.Frame()
+				tt.Frame()
 				wantTexts(t, tt, "narrow tunnel status", run.spec.Name, run.address(), locales.TunnelListening())
 				saveShot(t, tt, "tengine-panel-narrow-"+variant+".png")
 				a.editTunnels(s.Host)
-				editor := newTester(func(c *ui.Context) { useTheme(c); a.editorView(c) }, 680, 700)
+				editor := newTester(func(c *ui.Context) { useTheme(c); a.editorView(c) }, editorSpec(true).Width, editorSpec(true).Height)
 				saveShot(t, editor, "tengine-editor-table-"+variant+".png")
 				for idx, spec := range s.Host.Tunnels {
 					a.editor.tunnels.open(idx)
 					editor.Frame()
-					wantTexts(t, editor, "editor kind", locales.TunnelChange(), kindHint(spec.Kind))
+					hint, example := kindHint(spec.Kind)
+					wantTexts(t, editor, "editor kind", locales.TunnelChange(), hint, example)
 					saveShot(t, editor, "tengine-editor-"+string(spec.Kind)+"-"+variant+".png")
 				}
 				a.editor.tunnels.open(5)
@@ -157,9 +173,8 @@ func TestTunnelProfessionalViews(t *testing.T) {
 				if language == "en" && !dark {
 					a.active = 1
 					tt.Frame()
-					rowMenu(t, tt, run.spec.Name+" "+run.address(), locales.TunnelStop())
 					fwd := run.fwd
-					clickButton(t, tt, locales.TunnelStop())
+					rowMenu(t, tt, run.spec.Name, locales.TunnelStop())
 					if run.fwd != nil || !portFree(fwd.Addr().(*net.TCPAddr).Port) {
 						t.Fatal("confirmed stop did not release its listener")
 					}

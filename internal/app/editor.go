@@ -35,7 +35,7 @@ func editorSpec(editing bool) WindowSpec {
 	return WindowSpec{
 		Kind:  WindowEditor,
 		Title: title,
-		Width: 680, Height: 700,
+		Width: 860, Height: 720,
 		MinWidth: 600, MinHeight: 440,
 	}
 }

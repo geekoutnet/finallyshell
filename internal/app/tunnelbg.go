@@ -453,7 +453,7 @@ func tunnelForwardError(err error, secrets []string) error {
 	}
 	var failure *sshx.TunnelError
 	if errors.As(err, &failure) {
-		return &sshx.TunnelError{Addr: bulkScrub(failure.Addr, secrets), Remote: failure.Remote, InUse: failure.InUse,
+		return &sshx.TunnelError{Addr: bulkScrub(failure.Addr, secrets), Remote: failure.Remote, InUse: failure.InUse, Forbidden: failure.Forbidden,
 			Err: errors.New(bulkScrub(failure.Err.Error(), secrets))}
 	}
 	return errors.New(bulkScrub(err.Error(), secrets))

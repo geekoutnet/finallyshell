@@ -12,12 +12,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *App) tunnelManagerButton(c *ui.Context) {
-	if widgets.IconButton(c, "network", locales.TmgrTitle()).Shrink(0).Clicked() {
-		a.OpenTunnelManager()
-	}
-}
-
 func tunnelStateLabel(state tunnelViewState) string {
 	switch state {
 	case tunnelViewStopped:
@@ -289,6 +283,8 @@ func (a *App) tunnelManagerMenu(c *ui.Context, menu *ui.Menu, selected []tunnelM
 }
 
 func (a *App) tunnelManagerCell(c *ui.Context, row tunnelManagerRow, col int, firstHost bool) {
+	chosen := a.tmgr.view.selection.Has(row.key)
+	muted := rowInk(chosen, theme.TextMuted)
 	text := func(value string) ui.Element {
 		return ui.Text(c, value).SingleLine().Ellipsis("…").Tooltip(value).MinWidth(0)
 	}
@@ -296,13 +292,17 @@ func (a *App) tunnelManagerCell(c *ui.Context, row tunnelManagerRow, col int, fi
 		ui.Column(c).MinWidth(0).Children(func() {
 			text(main)
 			if sub != "" {
-				text(sub).FontSize(11).TextColor(theme.TextMuted)
+				text(sub).FontSize(11).TextColor(muted)
 			}
 		})
 	}
 	switch col {
 	case 1:
-		subtext(row.name(), tunnelManagerKind(row.spec.Kind))
+		sub := tunnelManagerKind(row.spec.Kind)
+		if row.spec.Description != "" {
+			sub += " · " + strings.Join(strings.Fields(row.spec.Description), " ")
+		}
+		subtext(row.name(), sub)
 	case 2:
 		if firstHost {
 			hostAddr := row.hostAddr
@@ -311,7 +311,7 @@ func (a *App) tunnelManagerCell(c *ui.Context, row tunnelManagerRow, col int, fi
 			}
 			subtext(row.host, hostAddr)
 		} else {
-			text(row.host).TextColor(theme.TextMuted)
+			text(row.host).TextColor(muted)
 		}
 	case 3:
 		text(row.bind())
@@ -324,32 +324,32 @@ func (a *App) tunnelManagerCell(c *ui.Context, row tunnelManagerRow, col int, fi
 		}
 		text(mode)
 	case 6:
-		a.tunnelManagerStateCell(c, row)
+		a.tunnelManagerStateCell(c, row, chosen)
 	case 7:
 		if row.state == tunnelViewListening || row.stats.Total > 0 {
 			text(locales.TmgrConnectionCount(strconv.FormatInt(row.stats.Active, 10), strconv.FormatInt(row.stats.Total, 10))).Tooltip(locales.TmgrConnectionsHint())
 		} else {
-			text("—").TextColor(theme.TextMuted)
+			text("—").TextColor(muted)
 		}
 	case 8:
 		if row.state == tunnelViewListening || row.stats.Up+row.stats.Down > 0 {
 			ui.Column(c).FillWidth().MinWidth(0).Gap(2).Children(func() {
 				text(formatSize(row.stats.Up + row.stats.Down))
-				tunnelManagerSparkline(c, row.traffic)
+				tunnelManagerSparkline(c, row.traffic, rowInk(chosen, theme.Accent))
 			})
 		} else {
-			text("—").TextColor(theme.TextMuted)
+			text("—").TextColor(muted)
 		}
 	case 9:
 		if row.since.IsZero() {
-			text("—").TextColor(theme.TextMuted)
+			text("—").TextColor(muted)
 		} else {
 			text(uptimeText(max(0, a.tmgr.time().Sub(row.since))))
 		}
 	}
 }
 
-func (a *App) tunnelManagerStateCell(c *ui.Context, row tunnelManagerRow) {
+func (a *App) tunnelManagerStateCell(c *ui.Context, row tunnelManagerRow, chosen bool) {
 	status, color := tunnelStateLabel(row.state), theme.TextMuted
 	switch row.state {
 	case tunnelViewConnecting:
@@ -363,6 +363,7 @@ func (a *App) tunnelManagerStateCell(c *ui.Context, row tunnelManagerRow) {
 	case tunnelViewError:
 		color = theme.Danger
 	}
+	color = rowInk(chosen, color)
 	detail := row.errorText()
 	if row.attempt > 0 {
 		detail = locales.TmgrAttempt(strconv.Itoa(row.attempt)) + " · " + detail
@@ -378,12 +379,11 @@ func (a *App) tunnelManagerStateCell(c *ui.Context, row tunnelManagerRow) {
 	})
 }
 
-func tunnelManagerSparkline(c *ui.Context, samples []float64) {
+func tunnelManagerSparkline(c *ui.Context, samples []float64, color ui.Color) {
 	peak := 0.0
 	for _, sample := range samples {
 		peak = max(peak, sample)
 	}
-	color := theme.Accent
 	ui.Box(c).FillWidth().Height(12).Tooltip(locales.TmgrRate(formatSize(int64(peak)))).Draw(func(p *ui.Painter, bounds ui.Rect) {
 		if peak == 0 {
 			return

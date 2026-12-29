@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"net"
 	"net/url"
 	"slices"
@@ -32,6 +33,8 @@ type tunnelEditor struct {
 	secrets    map[string]tunnelSecretEdit
 	removeOpen bool
 	removeRow  int
+	server     string // the host, as the dialog names the server's side
+	accepted   bool   // the dialog closed with OK
 }
 
 // tunnelForm is the dialog's fields, as typed.
@@ -177,6 +180,7 @@ func (a *App) tunnelsPage(c *ui.Context, ed *connEditor) {
 	ui.Column(c).Height(max(200, height-118)).Gap(10).Children(func() {
 		a.tunnelEditorTable(c, te)
 	})
+	te.server = cmp.Or(strings.TrimSpace(ed.name), strings.TrimSpace(ed.addr))
 	ui.Modal(c, &te.dialog, func() { te.dialogView(c) })
 	if !te.dialog {
 		te.form.proxyPassword, te.form.upstreamPassword = "", ""
@@ -220,24 +224,21 @@ func (a *App) tunnelEditorTable(c *ui.Context, te *tunnelEditor) {
 	}
 	table := ui.Table(c, &te.table, tunnelColumns(), len(list), func(row, col int) {
 		t := &list[row]
-		muted := theme.TextMuted
-		if row == te.row {
-			muted = theme.AccentText.Alpha(0.8)
-		}
+		chosen := row == te.row
 		switch col {
 		case 0:
-			tunnelTypeCell(c, t)
+			tunnelTypeCell(c, t, chosen)
 		case 1:
 			ui.Row(c).Gap(6).Children(func() {
-				tunnelAddressCell(c, t, nil, "")
+				tunnelAddressCell(c, t, nil, "", chosen)
 				if !config.IsLoopback(t.ListenHost) {
-					ui.Icon(c, icons.Get("triangle-alert")).FontSize(13).TextColor(theme.Warning).Tooltip(publicWarning(t.Kind))
+					ui.Icon(c, icons.Get("triangle-alert")).FontSize(13).TextColor(rowInk(chosen, theme.Warning)).Tooltip(publicWarning(t.Kind))
 				}
 			})
 		case 2:
 			text := ui.Text(c, tunnelTarget(t)).MaxLines(2).Tooltip(tunnelTarget(t))
 			if t.Kind == config.TunnelDynamic {
-				text.TextColor(muted)
+				text.TextColor(rowInk(chosen, theme.TextMuted))
 			}
 		case 3:
 			ui.Row(c).Gap(4).Children(func() {
@@ -295,7 +296,7 @@ func (te *tunnelEditor) open(row int) {
 		t = te.list[row]
 	}
 	f := tunnelForm{kind: t.Kind, keep: t, enabled: t.Enabled(), targetHost: t.TargetHost, listenHost: t.ListenHost,
-		name: t.Name, description: t.Description, socket: t.TargetSocket, socketMode: t.TargetSocket != "", mixed: t.Mixed, proxyUser: t.ProxyUser,
+		name: t.Name, description: strings.Join(strings.Fields(t.Description), " "), socket: t.TargetSocket, socketMode: t.TargetSocket != "", mixed: t.Mixed, proxyUser: t.ProxyUser,
 		allow: strings.Join(t.AllowFrom, "\n"), maxConns: tunnelLimitText(t.MaxConns), rate: tunnelLimitText(t.RateKBps), idle: tunnelLimitText(t.IdleSeconds)}
 	if p, err := sshx.ParseTunnelUpstream(t.Upstream); err == nil && p != nil {
 		f.upstreamKind, f.upstreamAddr, f.upstreamUser = p.Kind, sshx.ProxyAddr(p), p.User
@@ -311,7 +312,7 @@ func (te *tunnelEditor) open(row int) {
 	} else {
 		f.listenHost = ""
 	}
-	te.form, te.editing, te.dialog = f, row, true
+	te.form, te.editing, te.dialog, te.accepted = f, row, true, false
 }
 
 func tunnelLimitText(value int) string {
@@ -528,7 +529,7 @@ func (te *tunnelEditor) saveDialog() {
 		te.row = len(te.list) - 1
 	}
 	te.form.proxyPassword, te.form.upstreamPassword = "", ""
-	te.dialog = false
+	te.dialog, te.accepted = false, true
 }
 
 // publicWarning says who else can use a tunnel of kind that listens on
@@ -560,9 +561,18 @@ func (te *tunnelEditor) dialogView(c *ui.Context) {
 		title = locales.TunnelChange()
 	}
 	width, height := c.Size()
-	ui.Column(c).Width(min(530, width-48)).Gap(10).Children(func() {
+	ui.Column(c).Width(min(800, width-60)).Gap(12).Children(func() {
 		ui.Text(c, title).FontSize(15).Bold()
-		ui.Scroll(c).MaxHeight(max(150, height-155)).Children(func() {
+		ui.Scroll(c).MaxHeight(max(150, height-155)).Gap(12).Children(func() {
+			// What the lists show to tell the tunnel from others.
+			ui.Row(c).Gap(12).Shrink(0).Children(func() {
+				ui.Field(c, locales.FieldName(), func() {
+					input(ui.TextInput(c.Key("tunnel-name"), &f.name).Placeholder(locales.TunNamePlaceholder()))
+				}).Grow(2).Basis(0).MinWidth(0)
+				ui.Field(c, locales.TunDescription(), func() {
+					input(ui.TextInput(c.Key("tunnel-description"), &f.description).Placeholder(locales.TunNotePlaceholder()))
+				}).Grow(3).Basis(0).MinWidth(0)
+			})
 			ui.Form(c, func() {
 				ui.Field(c, locales.FieldTunnelType(), func() {
 					kinds := config.TunnelKinds
@@ -571,72 +581,26 @@ func (te *tunnelEditor) dialogView(c *ui.Context) {
 						labels[i] = tunnelKindLabel(k)
 					}
 					chosen := tunnelKindLabel(f.kind)
-					if ui.Select(c, &chosen, labels).Width(200).Changed() {
-						f.kind = kinds[max(0, slices.Index(labels, chosen))]
-						f.acknowledged = false
-					}
-				}).Description(kindHint(f.kind))
-				ui.Field(c, locales.FieldListenPort(), func() {
-					input(ui.TextInput(c.Key("tunnel-listen-port"), &f.listenPort).Width(90).AutoFocus())
-				}).Description(locales.TunPortHint()).Error(errs[fieldListenPort])
-				loopback := locales.TunnelLoopbackNote()
-				if remoteSide(f.kind) {
-					loopback = locales.TunnelLoopbackNoteRemote()
-				}
-				if f.public {
-					loopback = ""
-				}
-				ui.Field(c, "", func() {
-					if ui.Checkbox(c, &f.public, locales.TunnelOtherHosts()).Changed() && f.public && strings.TrimSpace(f.listenHost) == "" {
-						f.listenHost = "0.0.0.0"
-					}
-				}).Description(loopback)
-				if f.public {
-					ui.Field(c, locales.FieldListenAddr(), func() {
-						if input(ui.TextInput(c.Key("tunnel-listen-host"), &f.listenHost).Width(200)).Changed() {
+					ui.Row(c).Gap(14).AlignItems(ui.Center).Children(func() {
+						if ui.Select(c, &chosen, labels).Width(200).Shrink(0).Changed() {
+							f.kind = kinds[max(0, slices.Index(labels, chosen))]
 							f.acknowledged = false
 						}
-					}).Error(errs[fieldListenHost])
-					if !config.IsLoopback(strings.TrimSpace(f.listenHost)) {
-						f.exposure(c, errs)
-					}
-				}
-				if f.kind == config.TunnelLocal {
-					ui.Checkbox(c, &f.socketMode, locales.TunSocketMode())
-				}
-				if f.kind == config.TunnelLocal && f.socketMode {
-					ui.Field(c, locales.TunSocketPath(), func() {
-						input(ui.TextInput(c.Key("tunnel-unix"), &f.socket).Placeholder("/var/run/docker.sock"))
-					}).Error(errs[fieldTunnelSocket])
-				} else if !f.kind.IsProxy() {
-					placeholder := locales.TargetHostPlaceholderLocal()
-					if remoteSide(f.kind) {
-						placeholder = locales.TargetHostPlaceholderRemote()
-					}
-					ui.Field(c, locales.FieldTargetHost(), func() {
-						input(ui.TextInput(c.Key("tunnel-target-host"), &f.targetHost).Placeholder(placeholder))
-					}).Error(errs[fieldTargetHost])
-					ui.Field(c, locales.FieldTargetPort(), func() {
-						input(ui.TextInput(c.Key("tunnel-target-port"), &f.targetPort).Width(90))
-					}).Error(errs[fieldTargetPort])
-				}
-				if f.kind.IsProxy() {
-					if !f.kind.IsRemote() {
-						ui.Checkbox(c, &f.mixed, locales.TunMixed())
-					}
-					ui.Field(c, locales.TunUser(), func() {
-						input(ui.TextInput(c.Key("tunnel-proxy-user"), &f.proxyUser))
+						hint, example := kindHint(f.kind)
+						ui.Icon(c, icons.Get("info")).FontSize(16).TextColor(theme.Accent).Shrink(0)
+						ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
+							ui.Text(c, hint).FontWeight(600).FillWidth()
+							widgets.Muted(c, example).FontSize(12).FillWidth()
+						})
 					})
-					if strings.TrimSpace(f.proxyUser) != "" {
-						tunnelPasswordField(c.Key("tunnel-password"), locales.TunProxyPassword(), &f.proxyPassword, &f.showProxy, errs[fieldTunnelAuth], input)
-					}
-				}
-				if f.kind.IsRemote() {
-					f.upstreamFields(c, errs, input)
-				}
-				ui.Field(c, "", func() {
-					ui.Checkbox(c, &f.enabled, locales.TunnelStartWithSession())
 				})
+			})
+			f.sides(c, te.server, errs, input)
+			if f.public && !config.IsLoopback(strings.TrimSpace(f.listenHost)) {
+				ui.Form(c, func() { f.exposure(c, errs) })
+			}
+			ui.Form(c, func() {
+				ui.Checkbox(c, &f.enabled, locales.TunnelStartWithSession())
 				ui.Checkbox(c, &f.advanced, locales.SectionAdvanced())
 				if f.advanced || errs[fieldTunnelAllow] != "" || errs[fieldTunnelMax] != "" || errs[fieldTunnelRate] != "" || errs[fieldTunnelIdle] != "" {
 					f.advancedFields(c, errs, input)
@@ -668,21 +632,143 @@ func (te *tunnelEditor) dialogView(c *ui.Context) {
 	}
 }
 
-// kindHint says what a tunnel of kind does.
-func kindHint(k config.TunnelKind) string {
+// sides are the two ends of the tunnel as cards: this computer always on
+// the left and the server on the right, with an arrow between them from
+// the one that listens to the one that connects to the target.
+func (f *tunnelForm) sides(c *ui.Context, server string, errs map[tunnelField]string, input func(ui.Element) ui.Element) {
+	remote := remoteSide(f.kind)
+	listen := func() { f.listenFields(c, errs, input) }
+	target := func() { f.targetFields(c, errs, input) }
+	role := locales.TunSideTarget()
+	if f.kind.IsProxy() {
+		role = locales.TunSideExit()
+	}
+	arrow := "arrow-right"
+	if remote {
+		arrow = "arrow-left"
+	}
+	ui.Row(c).Gap(8).AlignItems(ui.Stretch).Shrink(0).Children(func() {
+		if remote {
+			tunnelSide(c.Key("side-local"), "monitor", locales.TunSideLocal(), "", role, false, target)
+		} else {
+			tunnelSide(c.Key("side-local"), "monitor", locales.TunSideLocal(), "", locales.TunSideListen(), true, listen)
+		}
+		ui.Column(c).Width(36).Shrink(0).Gap(2).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+			ui.Icon(c, icons.Get("lock")).FontSize(12).TextColor(theme.TextMuted)
+			ui.Text(c, "SSH").FontSize(11).FontWeight(600).TextColor(theme.TextMuted)
+			ui.Icon(c, icons.Get(arrow)).FontSize(22).TextColor(theme.Accent)
+		})
+		if remote {
+			tunnelSide(c.Key("side-server"), "server", locales.TunSideServer(), server, locales.TunSideListen(), true, listen)
+		} else {
+			tunnelSide(c.Key("side-server"), "server", locales.TunSideServer(), server, role, false, target)
+		}
+	})
+}
+
+// tunnelSide is one end of the tunnel: which machine it is, what it does
+// there, and the fields fn builds. The end that listens stands out.
+func tunnelSide(c *ui.Context, icon, title, name, role string, listens bool, fn func()) {
+	line, tint := theme.Border, theme.TextMuted
+	if listens {
+		line, tint = theme.Accent.Alpha(0.55), theme.Accent
+	}
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(12).Padding(12).Radius(8).Border(1, line).Background(tint.Alpha(0.05)).Role(ui.RoleGroup).Label(title).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Icon(c, icons.Get(icon)).FontSize(18).TextColor(tint).Shrink(0)
+			ui.Text(c, title).Bold().SingleLine().Shrink(0)
+			ui.Text(c, name).FontSize(12).TextColor(theme.TextMuted).SingleLine().Ellipsis("…").Tooltip(name).Grow(1).MinWidth(0)
+			ui.Text(c, role).FontSize(11).FontWeight(600).TextColor(tint).Background(tint.Alpha(0.14)).Padding(2, 7).Radius(8).SingleLine().Shrink(0)
+		})
+		fn()
+	})
+}
+
+// listenFields are where the tunnel listens, and who may connect.
+func (f *tunnelForm) listenFields(c *ui.Context, errs map[tunnelField]string, input func(ui.Element) ui.Element) {
+	ui.Field(c, locales.FieldListenPort(), func() {
+		input(ui.TextInput(c.Key("tunnel-listen-port"), &f.listenPort).Width(110).Placeholder(locales.TunAutomatic()).AutoFocus())
+	}).Description(locales.TunPortHint()).Error(errs[fieldListenPort])
+	ui.Column(c).Gap(5).Children(func() {
+		if ui.Checkbox(c, &f.public, locales.TunnelOtherHosts()).Changed() && f.public && strings.TrimSpace(f.listenHost) == "" {
+			f.listenHost = "0.0.0.0"
+		}
+		switch {
+		case f.public:
+		case remoteSide(f.kind):
+			widgets.Muted(c, locales.TunnelLoopbackNoteRemote()).FontSize(12).FillWidth()
+		default:
+			widgets.Muted(c, locales.TunnelLoopbackNote()).FontSize(12).FillWidth()
+		}
+	})
+	if f.public {
+		ui.Field(c, locales.FieldListenAddr(), func() {
+			if input(ui.TextInput(c.Key("tunnel-listen-host"), &f.listenHost)).Changed() {
+				f.acknowledged = false
+			}
+		}).Error(errs[fieldListenHost])
+	}
+	if f.kind.IsProxy() {
+		if !f.kind.IsRemote() {
+			ui.Checkbox(c, &f.mixed, locales.TunMixed())
+		}
+		ui.Field(c, locales.TunUser(), func() {
+			input(ui.TextInput(c.Key("tunnel-proxy-user"), &f.proxyUser))
+		})
+		if strings.TrimSpace(f.proxyUser) != "" {
+			tunnelPasswordField(c.Key("tunnel-password"), locales.TunProxyPassword(), &f.proxyPassword, &f.showProxy, errs[fieldTunnelAuth], input)
+		}
+	}
+}
+
+// targetFields are what the other end connects to: the target, or for a
+// proxy how its connections leave.
+func (f *tunnelForm) targetFields(c *ui.Context, errs map[tunnelField]string, input func(ui.Element) ui.Element) {
+	remote := remoteSide(f.kind)
+	switch {
+	case f.kind.IsProxy() && remote:
+		widgets.Muted(c, locales.TunExitLocalNote()).FontSize(12).FillWidth()
+	case f.kind.IsProxy():
+		widgets.Muted(c, locales.TunExitServerNote()).FontSize(12).FillWidth()
+	case f.kind == config.TunnelLocal && f.socketMode:
+		ui.Field(c, locales.TunSocketPath(), func() {
+			input(ui.TextInput(c.Key("tunnel-unix"), &f.socket).Placeholder("/var/run/docker.sock"))
+		}).Error(errs[fieldTunnelSocket])
+	default:
+		placeholder, note := locales.TargetHostPlaceholderLocal(), locales.TunTargetServerNote()
+		if remote {
+			placeholder, note = locales.TargetHostPlaceholderRemote(), locales.TunTargetLocalNote()
+		}
+		ui.Field(c, locales.FieldTargetPort(), func() {
+			input(ui.TextInput(c.Key("tunnel-target-port"), &f.targetPort).Width(110))
+		}).Error(errs[fieldTargetPort])
+		ui.Field(c, locales.FieldTargetHost(), func() {
+			input(ui.TextInput(c.Key("tunnel-target-host"), &f.targetHost).Placeholder(placeholder))
+		}).Description(note).Error(errs[fieldTargetHost])
+	}
+	if f.kind == config.TunnelLocal {
+		ui.Checkbox(c, &f.socketMode, locales.TunSocketMode())
+	}
+	if remote {
+		f.upstreamFields(c, errs, input)
+	}
+}
+
+// kindHint says what a tunnel of kind is for, and gives an example.
+func kindHint(k config.TunnelKind) (hint, example string) {
 	switch k {
 	case config.TunnelRemote:
-		return locales.TunnelHintRemote()
+		return locales.TunnelHintRemote(), locales.TunExampleRemote()
 	case config.TunnelDynamic:
-		return locales.TunnelHintDynamic()
+		return locales.TunnelHintDynamic(), locales.TunExampleDynamic()
 	case config.TunnelHTTP:
-		return locales.TunHintHTTP()
+		return locales.TunHintHTTP(), locales.TunExampleHTTP()
 	case config.TunnelRemoteDynamic:
-		return locales.TunHintRemoteDynamic()
+		return locales.TunHintRemoteDynamic(), locales.TunExampleRemoteDynamic()
 	case config.TunnelRemoteHTTP:
-		return locales.TunHintRemoteHTTP()
+		return locales.TunHintRemoteHTTP(), locales.TunExampleRemoteHTTP()
 	}
-	return locales.TunnelHintLocal()
+	return locales.TunnelHintLocal(), locales.TunExampleLocal()
 }
 
 func (f *tunnelForm) exposure(c *ui.Context, errs map[tunnelField]string) {
@@ -758,8 +844,6 @@ func (f *tunnelForm) upstreamFields(c *ui.Context, errs map[tunnelField]string, 
 }
 
 func (f *tunnelForm) advancedFields(c *ui.Context, errs map[tunnelField]string, input func(ui.Element) ui.Element) {
-	ui.Field(c, locales.FieldName(), func() { input(ui.TextInput(c, &f.name)) })
-	ui.Field(c, locales.TunDescription(), func() { ui.TextArea(c, &f.description).Lines(2, 3) })
 	ui.Field(c, locales.TunAllow(), func() {
 		ui.TextArea(c, &f.allow).Lines(2, 4).Placeholder("127.0.0.1\n192.168.1.0/24")
 	}).Description(locales.TunAllowHint()).Error(errs[fieldTunnelAllow])
@@ -775,7 +859,7 @@ func (f *tunnelForm) advancedFields(c *ui.Context, errs map[tunnelField]string, 
 	widgets.Muted(c, locales.TunLimitsHint()).FontSize(12)
 }
 
-func tunnelTypeCell(c *ui.Context, t *config.Tunnel) {
+func tunnelTypeCell(c *ui.Context, t *config.Tunnel, chosen bool) {
 	label, name := tunnelKindLabel(t.Kind), tunnelName(t)
 	icon := "arrow-down-to-line"
 	if t.Kind.IsRemote() {
@@ -783,6 +867,14 @@ func tunnelTypeCell(c *ui.Context, t *config.Tunnel) {
 	}
 	if t.Kind.IsProxy() {
 		icon = "network"
+	}
+	// Under the name: the kind, unless it is the name, and the note.
+	sub := []string{}
+	if t.Name != "" {
+		sub = append(sub, label)
+	}
+	if t.Description != "" {
+		sub = append(sub, strings.Join(strings.Fields(t.Description), " "))
 	}
 	tooltip := name + " · " + label
 	if t.Description != "" {
@@ -792,8 +884,8 @@ func tunnelTypeCell(c *ui.Context, t *config.Tunnel) {
 		ui.Icon(c, icons.Get(icon)).FontSize(13).Shrink(0)
 		ui.Column(c).MinWidth(0).Grow(1).Tooltip(tooltip).Children(func() {
 			ui.Text(c, name).MaxLines(2)
-			if t.Name != "" {
-				widgets.Muted(c, label).FontSize(11).SingleLine()
+			if len(sub) > 0 {
+				widgets.Muted(c, strings.Join(sub, " · ")).TextColor(rowInk(chosen, theme.TextMuted)).FontSize(11).SingleLine().Ellipsis("…")
 			}
 		})
 	})

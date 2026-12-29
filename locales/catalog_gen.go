@@ -3418,6 +3418,416 @@ func (msgs Messages) PasswordOnTheWay(host string) string {
 	return Catalog.Format(msgs.locale, "passwordOnTheWay", map[string]any{"host": host})
 }
 
+// TunSideLocal says "This computer"
+// in the language the app shows.
+func TunSideLocal() string { return In(i18n.Locale()).TunSideLocal() }
+
+// TunSideLocal says "This computer"
+// in the language of msgs.
+func (msgs Messages) TunSideLocal() string {
+	return Catalog.Format(msgs.locale, "tunSideLocal", nil)
+}
+
+// TunSideServer says "Server"
+// in the language the app shows.
+func TunSideServer() string { return In(i18n.Locale()).TunSideServer() }
+
+// TunSideServer says "Server"
+// in the language of msgs.
+func (msgs Messages) TunSideServer() string {
+	return Catalog.Format(msgs.locale, "tunSideServer", nil)
+}
+
+// TunSideListen says "Listens"
+// in the language the app shows.
+func TunSideListen() string { return In(i18n.Locale()).TunSideListen() }
+
+// TunSideListen says "Listens"
+// in the language of msgs.
+func (msgs Messages) TunSideListen() string {
+	return Catalog.Format(msgs.locale, "tunSideListen", nil)
+}
+
+// TunSideTarget says "Target"
+// in the language the app shows.
+func TunSideTarget() string { return In(i18n.Locale()).TunSideTarget() }
+
+// TunSideTarget says "Target"
+// in the language of msgs.
+func (msgs Messages) TunSideTarget() string {
+	return Catalog.Format(msgs.locale, "tunSideTarget", nil)
+}
+
+// TunSideExit says "Exit"
+// in the language the app shows.
+func TunSideExit() string { return In(i18n.Locale()).TunSideExit() }
+
+// TunSideExit says "Exit"
+// in the language of msgs.
+func (msgs Messages) TunSideExit() string {
+	return Catalog.Format(msgs.locale, "tunSideExit", nil)
+}
+
+// TunTargetServerNote says "127.0.0.1 is the server itself; or a host the server can reach."
+// in the language the app shows.
+func TunTargetServerNote() string { return In(i18n.Locale()).TunTargetServerNote() }
+
+// TunTargetServerNote says "127.0.0.1 is the server itself; or a host the server can reach."
+// in the language of msgs.
+func (msgs Messages) TunTargetServerNote() string {
+	return Catalog.Format(msgs.locale, "tunTargetServerNote", nil)
+}
+
+// TunTargetLocalNote says "127.0.0.1 is this computer; or a host it can reach."
+// in the language the app shows.
+func TunTargetLocalNote() string { return In(i18n.Locale()).TunTargetLocalNote() }
+
+// TunTargetLocalNote says "127.0.0.1 is this computer; or a host it can reach."
+// in the language of msgs.
+func (msgs Messages) TunTargetLocalNote() string {
+	return Catalog.Format(msgs.locale, "tunTargetLocalNote", nil)
+}
+
+// TunExitServerNote says "The server makes the connections, to the addresses the programs using the proxy ask for."
+// in the language the app shows.
+func TunExitServerNote() string { return In(i18n.Locale()).TunExitServerNote() }
+
+// TunExitServerNote says "The server makes the connections, to the addresses the programs using the proxy ask for."
+// in the language of msgs.
+func (msgs Messages) TunExitServerNote() string {
+	return Catalog.Format(msgs.locale, "tunExitServerNote", nil)
+}
+
+// TunExitLocalNote says "This computer makes the connections, to the addresses the programs using the proxy ask for."
+// in the language the app shows.
+func TunExitLocalNote() string { return In(i18n.Locale()).TunExitLocalNote() }
+
+// TunExitLocalNote says "This computer makes the connections, to the addresses the programs using the proxy ask for."
+// in the language of msgs.
+func (msgs Messages) TunExitLocalNote() string {
+	return Catalog.Format(msgs.locale, "tunExitLocalNote", nil)
+}
+
+// TunNamePlaceholder says "Such as Test database"
+// in the language the app shows.
+func TunNamePlaceholder() string { return In(i18n.Locale()).TunNamePlaceholder() }
+
+// TunNamePlaceholder says "Such as Test database"
+// in the language of msgs.
+func (msgs Messages) TunNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "tunNamePlaceholder", nil)
+}
+
+// TunNotePlaceholder says "What it is for, optional"
+// in the language the app shows.
+func TunNotePlaceholder() string { return In(i18n.Locale()).TunNotePlaceholder() }
+
+// TunNotePlaceholder says "What it is for, optional"
+// in the language of msgs.
+func (msgs Messages) TunNotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "tunNotePlaceholder", nil)
+}
+
+// TunExampleLocal says "For example, connect to the server's database, or open a page only its network can reach."
+// in the language the app shows.
+func TunExampleLocal() string { return In(i18n.Locale()).TunExampleLocal() }
+
+// TunExampleLocal says "For example, connect to the server's database, or open a page only its network can reach."
+// in the language of msgs.
+func (msgs Messages) TunExampleLocal() string {
+	return Catalog.Format(msgs.locale, "tunExampleLocal", nil)
+}
+
+// TunExampleRemote says "For example, open on the server a website you are developing here."
+// in the language the app shows.
+func TunExampleRemote() string { return In(i18n.Locale()).TunExampleRemote() }
+
+// TunExampleRemote says "For example, open on the server a website you are developing here."
+// in the language of msgs.
+func (msgs Messages) TunExampleRemote() string {
+	return Catalog.Format(msgs.locale, "tunExampleRemote", nil)
+}
+
+// TunExampleDynamic says "For example, have a browser reach websites and the server's network through it."
+// in the language the app shows.
+func TunExampleDynamic() string { return In(i18n.Locale()).TunExampleDynamic() }
+
+// TunExampleDynamic says "For example, have a browser reach websites and the server's network through it."
+// in the language of msgs.
+func (msgs Messages) TunExampleDynamic() string {
+	return Catalog.Format(msgs.locale, "tunExampleDynamic", nil)
+}
+
+// TunExampleHTTP says "For example, for programs that only take an HTTP proxy, such as npm and pip."
+// in the language the app shows.
+func TunExampleHTTP() string { return In(i18n.Locale()).TunExampleHTTP() }
+
+// TunExampleHTTP says "For example, for programs that only take an HTTP proxy, such as npm and pip."
+// in the language of msgs.
+func (msgs Messages) TunExampleHTTP() string {
+	return Catalog.Format(msgs.locale, "tunExampleHTTP", nil)
+}
+
+// TunExampleRemoteDynamic says "For example, reach the internet from a server that has no access of its own."
+// in the language the app shows.
+func TunExampleRemoteDynamic() string { return In(i18n.Locale()).TunExampleRemoteDynamic() }
+
+// TunExampleRemoteDynamic says "For example, reach the internet from a server that has no access of its own."
+// in the language of msgs.
+func (msgs Messages) TunExampleRemoteDynamic() string {
+	return Catalog.Format(msgs.locale, "tunExampleRemoteDynamic", nil)
+}
+
+// TunExampleRemoteHTTP says "For example, have apt and curl download on a server that has no internet access."
+// in the language the app shows.
+func TunExampleRemoteHTTP() string { return In(i18n.Locale()).TunExampleRemoteHTTP() }
+
+// TunExampleRemoteHTTP says "For example, have apt and curl download on a server that has no internet access."
+// in the language of msgs.
+func (msgs Messages) TunExampleRemoteHTTP() string {
+	return Catalog.Format(msgs.locale, "tunExampleRemoteHTTP", nil)
+}
+
+// TunScopeHost says "This server"
+// in the language the app shows.
+func TunScopeHost() string { return In(i18n.Locale()).TunScopeHost() }
+
+// TunScopeHost says "This server"
+// in the language of msgs.
+func (msgs Messages) TunScopeHost() string {
+	return Catalog.Format(msgs.locale, "tunScopeHost", nil)
+}
+
+// TunScopeAll says "All servers"
+// in the language the app shows.
+func TunScopeAll() string { return In(i18n.Locale()).TunScopeAll() }
+
+// TunScopeAll says "All servers"
+// in the language of msgs.
+func (msgs Messages) TunScopeAll() string {
+	return Catalog.Format(msgs.locale, "tunScopeAll", nil)
+}
+
+// TunRunningCount says "Running {count}"
+// in the language the app shows.
+func TunRunningCount(count string) string { return In(i18n.Locale()).TunRunningCount(count) }
+
+// TunRunningCount says "Running {count}"
+// in the language of msgs.
+func (msgs Messages) TunRunningCount(count string) string {
+	return Catalog.Format(msgs.locale, "tunRunningCount", map[string]any{"count": count})
+}
+
+// TunFailedCount says "Failed {count}"
+// in the language the app shows.
+func TunFailedCount(count string) string { return In(i18n.Locale()).TunFailedCount(count) }
+
+// TunFailedCount says "Failed {count}"
+// in the language of msgs.
+func (msgs Messages) TunFailedCount(count string) string {
+	return Catalog.Format(msgs.locale, "tunFailedCount", map[string]any{"count": count})
+}
+
+// TunLayout says "Layout"
+// in the language the app shows.
+func TunLayout() string { return In(i18n.Locale()).TunLayout() }
+
+// TunLayout says "Layout"
+// in the language of msgs.
+func (msgs Messages) TunLayout() string {
+	return Catalog.Format(msgs.locale, "tunLayout", nil)
+}
+
+// TunLayoutCards says "Cards"
+// in the language the app shows.
+func TunLayoutCards() string { return In(i18n.Locale()).TunLayoutCards() }
+
+// TunLayoutCards says "Cards"
+// in the language of msgs.
+func (msgs Messages) TunLayoutCards() string {
+	return Catalog.Format(msgs.locale, "tunLayoutCards", nil)
+}
+
+// TunLayoutTable says "List"
+// in the language the app shows.
+func TunLayoutTable() string { return In(i18n.Locale()).TunLayoutTable() }
+
+// TunLayoutTable says "List"
+// in the language of msgs.
+func (msgs Messages) TunLayoutTable() string {
+	return Catalog.Format(msgs.locale, "tunLayoutTable", nil)
+}
+
+// TunLayoutDetail says "Details"
+// in the language the app shows.
+func TunLayoutDetail() string { return In(i18n.Locale()).TunLayoutDetail() }
+
+// TunLayoutDetail says "Details"
+// in the language of msgs.
+func (msgs Messages) TunLayoutDetail() string {
+	return Catalog.Format(msgs.locale, "tunLayoutDetail", nil)
+}
+
+// TunAllInterfaces says "All interfaces:{port}"
+// in the language the app shows.
+func TunAllInterfaces(port string) string { return In(i18n.Locale()).TunAllInterfaces(port) }
+
+// TunAllInterfaces says "All interfaces:{port}"
+// in the language of msgs.
+func (msgs Messages) TunAllInterfaces(port string) string {
+	return Catalog.Format(msgs.locale, "tunAllInterfaces", map[string]any{"port": port})
+}
+
+// TunPublicTag says "Open to others"
+// in the language the app shows.
+func TunPublicTag() string { return In(i18n.Locale()).TunPublicTag() }
+
+// TunPublicTag says "Open to others"
+// in the language of msgs.
+func (msgs Messages) TunPublicTag() string {
+	return Catalog.Format(msgs.locale, "tunPublicTag", nil)
+}
+
+// TunNoConnections says "No connections yet"
+// in the language the app shows.
+func TunNoConnections() string { return In(i18n.Locale()).TunNoConnections() }
+
+// TunNoConnections says "No connections yet"
+// in the language of msgs.
+func (msgs Messages) TunNoConnections() string {
+	return Catalog.Format(msgs.locale, "tunNoConnections", nil)
+}
+
+// TunStartHint says "Turn on the switch to start it"
+// in the language the app shows.
+func TunStartHint() string { return In(i18n.Locale()).TunStartHint() }
+
+// TunStartHint says "Turn on the switch to start it"
+// in the language of msgs.
+func (msgs Messages) TunStartHint() string {
+	return Catalog.Format(msgs.locale, "tunStartHint", nil)
+}
+
+// TunChangePort says "Change port"
+// in the language the app shows.
+func TunChangePort() string { return In(i18n.Locale()).TunChangePort() }
+
+// TunChangePort says "Change port"
+// in the language of msgs.
+func (msgs Messages) TunChangePort() string {
+	return Catalog.Format(msgs.locale, "tunChangePort", nil)
+}
+
+// TunDeleteQuestion says "Delete the tunnel {name}? It stops at once, and its saved proxy passwords are deleted too."
+// in the language the app shows.
+func TunDeleteQuestion(name string) string { return In(i18n.Locale()).TunDeleteQuestion(name) }
+
+// TunDeleteQuestion says "Delete the tunnel {name}? It stops at once, and its saved proxy passwords are deleted too."
+// in the language of msgs.
+func (msgs Messages) TunDeleteQuestion(name string) string {
+	return Catalog.Format(msgs.locale, "tunDeleteQuestion", map[string]any{"name": name})
+}
+
+// TunStopAllQuestion says "Stop all tunnels ({count}) and close the connections using them?"
+// in the language the app shows.
+func TunStopAllQuestion(count string) string { return In(i18n.Locale()).TunStopAllQuestion(count) }
+
+// TunStopAllQuestion says "Stop all tunnels ({count}) and close the connections using them?"
+// in the language of msgs.
+func (msgs Messages) TunStopAllQuestion(count string) string {
+	return Catalog.Format(msgs.locale, "tunStopAllQuestion", map[string]any{"count": count})
+}
+
+// TunStatActive says "Open now"
+// in the language the app shows.
+func TunStatActive() string { return In(i18n.Locale()).TunStatActive() }
+
+// TunStatActive says "Open now"
+// in the language of msgs.
+func (msgs Messages) TunStatActive() string {
+	return Catalog.Format(msgs.locale, "tunStatActive", nil)
+}
+
+// TunStatTotal says "Total"
+// in the language the app shows.
+func TunStatTotal() string { return In(i18n.Locale()).TunStatTotal() }
+
+// TunStatTotal says "Total"
+// in the language of msgs.
+func (msgs Messages) TunStatTotal() string {
+	return Catalog.Format(msgs.locale, "tunStatTotal", nil)
+}
+
+// TunStatUp says "Sent"
+// in the language the app shows.
+func TunStatUp() string { return In(i18n.Locale()).TunStatUp() }
+
+// TunStatUp says "Sent"
+// in the language of msgs.
+func (msgs Messages) TunStatUp() string {
+	return Catalog.Format(msgs.locale, "tunStatUp", nil)
+}
+
+// TunStatDown says "Received"
+// in the language the app shows.
+func TunStatDown() string { return In(i18n.Locale()).TunStatDown() }
+
+// TunStatDown says "Received"
+// in the language of msgs.
+func (msgs Messages) TunStatDown() string {
+	return Catalog.Format(msgs.locale, "tunStatDown", nil)
+}
+
+// TunRecentTraffic says "Recent traffic"
+// in the language the app shows.
+func TunRecentTraffic() string { return In(i18n.Locale()).TunRecentTraffic() }
+
+// TunRecentTraffic says "Recent traffic"
+// in the language of msgs.
+func (msgs Messages) TunRecentTraffic() string {
+	return Catalog.Format(msgs.locale, "tunRecentTraffic", nil)
+}
+
+// TunRecentConns says "Recently closed connections"
+// in the language the app shows.
+func TunRecentConns() string { return In(i18n.Locale()).TunRecentConns() }
+
+// TunRecentConns says "Recently closed connections"
+// in the language of msgs.
+func (msgs Messages) TunRecentConns() string {
+	return Catalog.Format(msgs.locale, "tunRecentConns", nil)
+}
+
+// TunWay says "Route"
+// in the language the app shows.
+func TunWay() string { return In(i18n.Locale()).TunWay() }
+
+// TunWay says "Route"
+// in the language of msgs.
+func (msgs Messages) TunWay() string {
+	return Catalog.Format(msgs.locale, "tunWay", nil)
+}
+
+// TunBackgroundStart says "Start in the background with the app"
+// in the language the app shows.
+func TunBackgroundStart() string { return In(i18n.Locale()).TunBackgroundStart() }
+
+// TunBackgroundStart says "Start in the background with the app"
+// in the language of msgs.
+func (msgs Messages) TunBackgroundStart() string {
+	return Catalog.Format(msgs.locale, "tunBackgroundStart", nil)
+}
+
+// TunEmptyNote says "Tunnels connect this computer and the server through SSH, such as to use the server's database here."
+// in the language the app shows.
+func TunEmptyNote() string { return In(i18n.Locale()).TunEmptyNote() }
+
+// TunEmptyNote says "Tunnels connect this computer and the server through SSH, such as to use the server's database here."
+// in the language of msgs.
+func (msgs Messages) TunEmptyNote() string {
+	return Catalog.Format(msgs.locale, "tunEmptyNote", nil)
+}
+
 // TunnelsApplyNote says "OK applies the changes at once to sessions already connected."
 // in the language the app shows.
 func TunnelsApplyNote() string { return In(i18n.Locale()).TunnelsApplyNote() }
@@ -6048,31 +6458,31 @@ func (msgs Messages) TunKindRemoteHTTP() string {
 	return Catalog.Format(msgs.locale, "tunKindRemoteHTTP", nil)
 }
 
-// TunHintHTTP says "Listens here as an HTTP proxy; connections exit from the server."
+// TunHintHTTP says "Browse through the server's network (HTTP proxy)"
 // in the language the app shows.
 func TunHintHTTP() string { return In(i18n.Locale()).TunHintHTTP() }
 
-// TunHintHTTP says "Listens here as an HTTP proxy; connections exit from the server."
+// TunHintHTTP says "Browse through the server's network (HTTP proxy)"
 // in the language of msgs.
 func (msgs Messages) TunHintHTTP() string {
 	return Catalog.Format(msgs.locale, "tunHintHTTP", nil)
 }
 
-// TunHintRemoteDynamic says "Listens on the server as a SOCKS5 proxy; connections exit from this computer."
+// TunHintRemoteDynamic says "Let the server use this computer's network (SOCKS5 proxy)"
 // in the language the app shows.
 func TunHintRemoteDynamic() string { return In(i18n.Locale()).TunHintRemoteDynamic() }
 
-// TunHintRemoteDynamic says "Listens on the server as a SOCKS5 proxy; connections exit from this computer."
+// TunHintRemoteDynamic says "Let the server use this computer's network (SOCKS5 proxy)"
 // in the language of msgs.
 func (msgs Messages) TunHintRemoteDynamic() string {
 	return Catalog.Format(msgs.locale, "tunHintRemoteDynamic", nil)
 }
 
-// TunHintRemoteHTTP says "Listens on the server as an HTTP proxy; connections exit from this computer."
+// TunHintRemoteHTTP says "Let the server use this computer's network (HTTP proxy)"
 // in the language the app shows.
 func TunHintRemoteHTTP() string { return In(i18n.Locale()).TunHintRemoteHTTP() }
 
-// TunHintRemoteHTTP says "Listens on the server as an HTTP proxy; connections exit from this computer."
+// TunHintRemoteHTTP says "Let the server use this computer's network (HTTP proxy)"
 // in the language of msgs.
 func (msgs Messages) TunHintRemoteHTTP() string {
 	return Catalog.Format(msgs.locale, "tunHintRemoteHTTP", nil)
@@ -6388,11 +6798,11 @@ func (msgs Messages) TunLimitsHint() string {
 	return Catalog.Format(msgs.locale, "tunLimitsHint", nil)
 }
 
-// TunDescription says "Description"
+// TunDescription says "Note"
 // in the language the app shows.
 func TunDescription() string { return In(i18n.Locale()).TunDescription() }
 
-// TunDescription says "Description"
+// TunDescription says "Note"
 // in the language of msgs.
 func (msgs Messages) TunDescription() string {
 	return Catalog.Format(msgs.locale, "tunDescription", nil)
@@ -6518,16 +6928,6 @@ func (msgs Messages) TunSelectOne() string {
 	return Catalog.Format(msgs.locale, "tunSelectOne", nil)
 }
 
-// TunAlreadyRunning says "This tunnel is already running or starting."
-// in the language the app shows.
-func TunAlreadyRunning() string { return In(i18n.Locale()).TunAlreadyRunning() }
-
-// TunAlreadyRunning says "This tunnel is already running or starting."
-// in the language of msgs.
-func (msgs Messages) TunAlreadyRunning() string {
-	return Catalog.Format(msgs.locale, "tunAlreadyRunning", nil)
-}
-
 // TunNotRunning says "This tunnel is not running."
 // in the language the app shows.
 func TunNotRunning() string { return In(i18n.Locale()).TunNotRunning() }
@@ -6536,18 +6936,6 @@ func TunNotRunning() string { return In(i18n.Locale()).TunNotRunning() }
 // in the language of msgs.
 func (msgs Messages) TunNotRunning() string {
 	return Catalog.Format(msgs.locale, "tunNotRunning", nil)
-}
-
-// TunStartQuestion says "Start {name} on {address}?"
-// in the language the app shows.
-func TunStartQuestion(name string, address string) string {
-	return In(i18n.Locale()).TunStartQuestion(name, address)
-}
-
-// TunStartQuestion says "Start {name} on {address}?"
-// in the language of msgs.
-func (msgs Messages) TunStartQuestion(name string, address string) string {
-	return Catalog.Format(msgs.locale, "tunStartQuestion", map[string]any{"name": name, "address": address})
 }
 
 // TunStopQuestion says "Stop {name} on {address} and close its open connections?"
@@ -6872,31 +7260,31 @@ func (msgs Messages) FieldTunnelType() string {
 	return Catalog.Format(msgs.locale, "fieldTunnelType", nil)
 }
 
-// TunnelHintLocal says "Programs on this computer connect to the listening port; the server opens the connection to the target."
+// TunnelHintLocal says "Use the server's services on this computer"
 // in the language the app shows.
 func TunnelHintLocal() string { return In(i18n.Locale()).TunnelHintLocal() }
 
-// TunnelHintLocal says "Programs on this computer connect to the listening port; the server opens the connection to the target."
+// TunnelHintLocal says "Use the server's services on this computer"
 // in the language of msgs.
 func (msgs Messages) TunnelHintLocal() string {
 	return Catalog.Format(msgs.locale, "tunnelHintLocal", nil)
 }
 
-// TunnelHintRemote says "Programs on the server connect to the listening port there; this computer opens the connection to the target."
+// TunnelHintRemote says "Let the server use this computer's services"
 // in the language the app shows.
 func TunnelHintRemote() string { return In(i18n.Locale()).TunnelHintRemote() }
 
-// TunnelHintRemote says "Programs on the server connect to the listening port there; this computer opens the connection to the target."
+// TunnelHintRemote says "Let the server use this computer's services"
 // in the language of msgs.
 func (msgs Messages) TunnelHintRemote() string {
 	return Catalog.Format(msgs.locale, "tunnelHintRemote", nil)
 }
 
-// TunnelHintDynamic says "Programs on this computer use the port as a SOCKS5 proxy; the server opens the connections they ask for."
+// TunnelHintDynamic says "Browse through the server's network (SOCKS5 proxy)"
 // in the language the app shows.
 func TunnelHintDynamic() string { return In(i18n.Locale()).TunnelHintDynamic() }
 
-// TunnelHintDynamic says "Programs on this computer use the port as a SOCKS5 proxy; the server opens the connections they ask for."
+// TunnelHintDynamic says "Browse through the server's network (SOCKS5 proxy)"
 // in the language of msgs.
 func (msgs Messages) TunnelHintDynamic() string {
 	return Catalog.Format(msgs.locale, "tunnelHintDynamic", nil)
@@ -8286,11 +8674,11 @@ func (msgs Messages) TunnelStarting() string {
 	return Catalog.Format(msgs.locale, "tunnelStarting", nil)
 }
 
-// TunnelListening says "Listening"
+// TunnelListening says "Running"
 // in the language the app shows.
 func TunnelListening() string { return In(i18n.Locale()).TunnelListening() }
 
-// TunnelListening says "Listening"
+// TunnelListening says "Running"
 // in the language of msgs.
 func (msgs Messages) TunnelListening() string {
 	return Catalog.Format(msgs.locale, "tunnelListening", nil)
@@ -8358,11 +8746,11 @@ func (msgs Messages) TunnelStop() string {
 	return Catalog.Format(msgs.locale, "tunnelStop", nil)
 }
 
-// TunnelsNone says "This host has no tunnels."
+// TunnelsNone says "No tunnels yet"
 // in the language the app shows.
 func TunnelsNone() string { return In(i18n.Locale()).TunnelsNone() }
 
-// TunnelsNone says "This host has no tunnels."
+// TunnelsNone says "No tunnels yet"
 // in the language of msgs.
 func (msgs Messages) TunnelsNone() string {
 	return Catalog.Format(msgs.locale, "tunnelsNone", nil)
@@ -8378,14 +8766,14 @@ func (msgs Messages) TunnelsOffline() string {
 	return Catalog.Format(msgs.locale, "tunnelsOffline", nil)
 }
 
-// TunnelsConfigure says "Edit tunnels…"
+// ErrTunnelForbidden says "Port {addr} is reserved by Windows or in use. Choose another, or leave it blank for a free one"
 // in the language the app shows.
-func TunnelsConfigure() string { return In(i18n.Locale()).TunnelsConfigure() }
+func ErrTunnelForbidden(addr string) string { return In(i18n.Locale()).ErrTunnelForbidden(addr) }
 
-// TunnelsConfigure says "Edit tunnels…"
+// ErrTunnelForbidden says "Port {addr} is reserved by Windows or in use. Choose another, or leave it blank for a free one"
 // in the language of msgs.
-func (msgs Messages) TunnelsConfigure() string {
-	return Catalog.Format(msgs.locale, "tunnelsConfigure", nil)
+func (msgs Messages) ErrTunnelForbidden(addr string) string {
+	return Catalog.Format(msgs.locale, "errTunnelForbidden", map[string]any{"addr": addr})
 }
 
 // ErrTunnelInUse says "Port {addr} is already in use"

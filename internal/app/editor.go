@@ -298,9 +298,9 @@ func (a *App) saveEditorFields(ed *connEditor, newID string) bool {
 		a.hosts.Add(h)
 		ed.id = h.ID
 	}
+	previousTunnels, previousHost := h.Tunnels, h.Clone()
 	port, _ := strconv.Atoi(strings.TrimSpace(ed.port))
 	h.Name, h.Addr, h.Port, h.Notes = strings.TrimSpace(ed.name), strings.TrimSpace(ed.addr), port, ed.notes
-	previousTunnels := h.Tunnels
 	wasRDP := h.IsRDP()
 	wasTelnet := h.Kind == config.KindTelnet
 	wasExecAllowed := execAllowed(h)
@@ -341,6 +341,11 @@ func (a *App) saveEditorFields(ed *connEditor, newID string) bool {
 	}
 	if h.Kind == config.KindSSH {
 		a.saveTunnelSecrets(h, previousTunnels, ed.tunnels.secrets)
+		// Sessions stay connected to the server the host was: tunnels of
+		// another one wait for the next connection.
+		if previousHost.IsSSH() && previousHost.Addr == h.Addr && previousHost.PortOr22() == h.PortOr22() && previousHost.User == h.User {
+			a.applyTunnelEdits(h, previousTunnels, ed.tunnels.secrets)
+		}
 	}
 	ed.saveErr = nil
 	a.closeWindow(WindowEditor)

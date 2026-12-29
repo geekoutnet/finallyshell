@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"finallyshell/internal/config"
@@ -13,7 +14,7 @@ import (
 )
 
 // tunnelState is a session's tunnels, as the "Tunnels" tab shows them:
-// those of its host when it last connected.
+// those of its host when it connected, or as the editor saved them since.
 type tunnelState struct {
 	runs      []*tunnelRun
 	table     ui.ListState
@@ -51,6 +52,116 @@ func (a *App) startTunnels(s *Session, tunnels []config.Tunnel) {
 			a.startTunnel(s, run)
 		}
 	}
+}
+
+// applyTunnelEdits takes the tunnels the editor saved into h, which had
+// previous, to what runs already: h's connected sessions, and its
+// background tunnels. secrets are the passwords that changed.
+func (a *App) applyTunnelEdits(h *config.Host, previous []config.Tunnel, secrets map[string]tunnelSecretEdit) {
+	newSecret := func(id string) bool { return secrets[id].proxy != "" || secrets[id].upstream != "" }
+	for _, s := range a.sessions {
+		_, desktopOnly := s.ctx.(rdpSSHContext)
+		if desktopOnly || s.isPanelTab() || s.Host == nil || s.Host.ID != h.ID || s.client == nil || s.status != statusConnected {
+			continue
+		}
+		a.applySessionTunnels(s, h, previous, newSecret)
+	}
+	// A background tunnel that is gone, or whose host is reached another
+	// way now, stops at the manager's next tick.
+	if state := a.tmgr.hosts[h.ID]; state != nil && a.tunnelRouteMatches(h.ID, state.route) {
+		for _, spec := range h.Tunnels {
+			key := tunnelKey{h.ID, spec.ID}
+			if run := a.tmgr.runs[key]; run != nil && !spec.ServerRelay && (newSecret(spec.ID) || !sameBackgroundTunnel(run.spec, spec)) {
+				run.spec = spec
+				a.restartBackgroundTunnel(key)
+			}
+		}
+	}
+	a.scheduleTunnelManagerTick()
+}
+
+// applySessionTunnels makes s's tunnels those of h: it stops the ones
+// removed or disabled, starts the ones added or enabled, and starts again
+// the running ones that changed. A tunnel stopped by hand stays stopped.
+func (a *App) applySessionTunnels(s *Session, h *config.Host, previous []config.Tunnel, newSecret func(id string) bool) {
+	ts := &s.tunnels
+	var selected *tunnelRun
+	if ts.selection >= 0 && ts.selection < len(ts.runs) {
+		selected = ts.runs[ts.selection]
+	}
+	var stopped []*sshx.Tunnel
+	stop := func(run *tunnelRun) {
+		if run.fwd != nil {
+			stopped = append(stopped, run.fwd)
+		}
+		run.stop()
+	}
+	var runs, start []*tunnelRun
+	for _, spec := range h.Tunnels {
+		background := spec.Background || a.tmgr.runs[tunnelKey{h.ID, spec.ID}] != nil
+		run := s.tunnelByID(spec.ID)
+		if run == nil {
+			if !background {
+				run = &tunnelRun{spec: spec}
+				runs = append(runs, run)
+				if spec.Enabled() && !spec.ServerRelay {
+					start = append(start, run)
+				}
+			}
+			continue
+		}
+		runs = append(runs, run)
+		active := run.starting || run.fwd != nil
+		changed := newSecret(spec.ID) || !sameTunnelDefinition(run.spec, spec)
+		wanted := active
+		if run.spec.Enabled() != spec.Enabled() || changed && run.err != nil {
+			wanted = spec.Enabled()
+		}
+		run.spec = spec
+		if active && (changed || !wanted) {
+			stop(run)
+			active = false
+		}
+		if wanted && !active && !background && !spec.ServerRelay {
+			start = append(start, run)
+		}
+	}
+	for _, run := range ts.runs {
+		if slices.Contains(runs, run) {
+			continue
+		}
+		if slices.ContainsFunc(previous, func(spec config.Tunnel) bool { return spec.ID == run.spec.ID }) {
+			stop(run)
+		} else { // not the host's: a forward for Remote Desktop
+			runs = append(runs, run)
+		}
+	}
+	ts.runs, ts.selection = runs, slices.Index(runs, selected)
+	if len(stopped) == 0 {
+		for _, run := range start {
+			a.startTunnel(s, run)
+		}
+		return
+	}
+	// The server frees the port of a tunnel that listened there a round
+	// trip later: one that takes it waits.
+	client, gens := s.client, make([]int, len(start))
+	for i, run := range start {
+		run.starting, run.err, gens[i] = true, nil, run.gen
+	}
+	go func() {
+		for _, fwd := range stopped {
+			fwd.Wait()
+		}
+		a.post(func() {
+			for i, run := range start {
+				if run.gen == gens[i] && s.client == client {
+					run.starting = false
+					a.startTunnel(s, run)
+				}
+			}
+		})
+	}()
 }
 
 // sessionTunnelRuns returns the session's tunnel definitions and live state on the UI thread.
@@ -207,13 +318,28 @@ func describeTunnelError(err error) string {
 	return locales.ErrTunnelStopped(err.Error())
 }
 
-func tunnelStatusColumns(narrow bool) []ui.TableColumn {
+// tunnelWideColumns is the width all the columns of a tunnel's status
+// need; tunnelActionColumns, what the narrow ones need with the button.
+const (
+	tunnelWideColumns   = 940
+	tunnelActionColumns = 400
+)
+
+// tunnelStatusColumns are the columns of a table width wide; the narrow
+// ones say more in fewer. The button that starts and stops a tunnel is
+// left out, to the menus, only where it does not fit.
+func tunnelStatusColumns(width float32, narrow bool) []ui.TableColumn {
+	action := ui.TableColumn{ID: "action", Title: "", Width: 80, Align: ui.Center, Fixed: true}
 	if narrow {
-		return []ui.TableColumn{
+		cols := []ui.TableColumn{
 			{ID: "type", Title: locales.TunNameAndType(), MinWidth: 85},
 			{ID: "listen", Title: locales.ColTunnelListen(), MinWidth: 105},
 			{ID: "status", Title: locales.ColTunnelStatus(), MinWidth: 128},
 		}
+		if width >= tunnelActionColumns {
+			cols = append(cols, action)
+		}
+		return cols
 	}
 	return []ui.TableColumn{
 		{ID: "type", Title: locales.TunNameAndType(), Width: 173},
@@ -222,7 +348,7 @@ func tunnelStatusColumns(narrow bool) []ui.TableColumn {
 		{ID: "status", Title: locales.ColTunnelStatus(), MinWidth: 145},
 		{ID: "connections", Title: locales.ColTunnelConnections(), Width: 122},
 		{ID: "traffic", Title: locales.ColTunnelTraffic(), Width: 144},
-		{ID: "action", Title: "", Width: 80, Align: ui.Center, Fixed: true},
+		action,
 	}
 }
 
@@ -239,10 +365,18 @@ func (a *App) tunnelPanel(c *ui.Context) {
 	}
 	ts := &s.tunnels
 	connected := s.status == statusConnected && s.client != nil
-	width, _ := c.Size()
-	narrow := width < 900 || !a.current().isPanelTab() && a.panelOnRight()
-	cols := tunnelStatusColumns(narrow)
-	ui.Column(c.Key(s.ID)).Grow(1).Children(func() {
+	// As wide as the panel was drawn: a desktop window, or the panel beside
+	// the side panel, is narrower than the app's window.
+	panel := ui.Column(c.Key(s.ID)).Grow(1)
+	width := panel.Bounds().W
+	if width <= 0 { // not drawn yet
+		if width, _ = c.Size(); a.current().isDesktopRow() {
+			width = tunnelActionColumns
+		}
+	}
+	narrow := width < tunnelWideColumns || !a.current().isPanelTab() && a.panelOnRight()
+	cols := tunnelStatusColumns(width, narrow)
+	panel.Children(func() {
 		ui.Row(c).Padding(4, 8).Gap(6).AlignItems(ui.Center).Wrap().BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
 			switch {
 			case !connected:

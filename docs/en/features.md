@@ -1280,7 +1280,11 @@ connects directly.
 
 The connection editor lists each tunnel's name, type, listener, target
 or exit, restrictions, and whether it starts with the session. Double-click
-a row or use its menu to edit it. Changes take effect on the next connection.
+a row or use its menu to edit it. **OK** applies the changes at once to the
+host's connected sessions: added or enabled tunnels start, removed or disabled
+ones stop, and running ones that changed start again, dropping their open
+connections. Tunnels you stopped by hand stay stopped. If the host's address,
+port or user changed too, the changes wait for the next connection.
 
 | Type | Listener | Exit or destination |
 |---|---|---|
@@ -2974,8 +2978,9 @@ port), target or exit, status, last error, open, total and rejected
 connections, and traffic in both directions. The chart shows recent
 one-second traffic samples. The tab count is the number of live listeners.
 
-Right-click a row or open **Tunnel actions** to start or stop it after
-confirmation, copy its address or an example command, view its connection
+Use the button at the end of a row to start or stop the tunnel after
+confirmation; in a very narrow panel, use the menus instead. Right-click a
+row or open **Tunnel actions** to do the same, copy its address or an example command, view its connection
 log, or edit its definition. Copied proxy addresses and commands omit
 credentials. For a reverse proxy, use them on the server, not on this computer.
 The in-memory log shows the last 200 completed or rejected connections for
@@ -3003,8 +3008,8 @@ the manager filtered to that host.
   managed listeners and pending retries across hosts without disconnecting any
   terminal. The context menu copies the active address, shows the latest error
   and next retry, or opens the host's terminal. Add and edit open the host's
-  connection editor. Editing or deleting an active background tunnel stops it;
-  start it again to apply the new configuration.
+  connection editor. Editing an active background tunnel starts it again with
+  the new configuration; deleting it stops it.
 - Background tunnels share a separate SSH connection per host, without a
   shell or monitoring. They reuse the host's saved credentials, jump hosts,
   proxy and SSH keepalive settings. An unknown or changed host key never opens

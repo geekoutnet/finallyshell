@@ -335,6 +335,7 @@
   "jumpHostPasswordTitle": "输入跳板机密码",
   "proxyPasswordTitle": "输入代理密码",
   "passwordOnTheWay": "连接 {host} 时需要",
+  "tunnelsApplyNote": "点“确定”后，修改立即应用到已连接的会话。",
   "tunnelsIntro": "经过这个主机的连接转发的端口。已启用的隧道在会话连接时启动，断开时停止。",
   "colTunnelType": "类型",
   "colTunnelListen": "监听",

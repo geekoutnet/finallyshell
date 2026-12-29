@@ -437,6 +437,7 @@
   "jumpHostPasswordTitle": "Jump host password",
   "proxyPasswordTitle": "Proxy password",
   "passwordOnTheWay": "Needed to connect to {host}",
+  "tunnelsApplyNote": "OK applies the changes at once to sessions already connected.",
   "tunnelsIntro": "Ports forwarded through this host's connection. Enabled tunnels start when a session to it connects, and stop when it disconnects.",
   "colTunnelType": "Type",
   "colTunnelListen": "Listen on",

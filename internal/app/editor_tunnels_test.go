@@ -290,3 +290,49 @@ func TestTunnelFormChecks(t *testing.T) {
 		t.Errorf("itself: %v", got)
 	}
 }
+
+// The dialog shows this computer on the left and the server on the right,
+// each with the fields about it, whichever end listens.
+func TestTunnelDialogSides(t *testing.T) {
+	a, p := testApp(t)
+	h := &config.Host{ID: "h1", Name: "web-1", Addr: "203.0.113.10", User: "root", Auth: config.AuthPassword}
+	a.hosts.Add(h)
+	tt := openTunnelsPage(t, a, p, h)
+	te := &a.editor.tunnels
+	te.open(-1)
+	tt.Frame()
+	typeInto(t, tt, locales.FieldName(), "Reports")
+	typeInto(t, tt, locales.TunDescription(), "for the finance team")
+	if te.form.name != "Reports" || te.form.description != "for the finance team" {
+		t.Fatalf("name %q, note %q", te.form.name, te.form.description)
+	}
+	typeInto(t, tt, locales.FieldListenPort(), "9300")
+	for _, kind := range config.TunnelKinds {
+		te.form.kind = kind
+		tt.Frame()
+		if got := fieldValue(t, tt, locales.FieldListenPort()); got != "9300" || te.form.listenPort != "9300" {
+			t.Fatalf("%s: the listen port became %q, %q", kind, got, te.form.listenPort)
+		}
+		local, ok := tt.AccessByRole(ui.RoleGroup, locales.TunSideLocal())
+		server, found := tt.AccessByRole(ui.RoleGroup, locales.TunSideServer())
+		port, listens := tt.AccessByRole(ui.RoleTextField, locales.FieldListenPort())
+		if !ok || !found || !listens || !tt.HasText("web-1") || local.Bounds.X+local.Bounds.W > server.Bounds.X {
+			t.Fatalf("%s: local %v, server %v; texts %q", kind, local.Bounds, server.Bounds, tt.Texts())
+		}
+		if width := float32(p.windows[WindowEditor].spec.Width); server.Bounds.X+server.Bounds.W > width-24 {
+			t.Errorf("%s: the server's side ends at %v of %v", kind, server.Bounds.X+server.Bounds.W, width)
+		}
+		if onServer := port.Bounds.X > server.Bounds.X; onServer != kind.IsRemote() {
+			t.Errorf("%s: the listen port is on the server's side: %v", kind, onServer)
+		}
+		if target, ok := tt.AccessByRole(ui.RoleTextField, locales.FieldTargetPort()); ok == kind.IsProxy() || ok && target.Bounds.X > server.Bounds.X == kind.IsRemote() {
+			t.Errorf("%s: target port %v at %v", kind, ok, target.Bounds)
+		}
+	}
+	te.form.kind, te.form.targetPort = config.TunnelLocal, "80"
+	te.saveDialog()
+	tt.Frame()
+	if want := locales.TunnelKindLocal() + " · for the finance team"; !tt.HasText("Reports") || !tt.HasText(want) {
+		t.Errorf("the list lacks the name or %q: %q", want, tt.Texts())
+	}
+}

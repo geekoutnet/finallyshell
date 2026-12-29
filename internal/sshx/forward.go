@@ -51,7 +51,11 @@ type TunnelError struct {
 	Remote bool
 	// InUse is set when the port is taken on this computer.
 	InUse bool
-	Err   error
+	// Forbidden is set when Windows does not let the port be listened on:
+	// it reserved it, as it does ranges for Hyper-V, WSL and Docker, or
+	// another program holds it for itself.
+	Forbidden bool
+	Err       error
 }
 
 func (e *TunnelError) Error() string { return "listen on " + e.Addr + ": " + e.Err.Error() }
@@ -146,7 +150,7 @@ func StartTunnelWithOptions(client *ssh.Client, t config.Tunnel, opts TunnelOpti
 	case config.TunnelLocal, config.TunnelDynamic, config.TunnelHTTP:
 		ln, err = net.Listen("tcp", addr)
 		if err != nil {
-			return nil, &TunnelError{Addr: addr, InUse: addrInUse(err), Err: err}
+			return nil, &TunnelError{Addr: addr, InUse: addrInUse(err), Forbidden: addrForbidden(err), Err: err}
 		}
 	case config.TunnelRemote, config.TunnelRemoteDynamic, config.TunnelRemoteHTTP:
 		// x/crypto resolves the address on this computer: only an IP
@@ -364,6 +368,17 @@ const wsaeAddrInUse = 10048
 func addrInUse(err error) bool {
 	var errno syscall.Errno
 	return errors.As(err, &errno) && (errno == syscall.EADDRINUSE || runtime.GOOS == "windows" && errno == wsaeAddrInUse)
+}
+
+// wsaeAccess is Windows' error for a port it reserved, or that another
+// program holds exclusively.
+const wsaeAccess = 10013
+
+// addrForbidden tells whether err, from listening, is Windows refusing
+// the port.
+func addrForbidden(err error) bool {
+	var errno syscall.Errno
+	return runtime.GOOS == "windows" && errors.As(err, &errno) && errno == wsaeAccess
 }
 
 // ErrConnectionClosed is a tunnel whose listener ended without Stop: the

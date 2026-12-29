@@ -196,6 +196,11 @@ func TestDesktopTunnelsStopInView(t *testing.T) {
 				saveShot(t, tt, "desktop-tunnels-stop-"+lang+"-"+formatSize(int64(width))+".png")
 				manage, ok := tt.AccessByRole(ui.RoleButton, locales.TmgrTitle())
 				stop, found := tt.AccessByRole(ui.RoleButton, locales.TunnelStop())
+				if width == 960 { // as widened to read a long error
+					s.tunnels.table.Columns.Widths = map[string]float32{"status": 900}
+					tt.Frame()
+					stop, found = tt.AccessByRole(ui.RoleButton, locales.TunnelStop())
+				}
 				if !ok || !found || stop.Bounds.X+stop.Bounds.W > manage.Bounds.X+manage.Bounds.W+8 {
 					t.Fatalf("window %v wide: stop %v at %v, toolbar's end %v", width, found, stop.Bounds, manage.Bounds)
 				}
@@ -207,5 +212,54 @@ func TestDesktopTunnelsStopInView(t *testing.T) {
 				t.Fatal("the button did not stop the tunnel")
 			}
 		})
+	}
+}
+
+// On a chosen row, whose background is the accent, an error is in the
+// color of text there: the danger red is not readable on it.
+func TestTunnelChosenRowReadable(t *testing.T) {
+	a, p, tt, s := desktopTestApp(t)
+	spec := config.Tunnel{ID: "t1", Name: "web", Kind: config.TunnelLocal, ListenPort: 12000, TargetHost: "127.0.0.1", TargetPort: 80}
+	s.Host.Tunnels = []config.Tunnel{spec}
+	s.tunnels.runs = []*tunnelRun{{spec: spec, err: &sshx.TunnelError{Addr: spec.ListenAddr(), Forbidden: true, Err: net.ErrClosed}}}
+	w := a.desktopOpen(s, "srv-tunnels", nil)
+	w.x, w.y = 100, 22
+	red := func(view *ui.Tester) int {
+		img, n := view.Image(), 0
+		for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+			for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+				r, g, b, _ := img.At(x, y).RGBA()
+				if r>>8 > 200 && g>>8 < 70 && b>>8 < 70 {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	manager := ui.NewTester(func(c *ui.Context) { useTheme(c); a.tunnelManagerWindow(c) }, 1280, 700)
+	a.tmgr.runs = map[tunnelKey]*tunnelBackground{{s.Host.ID, "t1"}: {spec: spec, blocked: true, err: s.tunnels.runs[0].err}}
+	for _, lang := range []string{"en", "zh-Hans"} {
+		p.SetLocale(lang)
+		manager.SetLocale(lang)
+		for _, chosen := range []bool{false, true} {
+			s.tunnels.selection = -1
+			a.tmgr.view.selection.Clear()
+			if chosen {
+				s.tunnels.selection = 0
+				a.tmgr.view.selection.Add(tunnelKey{s.Host.ID, "t1"})
+			}
+			for name, view := range map[string]*ui.Tester{"desktop": tt, "manager": manager} {
+				view.Frame()
+				view.Frame()
+				suffix := lang + "-plain"
+				if chosen {
+					suffix = lang + "-chosen"
+				}
+				saveShot(t, view, "tunnels-ink-"+name+"-"+suffix+".png")
+				if n := red(view); (n == 0) != chosen {
+					t.Errorf("%s, %s: %d red pixels", name, suffix, n)
+				}
+			}
+		}
 	}
 }

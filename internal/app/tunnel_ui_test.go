@@ -74,7 +74,7 @@ func TestTunnelProfessionalViews(t *testing.T) {
 				defer s.client.Close()
 				defer s.stopTunnels()
 				s.Host.Tunnels = []config.Tunnel{
-					{Kind: config.TunnelLocal, Name: "Development database", TargetHost: "127.0.0.1", TargetPort: echo, AllowFrom: []string{"127.0.0.1"}, MaxConns: 8},
+					{Kind: config.TunnelLocal, Name: "Development database", Description: "Shared by the team", TargetHost: "127.0.0.1", TargetPort: echo, AllowFrom: []string{"127.0.0.1"}, MaxConns: 8},
 					{Kind: config.TunnelRemote, Name: "Preview server", TargetHost: "127.0.0.1", TargetPort: echo},
 					{Kind: config.TunnelDynamic, Name: "Browser", Mixed: true},
 					{Kind: config.TunnelHTTP, Name: "Build network", ProxyUser: "builder", Disabled: true},
@@ -134,12 +134,13 @@ func TestTunnelProfessionalViews(t *testing.T) {
 				wantTexts(t, tt, "narrow tunnel status", run.spec.Name, run.address(), locales.TunnelListening())
 				saveShot(t, tt, "tengine-panel-narrow-"+variant+".png")
 				a.editTunnels(s.Host)
-				editor := newTester(func(c *ui.Context) { useTheme(c); a.editorView(c) }, 680, 700)
+				editor := newTester(func(c *ui.Context) { useTheme(c); a.editorView(c) }, editorSpec(true).Width, editorSpec(true).Height)
 				saveShot(t, editor, "tengine-editor-table-"+variant+".png")
 				for idx, spec := range s.Host.Tunnels {
 					a.editor.tunnels.open(idx)
 					editor.Frame()
-					wantTexts(t, editor, "editor kind", locales.TunnelChange(), kindHint(spec.Kind))
+					hint, example := kindHint(spec.Kind)
+					wantTexts(t, editor, "editor kind", locales.TunnelChange(), hint, example)
 					saveShot(t, editor, "tengine-editor-"+string(spec.Kind)+"-"+variant+".png")
 				}
 				a.editor.tunnels.open(5)

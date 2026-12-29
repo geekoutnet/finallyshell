@@ -308,6 +308,8 @@ func describeTunnelError(err error) string {
 		switch {
 		case te.InUse:
 			return locales.ErrTunnelInUse(te.Addr)
+		case te.Forbidden:
+			return locales.ErrTunnelForbidden(te.Addr)
 		case errors.Is(te.Err, sshx.ErrRemoteListenHost):
 			return locales.ErrTunnelRemoteHostName(te.Addr)
 		case te.Remote && strings.Contains(te.Err.Error(), "denied"):
@@ -326,7 +328,8 @@ const (
 )
 
 // tunnelStatusColumns are the columns of a table width wide; the narrow
-// ones say more in fewer. The button that starts and stops a tunnel is
+// ones say more in fewer. The button that starts and stops a tunnel comes
+// first, where columns the user widened cannot push it out of view; it is
 // left out, to the menus, only where it does not fit.
 func tunnelStatusColumns(width float32, narrow bool) []ui.TableColumn {
 	action := ui.TableColumn{ID: "action", Title: "", Width: 80, Align: ui.Center, Fixed: true}
@@ -337,18 +340,18 @@ func tunnelStatusColumns(width float32, narrow bool) []ui.TableColumn {
 			{ID: "status", Title: locales.ColTunnelStatus(), MinWidth: 128},
 		}
 		if width >= tunnelActionColumns {
-			cols = append(cols, action)
+			cols = slices.Insert(cols, 0, action)
 		}
 		return cols
 	}
 	return []ui.TableColumn{
+		action,
 		{ID: "type", Title: locales.TunNameAndType(), Width: 173},
 		{ID: "listen", Title: locales.ColTunnelListen(), Width: 140},
 		{ID: "target", Title: locales.TunTargetAndExit(), MinWidth: 130},
 		{ID: "status", Title: locales.ColTunnelStatus(), MinWidth: 145},
 		{ID: "connections", Title: locales.ColTunnelConnections(), Width: 122},
 		{ID: "traffic", Title: locales.ColTunnelTraffic(), Width: 144},
-		action,
 	}
 }
 
@@ -410,23 +413,33 @@ func (a *App) tunnelPanel(c *ui.Context) {
 		}
 		ts.table.HeaderMenu = func(menu *ui.Menu, _ int) { a.exposeRunMenu(menu, s, nil) }
 		ui.Table(c, &ts.table, cols, len(runs), func(row, col int) {
-			a.tunnelCell(c, s, runs[row], cols[col].ID, connected, narrow)
+			a.tunnelCell(c, s, runs[row], cols[col].ID, row == ts.selection, connected, narrow)
 		}).Grow(1).MinHeight(0)
 		a.tunnelDialogs(c, s)
 	})
 }
 
-func (a *App) tunnelCell(c *ui.Context, s *Session, run *tunnelRun, col string, connected, narrow bool) {
+// rowInk is color, or on a chosen row, whose background is the accent or
+// gray, the color of text there: the muted and status colors are not
+// readable on it.
+func rowInk(chosen bool, color ui.Color) ui.Color {
+	if chosen {
+		return theme.AccentText
+	}
+	return color
+}
+
+func (a *App) tunnelCell(c *ui.Context, s *Session, run *tunnelRun, col string, chosen, connected, narrow bool) {
 	t := &run.spec
 	switch col {
 	case "type":
-		tunnelTypeCell(c, t)
+		tunnelTypeCell(c, t, chosen)
 	case "listen":
 		target := ""
 		if narrow {
 			target = tunnelTarget(t)
 		}
-		tunnelAddressCell(c, t, run.fwd, target)
+		tunnelAddressCell(c, t, run.fwd, target, chosen)
 	case "target":
 		ui.Text(c, tunnelTarget(t)).SingleLine().Tooltip(tunnelTarget(t))
 	case "status":
@@ -441,17 +454,17 @@ func (a *App) tunnelCell(c *ui.Context, s *Session, run *tunnelRun, col string, 
 				color, text = theme.Danger, describeTunnelError(run.err)
 			}
 			ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {
-				widgets.StatusDot(c, color)
-				st := ui.Text(c, text).MaxLines(2).Shrink(1).MinWidth(0).Tooltip(text)
+				widgets.StatusDot(c, rowInk(chosen, color))
+				st := ui.Text(c, text).MaxLines(3).Shrink(1).MinWidth(0).Tooltip(text)
 				if run.err != nil && !run.starting {
-					st.TextColor(theme.Danger)
+					st.TextColor(rowInk(chosen, theme.Danger))
 				}
 			})
 			if run.last != nil {
 				st := run.last.Stats()
 				if !run.starting && run.err == nil && st.LastError != nil {
 					msg := tunnelLogResult(st.LastError)
-					widgets.Muted(c, msg).FontSize(11.5).SingleLine().Tooltip(msg)
+					widgets.Muted(c, msg).TextColor(rowInk(chosen, theme.TextMuted)).FontSize(11.5).SingleLine().Tooltip(msg)
 				}
 				if narrow {
 					tunnelConnectionsCell(c, st)
@@ -478,7 +491,7 @@ func (a *App) tunnelCell(c *ui.Context, s *Session, run *tunnelRun, col string, 
 	}
 }
 
-func tunnelAddressCell(c *ui.Context, spec *config.Tunnel, fwd *sshx.Tunnel, target string) {
+func tunnelAddressCell(c *ui.Context, spec *config.Tunnel, fwd *sshx.Tunnel, target string, chosen bool) {
 	addr := spec.ListenAddr()
 	automatic := fwd == nil && spec.ListenPort == 0
 	if fwd != nil {
@@ -489,10 +502,10 @@ func tunnelAddressCell(c *ui.Context, spec *config.Tunnel, fwd *sshx.Tunnel, tar
 	ui.Column(c).Gap(2).MinWidth(0).Shrink(1).Children(func() {
 		ui.Text(c, addr).SingleLine().Tooltip(addr)
 		if automatic {
-			widgets.Muted(c, locales.TunAutomatic()).FontSize(11).SingleLine().Tooltip(locales.TunAutomatic())
+			widgets.Muted(c, locales.TunAutomatic()).TextColor(rowInk(chosen, theme.TextMuted)).FontSize(11).SingleLine().Tooltip(locales.TunAutomatic())
 		}
 		if target != "" {
-			widgets.Muted(c, target).FontSize(11).SingleLine().Tooltip(target)
+			widgets.Muted(c, target).TextColor(rowInk(chosen, theme.TextMuted)).FontSize(11).SingleLine().Tooltip(target)
 		}
 	})
 }

@@ -1295,7 +1295,17 @@ port or user changed too, the changes wait for the next connection.
 | Reverse SOCKS5 | SSH server | SOCKS5 CONNECT from this computer. |
 | Reverse HTTP | SSH server | HTTP requests and CONNECT from this computer. |
 
+Give a tunnel a name and a note to tell it from others: the lists show both.
+The dialog that adds or edits a tunnel shows its two ends side by side: this
+computer always on the left, the server on the right, and an arrow from the
+end that listens, outlined in the accent color, to the one that connects to
+the target. The fields move to the end they are about as the type changes.
+
 Leave the listen port blank or use `0` to allocate a free port at start.
+Windows reserves ranges of ports, for Hyper-V, WSL and Docker among others,
+which may change when it restarts; a tunnel cannot listen on one of them, or
+on a port another program holds exclusively, and says so. Choose another port;
+`netsh interface ipv4 show excludedportrange protocol=tcp` lists the ranges.
 Fixed ports are checked for conflicting listeners on the same side, including
 wildcard addresses. For remote tunnels, use an IP address or `localhost`.
 The default is `127.0.0.1` on the listening machine. Listening beyond
@@ -2978,7 +2988,7 @@ port), target or exit, status, last error, open, total and rejected
 connections, and traffic in both directions. The chart shows recent
 one-second traffic samples. The tab count is the number of live listeners.
 
-Use the button at the end of a row to start or stop the tunnel after
+Use the button at the start of a row to start or stop the tunnel after
 confirmation; in a very narrow panel, use the menus instead. Right-click a
 row or open **Tunnel actions** to do the same, copy its address or an example command, view its connection
 log, or edit its definition. Copied proxy addresses and commands omit

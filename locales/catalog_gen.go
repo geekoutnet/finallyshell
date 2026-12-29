@@ -3588,6 +3588,246 @@ func (msgs Messages) TunExampleRemoteHTTP() string {
 	return Catalog.Format(msgs.locale, "tunExampleRemoteHTTP", nil)
 }
 
+// TunScopeHost says "This server"
+// in the language the app shows.
+func TunScopeHost() string { return In(i18n.Locale()).TunScopeHost() }
+
+// TunScopeHost says "This server"
+// in the language of msgs.
+func (msgs Messages) TunScopeHost() string {
+	return Catalog.Format(msgs.locale, "tunScopeHost", nil)
+}
+
+// TunScopeAll says "All servers"
+// in the language the app shows.
+func TunScopeAll() string { return In(i18n.Locale()).TunScopeAll() }
+
+// TunScopeAll says "All servers"
+// in the language of msgs.
+func (msgs Messages) TunScopeAll() string {
+	return Catalog.Format(msgs.locale, "tunScopeAll", nil)
+}
+
+// TunRunningCount says "Running {count}"
+// in the language the app shows.
+func TunRunningCount(count string) string { return In(i18n.Locale()).TunRunningCount(count) }
+
+// TunRunningCount says "Running {count}"
+// in the language of msgs.
+func (msgs Messages) TunRunningCount(count string) string {
+	return Catalog.Format(msgs.locale, "tunRunningCount", map[string]any{"count": count})
+}
+
+// TunFailedCount says "Failed {count}"
+// in the language the app shows.
+func TunFailedCount(count string) string { return In(i18n.Locale()).TunFailedCount(count) }
+
+// TunFailedCount says "Failed {count}"
+// in the language of msgs.
+func (msgs Messages) TunFailedCount(count string) string {
+	return Catalog.Format(msgs.locale, "tunFailedCount", map[string]any{"count": count})
+}
+
+// TunLayout says "Layout"
+// in the language the app shows.
+func TunLayout() string { return In(i18n.Locale()).TunLayout() }
+
+// TunLayout says "Layout"
+// in the language of msgs.
+func (msgs Messages) TunLayout() string {
+	return Catalog.Format(msgs.locale, "tunLayout", nil)
+}
+
+// TunLayoutCards says "Cards"
+// in the language the app shows.
+func TunLayoutCards() string { return In(i18n.Locale()).TunLayoutCards() }
+
+// TunLayoutCards says "Cards"
+// in the language of msgs.
+func (msgs Messages) TunLayoutCards() string {
+	return Catalog.Format(msgs.locale, "tunLayoutCards", nil)
+}
+
+// TunLayoutTable says "List"
+// in the language the app shows.
+func TunLayoutTable() string { return In(i18n.Locale()).TunLayoutTable() }
+
+// TunLayoutTable says "List"
+// in the language of msgs.
+func (msgs Messages) TunLayoutTable() string {
+	return Catalog.Format(msgs.locale, "tunLayoutTable", nil)
+}
+
+// TunLayoutDetail says "Details"
+// in the language the app shows.
+func TunLayoutDetail() string { return In(i18n.Locale()).TunLayoutDetail() }
+
+// TunLayoutDetail says "Details"
+// in the language of msgs.
+func (msgs Messages) TunLayoutDetail() string {
+	return Catalog.Format(msgs.locale, "tunLayoutDetail", nil)
+}
+
+// TunAllInterfaces says "All interfaces:{port}"
+// in the language the app shows.
+func TunAllInterfaces(port string) string { return In(i18n.Locale()).TunAllInterfaces(port) }
+
+// TunAllInterfaces says "All interfaces:{port}"
+// in the language of msgs.
+func (msgs Messages) TunAllInterfaces(port string) string {
+	return Catalog.Format(msgs.locale, "tunAllInterfaces", map[string]any{"port": port})
+}
+
+// TunPublicTag says "Open to others"
+// in the language the app shows.
+func TunPublicTag() string { return In(i18n.Locale()).TunPublicTag() }
+
+// TunPublicTag says "Open to others"
+// in the language of msgs.
+func (msgs Messages) TunPublicTag() string {
+	return Catalog.Format(msgs.locale, "tunPublicTag", nil)
+}
+
+// TunNoConnections says "No connections yet"
+// in the language the app shows.
+func TunNoConnections() string { return In(i18n.Locale()).TunNoConnections() }
+
+// TunNoConnections says "No connections yet"
+// in the language of msgs.
+func (msgs Messages) TunNoConnections() string {
+	return Catalog.Format(msgs.locale, "tunNoConnections", nil)
+}
+
+// TunStartHint says "Turn on the switch to start it"
+// in the language the app shows.
+func TunStartHint() string { return In(i18n.Locale()).TunStartHint() }
+
+// TunStartHint says "Turn on the switch to start it"
+// in the language of msgs.
+func (msgs Messages) TunStartHint() string {
+	return Catalog.Format(msgs.locale, "tunStartHint", nil)
+}
+
+// TunChangePort says "Change port"
+// in the language the app shows.
+func TunChangePort() string { return In(i18n.Locale()).TunChangePort() }
+
+// TunChangePort says "Change port"
+// in the language of msgs.
+func (msgs Messages) TunChangePort() string {
+	return Catalog.Format(msgs.locale, "tunChangePort", nil)
+}
+
+// TunDeleteQuestion says "Delete the tunnel {name}? It stops at once, and its saved proxy passwords are deleted too."
+// in the language the app shows.
+func TunDeleteQuestion(name string) string { return In(i18n.Locale()).TunDeleteQuestion(name) }
+
+// TunDeleteQuestion says "Delete the tunnel {name}? It stops at once, and its saved proxy passwords are deleted too."
+// in the language of msgs.
+func (msgs Messages) TunDeleteQuestion(name string) string {
+	return Catalog.Format(msgs.locale, "tunDeleteQuestion", map[string]any{"name": name})
+}
+
+// TunStopAllQuestion says "Stop all tunnels ({count}) and close the connections using them?"
+// in the language the app shows.
+func TunStopAllQuestion(count string) string { return In(i18n.Locale()).TunStopAllQuestion(count) }
+
+// TunStopAllQuestion says "Stop all tunnels ({count}) and close the connections using them?"
+// in the language of msgs.
+func (msgs Messages) TunStopAllQuestion(count string) string {
+	return Catalog.Format(msgs.locale, "tunStopAllQuestion", map[string]any{"count": count})
+}
+
+// TunStatActive says "Open now"
+// in the language the app shows.
+func TunStatActive() string { return In(i18n.Locale()).TunStatActive() }
+
+// TunStatActive says "Open now"
+// in the language of msgs.
+func (msgs Messages) TunStatActive() string {
+	return Catalog.Format(msgs.locale, "tunStatActive", nil)
+}
+
+// TunStatTotal says "Total"
+// in the language the app shows.
+func TunStatTotal() string { return In(i18n.Locale()).TunStatTotal() }
+
+// TunStatTotal says "Total"
+// in the language of msgs.
+func (msgs Messages) TunStatTotal() string {
+	return Catalog.Format(msgs.locale, "tunStatTotal", nil)
+}
+
+// TunStatUp says "Sent"
+// in the language the app shows.
+func TunStatUp() string { return In(i18n.Locale()).TunStatUp() }
+
+// TunStatUp says "Sent"
+// in the language of msgs.
+func (msgs Messages) TunStatUp() string {
+	return Catalog.Format(msgs.locale, "tunStatUp", nil)
+}
+
+// TunStatDown says "Received"
+// in the language the app shows.
+func TunStatDown() string { return In(i18n.Locale()).TunStatDown() }
+
+// TunStatDown says "Received"
+// in the language of msgs.
+func (msgs Messages) TunStatDown() string {
+	return Catalog.Format(msgs.locale, "tunStatDown", nil)
+}
+
+// TunRecentTraffic says "Recent traffic"
+// in the language the app shows.
+func TunRecentTraffic() string { return In(i18n.Locale()).TunRecentTraffic() }
+
+// TunRecentTraffic says "Recent traffic"
+// in the language of msgs.
+func (msgs Messages) TunRecentTraffic() string {
+	return Catalog.Format(msgs.locale, "tunRecentTraffic", nil)
+}
+
+// TunRecentConns says "Recently closed connections"
+// in the language the app shows.
+func TunRecentConns() string { return In(i18n.Locale()).TunRecentConns() }
+
+// TunRecentConns says "Recently closed connections"
+// in the language of msgs.
+func (msgs Messages) TunRecentConns() string {
+	return Catalog.Format(msgs.locale, "tunRecentConns", nil)
+}
+
+// TunWay says "Route"
+// in the language the app shows.
+func TunWay() string { return In(i18n.Locale()).TunWay() }
+
+// TunWay says "Route"
+// in the language of msgs.
+func (msgs Messages) TunWay() string {
+	return Catalog.Format(msgs.locale, "tunWay", nil)
+}
+
+// TunBackgroundStart says "Start in the background with the app"
+// in the language the app shows.
+func TunBackgroundStart() string { return In(i18n.Locale()).TunBackgroundStart() }
+
+// TunBackgroundStart says "Start in the background with the app"
+// in the language of msgs.
+func (msgs Messages) TunBackgroundStart() string {
+	return Catalog.Format(msgs.locale, "tunBackgroundStart", nil)
+}
+
+// TunEmptyNote says "Tunnels connect this computer and the server through SSH, such as to use the server's database here."
+// in the language the app shows.
+func TunEmptyNote() string { return In(i18n.Locale()).TunEmptyNote() }
+
+// TunEmptyNote says "Tunnels connect this computer and the server through SSH, such as to use the server's database here."
+// in the language of msgs.
+func (msgs Messages) TunEmptyNote() string {
+	return Catalog.Format(msgs.locale, "tunEmptyNote", nil)
+}
+
 // TunnelsApplyNote says "OK applies the changes at once to sessions already connected."
 // in the language the app shows.
 func TunnelsApplyNote() string { return In(i18n.Locale()).TunnelsApplyNote() }
@@ -6688,16 +6928,6 @@ func (msgs Messages) TunSelectOne() string {
 	return Catalog.Format(msgs.locale, "tunSelectOne", nil)
 }
 
-// TunAlreadyRunning says "This tunnel is already running or starting."
-// in the language the app shows.
-func TunAlreadyRunning() string { return In(i18n.Locale()).TunAlreadyRunning() }
-
-// TunAlreadyRunning says "This tunnel is already running or starting."
-// in the language of msgs.
-func (msgs Messages) TunAlreadyRunning() string {
-	return Catalog.Format(msgs.locale, "tunAlreadyRunning", nil)
-}
-
 // TunNotRunning says "This tunnel is not running."
 // in the language the app shows.
 func TunNotRunning() string { return In(i18n.Locale()).TunNotRunning() }
@@ -6706,18 +6936,6 @@ func TunNotRunning() string { return In(i18n.Locale()).TunNotRunning() }
 // in the language of msgs.
 func (msgs Messages) TunNotRunning() string {
 	return Catalog.Format(msgs.locale, "tunNotRunning", nil)
-}
-
-// TunStartQuestion says "Start {name} on {address}?"
-// in the language the app shows.
-func TunStartQuestion(name string, address string) string {
-	return In(i18n.Locale()).TunStartQuestion(name, address)
-}
-
-// TunStartQuestion says "Start {name} on {address}?"
-// in the language of msgs.
-func (msgs Messages) TunStartQuestion(name string, address string) string {
-	return Catalog.Format(msgs.locale, "tunStartQuestion", map[string]any{"name": name, "address": address})
 }
 
 // TunStopQuestion says "Stop {name} on {address} and close its open connections?"
@@ -8456,11 +8674,11 @@ func (msgs Messages) TunnelStarting() string {
 	return Catalog.Format(msgs.locale, "tunnelStarting", nil)
 }
 
-// TunnelListening says "Listening"
+// TunnelListening says "Running"
 // in the language the app shows.
 func TunnelListening() string { return In(i18n.Locale()).TunnelListening() }
 
-// TunnelListening says "Listening"
+// TunnelListening says "Running"
 // in the language of msgs.
 func (msgs Messages) TunnelListening() string {
 	return Catalog.Format(msgs.locale, "tunnelListening", nil)
@@ -8528,11 +8746,11 @@ func (msgs Messages) TunnelStop() string {
 	return Catalog.Format(msgs.locale, "tunnelStop", nil)
 }
 
-// TunnelsNone says "This host has no tunnels."
+// TunnelsNone says "No tunnels yet"
 // in the language the app shows.
 func TunnelsNone() string { return In(i18n.Locale()).TunnelsNone() }
 
-// TunnelsNone says "This host has no tunnels."
+// TunnelsNone says "No tunnels yet"
 // in the language of msgs.
 func (msgs Messages) TunnelsNone() string {
 	return Catalog.Format(msgs.locale, "tunnelsNone", nil)
@@ -8546,16 +8764,6 @@ func TunnelsOffline() string { return In(i18n.Locale()).TunnelsOffline() }
 // in the language of msgs.
 func (msgs Messages) TunnelsOffline() string {
 	return Catalog.Format(msgs.locale, "tunnelsOffline", nil)
-}
-
-// TunnelsConfigure says "Edit tunnels…"
-// in the language the app shows.
-func TunnelsConfigure() string { return In(i18n.Locale()).TunnelsConfigure() }
-
-// TunnelsConfigure says "Edit tunnels…"
-// in the language of msgs.
-func (msgs Messages) TunnelsConfigure() string {
-	return Catalog.Format(msgs.locale, "tunnelsConfigure", nil)
 }
 
 // ErrTunnelForbidden says "Port {addr} is reserved by Windows or in use. Choose another, or leave it blank for a free one"

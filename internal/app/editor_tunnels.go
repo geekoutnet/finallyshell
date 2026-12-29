@@ -34,6 +34,7 @@ type tunnelEditor struct {
 	removeOpen bool
 	removeRow  int
 	server     string // the host, as the dialog names the server's side
+	accepted   bool   // the dialog closed with OK
 }
 
 // tunnelForm is the dialog's fields, as typed.
@@ -311,7 +312,7 @@ func (te *tunnelEditor) open(row int) {
 	} else {
 		f.listenHost = ""
 	}
-	te.form, te.editing, te.dialog = f, row, true
+	te.form, te.editing, te.dialog, te.accepted = f, row, true, false
 }
 
 func tunnelLimitText(value int) string {
@@ -528,7 +529,7 @@ func (te *tunnelEditor) saveDialog() {
 		te.row = len(te.list) - 1
 	}
 	te.form.proxyPassword, te.form.upstreamPassword = "", ""
-	te.dialog = false
+	te.dialog, te.accepted = false, true
 }
 
 // publicWarning says who else can use a tunnel of kind that listens on

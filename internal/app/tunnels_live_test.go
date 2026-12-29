@@ -3,6 +3,7 @@ package app
 import (
 	"net"
 	"slices"
+	"strconv"
 	"testing"
 
 	"finallyshell/internal/config"
@@ -194,20 +195,19 @@ func TestDesktopTunnelsStopInView(t *testing.T) {
 				tt.Frame()
 				tt.Frame()
 				saveShot(t, tt, "desktop-tunnels-stop-"+lang+"-"+formatSize(int64(width))+".png")
-				manage, ok := tt.AccessByRole(ui.RoleButton, locales.TmgrTitle())
-				stop, found := tt.AccessByRole(ui.RoleButton, locales.TunnelStop())
+				manage, ok := tt.AccessByRole(ui.RoleButton, locales.TunnelNew())
+				stop, found := tt.Access(locales.TunnelStop() + " web")
 				if width == 960 { // as widened to read a long error
-					s.tunnels.table.Columns.Widths = map[string]float32{"status": 900}
+					a.settings.TunnelLayout = tunnelLayoutTable
+					a.tunnelPage.table.Columns.Widths = map[string]float32{"status": 900}
 					tt.Frame()
-					stop, found = tt.AccessByRole(ui.RoleButton, locales.TunnelStop())
+					stop, found = tt.Access(locales.TunnelStop() + " web")
 				}
 				if !ok || !found || stop.Bounds.X+stop.Bounds.W > manage.Bounds.X+manage.Bounds.W+8 {
 					t.Fatalf("window %v wide: stop %v at %v, toolbar's end %v", width, found, stop.Bounds, manage.Bounds)
 				}
 			}
-			clickButton(t, tt, locales.TunnelStop())
-			tt.Frame()
-			clickButton(t, tt, locales.TunnelStop())
+			clickNamed(t, tt, locales.TunnelStop()+" web")
 			if s.tunnels.runs[0].fwd != nil {
 				t.Fatal("the button did not stop the tunnel")
 			}
@@ -242,10 +242,10 @@ func TestTunnelChosenRowReadable(t *testing.T) {
 		p.SetLocale(lang)
 		manager.SetLocale(lang)
 		for _, chosen := range []bool{false, true} {
-			s.tunnels.selection = -1
+			a.settings.TunnelLayout, a.tunnelPage.selected = tunnelLayoutTable, ""
 			a.tmgr.view.selection.Clear()
 			if chosen {
-				s.tunnels.selection = 0
+				a.tunnelPage.selected = "session/t1"
 				a.tmgr.view.selection.Add(tunnelKey{s.Host.ID, "t1"})
 			}
 			for name, view := range map[string]*ui.Tester{"desktop": tt, "manager": manager} {
@@ -256,10 +256,112 @@ func TestTunnelChosenRowReadable(t *testing.T) {
 					suffix = lang + "-chosen"
 				}
 				saveShot(t, view, "tunnels-ink-"+name+"-"+suffix+".png")
-				if n := red(view); (n == 0) != chosen {
+				// The toolbar's dot of the failed ones stays red.
+				if n := red(view); (n < 60) != chosen {
 					t.Errorf("%s, %s: %d red pixels", name, suffix, n)
 				}
 			}
 		}
+	}
+}
+
+// The page adds, changes and removes tunnels by itself, without the
+// connection editor or the manager's window, in every layout; what it
+// saves is the host's, which they show.
+func TestTunnelPageManages(t *testing.T) {
+	srv := sshtest.Start(t)
+	echo := echoServer(t)
+	a, p := testApp(t)
+	t.Cleanup(a.CloseAll)
+	saves := 0
+	a.saveHosts = func(*config.Store) error { saves++; return nil }
+	h := &config.Host{ID: "live", Name: "live", Addr: srv.Host, Port: srv.Port, User: "tester", Auth: config.AuthPassword, NoMonitor: true}
+	a.hosts.Add(h)
+	s := connectFake(t, a, p, h)
+	a.openPanelTab(s, tabTunnels)
+	tt := ui.NewTester(a.View, 1280, 820)
+	p.tt = tt
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText(locales.TunnelsNone()) {
+		t.Fatalf("no empty state: %q", tt.Texts())
+	}
+	saves = 0
+
+	// Cancel adds nothing; OK adds, saves and starts.
+	port := freeLocalPort(t)
+	clickButton(t, tt, locales.TunnelNew())
+	tt.Frame()
+	clickButton(t, tt, locales.Cancel())
+	tt.Frame()
+	if a.tunnelPage.draft != nil || len(h.Tunnels) != 0 || saves != 0 {
+		t.Fatal("cancel saved a tunnel")
+	}
+	clickButton(t, tt, locales.TunnelNew())
+	tt.Frame()
+	typeInto(t, tt, locales.FieldName(), "Reports")
+	typeInto(t, tt, locales.TunDescription(), "for finance")
+	typeInto(t, tt, locales.FieldListenPort(), strconv.Itoa(port))
+	typeInto(t, tt, locales.FieldTargetPort(), strconv.Itoa(echo))
+	clickButton(t, tt, locales.Ok())
+	p.until(t, "the new tunnel", func() bool { return tunnelsSettled(s, 1) && s.tunnels.runs[0].fwd != nil })
+	echoes(t, port, 0, "added on the page")
+	if saves != 1 || a.windowOpen(WindowEditor) || a.windowOpen(windowTunnelManager) || h.Tunnels[0].Name != "Reports" {
+		t.Fatalf("%d saves; tunnels %+v", saves, h.Tunnels)
+	}
+	if rows := a.tunnelManagerRows(); len(rows) != 1 || rows[0].state != tunnelViewListening {
+		t.Fatalf("the manager does not show it: %+v", rows)
+	}
+
+	// Every layout, for this server and for all, shows it and its switch.
+	for _, all := range []bool{false, true} {
+		a.tunnelPage.all = all
+		for _, layout := range []string{locales.TunLayoutTable(), locales.TunLayoutDetail(), locales.TunLayoutCards()} {
+			clickNamed(t, tt, layout)
+			tt.Frame()
+			wantTexts(t, tt, layout, "Reports", "127.0.0.1:"+strconv.Itoa(port), locales.TunnelListening())
+			clickNamed(t, tt, locales.TunnelStop()+" Reports")
+			if s.tunnels.runs[0].fwd != nil || !portFree(port) {
+				t.Fatalf("%s, all %v: the switch did not stop it", layout, all)
+			}
+			clickNamed(t, tt, locales.TunnelStart()+" Reports")
+			p.until(t, "it started again", func() bool { return s.tunnels.runs[0].fwd != nil })
+		}
+	}
+	if a.settings.TunnelLayout != tunnelLayoutCards {
+		t.Errorf("layout %q", a.settings.TunnelLayout)
+	}
+	a.tunnelPage.all = false
+	tt.Frame()
+
+	// The open editor is not written over, and what changed meanwhile is
+	// not lost.
+	a.editTunnels(h)
+	rowMenu(t, tt, "Reports", locales.TunnelEdit())
+	if a.tunnelPage.draft != nil {
+		t.Fatal("two editors of the same tunnels")
+	}
+	a.closeWindow(WindowEditor)
+	rowMenu(t, tt, "Reports", locales.TunnelEdit())
+	h.Tunnels[0].MaxConns = 7 // as a sync would
+	clickButton(t, tt, locales.Ok())
+	tt.Frame()
+	if h.Tunnels[0].MaxConns != 7 {
+		t.Error("the dialog saved over a change made meanwhile")
+	}
+
+	// Removing asks, stops it and saves.
+	rowMenu(t, tt, "Reports", locales.TunnelRemove())
+	if len(h.Tunnels) != 1 {
+		t.Fatal("removed without asking")
+	}
+	tt.Frame()
+	clickButton(t, tt, locales.TunnelRemove())
+	tt.Frame()
+	if len(h.Tunnels) != 0 || len(s.tunnels.runs) != 0 || !portFree(port) {
+		t.Errorf("not removed: %+v, %d runs", h.Tunnels, len(s.tunnels.runs))
+	}
+	if srv.Logins() != 1 {
+		t.Errorf("%d logins", srv.Logins())
 	}
 }

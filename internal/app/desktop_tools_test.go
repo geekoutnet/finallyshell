@@ -253,7 +253,7 @@ func TestDesktopToolsServerWindows(t *testing.T) {
 		"srv-services": "report.service", "srv-logs": locales.LogvFollow(), "srv-cron": locales.CronAdd(),
 		"srv-disk": locales.DuMounts(), "srv-updates": locales.UpdRefresh(), "srv-security": locales.SecFailures(),
 		"srv-firewall": locales.FwRules(), "srv-processes": locales.ProcFilter(), "srv-network": locales.NetFilter(),
-		"srv-tunnels": locales.TunnelsConfigure(), "srv-transfers": locales.TransfersEmpty(), "srv-commands": locales.QuickSearch(),
+		"srv-tunnels": locales.TunnelNew(), "srv-transfers": locales.TransfersEmpty(), "srv-commands": locales.QuickSearch(),
 		"srv-overview": session.label(),
 	}
 	for _, tool := range desktopServerTools() {

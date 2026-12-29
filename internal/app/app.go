@@ -245,8 +245,9 @@ type App struct {
 	alerts    alertsState
 
 	// The connection manager's window.
-	manager managerState
-	tmgr    tunnelManager
+	manager    managerState
+	tmgr       tunnelManager
+	tunnelPage tunnelPage
 
 	// The left panel's page, and the tree of the Connections page
 	// (conntree.go).

@@ -175,26 +175,15 @@ func TestTunnelsLifecycle(t *testing.T) {
 
 	// Started and stopped by hand: the one that failed fails again, the
 	// disabled one listens, and stops.
-	if err := tt.Click(locales.TunnelStart()); err != nil { // the first: the port taken
-		t.Fatal(err)
-	}
-	if runs[3].starting || s.tunnels.confirm == nil {
-		t.Fatal("started without confirmation")
-	}
-	clickButton(t, tt, locales.Cancel())
-	if runs[3].starting || s.tunnels.confirm != nil {
-		t.Fatal("cancel started a tunnel")
-	}
-	clickButton(t, tt, locales.TunnelStart())
-	clickButton(t, tt, locales.TunnelStart())
+	a.settings.TunnelLayout = tunnelLayoutTable // every row in view
+	tt.Frame()
+	start := locales.TunnelStart() + " " + tunnelName(&runs[3].spec) // the first: the port taken
+	clickNamed(t, tt, start)
 	p.until(t, "the retry", func() bool { return !runs[3].starting })
 	if runs[3].err == nil || runs[3].fwd != nil {
 		t.Errorf("retry: %v", runs[3].err)
 	}
-	if err := tt.Click(locales.TunnelStart()); err != nil {
-		t.Fatal(err)
-	}
-	clickButton(t, tt, locales.TunnelStart())
+	clickNamed(t, tt, start)
 	if !runs[3].starting {
 		t.Fatal("start did not start")
 	}
@@ -231,6 +220,8 @@ func TestTunnelsLifecycle(t *testing.T) {
 		t.Error("the ports were kept")
 	}
 	p.until(t, "the server's ports", func() bool { return srv.Forwards() == 0 })
+	tt.Frame()
+	a.settings.TunnelLayout = tunnelLayoutCards
 	tt.Frame()
 	if !tt.HasText(locales.TunnelsOffline()) || !tt.HasText(locales.TabTunnels()) || tt.HasText(locales.TunnelListening()) {
 		t.Errorf("after disconnecting; texts %q", tt.Texts())
@@ -298,8 +289,8 @@ func waitTunnels(t *testing.T, fwds []*sshx.Tunnel) {
 	}
 }
 
-// The tab says when the session has no tunnels, and its button opens the
-// editor on them.
+// The tab says when the session has no tunnels, and its button adds one
+// without the connection editor.
 func TestTunnelPanelEmpty(t *testing.T) {
 	a, p := testApp(t)
 	s := demoSession(a, "web-1", "203.0.113.10")
@@ -312,11 +303,12 @@ func TestTunnelPanelEmpty(t *testing.T) {
 		t.Errorf("texts %q", tt.Texts())
 	}
 	s.client = nil
-	if err := tt.Click(locales.TunnelsConfigure()); err != nil {
+	if err := tt.Click(locales.TunnelNew()); err != nil {
 		t.Fatal(err)
 	}
-	if !a.windowOpen(WindowEditor) || a.editor.id != s.Host.ID || a.editor.nav.Page != editorTunnels {
-		t.Fatalf("editor %v on %q", a.windowOpen(WindowEditor), a.editor.nav.Page)
+	tt.Frame()
+	if a.windowOpen(WindowEditor) || a.tunnelPage.draft == nil || !tt.HasText(locales.TunSideServer()) {
+		t.Fatalf("editor %v, draft %v; texts %q", a.windowOpen(WindowEditor), a.tunnelPage.draft, tt.Texts())
 	}
 }
 

@@ -12,12 +12,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *App) tunnelManagerButton(c *ui.Context) {
-	if widgets.IconButton(c, "network", locales.TmgrTitle()).Shrink(0).Clicked() {
-		a.OpenTunnelManager()
-	}
-}
-
 func tunnelStateLabel(state tunnelViewState) string {
 	switch state {
 	case tunnelViewStopped:

@@ -2983,15 +2983,24 @@ Adopt an existing installation without editing it, review a diff for managed-lay
 
 ## Tunnels tab
 
-The session's **Tunnels** tab shows each listener (including its assigned
-port), target or exit, status, last error, open, total and rejected
-connections, and traffic in both directions. The chart shows recent
-one-second traffic samples. The tab count is the number of live listeners.
+The session's **Tunnels** tab, and **Tunnels** on the desktop, show each
+tunnel's name and note, its two ends (this computer on the left, the server on
+the right, an arrow from the end that listens), whether it runs, its
+connections and traffic. A tunnel that fails says why, with a button to put it
+right. The tab count is the number of live listeners.
 
-Use the button at the start of a row to start or stop the tunnel after
-confirmation; in a very narrow panel, use the menus instead. Right-click a
-row or open **Tunnel actions** to do the same, copy its address or an example command, view its connection
-log, or edit its definition. Copied proxy addresses and commands omit
+**New tunnel** adds one, and a tunnel's menu (**…**, or a right-click) edits or
+removes it, in the page itself; what is saved is the host's, as the connection
+editor and the tunnel manager show it. The buttons at the top right choose the
+layout, which is remembered: **Cards**, a **List** of a line each, or
+**Details**, a list beside one tunnel's traffic and last connections. **All
+servers** shows the tunnels of every saved host, to search, start and stop; the
+tunnels of a host without an open session run in the background.
+
+The switch starts and stops a tunnel; stopping one in use asks first. Its menu
+also copies its address or an example command, shows its connection log, and
+sets it to start in the background with the app. Copied proxy addresses and
+commands omit
 credentials. For a reverse proxy, use them on the server, not on this computer.
 The in-memory log shows the last 200 completed or rejected connections for
 that run and can be filtered or copied; it does not record URLs, headers or
@@ -3004,8 +3013,7 @@ host uses a jump host, forwarding uses the connection to the final host.
 
 ## Tunnel manager
 
-Open **Tunnel manager** from the command palette, the Tunnels tab's network
-button, or the tray menu. **Tunnels…** in an SSH host's context menu opens
+Open **Tunnel manager** from the command palette or the tray menu. **Tunnels…** in an SSH host's context menu opens
 the manager filtered to that host.
 
 - Tunnels are grouped by host. Search by tunnel or host name, or filter by

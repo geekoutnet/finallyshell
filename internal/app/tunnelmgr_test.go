@@ -156,6 +156,12 @@ func TestTunnelManagerScreenshots(t *testing.T) {
 				shot(main, "panel-right")
 				application.openPanelTab(session, tabTunnels)
 				shot(main, "panel-full")
+				application.tunnelPage.all = true
+				for name, layout := range map[string]string{"cards": tunnelLayoutCards, "table": tunnelLayoutTable, "detail": tunnelLayoutDetail} {
+					application.settings.TunnelLayout = layout
+					shot(main, "page-all-"+name)
+				}
+				application.tunnelPage.all = false
 				application.OpenTunnelManager()
 				application.editTunnelFromManager("studio", "desktop")
 				editor := platform.windows[WindowEditor]

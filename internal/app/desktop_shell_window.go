@@ -244,7 +244,12 @@ func (a *App) desktopWindowFrame(c *ui.Context, d *desktopState, w *desktopWindo
 				ui.Box(c).Size(max(r.W, w.app.minSize.W), max(contentHeight, w.app.minSize.H)).Children(func() { w.app.view(a, c, w) })
 			})
 		} else {
-			ui.Box(c).Grow(1).MinHeight(0).MinWidth(0).Clip().Children(func() { w.app.view(a, c, w) })
+			// Rounded as the frame is: its clip is not the content's.
+			content := ui.Box(c).Grow(1).MinHeight(0).MinWidth(0).Clip()
+			if !w.maximized {
+				content.Radius(0, 0, 9, 9)
+			}
+			content.Children(func() { w.app.view(a, c, w) })
 		}
 		if !w.maximized && w.snapped == "" {
 			a.desktopResizeHandles(c, d, w)

@@ -90,6 +90,7 @@
 | v2.0.72 | Cloudflare 隧道插件（`cftunnel`，插件中心安装）：粘贴隧道令牌即可运行，多条隧道各自是 `cftunnel@<名称>.service` 同时运行，可启动、停止、重启、开机自启、看日志（可只看错误、继续跟踪）、编辑、删除；接管 `cloudflared service install` 装的服务，快速隧道，网络诊断；cloudflared 经本项目多个镜像（最后才用 GitHub）下载、按 SHA256 校验，可选任一版本。域名等配置一键用浏览器打开 Cloudflare 控制台；插件按钮为此新增 `url` |
 | 插件 cftunnel 1.1.0 | Cloudflare 隧道支持 cloudflared 官方有版本的所有 Linux（x86_64、i386、arm64、arm）：systemd、OpenWrt/ImmortalWrt 的 procd、Alpine 的 OpenRC，以及没有 init 系统时的后台进程（开机自启经 rc.local 或 cron）；没有 systemd 时日志轮转保存在 /var/log/cftunnel；可接管 OpenWrt 自带的 cloudflared；支持 uclient-fetch 下载、检查剩余空间、自动跳过慢镜像；MIPS 明确提示不支持；区分令牌被拒、trycloudflare 限流（429）和网络慢。已在 ImmortalWrt 24.10、Alpine 3.20（OpenRC 和纯 BusyBox）、Debian 12（systemd 和无 init）上实测 |
 | v2.0.73 | 隧道修改立即生效：在连接编辑器点「确定」后，已连接的会话马上启动、停止或重启对应隧道，不用重新连接；端口被占用而失败的隧道改端口后自动重试；修改后台隧道会按新配置重启，不再只是停止。桌面的「隧道」窗口按自身宽度排列各列，「停止」按钮直接可见 |
+| v2.0.74 | 重写隧道页（标签页和桌面窗口）：卡片（默认）、列表、详情三种样式可切换并记住；新建、编辑、移除、启停都在页内完成，可看当前服务器或全部服务器，数据与隧道管理器、连接编辑器共用。隧道弹窗分成「本机」和「服务器」两个区域并标出方向，名称和备注放在最前，每种类型都有用途说明。端口被 Windows 保留或被占用时说明原因，并可一键换端口 |
 ## 进行中
 
 | 功能 | 说明 |

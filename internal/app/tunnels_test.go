@@ -180,6 +180,10 @@ func TestTunnelsLifecycle(t *testing.T) {
 	start := locales.TunnelStart() + " " + tunnelName(&runs[3].spec) // the first: the port taken
 	clickNamed(t, tt, start)
 	p.until(t, "the retry", func() bool { return !runs[3].starting })
+	// The switch slid on and back. The tester's clock stands still, and
+	// every Frame draws 20 times while something moves.
+	slid := func() { tt.Frame(); tt.Advance(200 * time.Millisecond) }
+	slid()
 	if runs[3].err == nil || runs[3].fwd != nil {
 		t.Errorf("retry: %v", runs[3].err)
 	}
@@ -188,6 +192,7 @@ func TestTunnelsLifecycle(t *testing.T) {
 		t.Fatal("start did not start")
 	}
 	runs[3].stop() // stopped while it starts: the late start is undone
+	slid()
 	p.until(t, "the late start", func() bool { return len(p.posts) == 0 })
 	if runs[3].fwd != nil || runs[3].err != nil {
 		t.Errorf("stopped while starting: %v %v", runs[3].fwd, runs[3].err)

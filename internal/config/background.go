@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 // The terminal's background image is a copy the app keeps in Dir(), so
@@ -42,7 +41,7 @@ func SaveBackground(data []byte, src string) (string, error) {
 	if len(ext) > 6 || strings.ContainsAny(ext, `/\ `) {
 		ext = ""
 	}
-	name := fmt.Sprintf("%s%d%s", backgroundPrefix, time.Now().UnixNano(), ext)
+	name := fmt.Sprintf("%s%d%s", backgroundPrefix, uniqueNano(), ext)
 	if err := writeFileAtomic(filepath.Join(Dir(), name), data); err != nil {
 		return "", err
 	}

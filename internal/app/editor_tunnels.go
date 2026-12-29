@@ -283,7 +283,7 @@ func (a *App) tunnelEditorTable(c *ui.Context, te *tunnelEditor) {
 			te.askRemove(te.row)
 		}
 	})
-	widgets.Muted(c, locales.TerminalNextConnect()).FontSize(12)
+	widgets.Muted(c, locales.TunnelsApplyNote()).FontSize(12)
 }
 
 func (te *tunnelEditor) askRemove(row int) { te.removeRow, te.removeOpen = row, true }

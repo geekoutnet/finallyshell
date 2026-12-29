@@ -3418,6 +3418,16 @@ func (msgs Messages) PasswordOnTheWay(host string) string {
 	return Catalog.Format(msgs.locale, "passwordOnTheWay", map[string]any{"host": host})
 }
 
+// TunnelsApplyNote says "OK applies the changes at once to sessions already connected."
+// in the language the app shows.
+func TunnelsApplyNote() string { return In(i18n.Locale()).TunnelsApplyNote() }
+
+// TunnelsApplyNote says "OK applies the changes at once to sessions already connected."
+// in the language of msgs.
+func (msgs Messages) TunnelsApplyNote() string {
+	return Catalog.Format(msgs.locale, "tunnelsApplyNote", nil)
+}
+
 // TunnelsIntro says "Ports forwarded through this host's connection. Enabled tunnels start when a session to it connects, and stop when it…"
 // in the language the app shows.
 func TunnelsIntro() string { return In(i18n.Locale()).TunnelsIntro() }

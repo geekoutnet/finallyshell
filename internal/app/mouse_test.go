@@ -21,7 +21,7 @@ func mouseTerm(t *testing.T, a *App, conn *keyConn) (*Session, *terminal.Termina
 	s := demoSession(a, "web-1", "45.56.78.90")
 	opts := a.terminalOptions(s.Host)
 	opts.Conn = conn
-	term, err := terminal.New(opts)
+	term, err := newTerminal(opts)
 	if err != nil {
 		t.Skip("no terminal:", err)
 	}

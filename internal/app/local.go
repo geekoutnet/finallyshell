@@ -130,7 +130,7 @@ func (a *App) openLocalPane(s *Session, p *pane) (*terminal.Terminal, error) {
 	// Not when the tab ended it itself, as it disconnects, closes or
 	// starts again: that terminal is gone from the pane already.
 	opts.OnExit = func(int) { a.post(func() { a.paneExited(s, p) }) }
-	term, err = terminal.New(opts)
+	term, err = newTerminal(opts)
 	if err != nil {
 		program := "shell"
 		if len(cmd) > 0 {

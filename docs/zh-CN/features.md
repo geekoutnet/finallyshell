@@ -1671,6 +1671,8 @@ SSH 会话，不监听本地端口，也不在服务器上安装程序。**探�
 
 在 `settings.json` 里是 `copyOnSelect`、`rightClick`（`paste`、`copy`、`copy-or-paste` 或 `ignore`；没有或不认识的值是右键菜单）、`noLinkClick` 和 `wheelLines`（没有是 3，超过 20 按 20）。
 
+粘贴时每个换行只发送一次。Windows 上复制的文字用 CR LF 换行，插件会原样发出，shell 会当成两个换行，所以 Finallyshell 先把它换成 LF；文字里本来就有的空行保留。
+
 没有中键粘贴。插件只把中键交给接管鼠标的程序，自己不处理，也不公开程序是否接管了鼠标；应用另外处理中键的话，这样的程序会同时收到中键和粘贴的文字。插件也没有 Linux 的 PRIMARY 选区。要做需要插件加一个像 `RightClick` 那样的中键选项。
 
 ### 终端 › 快捷键

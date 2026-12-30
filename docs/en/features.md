@@ -3607,6 +3607,10 @@ In `settings.json` these are `copyOnSelect`, `rightClick` (`paste`,
 context menu), `noLinkClick` and `wheelLines` (missing means 3, more than 20
 means 20).
 
+A paste sends each line's end once. Text copied on Windows ends its lines
+with CR LF, which the plugin passes on as two line ends, so Finallyshell
+turns them into LF first; blank lines in the text itself stay.
+
 There is no middle-click paste. The plugin passes the middle button only
 to programs that take over the mouse, does not handle it itself, and does
 not expose whether a program has taken over the mouse; if the app handled

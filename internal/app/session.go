@@ -354,7 +354,7 @@ func (a *App) openPaneShell(s *Session, p *pane, client *ssh.Client, spec shellS
 		return keys != nil && keys(mods, key)
 	}
 	topts.OnExit = func(int) { a.post(func() { a.paneExited(s, p) }) }
-	term, err := terminal.New(topts)
+	term, err := newTerminal(topts)
 	if err != nil {
 		stream.Close()
 		return nil, &stepError{"terminal", err}

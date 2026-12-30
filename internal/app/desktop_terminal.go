@@ -232,7 +232,7 @@ func (a *App) desktopTerminalToolbar(c *ui.Context, w *desktopWindow, state *des
 		{"minus", locales.DesktopToolsFontSmaller(), pane != nil && a.termFont.Size+state.fontDelta > 8, func() { state.fontDelta--; a.desktopTerminalFont(state) }},
 		{"plus", locales.DesktopToolsFontLarger(), pane != nil && a.termFont.Size+state.fontDelta < 36, func() { state.fontDelta++; a.desktopTerminalFont(state) }},
 		{"copy", locales.DesktopToolsCopyScreen(), pane != nil, func() { c.WriteClipboard(pane.term.Text()) }},
-		{"clipboard-paste", locales.ScTerminalPaste(), pane != nil, func() { pane.term.Paste(c.ReadClipboard()) }},
+		{"clipboard-paste", locales.ScTerminalPaste(), pane != nil, func() { pane.term.Paste(pasteText(c.ReadClipboard())) }},
 		{"search", locales.Find(), pane != nil, func() { pane.find.open = true; pane.find.opened++; c.Invalidate() }},
 	}
 	bar := ui.Row(c).FillWidth().Height(34).Shrink(0).Gap(5).PaddingX(8).AlignItems(ui.Center).Background(colors.sidebar)

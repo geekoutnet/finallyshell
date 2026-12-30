@@ -189,7 +189,7 @@ func (a *App) connectDevice(s *Session, password string) {
 					echo = &serialEcho{ReadWriteCloser: stream}
 					opts.Conn = echo
 				}
-				p.term, err = terminal.New(opts)
+				p.term, err = newTerminal(opts)
 				if err == nil {
 					if echo != nil {
 						echo.term = p.term
